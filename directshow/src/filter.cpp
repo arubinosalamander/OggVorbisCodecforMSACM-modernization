@@ -55,7 +55,8 @@ public:
    return VFW_E_TYPE_NOT_ACCEPTED;
   const auto* w=reinterpret_cast<const WAVEFORMATEX*>(out->Format());
   return w->wFormatTag==WAVE_FORMAT_PCM && w->wBitsPerSample==16 &&
-    w->nChannels==f.ch && w->nSamplesPerSec==f.rate && w->nBlockAlign==f.ch*2
+    w->cbSize==0 && w->nChannels==f.ch && w->nSamplesPerSec==f.rate &&
+    w->nBlockAlign==f.ch*2 && w->nAvgBytesPerSec==f.rate*f.ch*2
     ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
  }
  HRESULT DecideBufferSize(IMemAllocator* alloc,ALLOCATOR_PROPERTIES* props) override {
@@ -93,7 +94,12 @@ public:
   try {Bytes pcm=decoder_->push(src,size_t(n)); if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    if(!pcm.empty())CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
-   REFERENCE_TIME start=0,stop=0; if(SUCCEEDED(in->GetTime(&start,&stop)))out->SetTime(&start,&stop);
+   REFERENCE_TIME start=0,stop=0;
+   if(SUCCEEDED(in->GetTime(&start,&stop))) out->SetTime(&start,&stop);
+   else out->SetTime(nullptr,nullptr);
+   LONGLONG media_start=0,media_stop=0;
+   if(SUCCEEDED(in->GetMediaTime(&media_start,&media_stop))) out->SetMediaTime(&media_start,&media_stop);
+   else out->SetMediaTime(nullptr,nullptr);
    out->SetSyncPoint(in->IsSyncPoint()==S_OK); out->SetDiscontinuity(in->IsDiscontinuity()==S_OK);
    out->SetPreroll(in->IsPreroll()==S_OK); return S_OK;
   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
