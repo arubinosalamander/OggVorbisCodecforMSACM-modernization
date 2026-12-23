@@ -29,7 +29,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
   const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
   if(!w || !find_mode(w->wFormatTag) || !valid_pcm(w->nSamplesPerSec,w->nChannels,16) ||
      w->wBitsPerSample!=16 || w->nBlockAlign!=1 ||
-     mt->FormatLength()<LONG(sizeof(WAVEFORMATEX)+w->cbSize) || w->cbSize<8)
+     size_t(mt->FormatLength())<sizeof(WAVEFORMATEX)+size_t(w->cbSize) || w->cbSize<8)
    return VFW_E_TYPE_NOT_ACCEPTED;
   f.rate=w->nSamplesPerSec; f.ch=w->nChannels; f.tag=w->wFormatTag; f.avg=w->nAvgBytesPerSec;
   f.extra.assign(mt->Format()+sizeof(WAVEFORMATEX),mt->Format()+sizeof(WAVEFORMATEX)+w->cbSize);
