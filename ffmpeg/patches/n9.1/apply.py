@@ -42,8 +42,8 @@ copy_adapter("../../bridge/ovcm_ffmpeg_bridge.h", "libavcodec/ovcm_ffmpeg_bridge
 
 replace_once(
     FF / "libavcodec" / "codec_id.h",
-    "    AV_CODEC_ID_VORBIS,\n",
-    "    AV_CODEC_ID_VORBIS,\n    AV_CODEC_ID_OVCM,\n",
+    "    /* subtitle codecs */\\n",
+    "    AV_CODEC_ID_OVCM,\\n\\n    /* subtitle codecs */\\n",
 )
 replace_once(
     FF / "libavcodec" / "codec_desc.c",
