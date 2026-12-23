@@ -11,20 +11,20 @@ Windows 10/11 x64, synchronous IMFTransform encoder and decoder. Work is on the 
 
 ## Build
 
-GitHub Actions: [Windows x64 build and tests](https://github.com/arubinosalamander/ogg-acm-codec/actions/workflows/mf-transform.yml). Pushes to this branch run the build, CTest and ZIP packaging; the ZIP is uploaded as an Actions artifact only after successful tests. Cross-repository checkout requires access to both dependency repositories.
+GitHub Actions: [Windows x64 build and tests](https://github.com/arubinosalamander/ogg-acm-codec/actions/workflows/mf-transform.yml). Pushes to this branch run the build, CTest and ZIP packaging; the ZIP is uploaded as an Actions artifact only after successful tests. CI uses the RC3 sources already bundled under src/libogg and src/libvorbis, avoiding cross-repository credentials.
 
 ### Build from RC3 source trees
 
 The CMake source build copies the Vorbis library tree into the build directory and substitutes the portable floating-point path for 32-bit MSVC inline assembly on x64. It does not modify the imported repositories.
 
 ```powershell
-cmake -S mf-transform -B build-mf -A x64 -DOGG_SOURCE_DIR=C:/src/ogg-1.0rc3 -DVORBIS_SOURCE_DIR=C:/src/vorbis-1.0rc3
+cmake -S mf-transform -B build-mf -A x64 -DOGG_SOURCE_DIR=src/libogg -DVORBIS_SOURCE_DIR=src/libvorbis
 cmake --build build-mf --config Release
 ctest --test-dir build-mf -C Release --output-on-failure
 ```
 
 ### Installed libraries
-Install Visual Studio 2022 C++ tools, Windows SDK and CMake 3.20+. Build the RC3 libogg, libvorbis and libvorbisenc libraries for x64 with compatible runtime settings, and install their headers and libraries to prefixes. The imported source repositories are arubinosalamander/ogg-1.0rc3 and arubinosalamander/vorbis-1.0rc3. The CMake project expects installed libraries; it does not build those dependencies itself.
+Install Visual Studio 2022 C++ tools, Windows SDK and CMake 3.20+. Build the RC3 libogg, libvorbis and libvorbisenc libraries for x64 with compatible runtime settings, and install their headers and libraries to prefixes. The original ACM tree contains RC3 sources under src/libogg and src/libvorbis; the separate imported repositories are arubinosalamander/ogg-1.0rc3 and arubinosalamander/vorbis-1.0rc3. The CMake project expects installed libraries; it does not build those dependencies itself.
 
 ```powershell
 cmake -S mf-transform -B build-mf -A x64 -DOGG_ROOT=C:/deps/ogg -DVORBIS_ROOT=C:/deps/vorbis
