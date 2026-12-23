@@ -131,6 +131,13 @@ public:
   try {
    if(in->IsDiscontinuity()==S_OK) {
     pending_discontinuity_=true;
+    // If the source supplies a timestamp with the discontinuity, use it
+    // as the PCM clock origin (NewSegment normally supplies the same time).
+    REFERENCE_TIME input_start=0,input_stop=0;
+    if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) {
+     segment_start_=input_start;
+     pcm_frames_=0;
+    }
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
     // Rebase libogg's page and packet sequence tracking while retaining the
     // fixed Vorbis headers and initialized synthesis configuration.
