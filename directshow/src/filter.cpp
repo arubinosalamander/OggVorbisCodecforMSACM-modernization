@@ -125,7 +125,13 @@ public:
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
   try {
-   if(in->IsDiscontinuity()==S_OK) pending_discontinuity_=true;
+   if(in->IsDiscontinuity()==S_OK) {
+    pending_discontinuity_=true;
+    // NewSegment/flush can restart the source at an arbitrary Ogg page.
+    // Rebase libogg's page and packet sequence tracking while retaining the
+    // fixed Vorbis headers and initialized synthesis configuration.
+    decoder_->reset_for_seek();
+   }
    Bytes pcm=decoder_->push(src,size_t(n));
    if(pcm.empty()) return S_FALSE;
    if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
