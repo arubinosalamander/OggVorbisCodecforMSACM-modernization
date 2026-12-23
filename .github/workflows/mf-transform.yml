@@ -1,0 +1,39 @@
+name: Vorbis MFT Windows x64
+on:
+  push:
+    branches: [mf-transform]
+    paths: ['mf-transform/**', '.github/workflows/mf-transform.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: arubinosalamander/ogg-1.0rc3
+          path: deps/ogg
+      - uses: actions/checkout@v4
+        with:
+          repository: arubinosalamander/vorbis-1.0rc3
+          path: deps/vorbis
+      - name: Configure
+        shell: pwsh
+        run: cmake -S mf-transform -B build -A x64 "-DOGG_SOURCE_DIR=$pwd/deps/ogg" "-DVORBIS_SOURCE_DIR=$pwd/deps/vorbis"
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package
+          Copy-Item build/Release/vorbis_mf.dll package/
+          Copy-Item mf-transform/README.md package/
+          Compress-Archive -Path package/* -DestinationPath vorbis-mf-transform-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vorbis-mf-transform-x64
+          path: vorbis-mf-transform-x64.zip
