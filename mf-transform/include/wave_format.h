@@ -25,7 +25,18 @@ inline Bytes decoder_headers(Mode m,unsigned rate,unsigned ch,uint32_t avg,
  if(m.number==1) return {};
  if(m.number==2) {
   require(n>8,"missing mode 2 headers");
-  return Bytes(extra+8,extra+n);
+  // cbSize is word-aligned; the final alignment byte is not an Ogg page.
+  size_t pos=8;
+  while(pos+27<=n && std::memcmp(extra+pos,"OggS",4)==0) {
+   size_t segments=extra[pos+26];
+   require(pos+27+segments<=n,"truncated Ogg lacing");
+   size_t body=0;
+   for(size_t i=0;i<segments;++i) body+=extra[pos+27+i];
+   require(body<=n-(pos+27+segments),"truncated Ogg page");
+   pos+=27+segments+body;
+  }
+  require(pos>8 && (pos==n || (pos+1==n && extra[pos]==0)),"invalid header pages");
+  return Bytes(extra+8,extra+pos);
  }
  Encoder e(rate,ch,avg,m); return e.headers;
 }
