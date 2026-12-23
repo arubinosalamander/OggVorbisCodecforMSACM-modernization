@@ -89,6 +89,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     avctx->codec_tag = s->tag;
     avctx->bits_per_coded_sample = 16;
     avctx->bits_per_raw_sample = 16;
+    avctx->block_align = 1;
     avctx->frame_size = 1024;
     avctx->initial_padding = 0;
     s->submitted_samples = 0;
