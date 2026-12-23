@@ -1,5 +1,6 @@
 #pragma once
 #include "decoder.h"
+#include "legacy_mode3_headers.h"
 #include <windows.h>
 #include <mmreg.h>
 namespace vorbis_mf {
@@ -41,6 +42,13 @@ inline Bytes decoder_headers(Mode m,unsigned rate,unsigned ch,uint32_t avg,
   }
   require(pos>8 && (pos==n || (pos+1==n && extra[pos]==0)),"invalid header pages");
   return Bytes(extra+8,extra+pos);
+ }
+ if(m.number==3) {
+  // Legacy Mode 3 stores no headers in the WAVEFORMATEX extension.
+  // Reconstruct them from the original ACM's matching Mode 2/2+ dump.
+  if(m.plus && rate==22050 && ch==1 && avg==21000)
+   return Bytes(std::begin(mode3plus_mono_22050_21000_headers),
+                std::end(mode3plus_mono_22050_21000_headers));
  }
  Encoder e(rate,ch,avg,m); return e.headers;
 }
