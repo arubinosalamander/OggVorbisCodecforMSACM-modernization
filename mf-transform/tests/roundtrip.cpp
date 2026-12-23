@@ -13,7 +13,9 @@ int main() {
   }
   for(const Mode& m:modes) for(unsigned rate:rates) for(unsigned ch:{1u,2u}) for(unsigned quality=0;quality<11;++quality) {
    uint32_t avg=bytes_per_sec[row(rate,ch)][quality];
-   Encoder e(rate,ch,avg,m);
+   const int audio_serial=(m.number==3 && rate==22050 && ch==1 && quality==0)
+     ? 0x12345678 : 0;
+   Encoder e(rate,ch,avg,m,audio_serial);
    Bytes extra=make_extra(m,rate,ch,avg);
    Bytes hdr=(m.number==3 ? e.headers :
               decoder_headers(m,rate,ch,avg,extra.data(),extra.size()));
@@ -70,7 +72,7 @@ int main() {
      const uint32_t serial=uint32_t(compressed[p+14]) |
        (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
        (uint32_t(compressed[p+17])<<24);
-     if(serial==0 && !skipped_audio_page) skipped_audio_page=true;
+     if(serial==uint32_t(audio_serial) && !skipped_audio_page) skipped_audio_page=true;
      else append(seek_data,compressed.data()+p,page_size);
      p+=page_size;
     }
