@@ -22,7 +22,7 @@ The original decoder:
 5. Calls `vorbis_synthesis`, `vorbis_synthesis_blockin`, `vorbis_synthesis_pcmout`, and `vorbis_synthesis_read`.
 6. Tracks source and destination offsets separately so partial input and partial PCM output can be carried to the next ACM call.
 
-The original encoder explicitly uses Ogg serial number 0 for audio and -1 for pseudo-CBR padding. The decoder initializes its logical stream from the first page used during header parsing (the audio logical stream) and retains that serial number. Later padding pages with the other serial are rejected by `ogg_stream_pagein`; the decoder ignores that return value and continues draining the audio stream.
+The original encoder explicitly uses Ogg serial number 0 for audio and -1 for pseudo-CBR padding. Ogg itself does not require audio streams to use serial 0. The original ACM initializes its logical stream from the first audio page's serial number. The current decoder likewise binds to the first non-padding serial and ignores pages from other logical streams. The regression suite now includes a Mode 3 stream using a nonzero audio serial.
 
 ### What the original implementation does not promise
 
