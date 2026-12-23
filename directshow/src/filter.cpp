@@ -145,8 +145,30 @@ public:
     // fixed Vorbis headers and initialized synthesis configuration.
     decoder_->reset_for_seek();
    }
+   // Anchor the PCM clock on the first compressed input sample, not the
+   // first sample that happens to produce PCM. Vorbis overlap means the
+   // first packet may legitimately produce no output; using the next input
+   // timestamp would shift the whole decoded segment by one input buffer.
+   if(!pcm_clock_started_) {
+    REFERENCE_TIME input_start=0,input_stop=0;
+    if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) segment_start_=input_start;
+    pcm_frames_=0;
+    pcm_clock_started_=true;
+   }
    Bytes pcm=decoder_->push(src,size_t(n));
-   if(pcm.empty()) return S_FALSE;
+   if(pcm.empty()) {
+    // CTransformFilter::Receive treats S_FALSE from Transform as a request
+    // for the upstream pin to stop sending samples. No PCM yet is normal
+    // while Ogg pages/Vorbis overlap data are accumulating; emit an empty
+    // sample successfully so the stream continues.
+    hr=out->SetActualDataLength(0); if(FAILED(hr))return hr;
+    hr=out->SetTime(nullptr,nullptr); if(FAILED(hr))return hr;
+    out->SetMediaTime(nullptr,nullptr);
+    out->SetSyncPoint(FALSE);
+    out->SetDiscontinuity(FALSE);
+    out->SetPreroll(in->IsPreroll()==S_OK);
+    return S_OK;
+   }
    if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
@@ -156,15 +178,8 @@ public:
    if(!pcm.empty()) {
     const uint64_t frames=pcm.size()/(size_t(input_.ch)*2u);
     if(pcm.size()%(size_t(input_.ch)*2u)) return VFW_E_INVALID_FILE_FORMAT;
-    // The first compressed sample timestamp anchors the decoded segment.
-    // This matters for embedded audio tracks whose first packet does not
-    // start at the parent video's NewSegment origin.
-    if(!pcm_clock_started_) {
-     REFERENCE_TIME input_start=0,input_stop=0;
-     if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) segment_start_=input_start;
-     pcm_frames_=0;
-     pcm_clock_started_=true;
-    }
+    // pcm_clock_started_ was anchored before decoding, including when the
+    // first packet produced no PCM because Vorbis needs overlap context.
     REFERENCE_TIME start=frame_time(pcm_frames_);
     REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
     hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
