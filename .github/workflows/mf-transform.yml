@@ -11,17 +11,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: arubinosalamander/ogg-1.0rc3
-          path: deps/ogg
-      - uses: actions/checkout@v4
-        with:
-          repository: arubinosalamander/vorbis-1.0rc3
-          path: deps/vorbis
       - name: Configure
         shell: pwsh
-        run: cmake -S mf-transform -B build -A x64 "-DOGG_SOURCE_DIR=$pwd/deps/ogg" "-DVORBIS_SOURCE_DIR=$pwd/deps/vorbis"
+        run: cmake -S mf-transform -B build -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis"
       - name: Build
         run: cmake --build build --config Release
       - name: Test
