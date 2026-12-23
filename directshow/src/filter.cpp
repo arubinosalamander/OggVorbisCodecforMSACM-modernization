@@ -68,6 +68,15 @@ public:
   if(FAILED(hr))return hr;
   return actual.cbBuffer>=props->cbBuffer && actual.cBuffers>=props->cBuffers ? S_OK : E_FAIL;
  }
+ HRESULT SetMediaType(PIN_DIRECTION direction,const CMediaType* mt) override {
+  Format f;
+  if(direction==PINDIR_INPUT) {
+   HRESULT hr=ReadInputFormat(mt,f); if(FAILED(hr))return hr;
+  }
+  HRESULT hr=CTransformFilter::SetMediaType(direction,mt); if(FAILED(hr))return hr;
+  if(direction==PINDIR_INPUT) { input_=std::move(f); decoder_.reset(); format_ready_=false; }
+  return S_OK;
+ }
  HRESULT StartStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StartStreaming();}
  HRESULT StopStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StopStreaming();}
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
