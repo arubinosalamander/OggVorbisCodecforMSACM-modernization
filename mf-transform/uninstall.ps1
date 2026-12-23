@@ -13,6 +13,6 @@ if (-not [Environment]::Is64BitProcess) { throw "Run this script from 64-bit Pow
 if (-not (Test-Administrator)) { throw "Administrator privileges are required. Re-open PowerShell as Administrator and retry." }
 $resolved = (Resolve-Path -LiteralPath $DllPath).Path
 $regsvr32 = Join-Path $env:WINDIR "System32\regsvr32.exe"
-$process = Start-Process -FilePath $regsvr32 -ArgumentList @("/s", "/u", "\`"$resolved\`"") -Wait -PassThru
+$process = Start-Process -FilePath $regsvr32 -ArgumentList @("/s", "/u", ('"{0}"' -f $resolved)) -Wait -PassThru
 if ($process.ExitCode -ne 0) { throw "MFT unregistration failed (regsvr32 exit code $($process.ExitCode))." }
 Write-Host "Legacy Vorbis MFT unregistered: $resolved"
