@@ -1,0 +1,120 @@
+#include "ovcm_ffmpeg_bridge.h"
+#include "legacy_modes.h"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+using namespace vorbis_mf;
+
+namespace {
+void append(std::vector<uint8_t>& dst, uint8_t *src, size_t size) {
+    if (size)
+        dst.insert(dst.end(), src, src + size);
+    ovcm_bridge_free(src);
+}
+
+void check(int result, const char *operation) {
+    if (result == 0)
+        return;
+    std::fprintf(stderr, "%s: %s\n", operation, ovcm_bridge_last_error());
+    std::exit(1);
+}
+
+void test_mode(const Mode& mode) {
+    constexpr unsigned rate = 22050;
+    constexpr unsigned channels = 1;
+    const unsigned quality = (mode.number == 3 && mode.plus) ? 10 : 5;
+    const uint32_t average = bytes_per_sec[row(rate, channels)][quality];
+
+    ovcm_encoder *encoder = nullptr;
+    uint8_t *extra = nullptr;
+    size_t extra_size = 0;
+    check(ovcm_encoder_create(mode.tag, rate, channels, average,
+        &encoder, &extra, &extra_size), "encoder create");
+
+    std::vector<uint8_t> compressed;
+    std::vector<uint8_t> input;
+    constexpr unsigned total_frames = 16384;
+    input.reserve(total_frames * channels * 2);
+    for (unsigned i = 0; i < total_frames; ++i) {
+        const int16_t sample = static_cast<int16_t>(
+            12000.0 * std::sin(6.283185307179586 * 440.0 * i / rate));
+        const uint16_t value = static_cast<uint16_t>(sample);
+        input.push_back(static_cast<uint8_t>(value));
+        input.push_back(static_cast<uint8_t>(value >> 8));
+    }
+
+    const size_t input_chunk = 512 * channels * 2;
+    for (size_t offset = 0; offset < input.size(); offset += input_chunk) {
+        const size_t count = (offset + input_chunk <= input.size())
+            ? input_chunk : input.size() - offset;
+        uint8_t *out = nullptr;
+        size_t out_size = 0;
+        check(ovcm_encoder_push(encoder, input.data() + offset, count, 0,
+            &out, &out_size), "encoder push");
+        append(compressed, out, out_size);
+
+        out = nullptr;
+        out_size = 0;
+        check(ovcm_encoder_pad_to_rate(encoder, rate * channels * 2,
+            average, 65536, 0, &out, &out_size), "encoder padding");
+        append(compressed, out, out_size);
+    }
+
+    uint8_t *out = nullptr;
+    size_t out_size = 0;
+    check(ovcm_encoder_push(encoder, nullptr, 0, 1, &out, &out_size),
+        "encoder drain");
+    append(compressed, out, out_size);
+
+    out = nullptr;
+    out_size = 0;
+    check(ovcm_encoder_pad_to_rate(encoder, rate * channels * 2,
+        average, 65536, 1, &out, &out_size), "encoder final padding");
+    append(compressed, out, out_size);
+    ovcm_encoder_destroy(encoder);
+
+    ovcm_decoder *decoder = nullptr;
+    check(ovcm_decoder_create(mode.tag, rate, channels, average,
+        extra, extra_size, &decoder), "decoder create");
+    ovcm_bridge_free(extra);
+
+    std::vector<uint8_t> decoded;
+    constexpr size_t compressed_chunk = 137;
+    for (size_t offset = 0; offset < compressed.size();
+         offset += compressed_chunk) {
+        const size_t count = (offset + compressed_chunk <= compressed.size())
+            ? compressed_chunk : compressed.size() - offset;
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
+            &pcm, &pcm_size, &first_sample), "decoder push");
+        if (pcm_size && first_sample < 0) {
+            std::fprintf(stderr, "mode %04x: PCM has no granule position\n",
+                mode.tag);
+            std::exit(1);
+        }
+        append(decoded, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(decoder), "decoder finish");
+    ovcm_decoder_destroy(decoder);
+
+    if (compressed.empty() || decoded.empty() || decoded.size() % 2) {
+        std::fprintf(stderr, "mode %04x: empty or unaligned round trip\n",
+            mode.tag);
+        std::exit(1);
+    }
+    std::printf("FFmpeg bridge mode=%04x compressed=%zu decoded=%zu\n",
+        mode.tag, compressed.size(), decoded.size());
+}
+}
+
+int main() {
+    for (const Mode& mode : modes)
+        test_mode(mode);
+    return 0;
+}
