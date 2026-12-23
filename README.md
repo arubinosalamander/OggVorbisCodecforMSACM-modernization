@@ -14,7 +14,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). No public binary release is available yet; downloads will be published there when a version is released. GitHub Actions artifacts are temporary development/CI outputs and are not the project's release download channel.
+**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). No public binary release is available yet. Version tags beginning with `v` trigger the release workflow, which builds, tests, and attaches the Windows x64 MFT/CLI ZIP to the GitHub Release. Actions artifacts remain temporary CI outputs, not public release downloads.
 
 ### Quick CLI examples
 
@@ -35,7 +35,7 @@ The original ACM driver source, installation files, and documentation remain in 
 
 ## Build and validation
 
-The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and packages binary and source ZIP artifacts.
+The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and creates temporary development artifacts. A separate tag-triggered workflow publishes versioned binaries to GitHub Releases.
 
 One manual test also verified decoding a Mode 3+ file to PCM WAVE; MediaInfo recognized the output as PCM and playback sounded normal. This is a single-file result, not comprehensive compatibility coverage. See [`mf-transform/README.md`](mf-transform/README.md) for build, installation and registration details. The DirectShow and FFmpeg directories currently contain integration plans only; they are not yet usable decoder plugins.
 
