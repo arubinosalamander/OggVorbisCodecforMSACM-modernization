@@ -2,7 +2,9 @@
 #include <cstdio>
 #include <cmath>
 #include <fstream>
+#include <iterator>
 #include <string>
+#include <climits>
 using namespace vorbis_mf;
 
 namespace {
