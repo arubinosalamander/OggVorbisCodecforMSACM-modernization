@@ -74,7 +74,7 @@ The DirectShow filter must treat these as separate layers:
 ### Remaining work before calling seeking fixed
 
 - Verify how many packets/pages of pre-roll are needed after a random seek. Vorbis overlap-add and granule trimming make a single arbitrary page an insufficient general guarantee.
-- Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The current round-trip test checks that normal and page-skipped decoding return PCM with absolute granule positions.
+- Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The round-trip test now checks contiguous absolute PCM positions during normal playback and recovery after starting partway through a physical Ogg page.
 - Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, and that the resulting PCM timestamps match the segment start.
 
 ## References
