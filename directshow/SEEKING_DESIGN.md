@@ -61,6 +61,12 @@ The DirectShow filter must treat these as separate layers:
 - **PCM output:** emit only complete interleaved PCM frames. Empty decode output must not stop upstream streaming.
 - **Timeline:** map decoded PCM sample positions to DirectShow reference time. The stream's granule positions are the authoritative sample-position landmarks; `nAvgBytesPerSec` and compressed sample boundaries are not accurate for VBR.
 
+### DirectShow segment clock
+
+Microsoft documents that a new DirectShow segment resets stream time; samples delivered after the segment start are timestamped relative to that segment. The segment's `tStart` is the source-media position, not a timestamp to add blindly to every output sample. The filter therefore keeps a stream-to-media-time origin, maps the absolute Vorbis PCM sample index to media time, subtracts the current segment start, and applies the segment rate. When a source seek lands on an earlier Ogg page, PCM before the requested segment boundary is discarded using the granule-derived sample index.
+
+Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segments
+
 ### Seek recovery strategy
 
 1. On `BeginFlush` / `NewSegment` / input discontinuity, stop carrying partial bytes and packet fragments from the old segment.
