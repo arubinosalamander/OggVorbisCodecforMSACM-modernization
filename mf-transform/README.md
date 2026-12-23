@@ -36,5 +36,16 @@ If the libraries are shared, make their DLLs available on PATH. For registration
 
 A COM host smoke test also exercises type negotiation, input, output and drain without installing the DLL.
 
+## Interoperability utility
+
+The binary package includes `interop_wav.exe` for preparing and checking legacy WAVE fixtures. It uses the same codec core as the MFT, not the COM interface.
+
+```powershell
+interop_wav.exe decode legacy.wav decoded.wav
+interop_wav.exe encode pcm.wav encoded.wav 674f 5
+```
+
+Encode arguments: hexadecimal WAVE tag (674f, 6750, 6751, 676f, 6770, 6771) and quality index 0–10. Input PCM must be signed 16-bit mono/stereo at a supported rate. The tool writes RIFF/WAVE with format extra data for the selected mode. Compare its output using the original ACM, and decode ACM-produced files with this utility.
+
 ## Remaining validation
 No Windows build or runtime tests have been executed yet. Verify RC3 API compatibility, MF registration and discovery, output timestamps, drain/flush and plus-mode padding against the original ACM. The smoke test is self-round-trip only, not proof of ACM interoperability. Compare both directions with original ACM-generated files, including mode 2 extra data and mode 3 codebooks. Add COM/MFT host tests and package a ZIP after a successful build.
