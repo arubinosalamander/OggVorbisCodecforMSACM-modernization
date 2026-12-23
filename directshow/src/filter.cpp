@@ -114,7 +114,12 @@ public:
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
-  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  // Keep parsed codec setup. Mode 1 carries Vorbis headers in-band, so
+  // destroying the decoder here would make a post-seek non-BOS page
+  // undecodable. reset_for_seek rebuilds only transport/synthesis state.
+  if(decoder_) decoder_->reset_for_seek(start>0);
+  else format_ready_=false;
+  pending_discontinuity_=true;
   first_input_time_valid_=false;
   seek_preroll_=(start>0);
   segment_start_=start;
@@ -123,7 +128,9 @@ public:
   return CTransformFilter::NewSegment(start,stop,rate);
  }
  HRESULT BeginFlush() override {
-  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  // BeginFlush is a transport barrier, not a codec-format reset. NewSegment
+  // (or the next discontinuity sample) performs the actual seek reset.
+  pending_discontinuity_=true;
   first_input_time_valid_=false;
   return CTransformFilter::BeginFlush();
  }
