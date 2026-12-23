@@ -1,11 +1,9 @@
-# FFmpeg integration (planned)
+# FFmpeg integration
 
-This directory tracks an **in-tree FFmpeg integration** for OVCM-M's six
+This directory contains an **in-tree FFmpeg integration** for OVCM-M's six
 legacy ACM-WAVE codec modes. The target is both decoding and encoding, with
-incremental streaming and live-I/O behavior. It is not a generic external
-FFmpeg plugin.
-
-Supported legacy WAVE tags:
+incremental streaming and non-seekable live-I/O behavior. It is not a generic
+external FFmpeg plugin.
 
 | Mode | WAVE tag |
 | --- | ---: |
@@ -16,75 +14,57 @@ Supported legacy WAVE tags:
 | 2+ | 0x6770 |
 | 3+ | 0x6771 |
 
-## Initial target
+## Compatibility boundary
 
-The first patch target is **FFmpeg 9.1**, upstream tag
-[`n9.1`](https://github.com/FFmpeg/FFmpeg/tree/n9.1). Keep the patch scoped to
-that revision initially. FFmpeg releases do not provide a general
-third-party decoder/encoder DLL plugin ABI for registering arbitrary codecs
-with an unmodified build.
-
-The ordinary Vorbis codec already present in FFmpeg is **not** the target.
+The target is upstream FFmpeg **9.1** ([`n9.1`](https://github.com/FFmpeg/FFmpeg/tree/n9.1)).
 OVCM-M retains the legacy RC3-era codec behavior inherited from
-OggVorbisCodecforMSACM. It must have a distinct FFmpeg codec ID and must not
-be mapped to `AV_CODEC_ID_VORBIS`.
+OggVorbisCodecforMSACM. It is not current Ogg Vorbis and must never be mapped
+to `AV_CODEC_ID_VORBIS` or sent through FFmpeg's native Vorbis decoder.
 
-## Integration requirements
+The integration uses a distinct `AV_CODEC_ID_OVCM` and maps all six legacy
+WAVE tags to it. Mode 1 carries headers in-band, Mode 2 carries Ogg header
+pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
+rules. These formats are not interchangeable with current Vorbis extradata.
 
-1. Add a distinct codec ID and decoder/encoder descriptors for the legacy
-   ACM-WAVE variant.
-2. Add all six WAVE tag mappings in `libavformat/riff.c`; preserve the
-   complete WAVEFORMATEX extra data in `AVCodecParameters.extradata`.
-3. Implement a decoder adapter that validates sample rate, channel count,
-   bit depth, format tag, average byte rate and extra data before initializing
-   the existing legacy behavior.
-4. Implement an encoder adapter for all six modes, including exact legacy
-   WAVE metadata, mode-specific extra data and plus-mode pseudo-CBR padding.
-5. Preserve incremental processing. A packet may contain a partial Ogg page
-   or multiple pages; one input packet/frame is not assumed to produce exactly
-   one output packet/frame.
-6. Support EOF drain, flush, discontinuity, seek reset/preroll and
-   non-seekable live streams without buffering the complete stream.
-7. Complete WAV/AVI muxing and demuxing so codec identity, tag and extra data
-   survive round trips.
-8. Add regression tests against the existing OVCM-M implementation and
-   original `vorbis.acm` files where available.
+## Implementation
 
-Mode-specific initialization is essential: Mode 1 obtains headers in-band;
-Mode 2 carries Ogg header pages in WAVEFORMATEX extra data; Mode 3 uses the
-legacy header-generation rules. These are not interchangeable with current
-Vorbis extradata.
+- `bridge/`: platform-neutral C ABI bridge over the existing OVCM-M
+  `Encoder` and `Decoder`. The bridge reuses the RC3 codec implementation
+  without importing Windows Media Foundation headers. It exposes incremental
+  push, encoder EOF drain, plus-mode padding, decoder reset/preroll and
+  mode-specific WAVEFORMATEX extra data.
+- `patches/n9.1/ovcmdec.c`: FFmpeg decoder adapter. It accepts arbitrary
+  compressed packet fragments, returns interleaved S16 PCM and derives frame
+  timestamps from the decoder's absolute PCM sample positions.
+- `patches/n9.1/ovcmenc.c`: FFmpeg encoder adapter. It converts S16 frames to
+  legacy compressed Ogg pages, drains delayed output at EOF and derives packet
+  timing from audio-stream granule positions (ignoring serial -1 padding pages).
+- `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
+  descriptor, registration, Makefile and RIFF/WAVE tag table.
+- `IMPLEMENTATION.md`: detailed streaming, live-I/O, lifecycle and validation
+  contract.
 
-## Implementation boundary
+The bridge can be built independently with
+[`bridge/CMakeLists.txt`](bridge/CMakeLists.txt), or as part of the Windows
+MFT CMake project. The Windows workflow packages the DLL, import library,
+header and FFmpeg adapter sources.
 
-The reference implementation is under `../mf-transform/include` and uses the
-bundled Xiph RC3 libogg/libvorbis code. Its encoder and decoder are stateful
-C++ wrappers around those C libraries. FFmpeg's codec implementation is C, so
-the MFT/CLI C++ headers must not simply be included in an FFmpeg C translation
-unit.
+## Validation status
 
-The implementation must choose and validate one reproducible boundary:
+- [x] C ABI bridge built and tested on Windows x64.
+- [x] Portable bridge built and its six-mode irregular-fragment round-trip
+      test passed on Linux.
+- [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
+- [x] FFmpeg 9.1 decoder and encoder adapter translation units compile.
+- [ ] Full FFmpeg executable linked with the bridge and exercised end-to-end.
+- [ ] WAV/AVI round trips for all six tags.
+- [ ] Non-seekable pipe/live streaming, EOF, flush, seek/preroll and
+      discontinuity runtime validation.
+- [ ] FFmpeg FATE/regression tests and broader compatibility fixtures.
 
-- a narrow C ABI bridge with a supported build/link strategy for its C++
-  runtime; or
-- an FFmpeg-native C adapter using the bundled RC3 C APIs, regression-tested
-  against the current reference implementation to prevent semantic drift.
-
-Do not silently route streams through FFmpeg's ordinary Vorbis decoder.
-
-## Status
-
-The initial implementation step now includes a C ABI bridge over the existing
-OVCM-M `Encoder` and `Decoder`, plus a Windows CMake round-trip test that
-feeds irregular compressed fragments across all six modes. The bridge exposes
-incremental push, encoder drain, plus-mode padding, decoder reset/preroll and
-mode-specific WAVEFORMATEX extra data. Its Windows CI run is pending.
-
-The actual FFmpeg codec ID/registration, WAV/AVI demuxer and muxer changes,
-FFmpeg-side output queues, FATE tests and live-input integration are not yet
-implemented. The implementation contract and lifecycle requirements are in
-[`IMPLEMENTATION.md`](IMPLEMENTATION.md). This bridge alone does not modify an
-installed FFmpeg build and is not loaded by mpv/mpv.net.
+The current CI includes an FFmpeg 9.1 runtime workflow for the checked-in AVI
+fixture, all six WAV encoder tags, AVI encode/decode and non-seekable pipes.
+Those runtime checks must pass before this integration is considered complete.
 
 ## Useful upstream references
 
@@ -92,5 +72,6 @@ installed FFmpeg build and is not loaded by mpv/mpv.net.
 - [WAV demuxer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/wavdec.c)
 - [WAV muxer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/wavenc.c)
 - [RIFF/WAVE codec-tag table](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riff.c)
+- [WAVEFORMATEX reader](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riffdec.c)
+- [WAVEFORMATEX writer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riffenc.c)
 - [Codec ID definitions](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavcodec/codec_id.h)
-- [Official FFmpeg releases](https://ffmpeg.org/download.html)
