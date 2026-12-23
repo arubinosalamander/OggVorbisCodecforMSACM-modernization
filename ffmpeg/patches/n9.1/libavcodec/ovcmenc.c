@@ -28,6 +28,7 @@ typedef struct OVCMEncoderContext {
     uint32_t average_bytes_per_second;
     int64_t submitted_samples;
     int64_t emitted_granule;
+    int drained;
 } OVCMEncoderContext;
 
 static int ovcm_encoder_tag_valid(uint32_t tag)
@@ -94,6 +95,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     avctx->initial_padding = 0;
     s->submitted_samples = 0;
     s->emitted_granule = 0;
+    s->drained = 0;
     return 0;
 }
 
@@ -158,10 +160,14 @@ static int ovcm_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
             goto bridge_error;
         s->submitted_samples += frame->nb_samples;
     } else {
+        /* FFmpeg may call the encoder repeatedly with NULL while draining. */
+        if (s->drained)
+            return 0;
         ret = ovcm_encoder_push(s->encoder, NULL, 0, 1,
             &encoded, &encoded_size);
         if (ret < 0)
             goto bridge_error;
+        s->drained = 1;
     }
 
     ret = ovcm_encoder_pad_to_rate(s->encoder,
