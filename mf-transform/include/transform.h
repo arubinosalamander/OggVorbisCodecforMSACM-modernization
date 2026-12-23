@@ -186,7 +186,10 @@ public:
    if(discontinuity) { LONGLONG t=0; if(SUCCEEDED(sample->GetSampleTime(&t))) next_time=t; discontinuity=false; }
    if(encode) {
     append(partial,p,len); size_t unit=src.ch*2, n=partial.size()/unit*unit;
-    if(n) { pending=enc->push(partial.data(),n); partial.erase(partial.begin(),partial.begin()+n); }
+    if(n) { pending=enc->push(partial.data(),n);
+     const Format& c=dst;
+     Bytes pad=enc->pad_to_rate(src.avg,c.avg,65536,false);
+     append(pending,pad.data(),pad.size()); partial.erase(partial.begin(),partial.begin()+n); }
    } else pending=dec->push(p,len);
   } catch(...) { b->Unlock(); return MF_E_INVALID_STREAM_DATA; }
   b->Unlock(); return S_OK;
