@@ -34,7 +34,7 @@ static HRESULT mft_register(bool enc) {
  MFT_REGISTER_TYPE_INFO compressed[6]{};
  for(unsigned i=0;i<6;++i) compressed[i]={MFMediaType_Audio,wave_subtype(tags[i])};
  return MFTRegister(enc?CLSID_VorbisEncoder:CLSID_VorbisDecoder,
-   MFT_CATEGORY_AUDIO_ENCODER,enc?const_cast<LPWSTR>(L"Legacy Vorbis Encoder"):const_cast<LPWSTR>(L"Legacy Vorbis Decoder"),
+   enc?MFT_CATEGORY_AUDIO_ENCODER:MFT_CATEGORY_AUDIO_DECODER,enc?const_cast<LPWSTR>(L"Legacy Vorbis Encoder"):const_cast<LPWSTR>(L"Legacy Vorbis Decoder"),
    0,enc?1:6,enc?&pcm:compressed,enc?6:1,enc?compressed:&pcm,nullptr);
 }
 extern "C" __declspec(dllexport) HRESULT __stdcall DllUnregisterServer() {
