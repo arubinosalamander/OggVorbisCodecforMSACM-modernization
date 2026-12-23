@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <mfapi.h>
+#include <mferror.h>
 #include <mftransform.h>
 // Private CLSIDs for the two synchronous transforms.
 inline constexpr GUID CLSID_VorbisEncoder={0x59f1a461,0x28a7,0x4b58,{0x91,0x30,0x53,0x41,0x12,0x91,0x9c,0x01}};
