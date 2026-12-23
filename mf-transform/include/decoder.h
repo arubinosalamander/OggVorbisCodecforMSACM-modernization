@@ -31,6 +31,11 @@ class Decoder {
     // be any later page in the same logical stream.
     require(headers==3 || ogg_page_bos(&pg)!=0,"missing BOS");
     require(ogg_stream_init(&stream,serial)==0,"stream init"); stream_ok=true;
+    // The three Vorbis headers are installed out-of-band for modes 2/3.
+    // libvorbis derives the audio-block sequence as packetno - 3, so the
+    // first audio packet must retain the same packet numbering it would
+    // have had after the in-band identification/comment/setup packets.
+    if(headers==3) stream.packetno=3;
    }
    require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
    int packet;
@@ -84,6 +89,12 @@ public:
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
   if(stream_ok) {
    require(ogg_stream_reset(&stream)==0,"stream reset");
+   // ogg_stream_reset resets packetno to zero, but the Vorbis headers are
+   // still installed in vi and are not replayed through this Ogg stream.
+   // Restore their three-packet offset so the first audio packet has
+   // Vorbis sequence zero and the second has sequence one (needed for the
+   // codec's initial granule-position correction after a discontinuity).
+   if(headers==3) stream.packetno=3;
   }
   require(ogg_sync_reset(&sync)==0,"sync reset");
   if(headers==3) {
