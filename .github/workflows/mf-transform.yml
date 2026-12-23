@@ -42,6 +42,9 @@ jobs:
           Copy-Item build/Release/ovcm_ffmpeg_bridge.lib ffmpeg-bridge-package/
           Copy-Item ffmpeg/bridge/ovcm_ffmpeg_bridge.h ffmpeg-bridge-package/
           Copy-Item ffmpeg/patches/n9.1/README.md ffmpeg-bridge-package/FFmpeg-n9.1-README.md
+          Copy-Item ffmpeg/patches/n9.1 ffmpeg-bridge-package/patches -Recurse
+          Copy-Item src/libogg/COPYING ffmpeg-bridge-package/LICENSE-libogg.txt
+          Copy-Item src/libvorbis/COPYING ffmpeg-bridge-package/LICENSE-libvorbis.txt
           Compress-Archive -Path ffmpeg-bridge-package/* -DestinationPath ovcm-ffmpeg-bridge-x64.zip
           New-Item -ItemType Directory -Force source-package/src | Out-Null
           Copy-Item mf-transform source-package/ -Recurse
