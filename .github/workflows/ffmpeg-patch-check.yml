@@ -1,0 +1,36 @@
+name: FFmpeg 9.1 patch check
+
+on:
+  push:
+    branches: [ffmpeg-integration]
+    paths:
+      - 'ffmpeg/patches/n9.1/**'
+      - 'ffmpeg/bridge/**'
+      - '.github/workflows/ffmpeg-patch-check.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'ffmpeg/patches/n9.1/**'
+      - 'ffmpeg/bridge/**'
+      - '.github/workflows/ffmpeg-patch-check.yml'
+
+jobs:
+  patch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Fetch FFmpeg 9.1
+        run: git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
+      - name: Apply integration
+        run: python ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Verify idempotency
+        run: python ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Verify registrations and WAVE tags
+        run: |
+          grep -q 'AV_CODEC_ID_OVCM' ffmpeg-src/libavcodec/codec_id.h
+          grep -q 'ff_ovcm_decoder' ffmpeg-src/libavcodec/allcodecs.c
+          grep -q 'ff_ovcm_encoder' ffmpeg-src/libavcodec/allcodecs.c
+          test "$(grep -c 'AV_CODEC_ID_OVCM' ffmpeg-src/libavformat/riff.c)" -eq 6
