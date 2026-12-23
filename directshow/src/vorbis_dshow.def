@@ -1,5 +1,6 @@
 LIBRARY vorbis_dshow
 EXPORTS
+    DllMain PRIVATE
     DllGetClassObject PRIVATE
     DllCanUnloadNow PRIVATE
     DllRegisterServer PRIVATE
