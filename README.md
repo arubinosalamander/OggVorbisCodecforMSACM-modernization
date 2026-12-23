@@ -2,7 +2,7 @@
 
 This repository contains the original Windows Audio Compression Manager (ACM) Vorbis codec and a separate Windows 10/11 x64 Media Foundation Transform (MFT) implementation with a command-line encoder/decoder.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed separately under [`mf-transform/`](mf-transform/README.md). Future player integrations are being organized under [`directshow/`](directshow/README.md) and [`ffmpeg/`](ffmpeg/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the FFmpeg integration plan is under [`ffmpeg/`](ffmpeg/README.md).
 
 ## Media Foundation Transform and command-line tools
 
@@ -14,7 +14,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). The DirectShow decoder is distributed separately as the experimental `vorbis-directshow-x64.zip` α-preview asset; it contains the x64 filter DLL, registration/unregistration scripts, README, and license notices. MPC-HC/MPC-BE playback is not yet verified. Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release.
+**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
 
 ### Quick CLI examples
 
@@ -35,9 +35,11 @@ The original ACM driver source, installation files, and documentation remain in 
 
 ## Build and validation
 
-The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and creates temporary development artifacts. A separate tag-triggered workflow publishes versioned binaries to GitHub Releases.
+The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and creates development artifacts. The DirectShow CI build also compiles against pinned Microsoft BaseClasses and tests COM registration/unregistration and COM activation.
 
-One manual test also verified decoding a Mode 3+ file to PCM WAVE; MediaInfo recognized the output as PCM and playback sounded normal. This is a single-file result, not comprehensive compatibility coverage. See [`mf-transform/README.md`](mf-transform/README.md) for build, installation and registration details. The DirectShow directory contains an experimental filter implementation and build scripts. Windows CI now compiles it against pinned Microsoft BaseClasses, tests COM registration/unregistration, and instantiates the filter through `CoCreateInstance`; real playback in MPC-HC/MPC-BE and all six modes remains unverified. The FFmpeg directory contains a version-pinned integration plan for FFmpeg 9.1; no FFmpeg decoder patch is included.
+A user-run DirectShow test with the supplied AVI fixture verified initial playback without seeking, end-of-file return to the beginning with audio continuing, and seeking during playback with playback continuing. No obvious playback-duration offset was observed. The fixture has a static picture, so audio/video synchronization remains unverified. Other files, all six modes, repeated seeks, and Stop/Run behavior have not been comprehensively tested. See [`directshow/README.md`](directshow/README.md) for the exact validation scope and limitations.
+
+The MFT and DirectShow filter use the shared decoder implementation under `mf-transform/include`. The regression suite includes the AVI fixture, but the AVI is test data only and is not included in either release package. The FFmpeg directory contains a version-pinned integration plan for FFmpeg 9.1; no FFmpeg decoder patch is included.
 
 ## License
 
