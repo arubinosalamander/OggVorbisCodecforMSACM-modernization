@@ -118,6 +118,10 @@ public:
    try {const Mode* mode=find_mode(uint16_t(input_.tag));
     Bytes hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,input_.extra.data(),input_.extra.size());
     decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr);
+    // The constructor consumes the synthetic/fixed Vorbis headers. Start
+    // the media segment with fresh Ogg page tracking so the first source
+    // page may be either BOS (normal playback) or a later page (seek).
+    decoder_->reset_for_seek();
    } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
    format_ready_=true;
   }
