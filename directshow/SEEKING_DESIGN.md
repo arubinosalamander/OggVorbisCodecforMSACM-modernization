@@ -49,7 +49,7 @@ This is important: the legacy ACM driver was not evidence that byte-accurate com
 2. **Resetting Ogg state also resets packet numbering.** The fixed headers for Modes 2/3 have already been parsed into `vorbis_info`; they are not replayed through the newly reset Ogg stream. libvorbis computes the audio-block sequence from Ogg packet number minus three. After an Ogg reset, the decoder must restore `stream.packetno = 3`; otherwise the first audio packet is assigned the wrong Vorbis sequence number and the initial granule-position correction is applied at the wrong packet. This is now corrected.
 3. **Compressed input timestamps are not PCM timestamps.** A compressed sample may contain a variable number of packets and may produce no PCM at all. PCM timestamps must be based on decoded sample positions, not on the byte length or timestamps of compressed chunks.
 4. **An arbitrary byte seek may land inside a page or a continued packet.** The parser must resynchronize to a later intact page, discard the incomplete packet, and continue. A packet hole is recoverable and must not destroy the entire filter instance.
-5. **A decoder reset alone does not guarantee sample-accurate seeking.** The Vorbis decoder's overlap history and granule-position state need a valid restart strategy. The decoder now drains PCM only after a page supplies a valid granule-position landmark and exposes the first PCM sample index as `vd.granulepos - available_samples`. The DirectShow filter maps that absolute sample index to the segment timeline and discards decoded samples before the requested segment start.
+5. **A decoder reset alone does not guarantee valid Vorbis synthesis after a seek.** The decoder now treats the first complete audio page after a random seek as synthesis preroll: it decodes the page, consumes and discards its PCM, but retains the resulting overlap history for subsequent pages. Normal playback and seeks to time zero do not discard this page. PCM output still waits for a valid page granule-position landmark and uses `vd.granulepos - available_samples` for its first sample index.
 
 ## Intended DirectShow design
 
@@ -57,7 +57,7 @@ The DirectShow filter must treat these as separate layers:
 
 - **Format configuration:** parse the WAVE tag and build/install the correct fixed Vorbis headers once per media type.
 - **Ogg transport:** synchronize arbitrary input byte chunks, select the audio logical stream, discard padding pages, and recover from page gaps/continued packets.
-- **Vorbis synthesis:** preserve state during ordinary streaming; on discontinuity reset packet and overlap state while retaining parsed codec setup.
+- **Vorbis synthesis:** preserve state during ordinary streaming and Stop/Run; on a seek reset packet/synthesis state while retaining parsed codec setup, then decode and discard one complete page as overlap preroll.
 - **PCM output:** emit only complete interleaved PCM frames. Empty decode output must not stop upstream streaming.
 - **Timeline:** map decoded PCM sample positions to DirectShow reference time. The stream's granule positions are the authoritative sample-position landmarks; `nAvgBytesPerSec` and compressed sample boundaries are not accurate for VBR.
 
@@ -69,25 +69,31 @@ Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segmen
 
 ### Seek recovery strategy
 
-1. On `BeginFlush` / `NewSegment` / input discontinuity, stop carrying partial bytes and packet fragments from the old segment.
-2. Retain the already parsed Vorbis identification/comment/setup data when the media type is unchanged.
-3. Reset Ogg page/packet tracking and Vorbis overlap state. Restore the three-header packet-number offset when the headers were supplied out-of-band.
+1. On `NewSegment` / input discontinuity, stop carrying partial bytes and packet fragments from the old segment. `BeginFlush` alone is only a transport barrier; it must not discard the parsed codec setup.
+2. Retain the already parsed Vorbis identification/comment/setup data when the media type is unchanged. This is essential for Mode 1, whose headers are in-band and may not be present after a seek.
+3. Reset Ogg page/packet tracking and Vorbis synthesis state. Restore the three-header packet-number offset when the headers were supplied out-of-band. The reset is also allowed after EOS so a loop to a new segment can reuse parsed headers.
 4. Scan to the next valid audio page. Ignore padding logical streams and discard any packet hole caused by a page continuation or sequence gap.
-5. Use completed-page granule positions to establish the absolute decoded PCM sample position. A page with granule position -1 is not a timing landmark.
-6. Convert PCM sample positions to 100 ns DirectShow timestamps using the sample rate. Preserve the stream-to-graph time offset established by the initial segment; do not estimate time from compressed byte offsets.
-7. Emit a discontinuity on the first non-empty PCM output after the seek. Do not clear that marker merely because one or more input samples produced no PCM.
+5. For a nonzero seek, decode the first complete page with a valid granule position as synthesis preroll. Consume its PCM without delivering it, but keep the Vorbis overlap history. Do not apply this discard at initial playback or when seeking to time zero.
+6. Use subsequent completed-page granule positions to establish the absolute decoded PCM sample position. A page with granule position -1 is not a timing landmark.
+7. Convert PCM sample positions to 100 ns DirectShow timestamps using the sample rate. Preserve the stream-to-graph time offset established by the initial segment; do not estimate time from compressed byte offsets.
+8. Emit a discontinuity on the first non-empty PCM output after the seek. Do not clear that marker merely because one or more input samples produced no PCM.
+9. Preserve the decoder across `StopStreaming` / `StartStreaming`: DirectShow Stop is not a seek and does not itself rewind the source. Reset only when a new segment or input discontinuity establishes a new source position.
 
 ### Remaining work before calling seeking fixed
 
-- Verify how many packets/pages of pre-roll are needed after a random seek. Vorbis overlap-add and granule trimming make a single arbitrary page an insufficient general guarantee.
+- Verify that one complete page of preroll is sufficient for the Ogg page layouts emitted by AVI Splitter and by other muxers. If the first post-seek page contains no complete packet or too little synthesis history, preroll must continue across additional pages.
 - Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The round-trip test now checks contiguous absolute PCM positions during normal playback and recovery after starting partway through a physical Ogg page.
-- Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, PCM is clamped to the segment stop, and EOS is propagated after a truncated final chunk. Verify AVI startup and stop/restart behavior in a real graph.
+- Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, PCM is clamped to the segment stop, and EOS is propagated after a truncated final chunk. Verify AVI startup, seek-to-zero looping, nonzero seeking, and Stop/Run in a real graph.
+
+## Stop/Run and decoder lifetime
+
+`CTransformFilter::Stop` deactivates the pins and invokes `StopStreaming`; it does not itself seek the upstream source back to zero. The filter therefore no longer destroys its decoder or clears the PCM clock in `StopStreaming` / `StartStreaming`. A stop followed by Run at the current source position must continue with the same Ogg packet and Vorbis overlap state. A new `NewSegment` or input discontinuity is the event that invalidates that state. `NewSegment` now resets the existing decoder instead of destroying it, preserving in-band Mode 1 headers; the reset can also revive a decoder after EOS for loop playback.
 
 ## AVI-specific timing and completion
 
 Microsoft's DirectShow documentation states that the AVI Splitter manufactures audio timestamps from `nAvgBytesPerSec` because AVI does not store a timestamp for each compressed audio packet. This assumes equal packet duration and is inaccurate for VBR audio. Vorbis is VBR, so compressed-input timestamps are suitable only as a segment-origin hint; PCM duration and position must come from decoded Vorbis granule/sample positions.
 
-The DirectShow filter now stores the `NewSegment` stop time and clamps PCM output to that boundary using absolute decoded sample positions. It also propagates downstream EndOfStream even if final decoder validation detects a truncated/incomplete tail. EOS is a graph-control event; withholding it on a decode-validation failure can leave the graph waiting indefinitely.
+The DirectShow filter now stores the `NewSegment` stop time and clamps PCM output to that boundary using absolute decoded sample positions. It also propagates downstream EndOfStream even if final decoder validation detects a truncated/incomplete tail. AVI startup, loop-to-zero, stop/restart, and nonzero seek still require playback verification against the supplied AVI. EOS is a graph-control event; withholding it on a decode-validation failure can leave the graph waiting indefinitely.
 
 Reference: https://learn.microsoft.com/en-us/windows/win32/medfound/usingthecodecdmoswithdirectshow
 
