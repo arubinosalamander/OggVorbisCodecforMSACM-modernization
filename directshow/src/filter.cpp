@@ -1,0 +1,103 @@
+#include <streams.h>
+#include <initguid.h>
+#include <mmreg.h>
+#include "wave_format.h"
+#include <memory>
+#include <new>
+#include <algorithm>
+
+using namespace vorbis_mf;
+DEFINE_GUID(CLSID_LegacyVorbisDirectShowDecoder,0x8c6c71a1,0x9c7b,0x4f2a,0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11);
+namespace {
+const WCHAR kFilterName[]=L"Legacy Vorbis ACM WAVE Decoder";
+const AMOVIESETUP_MEDIATYPE kInputTypes[]={{&MEDIATYPE_Audio,&MEDIASUBTYPE_NULL}};
+const AMOVIESETUP_MEDIATYPE kOutputTypes[]={{&MEDIATYPE_Audio,&MEDIASUBTYPE_PCM}};
+const AMOVIESETUP_PIN kPins[]={
+ {L"Input",FALSE,FALSE,FALSE,FALSE,&CLSID_NULL,nullptr,1,kInputTypes},
+ {L"Output",FALSE,TRUE,FALSE,FALSE,&CLSID_NULL,nullptr,1,kOutputTypes}
+};
+const AMOVIESETUP_FILTER kSetup={&CLSID_LegacyVorbisDirectShowDecoder,kFilterName,MERIT_NORMAL,2,kPins};
+
+class LegacyVorbisFilter final : public CTransformFilter {
+ std::unique_ptr<Decoder> decoder_;
+ Format input_{};
+ bool format_ready_=false;
+ HRESULT ReadInputFormat(const CMediaType* mt,Format& f) {
+  if(!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->FormatType()!=FORMAT_WaveFormatEx ||
+     mt->FormatLength()<sizeof(WAVEFORMATEX)) return VFW_E_TYPE_NOT_ACCEPTED;
+  const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
+  if(!w || !find_mode(w->wFormatTag) || !valid_pcm(w->nSamplesPerSec,w->nChannels,16) ||
+     w->wBitsPerSample!=16 || w->nBlockAlign!=1 ||
+     mt->FormatLength()<LONG(sizeof(WAVEFORMATEX)+w->cbSize) || w->cbSize<8)
+   return VFW_E_TYPE_NOT_ACCEPTED;
+  f.rate=w->nSamplesPerSec; f.ch=w->nChannels; f.tag=w->wFormatTag; f.avg=w->nAvgBytesPerSec;
+  f.extra.assign(mt->Format()+sizeof(WAVEFORMATEX),mt->Format()+sizeof(WAVEFORMATEX)+w->cbSize);
+  return quality_index(f.rate,f.ch,f.avg)>=0 ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+ }
+public:
+ LegacyVorbisFilter(LPUNKNOWN pUnk,HRESULT* phr):CTransformFilter(kFilterName,pUnk,CLSID_LegacyVorbisDirectShowDecoder){if(phr)*phr=S_OK;}
+ HRESULT CheckInputType(const CMediaType* mt) override { Format f; return ReadInputFormat(mt,f); }
+ HRESULT GetMediaType(int pos,CMediaType* mt) override {
+  if(pos<0)return E_INVALIDARG; if(pos>0)return VFW_S_NO_MORE_ITEMS;
+  if(!m_pInput || !m_pInput->IsConnected())return E_UNEXPECTED;
+  Format f; HRESULT hr=ReadInputFormat(&m_pInput->CurrentMediaType(),f); if(FAILED(hr))return hr;
+  WAVEFORMATEX w{}; w.wFormatTag=WAVE_FORMAT_PCM; w.nChannels=WORD(f.ch);
+  w.nSamplesPerSec=f.rate; w.wBitsPerSample=16; w.nBlockAlign=WORD(f.ch*2);
+  w.nAvgBytesPerSec=f.rate*f.ch*2; w.cbSize=0;
+  mt->SetType(&MEDIATYPE_Audio); mt->SetSubtype(&MEDIASUBTYPE_PCM);
+  mt->SetFormatType(&FORMAT_WaveFormatEx); mt->SetTemporalCompression(FALSE);
+  mt->SetSampleSize(w.nBlockAlign); return mt->SetFormat(reinterpret_cast<BYTE*>(&w),sizeof(w));
+ }
+ HRESULT CheckTransform(const CMediaType* in,const CMediaType* out) override {
+  Format f; HRESULT hr=ReadInputFormat(in,f); if(FAILED(hr))return hr;
+  if(*out->Type()!=MEDIATYPE_Audio || *out->Subtype()!=MEDIASUBTYPE_PCM ||
+     *out->FormatType()!=FORMAT_WaveFormatEx || out->FormatLength()<sizeof(WAVEFORMATEX))
+   return VFW_E_TYPE_NOT_ACCEPTED;
+  const auto* w=reinterpret_cast<const WAVEFORMATEX*>(out->Format());
+  return w->wFormatTag==WAVE_FORMAT_PCM && w->wBitsPerSample==16 &&
+    w->nChannels==f.ch && w->nSamplesPerSec==f.rate && w->nBlockAlign==f.ch*2
+    ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+ }
+ HRESULT DecideBufferSize(IMemAllocator* alloc,ALLOCATOR_PROPERTIES* props) override {
+  if(!alloc||!props)return E_POINTER;
+  auto* w=reinterpret_cast<WAVEFORMATEX*>(m_pOutput->CurrentMediaType().Format()); if(!w)return E_UNEXPECTED;
+  props->cBuffers=4; props->cbBuffer=std::max<LONG>(props->cbBuffer,LONG(w->nAvgBytesPerSec));
+  props->cbAlign=w->nBlockAlign; props->cbPrefix=0;
+  ALLOCATOR_PROPERTIES actual{}; HRESULT hr=alloc->SetProperties(props,&actual);
+  if(FAILED(hr))return hr;
+  return actual.cbBuffer>=props->cbBuffer && actual.cBuffers>=props->cBuffers ? S_OK : E_FAIL;
+ }
+ HRESULT StartStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StartStreaming();}
+ HRESULT StopStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StopStreaming();}
+ HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
+  if(!in||!out)return E_POINTER;
+  if(!format_ready_) {
+   HRESULT hr=ReadInputFormat(&m_pInput->CurrentMediaType(),input_); if(FAILED(hr))return hr;
+   try {const Mode* mode=find_mode(uint16_t(input_.tag));
+    Bytes hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,input_.extra.data(),input_.extra.size());
+    decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr);
+   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
+   format_ready_=true;
+  }
+  BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
+  hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
+  LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
+  try {Bytes pcm=decoder_->push(src,size_t(n)); if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
+   if(!pcm.empty())CopyMemory(dst,pcm.data(),pcm.size());
+   hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
+   REFERENCE_TIME start=0,stop=0; if(SUCCEEDED(in->GetTime(&start,&stop)))out->SetTime(&start,&stop);
+   out->SetSyncPoint(in->IsSyncPoint()==S_OK); out->SetDiscontinuity(in->IsDiscontinuity()==S_OK);
+   out->SetPreroll(in->IsPreroll()==S_OK); return S_OK;
+  } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
+ }
+ HRESULT EndOfStream() override {
+  if(decoder_){try{decoder_->finish();}catch(...){return VFW_E_INVALID_FILE_FORMAT;}}
+  return CTransformFilter::EndOfStream();
+ }
+};
+CUnknown* WINAPI CreateInstance(LPUNKNOWN pUnk,HRESULT* phr) {
+ auto* p=new(std::nothrow) LegacyVorbisFilter(pUnk,phr); if(!p&&phr)*phr=E_OUTOFMEMORY; return p;
+}
+}
+CFactoryTemplate g_Templates[]={{const_cast<LPWSTR>(kFilterName),&CLSID_LegacyVorbisDirectShowDecoder,CreateInstance,nullptr,const_cast<AMOVIESETUP_FILTER*>(&kSetup)}};
+int g_cTemplates=sizeof(g_Templates)/sizeof(g_Templates[0]);
