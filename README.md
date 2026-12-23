@@ -37,7 +37,7 @@ The original ACM driver source, installation files, and documentation remain in 
 
 The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and creates temporary development artifacts. A separate tag-triggered workflow publishes versioned binaries to GitHub Releases.
 
-One manual test also verified decoding a Mode 3+ file to PCM WAVE; MediaInfo recognized the output as PCM and playback sounded normal. This is a single-file result, not comprehensive compatibility coverage. See [`mf-transform/README.md`](mf-transform/README.md) for build, installation and registration details. The DirectShow and FFmpeg directories currently contain integration plans only; they are not yet usable decoder plugins.
+One manual test also verified decoding a Mode 3+ file to PCM WAVE; MediaInfo recognized the output as PCM and playback sounded normal. This is a single-file result, not comprehensive compatibility coverage. See [`mf-transform/README.md`](mf-transform/README.md) for build, installation and registration details. The DirectShow directory now contains an experimental filter implementation and build scripts, but it has not yet been compiled or validated on Windows and is not a tested MPC-HC plugin. The FFmpeg directory remains an integration plan; no FFmpeg decoder patch is included.
 
 ## License
 
