@@ -43,6 +43,41 @@ int main() {
    feed(e.pad_to_rate(rate*unit,avg,65536,true));
    d.finish();
    require(!pcm.empty() && pcm.size()%unit==0,"empty or unaligned PCM");
+   if(m.number==3) {
+    // Simulate a page-aligned seek: discard the first audio page while
+    // retaining the fixed headers, then ensure libogg's packet-hole marker
+    // is skipped and later Vorbis packets still decode.
+    Bytes seek_data;
+    bool skipped_audio_page=false;
+    for(size_t p=0;p<compressed.size();) {
+     require(p+27<=compressed.size() && compressed[p]=='O' &&
+             compressed[p+1]=='g' && compressed[p+2]=='g' &&
+             compressed[p+3]=='S',"invalid test Ogg page");
+     const size_t segments=compressed[p+26];
+     require(p+27+segments<=compressed.size(),"truncated test Ogg lacing");
+     size_t body=0;
+     for(size_t i=0;i<segments;++i) body+=compressed[p+27+i];
+     const size_t page_size=27+segments+body;
+     require(p+page_size<=compressed.size(),"truncated test Ogg body");
+     const uint32_t serial=uint32_t(compressed[p+14]) |
+       (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
+       (uint32_t(compressed[p+17])<<24);
+     if(serial==0 && !skipped_audio_page) skipped_audio_page=true;
+     else append(seek_data,compressed.data()+p,page_size);
+     p+=page_size;
+    }
+    require(skipped_audio_page && !seek_data.empty(),"seek fixture missing audio pages");
+    Decoder seek_decoder(rate,ch,hdr);
+    Bytes seek_pcm;
+    for(size_t p=0;p<seek_data.size();) {
+     size_t n=std::min<size_t>(997,seek_data.size()-p);
+     Bytes x=seek_decoder.push(seek_data.data()+p,n);
+     append(seek_pcm,x.data(),x.size()); p+=n;
+    }
+    seek_decoder.finish();
+    require(!seek_pcm.empty() && seek_pcm.size()%unit==0,
+            "decoder did not recover after skipped Ogg page");
+   }
    std::printf("tag=%04x rate=%u ch=%u quality=%u compressed=%zu pcm=%zu\\n",
                m.tag,rate,ch,quality,compressed.size(),pcm.size());
   }
