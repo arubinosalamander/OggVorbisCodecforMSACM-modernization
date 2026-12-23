@@ -46,9 +46,9 @@ int main() {
    d.finish();
    require(!pcm.empty() && pcm.size()%unit==0,"empty or unaligned PCM");
    if(m.number==3) {
-    // Simulate a page-aligned seek: discard the first audio page while
-    // retaining the fixed headers, then ensure libogg's packet-hole marker
-    // is skipped and later Vorbis packets still decode.
+    // Simulate a seek into the stream: discard the first audio page while
+    // retaining the fixed headers, then begin partway through the next
+    // physical page so the sync layer must skip its damaged prefix.
     Bytes seek_data;
     bool skipped_audio_page=false;
     for(size_t p=0;p<compressed.size();) {
@@ -69,9 +69,12 @@ int main() {
      p+=page_size;
     }
     require(skipped_audio_page && !seek_data.empty(),"seek fixture missing audio pages");
-    // Start at an arbitrary byte offset before the next intact Ogg page.
+    // Begin inside the first remaining page, preceded by non-Ogg bytes.
+    // The parser must discard the partial page and resynchronize at a later
+    // capture pattern before it can recover the logical audio stream.
+    const size_t cut=std::min<size_t>(37,seek_data.size()-1);
     Bytes seek_input(13,0x55);
-    append(seek_input,seek_data.data(),seek_data.size());
+    append(seek_input,seek_data.data()+cut,seek_data.size()-cut);
     Decoder seek_decoder(rate,ch,hdr);
     seek_decoder.reset_for_seek();
     Bytes seek_pcm;
