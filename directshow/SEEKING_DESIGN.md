@@ -81,7 +81,15 @@ Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segmen
 
 - Verify how many packets/pages of pre-roll are needed after a random seek. Vorbis overlap-add and granule trimming make a single arbitrary page an insufficient general guarantee.
 - Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The round-trip test now checks contiguous absolute PCM positions during normal playback and recovery after starting partway through a physical Ogg page.
-- Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, and that the resulting PCM timestamps match the segment start.
+- Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, PCM is clamped to the segment stop, and EOS is propagated after a truncated final chunk. Verify AVI startup and stop/restart behavior in a real graph.
+
+## AVI-specific timing and completion
+
+Microsoft's DirectShow documentation states that the AVI Splitter manufactures audio timestamps from `nAvgBytesPerSec` because AVI does not store a timestamp for each compressed audio packet. This assumes equal packet duration and is inaccurate for VBR audio. Vorbis is VBR, so compressed-input timestamps are suitable only as a segment-origin hint; PCM duration and position must come from decoded Vorbis granule/sample positions.
+
+The DirectShow filter now stores the `NewSegment` stop time and clamps PCM output to that boundary using absolute decoded sample positions. It also propagates downstream EndOfStream even if final decoder validation detects a truncated/incomplete tail. EOS is a graph-control event; withholding it on a decode-validation failure can leave the graph waiting indefinitely.
+
+Reference: https://learn.microsoft.com/en-us/windows/win32/medfound/usingthecodecdmoswithdirectshow
 
 ## Automated regression coverage
 
