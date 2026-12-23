@@ -23,8 +23,34 @@ register a DirectShow filter category/merit and a unique CLSID, and ship with
 x64 install/uninstall scripts. Registration must be reversible and must not
 remove unrelated Vorbis or system filter registrations.
 
-## Status
+## Build
 
-Scaffolding/documentation only. No DirectShow filter DLL is built by the
-current CMake project yet, and this directory must not be treated as an
-installable filter. MPC-HC/MPC-BE playback validation remains pending.
+The initial filter source and CMake project are present. Build requires the
+Windows SDK, Visual Studio 2022, the bundled RC3 sources, and the x64
+DirectShow BaseClasses (the directory containing `streams.h` plus a matching
+`strmbase.lib`). Build the BaseClasses separately for x64.
+
+```powershell
+cmake -S directshow -B build-dshow -A x64 `
+  -DOGG_SOURCE_DIR=src/libogg `
+  -DVORBIS_SOURCE_DIR=src/libvorbis `
+  -DDIRECTSHOW_BASECLASSES_INCLUDE_DIR="C:/path/to/baseclasses" `
+  -DDIRECTSHOW_BASECLASSES_LIBRARY="C:/path/to/x64/strmbase.lib"
+cmake --build build-dshow --config Release
+```
+
+Register and unregister from elevated 64-bit PowerShell:
+
+```powershell
+./directshow/install.ps1
+./directshow/uninstall.ps1
+```
+
+## Status and limitations
+
+Initial implementation is present, but it has **not yet been compiled or
+validated on a Windows machine**. Treat it as experimental source, not as a
+tested player component. The filter currently targets the six legacy
+compressed WAVE tags and 16-bit PCM output. MPC-HC/MPC-BE playback, seeking,
+flush/reconnect behavior, and real-world files across all modes remain to be
+tested. The DirectShow BaseClasses dependency is external and is not bundled.
