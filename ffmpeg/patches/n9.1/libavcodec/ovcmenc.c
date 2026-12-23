@@ -4,6 +4,7 @@
  * The output is a sequence of complete Ogg pages using the historical
  * OggVorbisCodecforMSACM packet/header rules. It is not current Vorbis.
  */
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 
