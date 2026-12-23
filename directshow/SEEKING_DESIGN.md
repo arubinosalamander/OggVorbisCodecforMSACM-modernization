@@ -49,7 +49,7 @@ This is important: the legacy ACM driver was not evidence that byte-accurate com
 2. **Resetting Ogg state also resets packet numbering.** The fixed headers for Modes 2/3 have already been parsed into `vorbis_info`; they are not replayed through the newly reset Ogg stream. libvorbis computes the audio-block sequence from Ogg packet number minus three. After an Ogg reset, the decoder must restore `stream.packetno = 3`; otherwise the first audio packet is assigned the wrong Vorbis sequence number and the initial granule-position correction is applied at the wrong packet. This is now corrected.
 3. **Compressed input timestamps are not PCM timestamps.** A compressed sample may contain a variable number of packets and may produce no PCM at all. PCM timestamps must be based on decoded sample positions, not on the byte length or timestamps of compressed chunks.
 4. **An arbitrary byte seek may land inside a page or a continued packet.** The parser must resynchronize to a later intact page, discard the incomplete packet, and continue. A packet hole is recoverable and must not destroy the entire filter instance.
-5. **A decoder reset alone does not guarantee sample-accurate seeking.** The Vorbis decoder's overlap history and granule-position state need a valid restart strategy. The current implementation resets synthesis state, but it still needs a granule-position-aware PCM timeline and more complete seek tests.
+5. **A decoder reset alone does not guarantee sample-accurate seeking.** The Vorbis decoder's overlap history and granule-position state need a valid restart strategy. The decoder now drains PCM only after a page supplies a valid granule-position landmark and exposes the first PCM sample index as `vd.granulepos - available_samples`. The DirectShow filter maps that absolute sample index to the segment timeline and discards decoded samples before the requested segment start.
 
 ## Intended DirectShow design
 
@@ -73,10 +73,9 @@ The DirectShow filter must treat these as separate layers:
 
 ### Remaining work before calling seeking fixed
 
-- Refactor the decoder result to expose the absolute PCM sample position associated with each returned PCM block, using the Vorbis DSP granule position only after a completed packet/page provides a valid landmark.
 - Verify how many packets/pages of pre-roll are needed after a random seek. Vorbis overlap-add and granule trimming make a single arbitrary page an insufficient general guarantee.
-- Add tests for page-aligned and mid-page seeks, a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment.
-- Add a DirectShow integration test that confirms an empty first transform result does not terminate upstream delivery.
+- Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The current round-trip test checks that normal and page-skipped decoding return PCM with absolute granule positions.
+- Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, and that the resulting PCM timestamps match the segment start.
 
 ## References
 
