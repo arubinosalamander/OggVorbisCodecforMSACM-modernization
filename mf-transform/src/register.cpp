@@ -38,16 +38,19 @@ static HRESULT mft_register(bool enc) {
    0,enc?1:6,enc?&pcm:compressed,enc?6:1,enc?compressed:&pcm,nullptr);
 }
 extern "C" __declspec(dllexport) HRESULT __stdcall DllUnregisterServer() {
- MFTUnregister(CLSID_VorbisEncoder); MFTUnregister(CLSID_VorbisDecoder);
+ HRESULT startup=MFStartup(MF_VERSION,MFSTARTUP_LITE);
+ if(SUCCEEDED(startup)) { MFTUnregister(CLSID_VorbisEncoder); MFTUnregister(CLSID_VorbisDecoder); MFShutdown(); }
  RegDeleteTreeW(HKEY_CLASSES_ROOT,key(CLSID_VorbisEncoder).c_str());
  RegDeleteTreeW(HKEY_CLASSES_ROOT,key(CLSID_VorbisDecoder).c_str());
  return S_OK;
 }
 extern "C" __declspec(dllexport) HRESULT __stdcall DllRegisterServer() {
- HRESULT h=com_register(CLSID_VorbisEncoder,L"Legacy Vorbis Encoder");
+ HRESULT h=MFStartup(MF_VERSION,MFSTARTUP_LITE); if(FAILED(h)) return h;
+ h=com_register(CLSID_VorbisEncoder,L"Legacy Vorbis Encoder");
  if(SUCCEEDED(h)) h=com_register(CLSID_VorbisDecoder,L"Legacy Vorbis Decoder");
  if(SUCCEEDED(h)) h=mft_register(true);
  if(SUCCEEDED(h)) h=mft_register(false);
+ MFShutdown();
  if(FAILED(h)) DllUnregisterServer();
  return h;
 }
