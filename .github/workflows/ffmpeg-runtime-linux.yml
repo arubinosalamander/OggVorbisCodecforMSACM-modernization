@@ -1,0 +1,86 @@
+name: FFmpeg 9.1 runtime integration
+
+on:
+  push:
+    branches: [ffmpeg-integration]
+    paths:
+      - 'ffmpeg/**'
+      - 'mf-transform/include/**'
+      - 'mf-transform/cmake/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/ffmpeg-runtime-linux.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'ffmpeg/**'
+      - 'mf-transform/include/**'
+      - 'mf-transform/cmake/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/ffmpeg-runtime-linux.yml'
+
+jobs:
+  linux-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build portable OVCM-M bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch FFmpeg 9.1
+        run: git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
+      - name: Apply OVCM-M integration
+        run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure FFmpeg
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --enable-ffmpeg \
+            --enable-decoder=ovcm --enable-encoder=ovcm \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
+            --enable-demuxer=wav,avi --enable-muxer=wav,avi \
+            --enable-protocol=file \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build FFmpeg CLI
+        run: make -C ffmpeg-src --jobs=2 ffmpeg
+      - name: Generate PCM test source
+        run: |
+          python3 - <<'PY'
+          import math, struct, wave
+          rate = 44100
+          with wave.open("input.wav", "wb") as w:
+              w.setnchannels(2)
+              w.setsampwidth(2)
+              w.setframerate(rate)
+              frames = bytearray()
+              for i in range(rate):
+                  sample = int(12000 * math.sin(2 * math.pi * 440 * i / rate))
+                  frames += struct.pack("<hh", sample, sample)
+              w.writeframes(frames)
+          PY
+      - name: Test six-mode fixture decoder path
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -f s16le fixture.pcm
+          test -s fixture.pcm
+      - name: Test WAV encode and decode
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
+          ffmpeg-src/ffmpeg -v error -i encoded.wav -f s16le decoded-wav.pcm
+          test -s decoded-wav.pcm
+      - name: Test AVI encode and decode
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 -f avi encoded.avi
+          ffmpeg-src/ffmpeg -v error -i encoded.avi -f s16le decoded-avi.pcm
+          test -s decoded-avi.pcm
