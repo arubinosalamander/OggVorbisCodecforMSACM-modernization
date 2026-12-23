@@ -1,23 +1,24 @@
-# Vorbis Media Foundation Transform
+# Legacy Vorbis Media Foundation Transform
 
-Target: Windows 10/11 x64. Independent MFT port, not an ACM driver.
+Windows 10/11 x64, synchronous IMFTransform encoder and decoder. Work is on the mf-transform branch; the original ACM source is unchanged.
 
-## Legacy formats
-- Tags 0x674f, 0x6750, 0x6751 and 0x676f, 0x6770, 0x6771.
-- PCM: signed 16-bit, mono/stereo; 48000, 44100, 22050, 11025 Hz.
-- Mode 1 carries headers in the stream; mode 2 carries headers in format extra data; mode 3 reconstructs headers.
-- Plus variants require separate padding stream handling.
-- See ../src/vorbisacm for the reference implementation.
+## Implemented (not yet compiled or verified)
+- Six WAVE tags: 674f, 6750, 6751, 676f, 6770, 6771.
+- PCM 16-bit mono/stereo at 11025, 22050, 44100 and 48000 Hz.
+- Legacy quality table, VBR encoding, incremental Ogg/Vorbis decoding, mode 1/2/3 header handling, plus-mode padding policy.
+- IMFTransform type negotiation, input/output, drain/flush, COM factories and registration exports.
+- Codec round-trip smoke test across all modes, rates and channels.
 
-## Current status
-Only the mode and quality mapping header has been added. This is not yet a buildable MFT. No Windows build or interoperability test has been run.
+## Build
+Install Visual Studio 2022 C++ tools, Windows SDK and CMake 3.20+. Build the RC3 libogg, libvorbis and libvorbisenc libraries for x64 with compatible runtime settings, and install their headers and libraries to prefixes. The imported source repositories are arubinosalamander/ogg-1.0rc3 and arubinosalamander/vorbis-1.0rc3. The CMake project expects installed libraries; it does not build those dependencies itself.
 
-## Dependencies
-Use the imported ogg-1.0rc3 and vorbis-1.0rc3 sources, subject to their actual availability and licenses. Both repositories were listed with size 0 by GitHub; verify that source files have been pushed.
+```powershell
+cmake -S mf-transform -B build-mf -A x64 -DOGG_ROOT=C:/deps/ogg -DVORBIS_ROOT=C:/deps/vorbis
+cmake --build build-mf --config Release
+ctest --test-dir build-mf -C Release --output-on-failure
+```
 
-## Remaining work
-1. Format serialization and validation, including mode 2 headers.
-2. Encoder/decoder stream adapters, Ogg packet and page handling.
-3. Plus padding and EOS/drain.
-4. IMFTransform implementation, COM registration and CMake build.
-5. Cross-compatibility tests against the original ACM.
+If the libraries are shared, make their DLLs available on PATH. For registration, run elevated x64 regsvr32 on build-mf/Release/vorbis_mf.dll; unregister with regsvr32 /u. CLSIDs are in include/mft.h.
+
+## Remaining validation
+No Windows build or runtime tests have been executed yet. Verify RC3 API compatibility, MF registration and discovery, output timestamps, drain/flush and plus-mode padding against the original ACM. The smoke test is self-round-trip only, not proof of ACM interoperability. Compare both directions with original ACM-generated files, including mode 2 extra data and mode 3 codebooks. Add COM/MFT host tests and package a ZIP after a successful build.
