@@ -20,6 +20,7 @@ int main() {
    Decoder d(rate,ch,hdr);
    Bytes compressed,pcm;
    ogg_int64_t last_pcm_end=-1;
+   size_t unit=ch*2;
    constexpr unsigned frames=8192;
    Bytes input;
    for(unsigned i=0;i<frames;++i) for(unsigned c=0;c<ch;++c) {
@@ -41,7 +42,6 @@ int main() {
      append(pcm,x.data(),x.size()); p+=n;
     }
    };
-   size_t unit=ch*2;
    for(size_t p=0;p<input.size();) {
     size_t n=std::min<size_t>(512*unit,input.size()-p);
     feed(e.push(input.data()+p,n)); p+=n;
