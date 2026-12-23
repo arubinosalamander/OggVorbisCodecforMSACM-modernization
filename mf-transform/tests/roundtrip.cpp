@@ -103,13 +103,21 @@ int main() {
     // decoder object.
     seek_decoder.reset_for_seek(false);
     Bytes loop_pcm;
+    // The AVI fixture stores the three Ogg header packets in the data
+    // stream as well as supplying them through the Mode 3 WAVEFORMATEX data.
+    // Feed those duplicate pages before the audio pages.
+    for(size_t p=0;p<hdr.size();) {
+     size_t n=std::min<size_t>(733,hdr.size()-p);
+     Bytes x=seek_decoder.push(hdr.data()+p,n);
+     append(loop_pcm,x.data(),x.size()); p+=n;
+    }
     for(size_t p=0;p<compressed.size();) {
      size_t n=std::min<size_t>(733,compressed.size()-p);
      Bytes x=seek_decoder.push(compressed.data()+p,n);
      append(loop_pcm,x.data(),x.size()); p+=n;
     }
     seek_decoder.finish();
-    require(loop_pcm==pcm,"decoder restart changed PCM after segment reset");
+    require(loop_pcm==pcm,"duplicate in-band headers or post-EOS reset changed PCM");
    }
    std::printf("tag=%04x rate=%u ch=%u quality=%u compressed=%zu pcm=%zu\\n",
                m.tag,rate,ch,quality,compressed.size(),pcm.size());
