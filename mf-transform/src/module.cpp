@@ -19,11 +19,11 @@ public:
  }
  STDMETHODIMP LockServer(BOOL) override { return S_OK; }
 };
-extern "C" __declspec(dllexport) HRESULT __stdcall DllGetClassObject(REFCLSID cls,REFIID id,void** p) {
+extern "C" HRESULT __stdcall VorbisGetClassObject(REFCLSID cls,REFIID id,void** p) {
  if(!p) return E_POINTER; *p=nullptr;
  if(cls!=CLSID_VorbisEncoder && cls!=CLSID_VorbisDecoder) return CLASS_E_CLASSNOTAVAILABLE;
  auto f=new(std::nothrow) Factory(cls==CLSID_VorbisEncoder); if(!f) return E_OUTOFMEMORY;
  HRESULT h=f->QueryInterface(id,p); f->Release(); return h;
 }
 // Keep the module loaded while the host may still hold transform instances.
-extern "C" __declspec(dllexport) HRESULT __stdcall DllCanUnloadNow() { return S_FALSE; }
+extern "C" HRESULT __stdcall VorbisCanUnloadNow() { return S_FALSE; }
