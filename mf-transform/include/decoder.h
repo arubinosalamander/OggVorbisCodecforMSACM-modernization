@@ -18,7 +18,10 @@ class Decoder {
   ogg_page pg{}; ogg_packet op{};
   int result;
   while((result=ogg_sync_pageout(&sync,&pg))!=0) {
-   require(result>0,"corrupt Ogg page");
+   // A byte-level seek may start in the middle of an Ogg page. libogg
+   // returns -1 after skipping unsynchronized bytes; keep scanning until
+   // the next complete capture pattern instead of aborting the stream.
+   if(result<0) continue;
    int serial=ogg_page_serialno(&pg);
    if(serial==-1) continue;
    require(serial==0,"unexpected audio serial");
