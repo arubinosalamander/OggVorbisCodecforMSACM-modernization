@@ -47,7 +47,13 @@ public:
   w.nAvgBytesPerSec=f.rate*f.ch*2; w.cbSize=0;
   mt->SetType(&MEDIATYPE_Audio); mt->SetSubtype(&MEDIASUBTYPE_PCM);
   mt->SetFormatType(&FORMAT_WaveFormatEx); mt->SetTemporalCompression(FALSE);
-  mt->SetSampleSize(w.nBlockAlign); return mt->SetFormat(reinterpret_cast<BYTE*>(&w),sizeof(w));
+  // Set the format block first, then set lSampleSize explicitly. Some
+  // BaseClasses CMediaType implementations reset sample-size metadata when
+  // SetFormat is called; PCM must advertise one complete block (nBlockAlign).
+  hr=mt->SetFormat(reinterpret_cast<BYTE*>(&w),sizeof(w));
+  if(FAILED(hr)) return hr;
+  mt->SetSampleSize(w.nBlockAlign);
+  return S_OK;
  }
  HRESULT CheckTransform(const CMediaType* in,const CMediaType* out) override {
   Format f; HRESULT hr=ReadInputFormat(in,f); if(FAILED(hr))return hr;
