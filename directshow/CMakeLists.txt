@@ -7,10 +7,10 @@ set(OGG_SOURCE_DIR "" CACHE PATH "Bundled RC3 libogg source tree")
 set(VORBIS_SOURCE_DIR "" CACHE PATH "Bundled RC3 libvorbis source tree")
 set(DIRECTSHOW_BASECLASSES_INCLUDE_DIR "" CACHE PATH "Directory containing streams.h")
 set(DIRECTSHOW_BASECLASSES_LIBRARY "" CACHE FILEPATH "Path to the x64 strmbase.lib")
-if(NOT EXISTS "\${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}/streams.h")
+if(NOT EXISTS "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}/streams.h")
   message(FATAL_ERROR "Set DIRECTSHOW_BASECLASSES_INCLUDE_DIR to the DirectShow BaseClasses include directory")
 endif()
-if(NOT EXISTS "\${DIRECTSHOW_BASECLASSES_LIBRARY}")
+if(NOT EXISTS "${DIRECTSHOW_BASECLASSES_LIBRARY}")
   message(FATAL_ERROR "Set DIRECTSHOW_BASECLASSES_LIBRARY to an x64 strmbase.lib")
 endif()
 if(NOT OGG_SOURCE_DIR OR NOT VORBIS_SOURCE_DIR)
@@ -21,10 +21,10 @@ add_library(vorbis_dshow SHARED src/filter.cpp src/dll.cpp src/vorbis_dshow.def)
 target_compile_features(vorbis_dshow PRIVATE cxx_std_17)
 target_compile_definitions(vorbis_dshow PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_include_directories(vorbis_dshow PRIVATE
-  "\${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
-  "\${OGG_SOURCE_DIR}/include" "\${VORBIS_SOURCE_DIR}/include"
-  "\${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
-target_link_libraries(vorbis_dshow PRIVATE "\${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbis_rc3 ogg_rc3 strmiids quartz ole32 oleaut32 uuid advapi32)
+  "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
+  "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
+  "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+target_link_libraries(vorbis_dshow PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbis_rc3 ogg_rc3 strmiids quartz ole32 oleaut32 uuid advapi32)
 if(MSVC)
   target_compile_options(vorbis_dshow PRIVATE /W4 /EHsc)
 endif()
