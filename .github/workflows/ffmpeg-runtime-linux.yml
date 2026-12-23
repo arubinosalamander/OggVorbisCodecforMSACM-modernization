@@ -72,14 +72,16 @@ jobs:
         run: |
           ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -f s16le fixture.pcm
           test -s fixture.pcm
-      - name: Test WAV encode and decode
+      - name: Test WAV encode and decode for all six legacy modes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
-          python3 -c 'import struct; d=open("encoded.wav","rb").read(); assert struct.unpack_from("<H",d,20)[0] == 0x6771, hex(struct.unpack_from("<H",d,20)[0])'
-          ffmpeg-src/ffmpeg -v error -i encoded.wav -f s16le decoded-wav.pcm
-          test -s decoded-wav.pcm
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$tag.wav"
+            python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(); expected=int(sys.argv[2],16); actual=struct.unpack_from("<H",d,20)[0]; assert actual == expected, (hex(actual),hex(expected))' "encoded-$tag.wav" "$tag"
+            ffmpeg-src/ffmpeg -v error -i "encoded-$tag.wav" -f s16le "decoded-$tag.pcm"
+            test -s "decoded-$tag.pcm"
+          done
       - name: Test AVI encode and decode
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
