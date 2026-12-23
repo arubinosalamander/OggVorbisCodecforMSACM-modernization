@@ -19,6 +19,7 @@ int main() {
               decoder_headers(m,rate,ch,avg,extra.data(),extra.size()));
    Decoder d(rate,ch,hdr);
    Bytes compressed,pcm;
+   ogg_int64_t last_pcm_end=-1;
    constexpr unsigned frames=8192;
    Bytes input;
    for(unsigned i=0;i<frames;++i) for(unsigned c=0;c<ch;++c) {
@@ -31,7 +32,12 @@ int main() {
     for(size_t p=0;p<b.size();) {
      size_t n=std::min<size_t>(137,b.size()-p);
      Bytes x=d.push(b.data()+p,n);
-     if(!x.empty()) require(d.last_pcm_start_sample()>=0,"PCM missing absolute granule position");
+     if(!x.empty()) {
+      const ogg_int64_t start=d.last_pcm_start_sample();
+      require(start>=0,"PCM missing absolute granule position");
+      if(last_pcm_end>=0) require(start==last_pcm_end,"PCM granule positions are not contiguous");
+      last_pcm_end=start+static_cast<ogg_int64_t>(x.size()/unit);
+     }
      append(pcm,x.data(),x.size()); p+=n;
     }
    };
