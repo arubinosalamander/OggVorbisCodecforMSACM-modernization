@@ -21,7 +21,7 @@ inline void page_bytes(Bytes& b,const ogg_page& p) {
 class Encoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{};
  vorbis_block vb{}; ogg_stream_state audio{},pad{};
- bool dsp=false,block=false,astream=false,pstream=false,ended=false;
+ bool dsp=false,block=false,astream=false,pstream=false,ended=false,header_sent=false;
  unsigned channels=0; Mode mode{}; uint64_t src=0,dst=0,padded=0;
  void clear() noexcept {
   if(pstream) ogg_stream_clear(&pad);
@@ -66,7 +66,7 @@ public:
   require(!ended,"encoder ended"); require(bytes%(2*channels)==0,"partial PCM frame");
   require(!bytes || pcm,"null PCM");
   Bytes out; ogg_page pg{}; ogg_packet op{};
-  if(src==0 && dst==0 && mode.number==1) out=headers;
+  if(!header_sent) { if(mode.number==1) out=headers; header_sent=true; }
   // Header bytes are deliberately excluded from pseudo-CBR accounting.
   size_t frames=bytes/(2*channels), pos=0;
   while(pos<frames) {
