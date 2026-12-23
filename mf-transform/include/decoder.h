@@ -7,6 +7,7 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  unsigned headers=0, channels=0, rate=0;
+ int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1;
  void clear() noexcept {
   if(block) vorbis_block_clear(&vb);
@@ -24,20 +25,26 @@ class Decoder {
    // the next complete capture pattern instead of aborting the stream.
    if(result<0) continue;
    int serial=ogg_page_serialno(&pg);
+   // The legacy pseudo-CBR padding stream uses serial -1. Ogg audio stream
+   // serial numbers are otherwise arbitrary; do not assume the encoder's
+   // historical value 0 when decoding files produced by other muxers.
    if(serial==-1) continue;
-   require(serial==0,"unexpected audio serial");
    if(!stream_ok) {
     // A normal stream must begin with BOS. After a seek, however, the
     // initial Vorbis headers are already installed and the first page may
     // be any later page in the same logical stream.
     require(headers==3 || ogg_page_bos(&pg)!=0,"missing BOS");
     require(ogg_stream_init(&stream,serial)==0,"stream init"); stream_ok=true;
+    audio_serial_=serial;
     // The three Vorbis headers are installed out-of-band for modes 2/3.
     // libvorbis derives the audio-block sequence as packetno - 3, so the
     // first audio packet must retain the same packet numbering it would
     // have had after the in-band identification/comment/setup packets.
     if(headers==3) stream.packetno=3;
    }
+   // Ignore other logical streams (including muxer-specific metadata or
+   // padding streams) after binding to the first audio candidate.
+   if(serial!=audio_serial_) continue;
    require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
    int packet;
    bool audio_packet_seen=false;
