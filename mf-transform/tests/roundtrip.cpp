@@ -101,15 +101,14 @@ int main() {
     // headers while resetting Ogg transport and Vorbis synthesis state.
     // This models looping back to the beginning without rebuilding the
     // decoder object.
-    Decoder loop_decoder(rate,ch,hdr);
-    loop_decoder.reset_for_seek(false);
+    seek_decoder.reset_for_seek(false);
     Bytes loop_pcm;
     for(size_t p=0;p<compressed.size();) {
      size_t n=std::min<size_t>(733,compressed.size()-p);
-     Bytes x=loop_decoder.push(compressed.data()+p,n);
+     Bytes x=seek_decoder.push(compressed.data()+p,n);
      append(loop_pcm,x.data(),x.size()); p+=n;
     }
-    loop_decoder.finish();
+    seek_decoder.finish();
     require(loop_pcm==pcm,"decoder restart changed PCM after segment reset");
    }
    std::printf("tag=%04x rate=%u ch=%u quality=%u compressed=%zu pcm=%zu\\n",
