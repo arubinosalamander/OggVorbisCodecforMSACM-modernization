@@ -35,27 +35,41 @@ that data and does not reinterpret it as current Vorbis extradata.
 
 ## Build/link boundary
 
-The bridge is a Windows DLL built from the existing OVCM-M C++ implementation
-and bundled RC3 libogg/libvorbis. Build it with the same MSVC toolchain and
-runtime as the FFmpeg build:
+The bridge is platform-neutral and reuses the existing RC3 C++ implementation.
+It does not include Windows Media Foundation headers.
 
-```powershell
-cmake -S C:\path\to\OVCM-M\mf-transform -B C:\build\ovcm-bridge -DOGG_SOURCE_DIR=C:\src\libogg-1.0rc3 -DVORBIS_SOURCE_DIR=C:\src\libvorbis-1.0rc3 -DBUILD_TESTING=ON
-cmake --build C:\build\ovcm-bridge --config Release
-ctest --test-dir C:\build\ovcm-bridge -C Release --output-on-failure
+For a portable Linux build and bridge test:
+
+```sh
+cmake -S OVCM-M/ffmpeg/bridge -B build/ovcm-bridge \
+  -DOGG_SOURCE_DIR=OVCM-M/src/libogg \
+  -DVORBIS_SOURCE_DIR=OVCM-M/src/libvorbis \
+  -DBUILD_TESTING=ON
+cmake --build build/ovcm-bridge --parallel
+ctest --test-dir build/ovcm-bridge --output-on-failure
 ```
 
-The resulting `ovcm_ffmpeg_bridge.dll` and import library must be available to
-the FFmpeg build. Configure FFmpeg with the bridge include/library paths and
-the MSVC toolchain, for example:
+For the Windows x64 distribution, the existing MFT CMake project also builds
+the bridge as `ovcm_ffmpeg_bridge.dll` and produces its import library
+`ovcm_ffmpeg_bridge.lib`. Build it with the same MSVC toolchain and runtime
+as the FFmpeg build:
+
+```powershell
+cmake -S OVCM-M/mf-transform -B build/ovcm-bridge -DOGG_SOURCE_DIR=OVCM-M/src/libogg -DVORBIS_SOURCE_DIR=OVCM-M/src/libvorbis -DBUILD_TESTING=ON
+cmake --build build/ovcm-bridge --config Release
+ctest --test-dir build/ovcm-bridge -C Release --output-on-failure
+```
+
+Apply the FFmpeg patcher, then configure FFmpeg with the bridge import-library
+path and the MSVC toolchain, for example:
 
 ```powershell
 .\configure --toolchain=msvc --enable-decoder=ovcm --enable-encoder=ovcm --extra-ldflags="/LIBPATH:C:\build\ovcm-bridge\Release" --extra-libs="ovcm_ffmpeg_bridge.lib"
 ```
 
-Exact configure arguments and runtime deployment still need validation against
-the chosen FFmpeg n9.1 MSVC environment. The bridge DLL must be alongside the
-FFmpeg executables at runtime.
+Exact configure arguments and runtime deployment must be validated against
+the selected FFmpeg n9.1 MSVC environment. The bridge DLL must be alongside
+the FFmpeg executables at runtime.
 
 ## Usage intent
 
