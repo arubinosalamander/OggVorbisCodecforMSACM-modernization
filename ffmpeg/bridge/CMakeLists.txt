@@ -9,6 +9,10 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/cmake/rc3.cmake")
 
+# The bridge is shared; its bundled static RC3 objects must be position-independent.
+set_target_properties(ogg_rc3 vorbis_rc3 vorbisenc_rc3 PROPERTIES
+  POSITION_INDEPENDENT_CODE ON)
+
 add_library(ovcm_ffmpeg_bridge SHARED ovcm_ffmpeg_bridge.cpp)
 target_compile_features(ovcm_ffmpeg_bridge PUBLIC cxx_std_17)
 target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE
