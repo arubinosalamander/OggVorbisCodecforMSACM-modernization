@@ -26,6 +26,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  REFERENCE_TIME segment_start_=0;
  double segment_rate_=1.0;
  uint64_t pcm_frames_=0;
+ bool pending_discontinuity_=true;
  REFERENCE_TIME frame_time(uint64_t frames) const {
   const long double ticks=static_cast<long double>(frames)*10000000.0L/
     static_cast<long double>(input_.rate)/static_cast<long double>(segment_rate_);
@@ -93,15 +94,15 @@ public:
   return S_OK;
  }
  HRESULT StartStreaming() override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true;
   return CTransformFilter::StartStreaming();
  }
  HRESULT StopStreaming() override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true;
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true;
   segment_start_=start;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
@@ -123,8 +124,12 @@ public:
   BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
-  try {Bytes pcm=decoder_->push(src,size_t(n)); if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
-   if(!pcm.empty())CopyMemory(dst,pcm.data(),pcm.size());
+  try {
+   if(in->IsDiscontinuity()==S_OK) pending_discontinuity_=true;
+   Bytes pcm=decoder_->push(src,size_t(n));
+   if(pcm.empty()) return S_FALSE;
+   if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
+   CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
    // Compressed input sample boundaries are not PCM output boundaries.
    // Timestamp decoded frames from the segment clock instead of copying the
@@ -136,12 +141,11 @@ public:
     const REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
     hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
     pcm_frames_+=frames;
-   } else {
-    out->SetTime(nullptr,nullptr);
    }
    out->SetMediaTime(nullptr,nullptr);
    out->SetSyncPoint(TRUE);
-   out->SetDiscontinuity(in->IsDiscontinuity()==S_OK);
+   out->SetDiscontinuity(pending_discontinuity_ ? TRUE : FALSE);
+   pending_discontinuity_=false;
    out->SetPreroll(in->IsPreroll()==S_OK); return S_OK;
   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
  }
