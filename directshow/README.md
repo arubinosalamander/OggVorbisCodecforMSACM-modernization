@@ -1,6 +1,6 @@
-# DirectShow integration (planned)
+# DirectShow decoder filter (experimental)
 
-This directory is reserved for a native x64 DirectShow decoder filter for the six
+This directory contains an initial native x64 DirectShow decoder filter implementation for the six
 legacy Vorbis WAVE format tags:
 
 - 0x674f — Mode 1
@@ -12,16 +12,9 @@ legacy Vorbis WAVE format tags:
 
 ## Intended design
 
-The DirectShow filter will expose an input pin accepting the legacy compressed
-WAVEFORMATEX formats and an output pin producing signed 16-bit PCM. It will
-reuse the codec implementation under \`mf-transform/include\` and the bundled
-RC3 libogg/libvorbis sources. It will not load or wrap \`vorbis_mf.dll\`; sharing
-the codec layer avoids an unnecessary MFT-to-DirectShow bridge.
+The filter exposes an input pin for the legacy compressed WAVEFORMATEX formats and an output pin for signed 16-bit PCM. It reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`.
 
-The eventual DLL will export \`DllRegisterServer\` and \`DllUnregisterServer\`,
-register a DirectShow filter category/merit and a unique CLSID, and ship with
-x64 install/uninstall scripts. Registration must be reversible and must not
-remove unrelated Vorbis or system filter registrations.
+The DLL exports `DllRegisterServer` and `DllUnregisterServer` through the DirectShow BaseClasses registration helpers. Its install/uninstall scripts use the x64 `regsvr32.exe` and only register or unregister this filter's own CLSID.
 
 ## Build
 
