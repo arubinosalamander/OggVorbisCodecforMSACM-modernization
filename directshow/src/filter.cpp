@@ -108,7 +108,7 @@ public:
   return CTransformFilter::NewSegment(start,stop,rate);
  }
  HRESULT BeginFlush() override {
-  decoder_.reset(); format_ready_=false;
+  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
   return CTransformFilter::BeginFlush();
  }
  HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
