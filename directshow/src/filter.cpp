@@ -23,6 +23,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  std::unique_ptr<Decoder> decoder_;
  Format input_{};
  bool format_ready_=false;
+ bool seek_preroll_=false;
  REFERENCE_TIME segment_start_=0;
  REFERENCE_TIME segment_stop_=0x7fffffffffffffffLL;
  double segment_rate_=1.0;
@@ -97,24 +98,25 @@ public:
   }
   HRESULT hr=CTransformFilter::SetMediaType(direction,mt); if(FAILED(hr))return hr;
   if(direction==PINDIR_INPUT) {
-  input_=std::move(f); decoder_.reset(); format_ready_=false;
+  input_=std::move(f); decoder_.reset(); format_ready_=false; seek_preroll_=false;
   stream_origin_valid_=false; first_input_time_valid_=false;
  }
   return S_OK;
  }
  HRESULT StartStreaming() override {
-  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
-  stream_origin_valid_=false; first_input_time_valid_=false;
+  // Stop/Run does not imply a seek. Keep the Ogg packet and Vorbis overlap
+  // state so a graph resumed at its current source position can continue.
   return CTransformFilter::StartStreaming();
  }
  HRESULT StopStreaming() override {
-  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
-  stream_origin_valid_=false; first_input_time_valid_=false;
+  // Do not rewind or destroy decoder state here. DirectShow Stop changes the
+  // graph state; it does not itself move the source stream position.
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
   decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
   first_input_time_valid_=false;
+  seek_preroll_=(start>0);
   segment_start_=start;
   segment_stop_=stop;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
@@ -135,7 +137,7 @@ public:
     // The constructor consumes the synthetic/fixed Vorbis headers. Start
     // the media segment with fresh Ogg page tracking so the first source
     // page may be either BOS (normal playback) or a later page (seek).
-    decoder_->reset_for_seek();
+    decoder_->reset_for_seek(seek_preroll_);
    } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
    format_ready_=true;
   }
@@ -149,7 +151,8 @@ public:
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
     // Rebase libogg and Vorbis state, but retain the stream-to-media-time
     // origin established before the seek.
-    decoder_->reset_for_seek();
+    seek_preroll_=(segment_start_>0);
+    decoder_->reset_for_seek(seek_preroll_);
    }
    // Remember the first compressed sample's segment-relative timestamp even
    // if that input does not yet complete a page or produce PCM.
