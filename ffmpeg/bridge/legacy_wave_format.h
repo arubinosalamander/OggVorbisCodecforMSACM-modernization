@@ -13,6 +13,11 @@
 
 namespace vorbis_mf {
 
+inline void put32(Bytes& bytes, uint32_t value) {
+    for (unsigned i = 0; i < 4; ++i)
+        bytes.push_back(uint8_t(value >> (8 * i)));
+}
+
 inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
                         uint32_t average_bytes_per_second) {
     Bytes extra;
