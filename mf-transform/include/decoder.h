@@ -29,7 +29,10 @@ class Decoder {
    require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
    int packet;
    while((packet=ogg_stream_packetout(&stream,&op))!=0) {
-    require(packet>0,"packet hole");
+    // A seek can begin on a page whose first packet is continued from an
+    // earlier page. libogg reports that missing fragment as a packet hole;
+    // discard only that damaged packet and resume at the next complete one.
+    if(packet<0) continue;
     if(headers<3) {
      require(vorbis_synthesis_headerin(&vi,&vc,&op)==0,"invalid Vorbis header");
      if(++headers==3) {
