@@ -68,4 +68,14 @@ For registration, run elevated x64 regsvr32 on `build-mf/Release/vorbis_mf.dll`;
 
 ## Legacy interoperability validation
 
-Codec round-trip and CLI help are tested in CI. These self-tests do not prove interoperability with every build of the original ACM driver. For final compatibility validation, compare both directions using files produced by the original vorbis.acm, especially mode 2 extra data, mode 3 codebooks and plus-mode padding.
+Codec round-trip and CLI help are tested in CI. These self-tests do not prove interoperability with every build of the original ACM driver.
+
+### Manual validation: Mode 3+
+
+A user-run test has verified one Mode 3+ file in the decode direction:
+
+- The file was encoded as Mode 3+ (`-m 3p`) at quality index 10 using `vorbis.exe`.
+- `vorbis.exe -d` successfully decoded the file to PCM WAVE.
+- MediaInfo identified the decoded output as PCM, and listening tests found no obvious audio issue.
+
+This is a useful end-to-end interoperability result for the tested file and configuration, but it is a single-file test—not proof for all Mode 3+ streams, quality settings, or the other five modes. Broader validation should include multiple source files and files created by the original `vorbis.acm`, in both directions, especially mode 2 extra data, mode 3 codebooks and plus-mode padding.
