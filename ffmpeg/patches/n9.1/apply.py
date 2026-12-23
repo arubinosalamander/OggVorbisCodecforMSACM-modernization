@@ -33,8 +33,9 @@ if len(sys.argv) != 2:
 FF = Path(sys.argv[1]).resolve()
 if not (FF / "libavcodec" / "codec_id.h").is_file():
     raise SystemExit(f"not an FFmpeg source directory: {FF}")
-if "n9.1" not in (FF / "RELEASE").read_text(encoding="utf-8", errors="ignore") and not (FF / "RELEASE").exists():
-    raise SystemExit("FFmpeg RELEASE marker not found; use the n9.1 source tag")
+release = (FF / "RELEASE").read_text(encoding="utf-8", errors="ignore").strip() if (FF / "RELEASE").exists() else ""
+if release and release not in ("9.1", "n9.1"):
+    raise SystemExit(f"expected FFmpeg 9.1, found RELEASE={release!r}")
 
 copy_adapter("libavcodec/ovcmdec.c", "libavcodec/ovcmdec.c")
 copy_adapter("libavcodec/ovcmenc.c", "libavcodec/ovcmenc.c")
