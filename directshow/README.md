@@ -36,7 +36,7 @@ The detailed comparison with the original ACM source, the relevant Ogg/Vorbis ru
 
 ## Implementation and build
 
-The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`. PCM output timestamps are generated from decoded frame counts and the DirectShow segment clock; compressed-input timestamps are not copied onto PCM samples. Input chunks that have not yet produced PCM are returned as zero-length successful transform outputs (not S_FALSE, which would stop upstream delivery). The Ogg parser resynchronizes after byte-level or page-level seek gaps.
+The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`. PCM output timestamps are generated from decoded frame counts and the DirectShow segment clock; compressed-input timestamps are not copied onto PCM samples. Input chunks that have not yet produced PCM are dropped using the BaseClasses `Transform`/`S_FALSE` convention; `CTransformFilter::Receive` returns `S_OK` upstream and continues delivery. The Ogg parser resynchronizes after byte-level or page-level seek gaps.
 
 The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP.
 
