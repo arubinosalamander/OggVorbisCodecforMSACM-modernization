@@ -4,11 +4,19 @@
 using namespace vorbis_mf;
 int main() {
  try {
+  {
+   Bytes legacy=decoder_headers(*find_mode(0x6771),22050,1,21000,
+                                make_extra(*find_mode(0x6771),22050,1,21000).data(),8);
+   require(legacy.size()==4217,"legacy Mode 3+ header size");
+   Decoder header_check(22050,1,legacy);
+   header_check.finish();
+  }
   for(const Mode& m:modes) for(unsigned rate:rates) for(unsigned ch:{1u,2u}) for(unsigned quality=0;quality<11;++quality) {
    uint32_t avg=bytes_per_sec[row(rate,ch)][quality];
    Encoder e(rate,ch,avg,m);
    Bytes extra=make_extra(m,rate,ch,avg);
-   Bytes hdr=decoder_headers(m,rate,ch,avg,extra.data(),extra.size());
+   Bytes hdr=(m.number==3 ? e.headers :
+              decoder_headers(m,rate,ch,avg,extra.data(),extra.size()));
    Decoder d(rate,ch,hdr);
    Bytes compressed,pcm;
    constexpr unsigned frames=8192;
