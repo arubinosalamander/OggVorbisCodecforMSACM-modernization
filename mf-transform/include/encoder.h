@@ -41,7 +41,7 @@ class Encoder {
  }
 public:
  Bytes headers;
- Encoder(unsigned rate,unsigned ch,uint32_t avg,Mode m):channels(ch),mode(m) {
+ Encoder(unsigned rate,unsigned ch,uint32_t avg,Mode m,int audio_serial=0):channels(ch),mode(m) {
   vorbis_info_init(&vi); vorbis_comment_init(&vc);
   try {
    int q=quality_index(rate,ch,avg); require(q>=0,"unsupported PCM");
@@ -49,7 +49,7 @@ public:
    vorbis_comment_add_tag(&vc,(char*)"ENCODER",(char*)"vorbis.acm");
    require(vorbis_analysis_init(&vd,&vi)==0,"analysis init"); dsp=true;
    require(vorbis_block_init(&vd,&vb)==0,"block init"); block=true;
-   require(ogg_stream_init(&audio,0)==0,"audio stream"); astream=true;
+   require(ogg_stream_init(&audio,audio_serial)==0,"audio stream"); astream=true;
    require(ogg_stream_init(&pad,-1)==0,"padding stream"); pstream=true;
    ogg_packet h{},c{},b{}; ogg_page pg{};
    require(vorbis_analysis_headerout(&vd,&vc,&h,&c,&b)==0,"headerout");
