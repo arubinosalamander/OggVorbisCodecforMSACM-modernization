@@ -30,7 +30,7 @@ jobs:
         run: python ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Configure FFmpeg adapter compile
         working-directory: ffmpeg-src
-        run: ./configure --disable-everything --disable-programs --disable-doc --disable-network --disable-autodetect --disable-asm --enable-ovcm-decoder --enable-ovcm-encoder
+        run: ./configure --disable-everything --disable-programs --disable-doc --disable-network --disable-autodetect --disable-asm --enable-decoder=ovcm --enable-encoder=ovcm
       - name: Compile adapter translation units
         run: make -C ffmpeg-src libavcodec/ovcmdec.o libavcodec/ovcmenc.o
       - name: Verify registrations and WAVE tags
