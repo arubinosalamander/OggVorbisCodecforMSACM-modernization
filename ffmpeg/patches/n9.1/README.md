@@ -61,8 +61,9 @@ FFmpeg executables at runtime.
 
 Decoding is selected automatically from the six RIFF WAVE tags. For encoding,
 select the OVCM codec and set the intended WAVE tag, e.g. through FFmpeg's
-`-tag:a 0x6771` option for Mode 3+; also set a supported sample rate,
-channel count and target bitrate corresponding to the legacy ACM rate table.
+`-tag:a 0x6771` option for Mode 3+. If no tag is supplied, the adapter defaults
+to Mode 1 (0x674f). Also set a supported sample rate, channel count and target
+bitrate corresponding to the legacy ACM rate table.
 
 ## Current implementation status
 
