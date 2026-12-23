@@ -21,7 +21,9 @@ The DLL exports `DllRegisterServer` and `DllUnregisterServer` through the Direct
 The initial filter source and CMake project are present. Build requires the
 Windows SDK, Visual Studio 2022, the bundled RC3 sources, and the x64
 DirectShow BaseClasses (the directory containing `streams.h` plus a matching
-`strmbase.lib`). Build the BaseClasses separately for x64.
+`strmbase.lib`). Build the BaseClasses separately for x64. The BaseClasses
+library and this filter must use compatible Visual C++ toolsets, architecture,
+and CRT/runtime settings; use the same Visual Studio configuration for both.
 
 ```powershell
 cmake -S directshow -B build-dshow -A x64 `
@@ -31,6 +33,10 @@ cmake -S directshow -B build-dshow -A x64 `
   -DDIRECTSHOW_BASECLASSES_LIBRARY="C:/path/to/x64/strmbase.lib"
 cmake --build build-dshow --config Release
 ```
+
+The registration scripts call `%WINDIR%\\System32\\regsvr32.exe`, so run them
+from elevated 64-bit PowerShell. They register only this filter CLSID; they do
+not install the Media Foundation Transform or alter the original ACM codec.
 
 Register and unregister from elevated 64-bit PowerShell:
 
@@ -44,6 +50,10 @@ Register and unregister from elevated 64-bit PowerShell:
 Initial implementation is present, but it has **not yet been compiled or
 validated on a Windows machine**. Treat it as experimental source, not as a
 tested player component. The filter currently targets the six legacy
-compressed WAVE tags and 16-bit PCM output. MPC-HC/MPC-BE playback, seeking,
-flush/reconnect behavior, and real-world files across all modes remain to be
-tested. The DirectShow BaseClasses dependency is external and is not bundled.
+compressed WAVE tags and 16-bit PCM output. MPC-HC/MPC-BE playback, seeking, flush/reconnect behavior, and real-world files
+across all modes remain to be tested. After building, validate the filter in a
+DirectShow graph tool before relying on player integration: connect a legacy
+WAVE source to this decoder and a PCM renderer, then test all six tags, seeking,
+stop/restart, and graph reconnect. The DirectShow BaseClasses dependency is
+external and is not bundled. The current release workflow intentionally does
+not package this experimental filter.
