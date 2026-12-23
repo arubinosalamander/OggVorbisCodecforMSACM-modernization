@@ -71,6 +71,7 @@ int main() {
     Bytes seek_input(13,0x55);
     append(seek_input,seek_data.data(),seek_data.size());
     Decoder seek_decoder(rate,ch,hdr);
+    seek_decoder.reset_for_seek();
     Bytes seek_pcm;
     for(size_t p=0;p<seek_input.size();) {
      size_t n=std::min<size_t>(997,seek_input.size()-p);
