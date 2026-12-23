@@ -32,9 +32,9 @@ endif()
 
 # C ABI boundary for an in-tree FFmpeg codec adapter. The bridge deliberately
 # reuses the existing RC3-era OVCM-M encoder/decoder implementation.
-add_library(ovcm_ffmpeg_bridge STATIC ../ffmpeg/bridge/ovcm_ffmpeg_bridge.cpp)
+add_library(ovcm_ffmpeg_bridge SHARED ../ffmpeg/bridge/ovcm_ffmpeg_bridge.cpp)
 target_compile_features(ovcm_ffmpeg_bridge PUBLIC cxx_std_17)
-target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN OVCM_FFMPEG_BRIDGE_SHARED OVCM_FFMPEG_BRIDGE_BUILD)
 target_include_directories(ovcm_ffmpeg_bridge
   PUBLIC ../ffmpeg/bridge
   PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
