@@ -75,13 +75,21 @@ public:
  }
  Decoder(const Decoder&)=delete; Decoder& operator=(const Decoder&)=delete;
  ~Decoder(){clear();}
- // Start a new byte-stream segment after DirectShow reports a seek or
- // discontinuity. Keep the parsed Vorbis setup and synthesis state, but
- // discard Ogg page/packet sequence expectations from the previous segment.
+ // Rebase both Ogg packet tracking and Vorbis overlap state at a seek.
+ // Keep the already parsed setup header (vi), but do not carry synthesis
+ // history across a discontinuity: that history belongs to the old position.
  void reset_for_seek() {
   require(!ended,"decoder ended");
-  if(stream_ok) { ogg_stream_clear(&stream); stream_ok=false; }
+  if(block) { vorbis_block_clear(&vb); block=false; }
+  if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
+  if(stream_ok) {
+   require(ogg_stream_reset(&stream)==0,"stream reset");
+  }
   require(ogg_sync_reset(&sync)==0,"sync reset");
+  if(headers==3) {
+   require(vorbis_synthesis_init(&vd,&vi)==0,"synthesis reset"); dsp=true;
+   require(vorbis_block_init(&vd,&vb)==0,"block reset"); block=true;
+  }
  }
  Bytes push(const uint8_t* data,size_t n) {
   require(!ended,"decoder ended"); require(!n || data,"null input");
