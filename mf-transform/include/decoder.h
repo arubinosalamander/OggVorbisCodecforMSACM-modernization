@@ -6,6 +6,7 @@ class Decoder {
  ogg_sync_state sync{}; ogg_stream_state stream{};
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
+ bool seek_preroll_=false;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1;
@@ -74,14 +75,20 @@ class Decoder {
     float** pcm=nullptr; int n;
     while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
      require(vd.granulepos>=0,"missing PCM granule position");
-     if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n;
-     for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
-      float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
-      int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
-      uint16_t u=uint16_t(v); out.push_back(uint8_t(u)); out.push_back(uint8_t(u>>8));
+     if(!seek_preroll_) {
+      if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n;
+      for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
+       float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
+       int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
+       uint16_t u=uint16_t(v); out.push_back(uint8_t(u)); out.push_back(uint8_t(u>>8));
+      }
      }
+     // After a random seek the first complete page is synthesis preroll.
+     // Consume its PCM while retaining the Vorbis overlap history; resetting
+     // the DSP state at every page would make every subsequent block invalid.
      require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
     }
+    if(seek_preroll_) seek_preroll_=false;
    }
   }
  }
@@ -101,9 +108,10 @@ public:
  // Rebase both Ogg packet tracking and Vorbis overlap state at a seek.
  // Keep the already parsed setup header (vi), but do not carry synthesis
  // history across a discontinuity: that history belongs to the old position.
- void reset_for_seek() {
+ void reset_for_seek(bool preroll=true) {
   require(!ended,"decoder ended");
   last_pcm_start_=-1;
+  seek_preroll_=preroll;
   if(block) { vorbis_block_clear(&vb); block=false; }
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
   if(stream_ok) {
