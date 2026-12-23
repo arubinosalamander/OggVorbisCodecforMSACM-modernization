@@ -67,11 +67,14 @@ int main() {
      p+=page_size;
     }
     require(skipped_audio_page && !seek_data.empty(),"seek fixture missing audio pages");
+    // Start at an arbitrary byte offset before the next intact Ogg page.
+    Bytes seek_input(13,0x55);
+    append(seek_input,seek_data.data(),seek_data.size());
     Decoder seek_decoder(rate,ch,hdr);
     Bytes seek_pcm;
-    for(size_t p=0;p<seek_data.size();) {
-     size_t n=std::min<size_t>(997,seek_data.size()-p);
-     Bytes x=seek_decoder.push(seek_data.data()+p,n);
+    for(size_t p=0;p<seek_input.size();) {
+     size_t n=std::min<size_t>(997,seek_input.size()-p);
+     Bytes x=seek_decoder.push(seek_input.data()+p,n);
      append(seek_pcm,x.data(),x.size()); p+=n;
     }
     seek_decoder.finish();
