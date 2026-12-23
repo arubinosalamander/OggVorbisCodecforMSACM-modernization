@@ -26,7 +26,10 @@ class Decoder {
    if(serial==-1) continue;
    require(serial==0,"unexpected audio serial");
    if(!stream_ok) {
-    require(ogg_page_bos(&pg)!=0,"missing BOS");
+    // A normal stream must begin with BOS. After a seek, however, the
+    // initial Vorbis headers are already installed and the first page may
+    // be any later page in the same logical stream.
+    require(headers==3 || ogg_page_bos(&pg)!=0,"missing BOS");
     require(ogg_stream_init(&stream,serial)==0,"stream init"); stream_ok=true;
    }
    require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
@@ -72,6 +75,14 @@ public:
  }
  Decoder(const Decoder&)=delete; Decoder& operator=(const Decoder&)=delete;
  ~Decoder(){clear();}
+ // Start a new byte-stream segment after DirectShow reports a seek or
+ // discontinuity. Keep the parsed Vorbis setup and synthesis state, but
+ // discard Ogg page/packet sequence expectations from the previous segment.
+ void reset_for_seek() {
+  require(!ended,"decoder ended");
+  if(stream_ok) { ogg_stream_clear(&stream); stream_ok=false; }
+  require(ogg_sync_reset(&sync)==0,"sync reset");
+ }
  Bytes push(const uint8_t* data,size_t n) {
   require(!ended,"decoder ended"); require(!n || data,"null input");
   Bytes out;
