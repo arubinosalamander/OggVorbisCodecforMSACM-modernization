@@ -18,11 +18,15 @@ integration is an FFmpeg source patch or maintained fork that adds:
 4. FATE/regression tests and sample-file coverage.
 
 The implementation should reuse the decoder and mode/header parsing logic in
-\`mf-transform/include\`, not duplicate the bitstream interpretation. FFmpeg's
+`mf-transform/include`, not duplicate the bitstream interpretation. FFmpeg's
 own Ogg Vorbis decoder remains responsible for ordinary Ogg Vorbis streams.
 
 ## Status
 
 Scaffolding/documentation only. No FFmpeg patch, decoder registration, or
 standalone FFmpeg plugin is included yet. An unmodified mpv/mpv.net build will
-not discover this directory or load a DLL from it.
+not discover this directory or load a DLL from it. A real integration must be
+written against a pinned FFmpeg revision: codec registration and WAV demuxer
+APIs change over time, so adding an unversioned pseudo-patch here would not be
+buildable or maintainable. The first implementation target should be a pinned
+FFmpeg release and its FATE test harness.
