@@ -30,7 +30,7 @@ The original developer note (`developer.txt`) explicitly warns that:
 - Vorbis is VBR, so `acmStreamSize` cannot predict exact decoded size.
 - Some applications discard unconsumed input or treat a conversion producing zero output as end-of-stream.
 - Exact streaming seek is not supported/reliable; for accurate seeking it recommends decoding the entire stream to PCM first.
-- The original decoder does not implement a seek restart. The ACM stream instance is stateful from header parsing until close; `ACM_STREAMCONVERTF_START` is not handled in the decoder callback.
+- The original decoder does not implement a seek restart. The ACM stream instance is stateful from header parsing until close; `ACM_STREAMCONVERTF_START` is not handled in the decoder callback. It also tolerates repeated header pages in the data stream by ignoring packets that `vorbis_synthesis` rejects.
 
 This is important: the legacy ACM driver was not evidence that byte-accurate compressed seeking worked. Its normal operating model is sequential conversion with retained decoder state.
 
@@ -50,6 +50,7 @@ This is important: the legacy ACM driver was not evidence that byte-accurate com
 3. **Compressed input timestamps are not PCM timestamps.** A compressed sample may contain a variable number of packets and may produce no PCM at all. PCM timestamps must be based on decoded sample positions, not on the byte length or timestamps of compressed chunks.
 4. **An arbitrary byte seek may land inside a page or a continued packet.** The parser must resynchronize to a later intact page, discard the incomplete packet, and continue. A packet hole is recoverable and must not destroy the entire filter instance.
 5. **A decoder reset alone does not guarantee valid Vorbis synthesis after a seek.** The decoder now treats the first complete audio page after a random seek as synthesis preroll: it decodes the page, consumes and discards its PCM, but retains the resulting overlap history for subsequent pages. Normal playback and seeks to time zero do not discard this page. PCM output still waits for a valid page granule-position landmark and uses `vd.granulepos - available_samples` for its first sample index.
+6. **Mode 2/3 AVI data may repeat the Vorbis headers.** The supplied AVI's audio `strf` is tag `0x6771` with `cbSize=8`, while the first two Ogg pages in the audio data are the identification and comment/setup header pages. The WAVEFORMATEX extension reconstructs those headers out-of-band as well. The legacy decoder ignored the repeated header packets when synthesis rejected them; the new decoder explicitly recognizes and skips them, restoring the audio packet number to 3 before synthesis.
 
 ## Intended DirectShow design
 
@@ -93,13 +94,15 @@ Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segmen
 
 Microsoft's DirectShow documentation states that the AVI Splitter manufactures audio timestamps from `nAvgBytesPerSec` because AVI does not store a timestamp for each compressed audio packet. This assumes equal packet duration and is inaccurate for VBR audio. Vorbis is VBR, so compressed-input timestamps are suitable only as a segment-origin hint; PCM duration and position must come from decoded Vorbis granule/sample positions.
 
+The supplied `OVCM.AVI` contains 618 AVI audio chunks, 612 pages on audio serial 0, and 17,937 pseudo-CBR padding pages on serial -1. The first AVI audio chunk contains the two in-band Vorbis header pages; subsequent audio pages are interleaved with padding pages. This confirms that the decoder must tolerate padding-only chunks and duplicate headers.
+
 The DirectShow filter now stores the `NewSegment` stop time and clamps PCM output to that boundary using absolute decoded sample positions. It also propagates downstream EndOfStream even if final decoder validation detects a truncated/incomplete tail. AVI startup, loop-to-zero, stop/restart, and nonzero seek still require playback verification against the supplied AVI. EOS is a graph-control event; withholding it on a decode-validation failure can leave the graph waiting indefinitely.
 
 Reference: https://learn.microsoft.com/en-us/windows/win32/medfound/usingthecodecdmoswithdirectshow
 
 ## Automated regression coverage
 
-The shared round-trip test feeds the encoded stream in 137-byte fragments and verifies that each returned PCM block begins exactly where the previous block ended according to the absolute granule-derived sample position. Its seek-recovery fixture omits the first audio page, cuts into the next remaining physical page, prepends non-Ogg bytes, and verifies that later PCM is recovered at a positive absolute sample position.
+The shared round-trip test feeds the encoded stream in 137-byte fragments and verifies that each returned PCM block begins exactly where the previous block ended according to the absolute granule-derived sample position. Its seek-recovery fixture omits the first audio page, cuts into the next remaining physical page, prepends non-Ogg bytes, and verifies that later PCM is recovered at a positive absolute sample position. The Mode 3 regression also feeds duplicate in-band header pages before the audio pages and verifies that decoded PCM remains identical, then resets the decoder after EOS to model a loop.
 
 ## References
 
