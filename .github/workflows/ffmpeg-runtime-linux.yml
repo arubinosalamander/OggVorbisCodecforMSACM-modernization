@@ -44,7 +44,7 @@ jobs:
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
             --enable-demuxer=wav --enable-demuxer=avi \
-            --enable-muxer=wav --enable-muxer=avi --enable-muxer=s16le \
+            --enable-muxer=wav --enable-muxer=avi \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
@@ -68,14 +68,13 @@ jobs:
                   sample = int(12000 * math.sin(2 * math.pi * 440 * i / rate))
                   frames += struct.pack("<hh", sample, sample)
               w.writeframes(frames)
-          open("input.pcm", "wb").write(frames)
           PY
       - name: Test legacy AVI decode
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -f s16le fixture.pcm
-          test -s fixture.pcm
+          ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
+          test -s fixture-decoded.wav
       - name: Test WAV encode and decode for all six legacy modes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
@@ -83,20 +82,20 @@ jobs:
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$tag.wav"
             python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(); expected=int(sys.argv[2],16); actual=struct.unpack_from("<H",d,20)[0]; assert actual == expected, (hex(actual),hex(expected))' "encoded-$tag.wav" "$tag"
-            ffmpeg-src/ffmpeg -v error -i "encoded-$tag.wav" -f s16le "decoded-$tag.pcm"
-            test -s "decoded-$tag.pcm"
+            ffmpeg-src/ffmpeg -v error -i "encoded-$tag.wav" -c:a pcm_s16le "decoded-$tag.wav"
+            test -s "decoded-$tag.wav"
           done
       - name: Test AVI encode and decode
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
           ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 -f avi encoded.avi
-          ffmpeg-src/ffmpeg -v error -i encoded.avi -f s16le decoded-avi.pcm
-          test -s decoded-avi.pcm
+          ffmpeg-src/ffmpeg -v error -i encoded.avi -c:a pcm_s16le decoded-avi.wav
+          test -s decoded-avi.wav
       - name: Test non-seekable streaming through pipes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          cat input.pcm | ffmpeg-src/ffmpeg -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a ovcm -tag:a 0x6771 -b:a 450000 -f wav pipe:1 > live.wav
-          cat live.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -f s16le live-decoded.pcm
-          test -s live-decoded.pcm
+          cat input.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a ovcm -tag:a 0x6771 -b:a 450000 -f wav pipe:1 > live.wav
+          cat live.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le -f wav pipe:1 > live-decoded.wav
+          test -s live-decoded.wav
