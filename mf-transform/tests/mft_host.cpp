@@ -51,11 +51,12 @@ int wmain(int argc,wchar_t** argv) {
   check(MFStartup(MF_VERSION),"MFStartup");
   HMODULE dll=LoadLibraryW(argv[1]); if(!dll) throw E_FAIL;
   {
+   for(DWORD mode=0;mode<6;++mode) {
    auto enc=create(dll,CLSID_VorbisEncoder), dec=create(dll,CLSID_VorbisDecoder);
    ComPtr<IMFMediaType> pcm,compressed;
    check(enc->GetInputAvailableType(0,0,&pcm),"PCM type");
    check(enc->SetInputType(0,pcm.Get(),0),"PCM input");
-   check(enc->GetOutputAvailableType(0,0,&compressed),"compressed type");
+   check(enc->GetOutputAvailableType(0,mode*11,&compressed),"compressed type");
    check(enc->SetOutputType(0,compressed.Get(),0),"compressed output");
    check(dec->SetInputType(0,compressed.Get(),0),"compressed input");
    check(dec->SetOutputType(0,pcm.Get(),0),"PCM output");
@@ -64,6 +65,7 @@ int wmain(int argc,wchar_t** argv) {
    if(coded.empty()) throw E_FAIL;
    auto decoded=run(dec.Get(),coded);
    if(decoded.empty()) throw E_FAIL;
+   }
   }
   // DLL deliberately remains loaded until process exit.
   MFShutdown();
