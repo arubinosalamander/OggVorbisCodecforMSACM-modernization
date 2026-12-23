@@ -24,6 +24,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  Format input_{};
  bool format_ready_=false;
  REFERENCE_TIME segment_start_=0;
+ REFERENCE_TIME segment_stop_=0x7fffffffffffffffLL;
  double segment_rate_=1.0;
  REFERENCE_TIME stream_origin_=0;
  bool stream_origin_valid_=false;
@@ -115,6 +116,7 @@ public:
   decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
   first_input_time_valid_=false;
   segment_start_=start;
+  segment_stop_=stop;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
@@ -185,6 +187,20 @@ public:
     frames-=skip;
     if(pcm.empty()) return S_FALSE;
    }
+   // The segment stop is a hard upper bound for PCM delivery. AVI sources
+   // can supply inaccurate compressed-sample timestamps for VBR audio, so
+   // enforce the boundary using the decoded absolute Vorbis sample index.
+   if(segment_stop_!=0x7fffffffffffffffLL) {
+    const long double stop_value=(static_cast<long double>(segment_stop_)-
+      static_cast<long double>(stream_origin_))*static_cast<long double>(input_.rate)/10000000.0L;
+    const ogg_int64_t stop_sample=static_cast<ogg_int64_t>(std::max(0.0L,std::ceil(stop_value)));
+    if(pcm_start_sample>=stop_sample) return S_FALSE;
+    if(pcm_start_sample+static_cast<ogg_int64_t>(frames)>stop_sample) {
+     frames=static_cast<uint64_t>(stop_sample-pcm_start_sample);
+     pcm.resize(static_cast<size_t>(frames)*block_align);
+    }
+    if(pcm.empty()) return S_FALSE;
+   }
    if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
@@ -199,7 +215,11 @@ public:
   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
  }
  HRESULT EndOfStream() override {
-  if(decoder_){try{decoder_->finish();}catch(...){return VFW_E_INVALID_FILE_FORMAT;}}
+  // EOS is a graph-control event, not a decoder-validation result. Even if
+  // the final compressed chunk is truncated or incomplete, suppressing EOS
+  // here leaves the AVI graph running forever. Finalize best-effort, then
+  // always propagate EOS downstream.
+  if(decoder_){try{decoder_->finish();}catch(...){}}
   return CTransformFilter::EndOfStream();
  }
 };
