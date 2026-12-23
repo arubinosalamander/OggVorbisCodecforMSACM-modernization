@@ -30,7 +30,9 @@ int main() {
     // Deliberately split Ogg pages across input calls.
     for(size_t p=0;p<b.size();) {
      size_t n=std::min<size_t>(137,b.size()-p);
-     Bytes x=d.push(b.data()+p,n); append(pcm,x.data(),x.size()); p+=n;
+     Bytes x=d.push(b.data()+p,n);
+     if(!x.empty()) require(d.last_pcm_start_sample()>=0,"PCM missing absolute granule position");
+     append(pcm,x.data(),x.size()); p+=n;
     }
    };
    size_t unit=ch*2;
@@ -76,6 +78,8 @@ int main() {
     for(size_t p=0;p<seek_input.size();) {
      size_t n=std::min<size_t>(997,seek_input.size()-p);
      Bytes x=seek_decoder.push(seek_input.data()+p,n);
+     if(!x.empty()) require(seek_decoder.last_pcm_start_sample()>0,
+                             "seek PCM has no post-seek granule position");
      append(seek_pcm,x.data(),x.size()); p+=n;
     }
     seek_decoder.finish();
