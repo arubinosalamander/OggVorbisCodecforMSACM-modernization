@@ -1,7 +1,6 @@
-# DirectShow decoder filter (experimental)
+# DirectShow decoder filter (α preview)
 
-This directory contains an initial native x64 DirectShow decoder filter implementation for the six
-legacy Vorbis WAVE format tags:
+This is an experimental native Windows x64 DirectShow decoder for the six legacy Vorbis WAVE format tags:
 
 - 0x674f — Mode 1
 - 0x6750 — Mode 2
@@ -10,55 +9,33 @@ legacy Vorbis WAVE format tags:
 - 0x6770 — Mode 2+
 - 0x6771 — Mode 3+
 
-## Intended design
+## Preview package
 
-The filter exposes an input pin for the legacy compressed WAVEFORMATEX formats and an output pin for signed 16-bit PCM. It reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`.
+The GitHub Release asset `vorbis-directshow-x64.zip` contains:
 
-The DLL exports `DllRegisterServer` and `DllUnregisterServer` through the DirectShow BaseClasses registration helpers. Its install/uninstall scripts use the x64 `regsvr32.exe` and only register or unregister this filter's own CLSID.
+- `vorbis_dshow.dll` — DirectShow decoder filter
+- `install.ps1` / `uninstall.ps1` — register or unregister this filter
+- This README and the libogg/libvorbis license notices
 
-## Build
-
-The filter can build the Microsoft DirectShow BaseClasses from source, or use
-an existing x64 `strmbase.lib`. The source-build option is the reproducible CI
-path and pins Microsoft Windows-classic-samples commit
-`434f6002bdf9cf9829406c3ff2b33387982d6168`. Build requires the Windows SDK,
-Visual Studio 2022, CMake 3.20+, Git, and the bundled RC3 sources.
+Extract the ZIP to a permanent folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
 
 ```powershell
-cmake -S directshow -B build-dshow -A x64 `
-  -DOGG_SOURCE_DIR=src/libogg `
-  -DVORBIS_SOURCE_DIR=src/libvorbis `
-  -DDIRECTSHOW_BASECLASSES_SOURCE_DIR="C:/path/to/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
-cmake --build build-dshow --config Release
+Set-ExecutionPolicy -Scope Process Bypass
+.\install.ps1
 ```
 
-To use a separately built BaseClasses library instead, omit
-`DIRECTSHOW_BASECLASSES_SOURCE_DIR` and provide
-`DIRECTSHOW_BASECLASSES_INCLUDE_DIR` and `DIRECTSHOW_BASECLASSES_LIBRARY`.
-The library and filter must use compatible Visual C++ toolsets, architecture,
-and CRT/runtime settings.
+To uninstall, run `.\uninstall.ps1` from the same folder before deleting it. The scripts register only this filter's CLSID using the 64-bit `regsvr32.exe`; they do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete the DLL while it is registered.
 
-The registration scripts call `%WINDIR%\\System32\\regsvr32.exe`, so run them
-from elevated 64-bit PowerShell. They register only this filter CLSID; they do
-not install the Media Foundation Transform or alter the original ACM codec.
+## Validation status
 
-Register and unregister from elevated 64-bit PowerShell. The CTest smoke test below must run while the filter is registered; it activates the CLSID through COM and queries `IBaseFilter`.
+The Windows x64 CI build, COM registration/unregistration, and COM activation test (`CoCreateInstance` plus `IBaseFilter`) pass. **MPC-HC/MPC-BE playback has not yet been verified.** This is an α preview, not a stable release. Successful COM activation does not prove that a player's source filter negotiates this decoder or that real files decode correctly.
 
-```powershell
-./directshow/install.ps1
-ctest --test-dir build-dshow -C Release --output-on-failure
-./directshow/uninstall.ps1
-```
+The filter accepts the six legacy compressed WAVE tags and outputs signed 16-bit PCM. Real-world playback, all six modes, seeking, stop/restart, flush/reconnect, and player filter selection remain to be tested. Start with a known Mode 3+ file and confirm in MPC-HC's filter/graph information that this filter is actually in use.
 
-## Status and limitations
+## Implementation and build
 
-Initial implementation is present, but it has **not yet been compiled or
-validated on a Windows machine**. Treat it as experimental source, not as a
-tested player component. The filter currently targets the six legacy
-compressed WAVE tags and 16-bit PCM output. MPC-HC/MPC-BE playback, seeking, flush/reconnect behavior, and real-world files
-across all modes remain to be tested. After building, validate the filter in a
-DirectShow graph tool before relying on player integration: connect a legacy
-WAVE source to this decoder and a PCM renderer, then test all six tags, seeking,
-stop/restart, and graph reconnect. The DirectShow BaseClasses source is fetched from Microsoft during CI and is
-not vendored in this repository. The current release workflow intentionally
-does not package this experimental filter.
+The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`.
+
+The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP.
+
+For source-build instructions and implementation details, see this directory's CMake configuration and the repository workflow `.github/workflows/directshow.yml`.
