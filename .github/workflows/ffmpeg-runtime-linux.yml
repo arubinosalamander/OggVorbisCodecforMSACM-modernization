@@ -43,7 +43,7 @@ jobs:
           ./configure --disable-everything --enable-ffmpeg \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
-            --enable-demuxer=wav,avi --enable-muxer=wav,avi \
+            --enable-demuxer=wav --enable-demuxer=avi \\\n            --enable-muxer=wav --enable-muxer=avi --enable-muxer=s16le \\
             --enable-protocol=file \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
