@@ -1,6 +1,6 @@
 #include "ovcm_ffmpeg_bridge.h"
 
-#include "../../mf-transform/include/wave_format.h"
+#include "legacy_wave_format.h"
 
 #include <cstdlib>
 #include <cstring>
