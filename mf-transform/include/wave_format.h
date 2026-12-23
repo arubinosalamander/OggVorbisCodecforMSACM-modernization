@@ -47,8 +47,8 @@ inline Bytes decoder_headers(Mode m,unsigned rate,unsigned ch,uint32_t avg,
   // Legacy Mode 3 stores no headers in the WAVEFORMATEX extension.
   // Reconstruct them from the original ACM's matching Mode 2/2+ dump.
   if(m.plus && rate==22050 && ch==1 && avg==21000)
-   return Bytes(std::begin(mode3plus_mono_22050_21000_headers),
-                std::end(mode3plus_mono_22050_21000_headers));
+   return Bytes(mode3plus_mono_22050_21000_headers,
+                mode3plus_mono_22050_21000_headers + sizeof(mode3plus_mono_22050_21000_headers));
  }
  Encoder e(rate,ch,avg,m); return e.headers;
 }
