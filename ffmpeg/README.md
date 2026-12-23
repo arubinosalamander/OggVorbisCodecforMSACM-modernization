@@ -56,15 +56,19 @@ header and FFmpeg adapter sources.
       test passed on Linux.
 - [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
 - [x] FFmpeg 9.1 decoder and encoder adapter translation units compile.
-- [ ] Full FFmpeg executable linked with the bridge and exercised end-to-end.
-- [ ] WAV/AVI round trips for all six tags.
-- [ ] Non-seekable pipe/live streaming, EOF, flush, seek/preroll and
-      discontinuity runtime validation.
-- [ ] FFmpeg FATE/regression tests and broader compatibility fixtures.
+- [x] Full FFmpeg 9.1 executable linked with the bridge.
+- [x] Existing OVCM-M AVI fixture decoded through FFmpeg.
+- [x] WAV encode/decode round trips for all six legacy tags, including tag
+      preservation.
+- [x] AVI encode/decode round trip.
+- [x] Non-seekable WAV input/output through pipes, including EOF drain.
+- [ ] AVI seek/preroll and decoder reset runtime validation (CI added).
+- [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
+      tests with broader compatibility fixtures.
 
-The current CI includes an FFmpeg 9.1 runtime workflow for the checked-in AVI
-fixture, all six WAV encoder tags, AVI encode/decode and non-seekable pipes.
-Those runtime checks must pass before this integration is considered complete.
+The Linux FFmpeg 9.1 runtime workflow has passed the end-to-end checks above.
+The seek/preroll test is now included in CI; this integration should remain
+draft until that and the remaining lifecycle checks pass.
 
 ## Useful upstream references
 
