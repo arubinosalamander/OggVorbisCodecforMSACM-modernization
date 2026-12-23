@@ -4,6 +4,7 @@
  * This source is intended to be copied into FFmpeg's libavcodec tree by the
  * integration patch. It is not built by the OVCM-M CMake project itself.
  */
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 
