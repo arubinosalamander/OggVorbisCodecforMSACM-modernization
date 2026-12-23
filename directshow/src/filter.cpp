@@ -5,6 +5,7 @@
 #include <memory>
 #include <new>
 #include <algorithm>
+#include <utility>
 
 using namespace vorbis_mf;
 DEFINE_GUID(CLSID_LegacyVorbisDirectShowDecoder,0x8c6c71a1,0x9c7b,0x4f2a,0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11);
