@@ -1,0 +1,87 @@
+# DirectShow seeking and legacy ACM behavior
+
+## Findings from the original vorbis.acm source
+
+The repository's original implementation is available under `src/vorbisacm/`. The relevant decoder is `decode.cpp` / `decode.h`; the ACM driver dispatch is in `codec.cpp`.
+
+### Stream lifetime
+
+- `dmStreamOpen` creates one `COggVorbisDecode` instance and calls `Create`.
+- `Create` selects Mode 1/2/3 and pseudo-CBR flags, but does not decode or seek.
+- The first `ACMDM_STREAM_CONVERT` enters `PrepareHeader`. Mode 1 reads the three Vorbis headers from the data stream; Mode 2 obtains them from `WAVEFORMATEX` extra data; Mode 3 reconstructs the Mode 2 header using the driver's built-in header/codebook table.
+- After header preparation, the instance retains `ogg_sync_state`, `ogg_stream_state`, `vorbis_dsp_state`, and `vorbis_block` across conversion calls.
+- `dmStreamClose` destroys the decoder instance. There is no seek-specific decoder reset path in `COggVorbisDecode`.
+
+### Decode loop
+
+The original decoder:
+1. Copies input bytes into `ogg_sync_state` in 4 KiB chunks, retaining partial bytes across ACM calls.
+2. Calls `ogg_sync_pageout` to find complete pages.
+3. Feeds pages to the logical Ogg stream with `ogg_stream_pagein`.
+4. Drains packets with `ogg_stream_packetout`; packet holes (`result < 0`) are skipped rather than treated as fatal.
+5. Calls `vorbis_synthesis`, `vorbis_synthesis_blockin`, `vorbis_synthesis_pcmout`, and `vorbis_synthesis_read`.
+6. Tracks source and destination offsets separately so partial input and partial PCM output can be carried to the next ACM call.
+
+The original encoder explicitly uses Ogg serial number 0 for audio and -1 for pseudo-CBR padding. The decoder initializes its logical stream from the serial number of the first audio page. It does not assume every page belongs to the audio stream.
+
+### What the original implementation does not promise
+
+The original developer note (`developer.txt`) explicitly warns that:
+- Vorbis is VBR, so `acmStreamSize` cannot predict exact decoded size.
+- Some applications discard unconsumed input or treat a conversion producing zero output as end-of-stream.
+- Exact streaming seek is not supported/reliable; for accurate seeking it recommends decoding the entire stream to PCM first.
+- The original decoder does not implement a seek restart. The ACM stream instance is stateful from header parsing until close; `ACM_STREAMCONVERTF_START` is not handled in the decoder callback.
+
+This is important: the legacy ACM driver was not evidence that byte-accurate compressed seeking worked. Its normal operating model is sequential conversion with retained decoder state.
+
+## Relevant format and container rules
+
+- Mode 1 stores the complete Ogg bitstream in the WAVE data chunk; its first data bytes contain the Vorbis headers.
+- Mode 2 stores the Vorbis headers in the WAVE format extension and leaves the Ogg audio pages in the data chunk.
+- Mode 3 omits the headers from the file and reconstructs them from the driver's built-in table. Mode 3 therefore depends on a matching header/codebook set.
+- The plus variants multiplex a separate pseudo-CBR padding logical stream. Padding pages are not audio and must be ignored by the Vorbis decoder.
+- Ogg pages are not equivalent to Vorbis packets. A packet may span pages; a page can begin with a continuation fragment. Page sequence numbers detect missing pages. A page granule position is the PCM sample position at the end of the last completed packet on that page; it is -1 when no packet completes there.
+- Vorbis synthesis uses overlap-add state. A decoder that begins at an arbitrary page cannot simply pretend that it has decoded from the beginning. The packet sequence offset and granule position must also be coherent.
+
+## Defects identified in the experimental DirectShow implementation
+
+1. **Returning `S_FALSE` for an empty decode result is incorrect.** `CTransformFilter::Receive` interprets `S_FALSE` from `Transform` as a request for the upstream filter to stop sending samples. An incomplete Ogg page or a Vorbis packet that has not yet yielded PCM is normal streaming behavior, not end-of-stream. The filter now returns `S_OK` with a zero-length output sample in this case and preserves the pending discontinuity until actual PCM is emitted.
+2. **Resetting Ogg state also resets packet numbering.** The fixed headers for Modes 2/3 have already been parsed into `vorbis_info`; they are not replayed through the newly reset Ogg stream. libvorbis computes the audio-block sequence from Ogg packet number minus three. After an Ogg reset, the decoder must restore `stream.packetno = 3`; otherwise the first audio packet is assigned the wrong Vorbis sequence number and the initial granule-position correction is applied at the wrong packet. This is now corrected.
+3. **Compressed input timestamps are not PCM timestamps.** A compressed sample may contain a variable number of packets and may produce no PCM at all. PCM timestamps must be based on decoded sample positions, not on the byte length or timestamps of compressed chunks.
+4. **An arbitrary byte seek may land inside a page or a continued packet.** The parser must resynchronize to a later intact page, discard the incomplete packet, and continue. A packet hole is recoverable and must not destroy the entire filter instance.
+5. **A decoder reset alone does not guarantee sample-accurate seeking.** The Vorbis decoder's overlap history and granule-position state need a valid restart strategy. The current implementation resets synthesis state, but it still needs a granule-position-aware PCM timeline and more complete seek tests.
+
+## Intended DirectShow design
+
+The DirectShow filter must treat these as separate layers:
+
+- **Format configuration:** parse the WAVE tag and build/install the correct fixed Vorbis headers once per media type.
+- **Ogg transport:** synchronize arbitrary input byte chunks, select the audio logical stream, discard padding pages, and recover from page gaps/continued packets.
+- **Vorbis synthesis:** preserve state during ordinary streaming; on discontinuity reset packet and overlap state while retaining parsed codec setup.
+- **PCM output:** emit only complete interleaved PCM frames. Empty decode output must not stop upstream streaming.
+- **Timeline:** map decoded PCM sample positions to DirectShow reference time. The stream's granule positions are the authoritative sample-position landmarks; `nAvgBytesPerSec` and compressed sample boundaries are not accurate for VBR.
+
+### Seek recovery strategy
+
+1. On `BeginFlush` / `NewSegment` / input discontinuity, stop carrying partial bytes and packet fragments from the old segment.
+2. Retain the already parsed Vorbis identification/comment/setup data when the media type is unchanged.
+3. Reset Ogg page/packet tracking and Vorbis overlap state. Restore the three-header packet-number offset when the headers were supplied out-of-band.
+4. Scan to the next valid audio page. Ignore padding logical streams and discard any packet hole caused by a page continuation or sequence gap.
+5. Use completed-page granule positions to establish the absolute decoded PCM sample position. A page with granule position -1 is not a timing landmark.
+6. Convert PCM sample positions to 100 ns DirectShow timestamps using the sample rate. Preserve the stream-to-graph time offset established by the initial segment; do not estimate time from compressed byte offsets.
+7. Emit a discontinuity on the first non-empty PCM output after the seek. Do not clear that marker merely because one or more input samples produced no PCM.
+
+### Remaining work before calling seeking fixed
+
+- Refactor the decoder result to expose the absolute PCM sample position associated with each returned PCM block, using the Vorbis DSP granule position only after a completed packet/page provides a valid landmark.
+- Verify how many packets/pages of pre-roll are needed after a random seek. Vorbis overlap-add and granule trimming make a single arbitrary page an insufficient general guarantee.
+- Add tests for page-aligned and mid-page seeks, a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment.
+- Add a DirectShow integration test that confirms an empty first transform result does not terminate upstream delivery.
+
+## References
+
+- Original implementation: `src/vorbisacm/decode.cpp`, `src/vorbisacm/decode.h`, `src/vorbisacm/codec.cpp`, `src/vorbisacm/encode.cpp`.
+- Original design/limitations: `readme.txt`, `developer.txt`.
+- Ogg framing and granule-position rules: https://xiph.org/vorbis/doc/framing.html
+- Vorbis I specification, Ogg encapsulation and seeking: https://xiph.org/vorbis/doc/Vorbis_I_spec.html
+- Microsoft `CTransformFilter::Receive`: https://learn.microsoft.com/en-us/windows/win32/directshow/ctransformfilter-receive
