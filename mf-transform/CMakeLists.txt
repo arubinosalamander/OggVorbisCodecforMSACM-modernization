@@ -47,8 +47,17 @@ if(BUILD_TESTING)
   add_test(NAME mft_host COMMAND mft_host $<TARGET_FILE:vorbis_mf>)
 endif()
 
+add_executable(vorbis_cli tests/interop_wav.cpp)
+set_target_properties(vorbis_cli PROPERTIES OUTPUT_NAME vorbis)
+target_compile_features(vorbis_cli PRIVATE cxx_std_17)
+target_compile_definitions(vorbis_cli PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+target_include_directories(vorbis_cli PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+target_link_libraries(vorbis_cli PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+add_test(NAME vorbis_cli_help COMMAND vorbis_cli --help)
+
+# Keep the historical utility filename as an identical compatibility build.
 add_executable(interop_wav tests/interop_wav.cpp)
 target_compile_features(interop_wav PRIVATE cxx_std_17)
-target_compile_definitions(interop_wav PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_definitions(interop_wav PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_include_directories(interop_wav PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(interop_wav PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
