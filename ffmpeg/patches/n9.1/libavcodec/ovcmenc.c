@@ -48,7 +48,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     size_t extra_size = 0;
     int ret;
 
-    s->tag = avctx->codec_tag;
+    /* Mode 1 is the default when the caller did not select a WAVE tag. */\n    s->tag = avctx->codec_tag ? avctx->codec_tag : 0x674f;
     if (!ovcm_encoder_tag_valid(s->tag)) {
         av_log(avctx, AV_LOG_ERROR,
                "Set codec_tag to one of the six OVCM-M WAVE tags (0x674f..0x6771)\n");
