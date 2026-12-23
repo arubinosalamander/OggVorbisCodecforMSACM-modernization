@@ -50,7 +50,7 @@ the FFmpeg build. Configure FFmpeg with the bridge include/library paths and
 the MSVC toolchain, for example:
 
 ```powershell
-.\configure --toolchain=msvc --enable-ovcm-decoder --enable-ovcm-encoder --extra-ldflags="/LIBPATH:C:\build\ovcm-bridge\Release" --extra-libs="ovcm_ffmpeg_bridge.lib"
+.\configure --toolchain=msvc --enable-decoder=ovcm --enable-encoder=ovcm --extra-ldflags="/LIBPATH:C:\build\ovcm-bridge\Release" --extra-libs="ovcm_ffmpeg_bridge.lib"
 ```
 
 Exact configure arguments and runtime deployment still need validation against
