@@ -42,10 +42,11 @@ The registration scripts call `%WINDIR%\\System32\\regsvr32.exe`, so run them
 from elevated 64-bit PowerShell. They register only this filter CLSID; they do
 not install the Media Foundation Transform or alter the original ACM codec.
 
-Register and unregister from elevated 64-bit PowerShell:
+Register and unregister from elevated 64-bit PowerShell. The CTest smoke test below must run while the filter is registered; it activates the CLSID through COM and queries `IBaseFilter`.
 
 ```powershell
 ./directshow/install.ps1
+ctest --test-dir build-dshow -C Release --output-on-failure
 ./directshow/uninstall.ps1
 ```
 
