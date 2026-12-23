@@ -163,7 +163,7 @@ const FFCodec ff_ovcm_decoder = {
     .close           = ovcm_decode_close,
     FF_CODEC_DECODE_CB(ovcm_decode_frame),
     .flush           = ovcm_decode_flush,
-    .p.capabilities  = AV_CODEC_CAP_DR1 | AV_CODEC_CAP_CHANNEL_CONF,
+    .p.capabilities  = AV_CODEC_CAP_CHANNEL_CONF,
     .caps_internal   = FF_CODEC_CAP_INIT_CLEANUP,
     CODEC_SAMPLEFMTS(AV_SAMPLE_FMT_S16),
 };
