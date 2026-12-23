@@ -1,11 +1,12 @@
 name: DirectShow decoder Windows x64
 on:
   push:
-    branches: [mf-transform]
+    branches: [mf-transform, 'directshow-v*']
     paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/directshow.yml']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 jobs:
   build:
     runs-on: windows-2022
@@ -34,3 +35,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "DirectShow COM activation test failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
+      - name: Package DirectShow preview
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package/directshow | Out-Null
+          Copy-Item build-dshow/Release/vorbis_dshow.dll package/directshow/
+          Copy-Item directshow/install.ps1 package/directshow/
+          Copy-Item directshow/uninstall.ps1 package/directshow/
+          Copy-Item directshow/README.md package/directshow/README.txt
+          Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
+          Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
+          Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vorbis-directshow-x64
+          path: vorbis-directshow-x64.zip
+          if-no-files-found: error
+          retention-days: 30
