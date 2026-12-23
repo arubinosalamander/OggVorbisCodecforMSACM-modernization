@@ -18,21 +18,25 @@ The DLL exports `DllRegisterServer` and `DllUnregisterServer` through the Direct
 
 ## Build
 
-The initial filter source and CMake project are present. Build requires the
-Windows SDK, Visual Studio 2022, the bundled RC3 sources, and the x64
-DirectShow BaseClasses (the directory containing `streams.h` plus a matching
-`strmbase.lib`). Build the BaseClasses separately for x64. The BaseClasses
-library and this filter must use compatible Visual C++ toolsets, architecture,
-and CRT/runtime settings; use the same Visual Studio configuration for both.
+The filter can build the Microsoft DirectShow BaseClasses from source, or use
+an existing x64 `strmbase.lib`. The source-build option is the reproducible CI
+path and pins Microsoft Windows-classic-samples commit
+`434f6002bdf9cf9829406c3ff2b33387982d6168`. Build requires the Windows SDK,
+Visual Studio 2022, CMake 3.20+, Git, and the bundled RC3 sources.
 
 ```powershell
 cmake -S directshow -B build-dshow -A x64 `
   -DOGG_SOURCE_DIR=src/libogg `
   -DVORBIS_SOURCE_DIR=src/libvorbis `
-  -DDIRECTSHOW_BASECLASSES_INCLUDE_DIR="C:/path/to/baseclasses" `
-  -DDIRECTSHOW_BASECLASSES_LIBRARY="C:/path/to/x64/strmbase.lib"
+  -DDIRECTSHOW_BASECLASSES_SOURCE_DIR="C:/path/to/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
 cmake --build build-dshow --config Release
 ```
+
+To use a separately built BaseClasses library instead, omit
+`DIRECTSHOW_BASECLASSES_SOURCE_DIR` and provide
+`DIRECTSHOW_BASECLASSES_INCLUDE_DIR` and `DIRECTSHOW_BASECLASSES_LIBRARY`.
+The library and filter must use compatible Visual C++ toolsets, architecture,
+and CRT/runtime settings.
 
 The registration scripts call `%WINDIR%\\System32\\regsvr32.exe`, so run them
 from elevated 64-bit PowerShell. They register only this filter CLSID; they do
@@ -54,6 +58,6 @@ compressed WAVE tags and 16-bit PCM output. MPC-HC/MPC-BE playback, seeking, flu
 across all modes remain to be tested. After building, validate the filter in a
 DirectShow graph tool before relying on player integration: connect a legacy
 WAVE source to this decoder and a PCM renderer, then test all six tags, seeking,
-stop/restart, and graph reconnect. The DirectShow BaseClasses dependency is
-external and is not bundled. The current release workflow intentionally does
-not package this experimental filter.
+stop/restart, and graph reconnect. The DirectShow BaseClasses source is fetched from Microsoft during CI and is
+not vendored in this repository. The current release workflow intentionally
+does not package this experimental filter.
