@@ -1,60 +1,92 @@
 # FFmpeg integration (planned)
 
-This directory tracks an in-tree FFmpeg decoder integration for the six legacy
-Vorbis WAVE format tags (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771).
+This directory tracks an **in-tree FFmpeg integration** for OVCM-M's six
+legacy ACM-WAVE codec modes. The target is both decoding and encoding, with
+incremental streaming and live-I/O behavior. It is not a generic external
+FFmpeg plugin.
+
+Supported legacy WAVE tags:
+
+| Mode | WAVE tag |
+| --- | ---: |
+| 1 | 0x674f |
+| 2 | 0x6750 |
+| 3 | 0x6751 |
+| 1+ | 0x676f |
+| 2+ | 0x6770 |
+| 3+ | 0x6771 |
 
 ## Initial target
 
 The first patch target is **FFmpeg 9.1**, upstream tag
 [`n9.1`](https://github.com/FFmpeg/FFmpeg/tree/n9.1). Keep the patch scoped to
-that revision initially; do not describe it as a generic FFmpeg plugin. FFmpeg
-releases do not provide a general third-party decoder DLL/plugin ABI for
-registering arbitrary new codecs with an unmodified build.
+that revision initially. FFmpeg releases do not provide a general
+third-party decoder/encoder DLL plugin ABI for registering arbitrary codecs
+with an unmodified build.
 
-The upstream WAV demuxer maps WAVE format tags through
-`libavformat/riff.c` and `ff_codec_wav_tags`. It currently does not map these
-six legacy tags. The ordinary Vorbis codec is already present, but simply
-mapping the tags to `AV_CODEC_ID_VORBIS` is not sufficient: the legacy modes
-have distinct WAVEFORMATEX extra-data rules, including mode 1 without initial
-headers, mode 2 with Ogg header pages in extra data, and mode 3 with headers
-derived from the legacy mode/bitrate parameters.
+The ordinary Vorbis codec already present in FFmpeg is **not** the target.
+OVCM-M retains the legacy RC3-era codec behavior inherited from
+OggVorbisCodecforMSACM. It must have a distinct FFmpeg codec ID and must not
+be mapped to `AV_CODEC_ID_VORBIS`.
 
-## Required patch components
+## Integration requirements
 
-1. Add a distinct codec ID and descriptor for the legacy ACM-WAVE variant.
-2. Add all six tag mappings in `libavformat/riff.c`; preserve the complete
-   WAVEFORMATEX extra data in `AVCodecParameters.extradata`.
-3. Implement a decoder adapter that validates rate, channel count, bit depth,
-   format tag, average byte rate and extra data before initializing the
-   decoder. Do not silently route these streams through the ordinary Ogg
-   Vorbis decoder.
-4. Preserve packet boundaries and support the mode-specific initial-header
-   behavior. Mode 2 must parse complete Ogg pages from the format extra data;
-   mode 3 must reproduce the legacy header-generation rules rather than
-   guessing from the average byte rate.
-5. Add FATE/regression samples for all six tags, malformed/truncated extra
-   data, mono/stereo and all supported sample rates. Include files produced by
-   the original `vorbis.acm`, not only files produced by this repository.
+1. Add a distinct codec ID and decoder/encoder descriptors for the legacy
+   ACM-WAVE variant.
+2. Add all six WAVE tag mappings in `libavformat/riff.c`; preserve the
+   complete WAVEFORMATEX extra data in `AVCodecParameters.extradata`.
+3. Implement a decoder adapter that validates sample rate, channel count,
+   bit depth, format tag, average byte rate and extra data before initializing
+   the existing legacy behavior.
+4. Implement an encoder adapter for all six modes, including exact legacy
+   WAVE metadata, mode-specific extra data and plus-mode pseudo-CBR padding.
+5. Preserve incremental processing. A packet may contain a partial Ogg page
+   or multiple pages; one input packet/frame is not assumed to produce exactly
+   one output packet/frame.
+6. Support EOF drain, flush, discontinuity, seek reset/preroll and
+   non-seekable live streams without buffering the complete stream.
+7. Complete WAV/AVI muxing and demuxing so codec identity, tag and extra data
+   survive round trips.
+8. Add regression tests against the existing OVCM-M implementation and
+   original `vorbis.acm` files where available.
 
-## Shared implementation boundary
+Mode-specific initialization is essential: Mode 1 obtains headers in-band;
+Mode 2 carries Ogg header pages in WAVEFORMATEX extra data; Mode 3 uses the
+legacy header-generation rules. These are not interchangeable with current
+Vorbis extradata.
 
-The reference implementation is in `../mf-transform/include` and uses the
-bundled Xiph RC3 libogg/libvorbis code. It is C++ and Windows-oriented. FFmpeg's
-upstream codec build is C-oriented, so the MFT/CLI C++ headers must not simply
-be included in an FFmpeg C translation unit. A production patch must either
-provide a narrow C ABI bridge with a supported build integration, or port the
-small format/decoder adapter into FFmpeg's native codec conventions. Avoid
-maintaining two subtly different interpretations of the legacy WAVE headers.
+## Implementation boundary
+
+The reference implementation is under `../mf-transform/include` and uses the
+bundled Xiph RC3 libogg/libvorbis code. Its encoder and decoder are stateful
+C++ wrappers around those C libraries. FFmpeg's codec implementation is C, so
+the MFT/CLI C++ headers must not simply be included in an FFmpeg C translation
+unit.
+
+The implementation must choose and validate one reproducible boundary:
+
+- a narrow C ABI bridge with a supported build/link strategy for its C++
+  runtime; or
+- an FFmpeg-native C adapter using the bundled RC3 C APIs, regression-tested
+  against the current reference implementation to prevent semantic drift.
+
+Do not silently route streams through FFmpeg's ordinary Vorbis decoder.
 
 ## Status
 
-Planning and source investigation only. No FFmpeg patch, decoder registration,
-FATE test, or standalone FFmpeg plugin is included yet. This directory is not
-loaded by mpv/mpv.net and does not alter an installed FFmpeg build.
+The initial repository work is planning and source investigation. The
+implementation contract, encoder/decoder lifecycle, streaming/live
+requirements and validation sequence are documented in
+[`IMPLEMENTATION.md`](IMPLEMENTATION.md). **No FFmpeg codec patch, encoder or
+decoder registration, muxer/demuxer integration, FATE test or standalone
+plugin is implemented yet.** This directory does not alter an installed
+FFmpeg build and is not loaded by mpv/mpv.net.
 
-Useful upstream references:
+## Useful upstream references
+
 - [FFmpeg 9.1 source tag](https://github.com/FFmpeg/FFmpeg/tree/n9.1)
 - [WAV demuxer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/wavdec.c)
+- [WAV muxer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/wavenc.c)
 - [RIFF/WAVE codec-tag table](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riff.c)
 - [Codec ID definitions](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavcodec/codec_id.h)
 - [Official FFmpeg releases](https://ffmpeg.org/download.html)
