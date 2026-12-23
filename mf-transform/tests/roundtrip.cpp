@@ -4,8 +4,8 @@
 using namespace vorbis_mf;
 int main() {
  try {
-  for(const Mode& m:modes) for(unsigned rate:rates) for(unsigned ch:{1u,2u}) {
-   uint32_t avg=bytes_per_sec[row(rate,ch)][5];
+  for(const Mode& m:modes) for(unsigned rate:rates) for(unsigned ch:{1u,2u}) for(unsigned quality=0;quality<11;++quality) {
+   uint32_t avg=bytes_per_sec[row(rate,ch)][quality];
    Encoder e(rate,ch,avg,m);
    Bytes extra=make_extra(m,rate,ch,avg);
    Bytes hdr=decoder_headers(m,rate,ch,avg,extra.data(),extra.size());
@@ -35,8 +35,8 @@ int main() {
    feed(e.pad_to_rate(rate*unit,avg,65536,true));
    d.finish();
    require(!pcm.empty() && pcm.size()%unit==0,"empty or unaligned PCM");
-   std::printf("tag=%04x rate=%u ch=%u compressed=%zu pcm=%zu\\n",
-               m.tag,rate,ch,compressed.size(),pcm.size());
+   std::printf("tag=%04x rate=%u ch=%u quality=%u compressed=%zu pcm=%zu\\n",
+               m.tag,rate,ch,quality,compressed.size(),pcm.size());
   }
   return 0;
  } catch(const std::exception& e) { std::fprintf(stderr,"%s\\n",e.what()); return 1; }
