@@ -3,6 +3,10 @@
 #include <windows.h>
 #include <mmreg.h>
 namespace vorbis_mf {
+struct Format {
+ unsigned rate=0,ch=0,tag=0,avg=0;
+ Bytes extra;
+};
 inline uint32_t le32(const uint8_t* p) {
  return uint32_t(p[0])|uint32_t(p[1])<<8|uint32_t(p[2])<<16|uint32_t(p[3])<<24;
 }
