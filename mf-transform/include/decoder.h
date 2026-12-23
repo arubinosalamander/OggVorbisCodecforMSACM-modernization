@@ -114,7 +114,10 @@ public:
   vorbis_info_init(&vi); vorbis_comment_init(&vc);
   try {
    require(ogg_sync_init(&sync)==0,"sync init"); sync_ok=true;
-   if(!initial_headers.empty()) push(initial_headers.data(),initial_headers.size());
+   if(!initial_headers.empty()) {
+    push(initial_headers.data(),initial_headers.size());
+    duplicate_headers_pending_=(headers==3);
+   }
   } catch(...) { clear(); throw; }
  }
  Decoder(const Decoder&)=delete; Decoder& operator=(const Decoder&)=delete;
