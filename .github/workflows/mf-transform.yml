@@ -31,6 +31,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force package
           Copy-Item build/Release/vorbis_mf.dll package/
+          Copy-Item build/Release/interop_wav.exe package/
           Copy-Item mf-transform/README.md package/
           Copy-Item src/libogg/COPYING package/LICENSE-libogg.txt
           Copy-Item src/libvorbis/COPYING package/LICENSE-libvorbis.txt
