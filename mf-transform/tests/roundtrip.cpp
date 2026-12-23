@@ -40,9 +40,11 @@ void avi_fixture_test() {
  require(b.size()>=12 && avi_fourcc(b,0)=="RIFF" && avi_fourcc(b,8)=="AVI ",
          "invalid AVI fixture");
  size_t hdrl=0,movi=0;
- for(size_t p=12;p+12<=b.size();) {
+ const size_t riff_end=8+avi_u32(b,4);
+ require(riff_end<=b.size() && riff_end>=12,"invalid AVI RIFF size");
+ for(size_t p=12;p+8<=riff_end;) {
   const auto name=avi_fourcc(b,p); const size_t size=avi_u32(b,p+4),next=p+8+size+(size&1);
-  require(next<=b.size(),"top-level AVI chunk truncated");
+  require(next<=riff_end,"top-level AVI chunk truncated");
   if(name=="LIST" && avi_fourcc(b,p+8)=="hdrl") hdrl=p;
   if(name=="LIST" && avi_fourcc(b,p+8)=="movi") movi=p;
   p=next;
@@ -83,6 +85,7 @@ void avi_fixture_test() {
  const std::string audio_id=std::string(digits)+"wb";
  std::vector<AviChunk> audio;
  const size_t movi_end=movi+8+avi_u32(b,movi+4);
+ require(movi_end<=riff_end,"AVI movi LIST exceeds RIFF boundary");
  collect_movi_audio(b,movi+12,movi_end,audio_id,audio);
  require(!audio.empty(),"AVI audio chunks not found");
  require(tag==0x6771 && channels==2 && rate==44100 && avg==56250 &&
