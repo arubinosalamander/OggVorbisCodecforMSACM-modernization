@@ -7,6 +7,7 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  unsigned headers=0, channels=0, rate=0;
+ ogg_int64_t last_pcm_start_=-1;
  void clear() noexcept {
   if(block) vorbis_block_clear(&vb);
   if(dsp) vorbis_dsp_clear(&vd);
@@ -39,6 +40,7 @@ class Decoder {
    }
    require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
    int packet;
+   bool audio_packet_seen=false;
    while((packet=ogg_stream_packetout(&stream,&op))!=0) {
     // A seek can begin on a page whose first packet is continued from an
     // earlier page. libogg reports that missing fragment as a packet hole;
@@ -54,15 +56,24 @@ class Decoder {
     } else {
      require(vorbis_synthesis(&vb,&op)==0,"invalid audio packet");
      require(vorbis_synthesis_blockin(&vd,&vb)==0,"blockin");
-     float** pcm=nullptr; int n;
-     while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
-      for(int i=0;i<n;++i) for(unsigned c=0;c<channels;++c) {
-       float x=pcm[c][i]; require(std::isfinite(x),"invalid PCM");
-       int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
-       uint16_t u=uint16_t(v); out.push_back(uint8_t(u)); out.push_back(uint8_t(u>>8));
-      }
-      require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
+     audio_packet_seen=true;
+    }
+   }
+   // A page granule position is a PCM sample landmark for the last complete
+   // packet on that page. Do not drain overlap PCM before this landmark is
+   // available; otherwise the first output block after a seek has no
+   // trustworthy absolute sample position.
+   if(audio_packet_seen && headers==3 && ogg_page_granulepos(&pg)>=0) {
+    float** pcm=nullptr; int n;
+    while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
+     require(vd.granulepos>=0,"missing PCM granule position");
+     if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n;
+     for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
+      float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
+      int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
+      uint16_t u=uint16_t(v); out.push_back(uint8_t(u)); out.push_back(uint8_t(u>>8));
      }
+     require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
     }
    }
   }
@@ -105,6 +116,7 @@ public:
  Bytes push(const uint8_t* data,size_t n) {
   require(!ended,"decoder ended"); require(!n || data,"null input");
   Bytes out;
+  last_pcm_start_=-1;
   while(n) {
    long count=long(std::min<size_t>(n,16384));
    char* buf=ogg_sync_buffer(&sync,count); require(buf!=nullptr,"sync buffer");
@@ -113,6 +125,7 @@ public:
   }
   return out;
  }
+ ogg_int64_t last_pcm_start_sample() const noexcept { return last_pcm_start_; }
  void finish() { require(headers==3,"incomplete Vorbis headers"); ended=true; }
 };
 }
