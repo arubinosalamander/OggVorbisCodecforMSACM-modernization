@@ -1,9 +1,136 @@
 #include "wave_format.h"
 #include <cstdio>
 #include <cmath>
+#include <fstream>
+#include <string>
 using namespace vorbis_mf;
+
+namespace {
+uint16_t avi_u16(const Bytes& b,size_t p) {
+ require(p+2<=b.size(),"truncated AVI WORD");
+ return uint16_t(b[p])|uint16_t(b[p+1])<<8;
+}
+uint32_t avi_u32(const Bytes& b,size_t p) {
+ require(p+4<=b.size(),"truncated AVI DWORD");
+ return uint32_t(b[p])|(uint32_t(b[p+1])<<8)|(uint32_t(b[p+2])<<16)|(uint32_t(b[p+3])<<24);
+}
+std::string avi_fourcc(const Bytes& b,size_t p) {
+ require(p+4<=b.size(),"truncated AVI FOURCC");
+ return std::string(reinterpret_cast<const char*>(b.data()+p),4);
+}
+struct AviChunk { size_t offset=0,size=0; };
+void collect_movi_audio(const Bytes& b,size_t begin,size_t end,
+                        const std::string& audio_id,std::vector<AviChunk>& out) {
+ for(size_t p=begin;p+8<=end;) {
+  const std::string name=avi_fourcc(b,p);
+  const size_t size=avi_u32(b,p+4),data=p+8,next=data+size+(size&1);
+  require(next<=end,"AVI chunk exceeds LIST boundary");
+  if(name=="LIST" && size>=4 && avi_fourcc(b,data)=="rec ")
+   collect_movi_audio(b,data+4,data+size,audio_id,out);
+  else if(name==audio_id) out.push_back({data,size});
+  p=next;
+ }
+}
+void avi_fixture_test() {
+ std::ifstream file("test-data/OVCM.AVI",std::ios::binary);
+ require(bool(file),"cannot open test-data/OVCM.AVI");
+ Bytes b((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+ require(b.size()>=12 && avi_fourcc(b,0)=="RIFF" && avi_fourcc(b,8)=="AVI ",
+         "invalid AVI fixture");
+ size_t hdrl=0,movi=0;
+ for(size_t p=12;p+12<=b.size();) {
+  const auto name=avi_fourcc(b,p); const size_t size=avi_u32(b,p+4),next=p+8+size+(size&1);
+  require(next<=b.size(),"top-level AVI chunk truncated");
+  if(name=="LIST" && avi_fourcc(b,p+8)=="hdrl") hdrl=p;
+  if(name=="LIST" && avi_fourcc(b,p+8)=="movi") movi=p;
+  p=next;
+ }
+ require(hdrl && movi,"AVI hdrl/movi LIST missing");
+ const size_t hdrl_end=hdrl+8+avi_u32(b,hdrl+4);
+ unsigned stream_index=0,audio_index=UINT_MAX;
+ uint16_t tag=0,channels=0,bits=0,cb_size=0;
+ uint32_t rate=0,avg=0; Bytes extra;
+ for(size_t p=hdrl+12;p+12<=hdrl_end;) {
+  const auto name=avi_fourcc(b,p); const size_t size=avi_u32(b,p+4),data=p+8,next=data+size+(size&1);
+  require(next<=hdrl_end,"AVI stream list truncated");
+  if(name=="LIST" && size>=4 && avi_fourcc(b,data)=="strl") {
+   size_t strh=0,strf=0;
+   for(size_t q=data+4;q+8<=data+size;) {
+    const auto sub=avi_fourcc(b,q); const size_t n=avi_u32(b,q+4),subnext=q+8+n+(n&1);
+    require(subnext<=data+size,"AVI strl chunk truncated");
+    if(sub=="strh") strh=q;
+    if(sub=="strf") strf=q;
+    q=subnext;
+   }
+   if(strh && strf && avi_fourcc(b,strh+8)=="auds") {
+    audio_index=stream_index;
+    require(avi_u32(b,strf+4)>=18,"short WAVEFORMATEX in AVI");
+    tag=avi_u16(b,strf+8); channels=avi_u16(b,strf+10);
+    rate=avi_u32(b,strf+12); avg=avi_u32(b,strf+16);
+    bits=avi_u16(b,strf+22); cb_size=avi_u16(b,strf+24);
+    require(size_t(18)+cb_size<=avi_u32(b,strf+4),"AVI WAVEFORMATEX extra truncated");
+    extra.assign(b.begin()+static_cast<std::ptrdiff_t>(strf+26),
+                 b.begin()+static_cast<std::ptrdiff_t>(strf+26+cb_size));
+   }
+   ++stream_index;
+  }
+  p=next;
+ }
+ require(audio_index!=UINT_MAX,"AVI audio stream not found");
+ char digits[3]={char('0'+(audio_index/10)%10),char('0'+audio_index%10),0};
+ const std::string audio_id=std::string(digits)+"wb";
+ std::vector<AviChunk> audio;
+ const size_t movi_end=movi+8+avi_u32(b,movi+4);
+ collect_movi_audio(b,movi+12,movi_end,audio_id,audio);
+ require(!audio.empty(),"AVI audio chunks not found");
+ require(tag==0x6771 && channels==2 && rate==44100 && avg==56250 &&
+         bits==16 && cb_size==8,"unexpected OVCM AVI WAVEFORMATEX");
+ const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown AVI Vorbis tag");
+ Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
+ Decoder decoder(rate,channels,headers);
+ decoder.reset_for_seek(false);
+ const size_t unit=size_t(channels)*2;
+ Bytes pcm; ogg_int64_t previous_end=-1; ogg_int64_t first_sample=-1;
+ auto feed=[&](size_t begin,size_t end,Bytes& output,ogg_int64_t& end_sample) {
+  for(size_t i=begin;i<end;++i) {
+   const auto& ch=audio[i];
+   Bytes x=decoder.push(b.data()+ch.offset,ch.size);
+   if(!x.empty()) {
+    const ogg_int64_t start=decoder.last_pcm_start_sample();
+    require(start>=0 && x.size()%unit==0,"AVI decoder returned invalid PCM block");
+    if(first_sample<0) first_sample=start;
+    if(end_sample>=0) require(start==end_sample,"AVI PCM sample positions are discontinuous");
+    end_sample=start+static_cast<ogg_int64_t>(x.size()/unit);
+    append(output,x.data(),x.size());
+   }
+  }
+ };
+ feed(0,audio.size(),pcm,previous_end);
+ decoder.finish();
+ require(!pcm.empty() && first_sample==0,"AVI initial playback did not start at sample zero");
+ // Looping to time zero must replay the same PCM, including the duplicated
+ // header pages and the padding-only AVI audio chunks.
+ decoder.reset_for_seek(false);
+ Bytes loop_pcm; ogg_int64_t loop_end=-1; first_sample=-1;
+ feed(0,audio.size(),loop_pcm,loop_end);
+ decoder.finish();
+ require(loop_pcm==pcm,"AVI loop-to-zero changed decoded PCM");
+ // A nonzero seek begins at an arbitrary AVI audio chunk. The first complete
+ // page is synthesis preroll; subsequent pages must decode with continuous
+ // absolute granule positions.
+ decoder.reset_for_seek(true);
+ Bytes seek_pcm; ogg_int64_t seek_end=-1; first_sample=-1;
+ feed(audio.size()/2,audio.size(),seek_pcm,seek_end);
+ decoder.finish();
+ require(!seek_pcm.empty() && first_sample>0,"AVI nonzero seek did not recover audio");
+ std::printf("AVI fixture: %zu audio chunks, %zu decoded PCM bytes, seek PCM %zu bytes\n",
+             audio.size(),pcm.size(),seek_pcm.size());
+}
+}
+
 int main() {
  try {
+  avi_fixture_test();
   {
    Bytes legacy=decoder_headers(*find_mode(0x6771),22050,1,21000,
                                 make_extra(*find_mode(0x6771),22050,1,21000).data(),8);
