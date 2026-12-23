@@ -83,6 +83,10 @@ Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segmen
 - Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The round-trip test now checks contiguous absolute PCM positions during normal playback and recovery after starting partway through a physical Ogg page.
 - Add a DirectShow integration test that confirms empty transform results are dropped without terminating upstream delivery, and that the resulting PCM timestamps match the segment start.
 
+## Automated regression coverage
+
+The shared round-trip test feeds the encoded stream in 137-byte fragments and verifies that each returned PCM block begins exactly where the previous block ended according to the absolute granule-derived sample position. Its seek-recovery fixture omits the first audio page, cuts into the next remaining physical page, prepends non-Ogg bytes, and verifies that later PCM is recovered at a positive absolute sample position.
+
 ## References
 
 - Original implementation: `src/vorbisacm/decode.cpp`, `src/vorbisacm/decode.h`, `src/vorbisacm/codec.cpp`, `src/vorbisacm/encode.cpp`.
