@@ -137,8 +137,8 @@ public:
    if(!pcm.empty()) {
     const uint64_t frames=pcm.size()/(size_t(input_.ch)*2u);
     if(pcm.size()%(size_t(input_.ch)*2u)) return VFW_E_INVALID_FILE_FORMAT;
-    const REFERENCE_TIME start=frame_time(pcm_frames_);
-    const REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
+    REFERENCE_TIME start=frame_time(pcm_frames_);
+    REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
     hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
     pcm_frames_+=frames;
    }
