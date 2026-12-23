@@ -50,7 +50,9 @@ jobs:
             --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg CLI
         run: make -C ffmpeg-src --jobs=2 ffmpeg
-      - name: Verify OVCM codec registration\n        run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm\n      - name: Generate PCM test source
+      - name: Verify OVCM codec registration
+        run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
+      - name: Generate PCM test source
         run: |
           python3 - <<'PY'
           import math, struct, wave
