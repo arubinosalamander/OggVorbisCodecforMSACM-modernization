@@ -61,7 +61,7 @@ public:
  HRESULT DecideBufferSize(IMemAllocator* alloc,ALLOCATOR_PROPERTIES* props) override {
   if(!alloc||!props)return E_POINTER;
   auto* w=reinterpret_cast<WAVEFORMATEX*>(m_pOutput->CurrentMediaType().Format()); if(!w)return E_UNEXPECTED;
-  props->cBuffers=4; props->cbBuffer=std::max<LONG>(props->cbBuffer,LONG(w->nAvgBytesPerSec));
+  props->cBuffers=4; props->cbBuffer=std::max<LONG>(props->cbBuffer,std::max<LONG>(1024*1024,LONG(w->nAvgBytesPerSec*4)));
   props->cbAlign=w->nBlockAlign; props->cbPrefix=0;
   ALLOCATOR_PROPERTIES actual{}; HRESULT hr=alloc->SetProperties(props,&actual);
   if(FAILED(hr))return hr;
@@ -69,6 +69,14 @@ public:
  }
  HRESULT StartStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StartStreaming();}
  HRESULT StopStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StopStreaming();}
+ HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
+  decoder_.reset(); format_ready_=false;
+  return CTransformFilter::NewSegment(start,stop,rate);
+ }
+ HRESULT BeginFlush() override {
+  decoder_.reset(); format_ready_=false;
+  return CTransformFilter::BeginFlush();
+ }
  HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
   if(!in||!out)return E_POINTER;
   if(!format_ready_) {
