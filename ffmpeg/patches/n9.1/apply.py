@@ -11,7 +11,7 @@ from pathlib import Path
 import shutil
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 PATCH = ROOT / "ffmpeg" / "patches" / "n9.1"
 
 def replace_once(path: Path, old: str, new: str) -> None:
