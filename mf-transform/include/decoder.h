@@ -96,6 +96,7 @@ public:
  // history across a discontinuity: that history belongs to the old position.
  void reset_for_seek() {
   require(!ended,"decoder ended");
+  last_pcm_start_=-1;
   if(block) { vorbis_block_clear(&vb); block=false; }
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
   if(stream_ok) {
