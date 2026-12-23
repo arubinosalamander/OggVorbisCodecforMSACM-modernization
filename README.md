@@ -2,7 +2,7 @@
 
 This repository contains the original Windows Audio Compression Manager (ACM) Vorbis codec and a separate Windows 10/11 x64 Media Foundation Transform (MFT) implementation with a command-line encoder/decoder.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed separately under [`mf-transform/`](mf-transform/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed separately under [`mf-transform/`](mf-transform/README.md). Future player integrations are being organized under [`directshow/`](directshow/README.md) and [`ffmpeg/`](ffmpeg/README.md).
 
 ## Media Foundation Transform and command-line tools
 
@@ -37,7 +37,7 @@ The original ACM driver source, installation files, and documentation remain in 
 
 The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and packages binary and source ZIP artifacts.
 
-One manual test also verified decoding a Mode 3+ file to PCM WAVE; MediaInfo recognized the output as PCM and playback sounded normal. This is a single-file result, not comprehensive compatibility coverage. See [`mf-transform/README.md`](mf-transform/README.md) for details.
+One manual test also verified decoding a Mode 3+ file to PCM WAVE; MediaInfo recognized the output as PCM and playback sounded normal. This is a single-file result, not comprehensive compatibility coverage. See [`mf-transform/README.md`](mf-transform/README.md) for build, installation and registration details. The DirectShow and FFmpeg directories currently contain integration plans only; they are not yet usable decoder plugins.
 
 ## License
 
