@@ -32,9 +32,11 @@ The Windows x64 CI build, COM registration/unregistration, and COM activation te
 
 The filter accepts the six legacy compressed WAVE tags and outputs signed 16-bit PCM. The original fixed Mode 3+ header has been restored for the tested format tuple **mono / 22050 Hz / 21000 bytes/sec**. Other Mode 3/Mode 3+ format tuples still need their matching original header-table entries; do not assume they decode correctly. Real-world playback, all six modes, seeking, stop/restart, flush/reconnect, and player filter selection remain to be tested. Start with a known Mode 3+ file and confirm in MPC-HC's filter/graph information that this filter is actually in use.
 
+The detailed comparison with the original ACM source, the relevant Ogg/Vorbis rules, identified defects, and the intended seek-recovery design are documented in [SEEKING_DESIGN.md](SEEKING_DESIGN.md). The design note distinguishes completed fixes from remaining sample-accurate seeking work.
+
 ## Implementation and build
 
-The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`. PCM output timestamps are generated from decoded frame counts and the DirectShow segment clock; compressed-input timestamps are not copied onto PCM samples. Empty decode results are dropped, and the Ogg parser resynchronizes after byte-level or page-level seek gaps.
+The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`. PCM output timestamps are generated from decoded frame counts and the DirectShow segment clock; compressed-input timestamps are not copied onto PCM samples. Input chunks that have not yet produced PCM are returned as zero-length successful transform outputs (not S_FALSE, which would stop upstream delivery). The Ogg parser resynchronizes after byte-level or page-level seek gaps.
 
 The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP.
 
