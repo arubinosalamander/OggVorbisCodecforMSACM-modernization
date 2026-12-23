@@ -18,6 +18,14 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: COM registration smoke test
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path build/Release/vorbis_mf.dll).Path
+          $p = Start-Process "$env:WINDIR/System32/regsvr32.exe" -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Registration failed: $($p.ExitCode)" }
+          $p = Start-Process "$env:WINDIR/System32/regsvr32.exe" -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Unregistration failed: $($p.ExitCode)" }
       - name: Package
         shell: pwsh
         run: |
