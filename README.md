@@ -14,7 +14,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). No public binary release is available yet. Version tags beginning with `v` trigger the release workflow, which builds, tests, and attaches the Windows x64 MFT/CLI ZIP to the GitHub Release. Actions artifacts remain temporary CI outputs, not public release downloads.
+**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). The DirectShow decoder is distributed separately as the experimental `vorbis-directshow-x64.zip` α-preview asset; it contains the x64 filter DLL, registration/unregistration scripts, README, and license notices. MPC-HC/MPC-BE playback is not yet verified. Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release.
 
 ### Quick CLI examples
 
