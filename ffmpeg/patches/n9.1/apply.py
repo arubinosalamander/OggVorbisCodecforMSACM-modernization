@@ -48,26 +48,16 @@ replace_once(
 )
 replace_once(
     FF / "libavcodec" / "codec_desc.c",
-    '''        .id        = AV_CODEC_ID_VORBIS,
-        .type      = AVMEDIA_TYPE_AUDIO,
-        .name      = "vorbis",
-        .long_name = NULL_IF_CONFIG_SMALL("Vorbis"),
-        .props     = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSY,
-    },
-''',
-    '''        .id        = AV_CODEC_ID_VORBIS,
-        .type      = AVMEDIA_TYPE_AUDIO,
-        .name      = "vorbis",
-        .long_name = NULL_IF_CONFIG_SMALL("Vorbis"),
-        .props     = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSY,
-    },
-    {
+    "    /* subtitle codecs */\n",
+    '''    {
         .id        = AV_CODEC_ID_OVCM,
         .type      = AVMEDIA_TYPE_AUDIO,
         .name      = "ovcm",
         .long_name = NULL_IF_CONFIG_SMALL("OVCM-M legacy Vorbis ACM-WAVE"),
         .props     = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSY,
     },
+
+    /* subtitle codecs */
 ''',
 )
 replace_once(
