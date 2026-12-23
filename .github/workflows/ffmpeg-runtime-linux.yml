@@ -51,6 +51,8 @@ jobs:
       - name: Build FFmpeg CLI
         run: make -C ffmpeg-src --jobs=2 ffmpeg
       - name: Verify OVCM codec registration
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
       - name: Generate PCM test source
         run: |
