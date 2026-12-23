@@ -25,13 +25,17 @@ class LegacyVorbisFilter final : public CTransformFilter {
  bool format_ready_=false;
  REFERENCE_TIME segment_start_=0;
  double segment_rate_=1.0;
- uint64_t pcm_frames_=0;
+ REFERENCE_TIME stream_origin_=0;
+ bool stream_origin_valid_=false;
+ REFERENCE_TIME first_input_time_=0;
+ bool first_input_time_valid_=false;
  bool pending_discontinuity_=true;
- bool pcm_clock_started_=false;
- REFERENCE_TIME frame_time(uint64_t frames) const {
-  const long double ticks=static_cast<long double>(frames)*10000000.0L/
-    static_cast<long double>(input_.rate)/static_cast<long double>(segment_rate_);
-  return segment_start_+static_cast<REFERENCE_TIME>(ticks+0.5L);
+ REFERENCE_TIME sample_time(ogg_int64_t sample) const {
+  const long double ticks=static_cast<long double>(sample)*10000000.0L/
+    static_cast<long double>(input_.rate);
+  const long double relative=(static_cast<long double>(stream_origin_)+ticks-
+    static_cast<long double>(segment_start_))/static_cast<long double>(segment_rate_);
+  return static_cast<REFERENCE_TIME>(relative+0.5L);
  }
  HRESULT ReadInputFormat(const CMediaType* mt,Format& f) {
   if(!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->FormatType()!=FORMAT_WaveFormatEx ||
@@ -91,25 +95,32 @@ public:
    HRESULT hr=ReadInputFormat(mt,f); if(FAILED(hr))return hr;
   }
   HRESULT hr=CTransformFilter::SetMediaType(direction,mt); if(FAILED(hr))return hr;
-  if(direction==PINDIR_INPUT) { input_=std::move(f); decoder_.reset(); format_ready_=false; }
+  if(direction==PINDIR_INPUT) {
+  input_=std::move(f); decoder_.reset(); format_ready_=false;
+  stream_origin_valid_=false; first_input_time_valid_=false;
+ }
   return S_OK;
  }
  HRESULT StartStreaming() override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true; pcm_clock_started_=false;
+  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  stream_origin_valid_=false; first_input_time_valid_=false;
   return CTransformFilter::StartStreaming();
  }
  HRESULT StopStreaming() override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true; pcm_clock_started_=false;
+  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  stream_origin_valid_=false; first_input_time_valid_=false;
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true; pcm_clock_started_=false;
+  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  first_input_time_valid_=false;
   segment_start_=start;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
  HRESULT BeginFlush() override {
-  decoder_.reset(); format_ready_=false; pending_discontinuity_=true; pcm_clock_started_=false;
+  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  first_input_time_valid_=false;
   return CTransformFilter::BeginFlush();
  }
  HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
@@ -132,50 +143,54 @@ public:
   try {
    if(in->IsDiscontinuity()==S_OK) {
     pending_discontinuity_=true;
-    // If the source supplies a timestamp with the discontinuity, use it
-    // as the PCM clock origin (NewSegment normally supplies the same time).
-    REFERENCE_TIME input_start=0,input_stop=0;
-    if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) {
-     segment_start_=input_start;
-     pcm_frames_=0;
-     pcm_clock_started_=true;
-    }
+    first_input_time_valid_=false;
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
-    // Rebase libogg's page and packet sequence tracking while retaining the
-    // fixed Vorbis headers and initialized synthesis configuration.
+    // Rebase libogg and Vorbis state, but retain the stream-to-media-time
+    // origin established before the seek.
     decoder_->reset_for_seek();
    }
-   // Anchor the PCM clock on the first compressed input sample, not the
-   // first sample that happens to produce PCM. Vorbis overlap means the
-   // first packet may legitimately produce no output; using the next input
-   // timestamp would shift the whole decoded segment by one input buffer.
-   if(!pcm_clock_started_) {
+   // Remember the first compressed sample's segment-relative timestamp even
+   // if that input does not yet complete a page or produce PCM.
+   if(!first_input_time_valid_) {
     REFERENCE_TIME input_start=0,input_stop=0;
-    if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) segment_start_=input_start;
-    pcm_frames_=0;
-    pcm_clock_started_=true;
+    first_input_time_=SUCCEEDED(in->GetTime(&input_start,&input_stop)) ? input_start : 0;
+    first_input_time_valid_=true;
    }
    Bytes pcm=decoder_->push(src,size_t(n));
-   // No complete PCM is normal while Ogg/Vorbis data is accumulating.
-   // S_FALSE is the BaseClasses contract for dropping this output sample;
-   // CTransformFilter::Receive converts it to S_OK upstream.
    if(pcm.empty()) return S_FALSE;
+   const size_t block_align=size_t(input_.ch)*2u;
+   if(pcm.size()%block_align) return VFW_E_INVALID_FILE_FORMAT;
+   ogg_int64_t pcm_start_sample=decoder_->last_pcm_start_sample();
+   if(pcm_start_sample<0) return VFW_E_INVALID_FILE_FORMAT;
+   uint64_t frames=pcm.size()/block_align;
+   if(!stream_origin_valid_) {
+    const long double sample_ticks=static_cast<long double>(pcm_start_sample)*10000000.0L/
+      static_cast<long double>(input_.rate);
+    const long double origin=static_cast<long double>(segment_start_)+
+      static_cast<long double>(first_input_time_)-sample_ticks;
+    stream_origin_=static_cast<REFERENCE_TIME>(origin+0.5L);
+    stream_origin_valid_=true;
+   }
+   // A seek can begin on an earlier Ogg page than the requested media time.
+   // Discard decoded PCM before the segment boundary using the absolute
+   // Vorbis granule/sample position, not the compressed byte-rate estimate.
+   const long double target_value=(static_cast<long double>(segment_start_)-
+      static_cast<long double>(stream_origin_))*static_cast<long double>(input_.rate)/10000000.0L;
+   const ogg_int64_t target_sample=static_cast<ogg_int64_t>(std::ceil(target_value));
+   if(pcm_start_sample<target_sample) {
+    const uint64_t skip=static_cast<uint64_t>(std::min<ogg_int64_t>(
+      target_sample-pcm_start_sample,static_cast<ogg_int64_t>(frames)));
+    pcm.erase(pcm.begin(),pcm.begin()+static_cast<std::ptrdiff_t>(skip*block_align));
+    pcm_start_sample+=static_cast<ogg_int64_t>(skip);
+    frames-=skip;
+    if(pcm.empty()) return S_FALSE;
+   }
    if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
-   // Compressed input sample boundaries are not PCM output boundaries.
-   // Timestamp decoded frames from the segment clock instead of copying the
-   // compressed packet's time range onto a variable-sized PCM buffer.
-   if(!pcm.empty()) {
-    const uint64_t frames=pcm.size()/(size_t(input_.ch)*2u);
-    if(pcm.size()%(size_t(input_.ch)*2u)) return VFW_E_INVALID_FILE_FORMAT;
-    // pcm_clock_started_ was anchored before decoding, including when the
-    // first packet produced no PCM because Vorbis needs overlap context.
-    REFERENCE_TIME start=frame_time(pcm_frames_);
-    REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
-    hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
-    pcm_frames_+=frames;
-   }
+   REFERENCE_TIME start=sample_time(pcm_start_sample);
+   REFERENCE_TIME stop=sample_time(pcm_start_sample+static_cast<ogg_int64_t>(frames));
+   hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
    out->SetMediaTime(nullptr,nullptr);
    out->SetSyncPoint(TRUE);
    out->SetDiscontinuity(pending_discontinuity_ ? TRUE : FALSE);
