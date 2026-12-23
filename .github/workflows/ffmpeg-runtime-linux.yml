@@ -76,6 +76,7 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
           ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
+          python3 -c 'import struct; d=open("encoded.wav","rb").read(); assert struct.unpack_from("<H",d,20)[0] == 0x6771, hex(struct.unpack_from("<H",d,20)[0])'
           ffmpeg-src/ffmpeg -v error -i encoded.wav -f s16le decoded-wav.pcm
           test -s decoded-wav.pcm
       - name: Test AVI encode and decode
