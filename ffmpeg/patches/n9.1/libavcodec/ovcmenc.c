@@ -144,7 +144,7 @@ static int ovcm_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
     if (frame) {
         if (frame->format != AV_SAMPLE_FMT_S16 ||
             frame->ch_layout.nb_channels != avctx->ch_layout.nb_channels ||
-            frame->sample_rate != avctx->sample_rate ||
+            (frame->sample_rate && frame->sample_rate != avctx->sample_rate) ||
             frame->nb_samples <= 0)
             return AVERROR(EINVAL);
         if (frame->nb_samples > INT_MAX / (2 * avctx->ch_layout.nb_channels))
