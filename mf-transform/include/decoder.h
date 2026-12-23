@@ -109,7 +109,10 @@ public:
  // Keep the already parsed setup header (vi), but do not carry synthesis
  // history across a discontinuity: that history belongs to the old position.
  void reset_for_seek(bool preroll=true) {
-  require(!ended,"decoder ended");
+  // A new DirectShow segment may follow EOS (for example, a player loop).
+  // The codec setup remains valid, so restart transport/synthesis without
+  // requiring the caller to reconstruct in-band Mode 1 headers.
+  ended=false;
   last_pcm_start_=-1;
   seek_preroll_=preroll;
   if(block) { vorbis_block_clear(&vb); block=false; }
