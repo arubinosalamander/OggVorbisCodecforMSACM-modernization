@@ -6,10 +6,6 @@
 #include <limits>
 using Microsoft::WRL::ComPtr;
 namespace vorbis_mf {
-struct Format {
- unsigned rate=0,ch=0,tag=0,avg=0;
- Bytes extra;
-};
 inline HRESULT read_type(IMFMediaType* t,bool compressed,Format& f) {
  if(!t) return E_POINTER;
  GUID major{},sub{}; UINT32 bits=0,align=0;
