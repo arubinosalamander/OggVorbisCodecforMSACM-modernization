@@ -27,6 +27,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  double segment_rate_=1.0;
  uint64_t pcm_frames_=0;
  bool pending_discontinuity_=true;
+ bool pcm_clock_started_=false;
  REFERENCE_TIME frame_time(uint64_t frames) const {
   const long double ticks=static_cast<long double>(frames)*10000000.0L/
     static_cast<long double>(input_.rate)/static_cast<long double>(segment_rate_);
@@ -94,21 +95,21 @@ public:
   return S_OK;
  }
  HRESULT StartStreaming() override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true; pcm_clock_started_=false;
   return CTransformFilter::StartStreaming();
  }
  HRESULT StopStreaming() override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true; pcm_clock_started_=false;
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
-  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0; pending_discontinuity_=true; pcm_clock_started_=false;
   segment_start_=start;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
  HRESULT BeginFlush() override {
-  decoder_.reset(); format_ready_=false; pending_discontinuity_=true;
+  decoder_.reset(); format_ready_=false; pending_discontinuity_=true; pcm_clock_started_=false;
   return CTransformFilter::BeginFlush();
  }
  HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
@@ -137,6 +138,7 @@ public:
     if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) {
      segment_start_=input_start;
      pcm_frames_=0;
+     pcm_clock_started_=true;
     }
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
     // Rebase libogg's page and packet sequence tracking while retaining the
@@ -154,6 +156,15 @@ public:
    if(!pcm.empty()) {
     const uint64_t frames=pcm.size()/(size_t(input_.ch)*2u);
     if(pcm.size()%(size_t(input_.ch)*2u)) return VFW_E_INVALID_FILE_FORMAT;
+    // The first compressed sample timestamp anchors the decoded segment.
+    // This matters for embedded audio tracks whose first packet does not
+    // start at the parent video's NewSegment origin.
+    if(!pcm_clock_started_) {
+     REFERENCE_TIME input_start=0,input_stop=0;
+     if(SUCCEEDED(in->GetTime(&input_start,&input_stop))) segment_start_=input_start;
+     pcm_frames_=0;
+     pcm_clock_started_=true;
+    }
     REFERENCE_TIME start=frame_time(pcm_frames_);
     REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
     hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
