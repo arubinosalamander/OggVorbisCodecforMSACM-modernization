@@ -45,7 +45,7 @@ jobs:
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
             --enable-demuxer=wav --enable-demuxer=avi \
             --enable-muxer=wav --enable-muxer=avi --enable-muxer=s16le \
-            --enable-protocol=file \
+            --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg CLI
@@ -64,6 +64,7 @@ jobs:
                   sample = int(12000 * math.sin(2 * math.pi * 440 * i / rate))
                   frames += struct.pack("<hh", sample, sample)
               w.writeframes(frames)
+          open("input.pcm", "wb").write(frames)
           PY
       - name: Test legacy AVI decode
         env:
@@ -86,3 +87,10 @@ jobs:
           ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 -f avi encoded.avi
           ffmpeg-src/ffmpeg -v error -i encoded.avi -f s16le decoded-avi.pcm
           test -s decoded-avi.pcm
+      - name: Test non-seekable streaming through pipes
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          cat input.pcm | ffmpeg-src/ffmpeg -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a ovcm -tag:a 0x6771 -b:a 450000 -f wav pipe:1 > live.wav
+          cat live.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -f s16le live-decoded.pcm
+          test -s live-decoded.pcm
