@@ -3,6 +3,7 @@
 #include "../../mf-transform/include/wave_format.h"
 
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <memory>
 #include <new>
