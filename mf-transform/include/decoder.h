@@ -6,7 +6,7 @@ class Decoder {
  ogg_sync_state sync{}; ogg_stream_state stream{};
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
- bool seek_preroll_=false;
+ bool seek_preroll_=false, duplicate_headers_pending_=false;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1;
@@ -62,6 +62,20 @@ class Decoder {
       require(vorbis_block_init(&vd,&vb)==0,"block init"); block=true;
      }
     } else {
+     // Some AVI muxers retain the original Ogg identification/comment/setup
+     // pages in the data chunks even when Mode 2/3 already supplies those
+     // headers in WAVEFORMATEX. The legacy ACM decoder ignored these packets
+     // because synthesis rejected them. Skip them explicitly and restore the
+     // first audio packet number to 3, as if only the out-of-band headers had
+     // been consumed.
+     const bool duplicate_header = op.bytes>=7 && op.packet &&
+       (op.packet[0]==1 || op.packet[0]==3 || op.packet[0]==5) &&
+       std::memcmp(op.packet+1,"vorbis",6)==0;
+     if(duplicate_headers_pending_ && duplicate_header) {
+      stream.packetno=3;
+      continue;
+     }
+     duplicate_headers_pending_=false;
      require(vorbis_synthesis(&vb,&op)==0,"invalid audio packet");
      require(vorbis_synthesis_blockin(&vd,&vb)==0,"blockin");
      audio_packet_seen=true;
@@ -115,6 +129,7 @@ public:
   ended=false;
   last_pcm_start_=-1;
   seek_preroll_=preroll;
+  duplicate_headers_pending_=(headers==3);
   if(block) { vorbis_block_clear(&vb); block=false; }
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
   if(stream_ok) {
