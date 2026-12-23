@@ -169,7 +169,7 @@ public:
     if(draining) return S_OK;
     if(!pending.empty()) return MF_E_NOTACCEPTING;
     if(!partial.empty()) return MF_E_INVALID_STREAM_DATA;
-    if(enc) { try { pending=enc->push(nullptr,0,true); } catch(...) { return E_FAIL; } }
+    if(enc) { try { pending=enc->push(nullptr,0,true); Bytes pad=enc->pad_to_rate(src.avg,dst.avg,65536,true); append(pending,pad.data(),pad.size()); } catch(...) { return E_FAIL; } }
     if(dec) { try { dec->finish(); } catch(...) { return MF_E_INVALID_STREAM_DATA; } }
     draining=true; return S_OK;
    case MFT_MESSAGE_NOTIFY_END_STREAMING: reset(); return S_OK;
