@@ -167,9 +167,8 @@ public:
    case MFT_MESSAGE_NOTIFY_BEGIN_STREAMING: case MFT_MESSAGE_NOTIFY_START_OF_STREAM: return S_OK;
    case MFT_MESSAGE_COMMAND_DRAIN:
     if(draining) return S_OK;
-    if(!pending.empty()) return MF_E_NOTACCEPTING;
     if(!partial.empty()) return MF_E_INVALID_STREAM_DATA;
-    if(enc) { try { pending=enc->push(nullptr,0,true); Bytes pad=enc->pad_to_rate(src.avg,dst.avg,65536,true); append(pending,pad.data(),pad.size()); } catch(...) { return E_FAIL; } }
+    if(enc) { try { Bytes tail=enc->push(nullptr,0,true); append(pending,tail.data(),tail.size()); Bytes pad=enc->pad_to_rate(src.avg,dst.avg,65536,true); append(pending,pad.data(),pad.size()); } catch(...) { return E_FAIL; } }
     if(dec) { try { dec->finish(); } catch(...) { return MF_E_INVALID_STREAM_DATA; } }
     draining=true; return S_OK;
    case MFT_MESSAGE_NOTIFY_END_STREAMING: reset(); return S_OK;
@@ -206,6 +205,27 @@ public:
   BYTE* p=nullptr; if(FAILED(h=buf->Lock(&p,nullptr,nullptr))) return h;
   memcpy(p,pending.data(),pending.size()); buf->Unlock();
   if(FAILED(h=buf->SetCurrentLength(DWORD(pending.size()))) || FAILED(h=s->AddBuffer(buf.Get()))) return h;
+  if(encode && dst.rate) {
+   // Output consists of complete Ogg pages. Granule positions are in PCM frames.
+   uint64_t last=frames;
+   for(size_t pos=0;pos+27<=pending.size();) {
+    const uint8_t* p=pending.data()+pos;
+    if(std::memcmp(p,"OggS",4)!=0) break;
+    size_t segments=p[26], header=27+segments, body=0;
+    if(header>pending.size()-pos) break;
+    for(size_t i=0;i<segments;++i) body+=p[27+i];
+    if(body>pending.size()-pos-header) break;
+    if(le32(p+14)==0) {
+     uint64_t granule=0;
+     for(unsigned i=0;i<8;++i) granule|=uint64_t(p[6+i])<<(8*i);
+     if(granule!=UINT64_MAX && granule>=last) last=granule;
+    }
+    pos+=header+body;
+   }
+   LONGLONG duration=LONGLONG(last*10000000/dst.rate-frames*10000000/dst.rate);
+   s->SetSampleTime(next_time); s->SetSampleDuration(duration);
+   next_time+=duration; frames=last;
+  }
   if(!encode && dst.rate && dst.ch) {
    uint64_t n=pending.size()/(dst.ch*2);
    LONGLONG duration=LONGLONG((frames+n)*10000000/dst.rate-frames*10000000/dst.rate);
