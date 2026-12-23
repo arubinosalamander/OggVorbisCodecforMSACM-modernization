@@ -37,14 +37,25 @@ jobs:
           Copy-Item src/libogg/COPYING package/LICENSE-libogg.txt
           Copy-Item src/libvorbis/COPYING package/LICENSE-libvorbis.txt
           Compress-Archive -Path package/* -DestinationPath vorbis-mf-transform-x64.zip
+          New-Item -ItemType Directory -Force ffmpeg-bridge-package | Out-Null
+          Copy-Item build/Release/ovcm_ffmpeg_bridge.dll ffmpeg-bridge-package/
+          Copy-Item build/Release/ovcm_ffmpeg_bridge.lib ffmpeg-bridge-package/
+          Copy-Item ffmpeg/bridge/ovcm_ffmpeg_bridge.h ffmpeg-bridge-package/
+          Copy-Item ffmpeg/patches/n9.1/README.md ffmpeg-bridge-package/FFmpeg-n9.1-README.md
+          Compress-Archive -Path ffmpeg-bridge-package/* -DestinationPath ovcm-ffmpeg-bridge-x64.zip
           New-Item -ItemType Directory -Force source-package/src | Out-Null
           Copy-Item mf-transform source-package/ -Recurse
+          Copy-Item ffmpeg source-package/ -Recurse
           Copy-Item src/libogg,src/libvorbis source-package/src/ -Recurse
           Compress-Archive -Path source-package/* -DestinationPath vorbis-mf-transform-source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: vorbis-mf-transform-x64
           path: vorbis-mf-transform-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ovcm-ffmpeg-bridge-x64
+          path: ovcm-ffmpeg-bridge-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: vorbis-mf-transform-source
