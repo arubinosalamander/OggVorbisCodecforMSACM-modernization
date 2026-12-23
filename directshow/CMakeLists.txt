@@ -46,7 +46,7 @@ target_include_directories(vorbis_dshow PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
   "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
   "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
-target_link_libraries(vorbis_dshow PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbis_rc3 ogg_rc3 strmiids quartz winmm ole32 oleaut32 uuid advapi32)
+target_link_libraries(vorbis_dshow PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbisenc_rc3 vorbis_rc3 ogg_rc3 strmiids quartz winmm ole32 oleaut32 uuid advapi32)
 if(MSVC)
   target_compile_options(vorbis_dshow PRIVATE /W4 /EHsc)
 endif()
