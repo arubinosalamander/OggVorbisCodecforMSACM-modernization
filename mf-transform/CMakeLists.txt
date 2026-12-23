@@ -18,3 +18,13 @@ target_link_libraries(vorbis_mf PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY
 if(MSVC)
   target_compile_options(vorbis_mf PRIVATE /W4 /EHsc)
 endif()
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(codec_roundtrip tests/roundtrip.cpp)
+  target_compile_features(codec_roundtrip PRIVATE cxx_std_17)
+  target_compile_definitions(codec_roundtrip PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_include_directories(codec_roundtrip PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+  target_link_libraries(codec_roundtrip PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+  add_test(NAME codec_roundtrip COMMAND codec_roundtrip)
+endif()
