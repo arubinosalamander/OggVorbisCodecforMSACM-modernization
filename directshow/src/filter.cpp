@@ -23,6 +23,14 @@ class LegacyVorbisFilter final : public CTransformFilter {
  std::unique_ptr<Decoder> decoder_;
  Format input_{};
  bool format_ready_=false;
+ REFERENCE_TIME segment_start_=0;
+ double segment_rate_=1.0;
+ uint64_t pcm_frames_=0;
+ REFERENCE_TIME frame_time(uint64_t frames) const {
+  const long double ticks=static_cast<long double>(frames)*10000000.0L/
+    static_cast<long double>(input_.rate)/static_cast<long double>(segment_rate_);
+  return segment_start_+static_cast<REFERENCE_TIME>(ticks+0.5L);
+ }
  HRESULT ReadInputFormat(const CMediaType* mt,Format& f) {
   if(!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->FormatType()!=FORMAT_WaveFormatEx ||
      mt->FormatLength()<sizeof(WAVEFORMATEX)) return VFW_E_TYPE_NOT_ACCEPTED;
@@ -84,10 +92,18 @@ public:
   if(direction==PINDIR_INPUT) { input_=std::move(f); decoder_.reset(); format_ready_=false; }
   return S_OK;
  }
- HRESULT StartStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StartStreaming();}
- HRESULT StopStreaming() override {decoder_.reset();format_ready_=false;return CTransformFilter::StopStreaming();}
+ HRESULT StartStreaming() override {
+  decoder_.reset(); format_ready_=false; pcm_frames_=0;
+  return CTransformFilter::StartStreaming();
+ }
+ HRESULT StopStreaming() override {
+  decoder_.reset(); format_ready_=false; pcm_frames_=0;
+  return CTransformFilter::StopStreaming();
+ }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
-  decoder_.reset(); format_ready_=false;
+  decoder_.reset(); format_ready_=false; pcm_frames_=0;
+  segment_start_=start;
+  segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
  HRESULT BeginFlush() override {
@@ -110,13 +126,22 @@ public:
   try {Bytes pcm=decoder_->push(src,size_t(n)); if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    if(!pcm.empty())CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
-   REFERENCE_TIME start=0,stop=0;
-   if(SUCCEEDED(in->GetTime(&start,&stop))) out->SetTime(&start,&stop);
-   else out->SetTime(nullptr,nullptr);
-   LONGLONG media_start=0,media_stop=0;
-   if(SUCCEEDED(in->GetMediaTime(&media_start,&media_stop))) out->SetMediaTime(&media_start,&media_stop);
-   else out->SetMediaTime(nullptr,nullptr);
-   out->SetSyncPoint(in->IsSyncPoint()==S_OK); out->SetDiscontinuity(in->IsDiscontinuity()==S_OK);
+   // Compressed input sample boundaries are not PCM output boundaries.
+   // Timestamp decoded frames from the segment clock instead of copying the
+   // compressed packet's time range onto a variable-sized PCM buffer.
+   if(!pcm.empty()) {
+    const uint64_t frames=pcm.size()/(size_t(input_.ch)*2u);
+    if(pcm.size()%(size_t(input_.ch)*2u)) return VFW_E_INVALID_FILE_FORMAT;
+    const REFERENCE_TIME start=frame_time(pcm_frames_);
+    const REFERENCE_TIME stop=frame_time(pcm_frames_+frames);
+    hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
+    pcm_frames_+=frames;
+   } else {
+    out->SetTime(nullptr,nullptr);
+   }
+   out->SetMediaTime(nullptr,nullptr);
+   out->SetSyncPoint(TRUE);
+   out->SetDiscontinuity(in->IsDiscontinuity()==S_OK);
    out->SetPreroll(in->IsPreroll()==S_OK); return S_OK;
   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
  }
