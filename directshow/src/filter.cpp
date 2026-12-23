@@ -156,8 +156,9 @@ public:
     pending_discontinuity_=true;
     first_input_time_valid_=false;
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
-    // Rebase libogg and Vorbis state, but retain the stream-to-media-time
-    // origin established before the seek.
+    // Decoder::reset_for_seek preserves parsed headers, skips duplicated
+    // Mode 2/3 in-band headers, and warms Vorbis overlap state on a nonzero
+    // seek. Retain the stream-to-media-time origin established before it.
     seek_preroll_=(segment_start_>0);
     decoder_->reset_for_seek(seek_preroll_);
    }
