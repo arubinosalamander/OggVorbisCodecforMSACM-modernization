@@ -74,13 +74,17 @@ Do not silently route streams through FFmpeg's ordinary Vorbis decoder.
 
 ## Status
 
-The initial repository work is planning and source investigation. The
-implementation contract, encoder/decoder lifecycle, streaming/live
-requirements and validation sequence are documented in
-[`IMPLEMENTATION.md`](IMPLEMENTATION.md). **No FFmpeg codec patch, encoder or
-decoder registration, muxer/demuxer integration, FATE test or standalone
-plugin is implemented yet.** This directory does not alter an installed
-FFmpeg build and is not loaded by mpv/mpv.net.
+The initial implementation step now includes a C ABI bridge over the existing
+OVCM-M `Encoder` and `Decoder`, plus a Windows CMake round-trip test that
+feeds irregular compressed fragments across all six modes. The bridge exposes
+incremental push, encoder drain, plus-mode padding, decoder reset/preroll and
+mode-specific WAVEFORMATEX extra data. Its Windows CI run is pending.
+
+The actual FFmpeg codec ID/registration, WAV/AVI demuxer and muxer changes,
+FFmpeg-side output queues, FATE tests and live-input integration are not yet
+implemented. The implementation contract and lifecycle requirements are in
+[`IMPLEMENTATION.md`](IMPLEMENTATION.md). This bridge alone does not modify an
+installed FFmpeg build and is not loaded by mpv/mpv.net.
 
 ## Useful upstream references
 
