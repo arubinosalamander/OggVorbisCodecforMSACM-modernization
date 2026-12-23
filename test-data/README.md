@@ -15,6 +15,6 @@ Megurine Luka is a voice library / character product of Crypton Future Media, In
 
 The AVI contains rendered audio only. It does not include the VOCALOID2 editor, voice-library data, character artwork, or other product components.
 
-The repository's software license does **not** apply to this audio file. The synthesized voice remains subject to the applicable VOCALOID2 Megurine Luka end-user license agreement and any other rights that may apply. No separate license to extract, reuse, modify, or redistribute the audio is granted by this repository. The credit above is provided for attribution; it does not imply sponsorship, endorsement, or affiliation.
+The repository's software license does **not** apply to this audio file. The synthesized voice remains subject to the applicable VOCALOID2 Megurine Luka end-user license agreement and any other rights that may apply. The repository maintainer permits downloading and using this file solely to test this project's codec and DirectShow playback behavior. Other reuse or redistribution is not granted. This attribution does not imply sponsorship, endorsement, or affiliation.
 
 The repository maintainer reports that the spoken content is a neutral test message (for example, a statement that the audio is a test). No character image or character depiction is included.
