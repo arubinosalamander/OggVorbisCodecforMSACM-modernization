@@ -2,7 +2,7 @@ name: Vorbis MFT Windows x64
 on:
   push:
     branches: [mf-transform]
-    paths: ['mf-transform/**', '.github/workflows/mf-transform.yml']
+    paths: ['mf-transform/**', 'directshow/**', 'ffmpeg/**', 'README.md', '.github/workflows/mf-transform.yml']
   workflow_dispatch:
 permissions:
   contents: read
