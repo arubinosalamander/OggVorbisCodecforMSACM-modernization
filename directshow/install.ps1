@@ -1,4 +1,4 @@
-param([Parameter(Position=0)][string]$DllPath=(Join-Path $PSScriptRoot "..\build-dshow\Release\vorbis_dshow.dll"))
+param([Parameter(Position=0)][string]$DllPath=(Join-Path $PSScriptRoot "vorbis_dshow.dll"))
 $ErrorActionPreference="Stop"
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
 $principal=[Security.Principal.WindowsPrincipal]::new($identity)
