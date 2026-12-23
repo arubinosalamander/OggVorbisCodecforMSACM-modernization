@@ -5,6 +5,7 @@
  * integration patch. It is not built by the OVCM-M CMake project itself.
  */
 #include <errno.h>
+#include <limits.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -12,6 +13,7 @@
 #include "libavutil/common.h"
 #include "libavutil/frame.h"
 #include "libavutil/mem.h"
+#include "libavutil/mathematics.h"
 #include "libavutil/samplefmt.h"
 #include "libavcodec/avcodec.h"
 #include "libavcodec/codec_internal.h"
