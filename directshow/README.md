@@ -24,15 +24,21 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\install.ps1
 ```
 
-To uninstall, run `.\uninstall.ps1` from the same folder before deleting it. The scripts register only this filter's CLSID using the 64-bit `regsvr32.exe`; they do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete the DLL while it is registered.
+To uninstall, run `.\uninstall.ps1` from the extracted folder before deleting it. The scripts register only this filter's CLSID using the 64-bit `regsvr32.exe`; they do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete the DLL while it is registered.
 
 ## Validation status
 
-The Windows x64 CI build, COM registration/unregistration, and COM activation test (`CoCreateInstance` plus `IBaseFilter`) pass. The shared decoder also has automated tests for contiguous granule-based PCM positions, recovery after starting partway through an Ogg page, and the actual `test-data/OVCM.AVI` fixture. The AVI test decodes its 618 audio chunks, handles duplicated in-band headers and pseudo-CBR padding pages, checks loop-to-zero PCM identity, and verifies nonzero-seek recovery. These tests exercise the shared parser/decoder, not end-to-end DirectShow graph seeking or Stop/Run. **MPC-HC/MPC-BE playback, looping, stop/restart, and actual seeking have not yet been verified.** This is an α preview, not a stable release. Successful COM activation does not prove that a player's source filter negotiates this decoder or that real files decode correctly.
+The Windows x64 CI build, COM registration/unregistration, and COM activation test (`CoCreateInstance` plus `IBaseFilter`) pass.
 
-The filter accepts the six legacy compressed WAVE tags and outputs signed 16-bit PCM. The original fixed Mode 3+ header has been restored for the tested format tuple **mono / 22050 Hz / 21000 bytes/sec**. Other Mode 3/Mode 3+ format tuples still need their matching original header-table entries; do not assume they decode correctly. Real-world playback, all six modes, seeking, stop/restart, flush/reconnect, and player filter selection remain to be tested. Start with a known Mode 3+ file and confirm in MPC-HC's filter/graph information that this filter is actually in use.
+The shared decoder has automated tests for contiguous granule-based PCM positions, recovery after starting partway through an Ogg page, and the actual `test-data/OVCM.AVI` fixture. The AVI test decodes its 618 audio chunks, handles duplicated in-band headers and pseudo-CBR padding pages, checks loop-to-zero PCM identity, and verifies nonzero-seek recovery. These tests exercise the shared parser/decoder, not the complete DirectShow graph.
 
-The detailed comparison with the original ACM source, the relevant Ogg/Vorbis rules, identified defects, and the intended seek-recovery design are documented in [SEEKING_DESIGN.md](SEEKING_DESIGN.md). The design note distinguishes completed fixes from remaining sample-accurate seeking work.
+**Manual DirectShow playback has also been reported successful with the AVI fixture:** playback starts without an initial seek, playback reaches the end and returns to the beginning with audio continuing, and seeking during playback allows playback to continue. No obvious duration/timing offset was observed. The fixture has no moving picture, so audio/video synchronization has not been verified. Stop→Run, Pause→Run, repeated seeks, other files, and all six format modes have not yet been comprehensively verified.
+
+This remains an **α preview**, not a stable release. The manual result confirms the reported playback and seek scenarios for this fixture; it does not establish universal compatibility or sample-accurate seeking for every player and file.
+
+The filter accepts the six legacy compressed WAVE tags and outputs signed 16-bit PCM. The original fixed Mode 3+ header has been restored for the tested format tuple **mono / 22050 Hz / 21000 bytes/sec**. Other Mode 3/Mode 3+ format tuples still need their matching original header-table entries; do not assume they decode correctly. Confirm in the player's filter/graph information that this filter is actually in use when testing.
+
+The detailed comparison with the original ACM source, the relevant Ogg/Vorbis rules, identified defects, and the seek-recovery design are documented in [SEEKING_DESIGN.md](SEEKING_DESIGN.md).
 
 ## Implementation and build
 
