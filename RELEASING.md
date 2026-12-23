@@ -5,11 +5,11 @@ This repository uses annotated version tags to trigger the Windows x64 release w
 ## Branch policy
 
 - `master` is the canonical development branch and default branch.
-- `mf-transform` is retained as a compatibility alias for the same development history.
+- `mf-transform` is deprecated. `master` is the only active development branch; the former branch is pending deletion after references to it are no longer needed.
 - `directshow-v0.1.0-20261224` is a historical DirectShow snapshot; do not use it as the release source.
 - `archive/master-legacy` preserves the former `master` history.
 
-Develop and validate changes on `master`. Keep `mf-transform` aligned with `master` while downstream references still use that branch name.
+Develop and validate changes only on `master`. Do not create new commits on `mf-transform`.
 
 ## Before a release
 
