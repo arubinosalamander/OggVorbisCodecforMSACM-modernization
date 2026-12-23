@@ -156,19 +156,10 @@ public:
     pcm_clock_started_=true;
    }
    Bytes pcm=decoder_->push(src,size_t(n));
-   if(pcm.empty()) {
-    // CTransformFilter::Receive treats S_FALSE from Transform as a request
-    // for the upstream pin to stop sending samples. No PCM yet is normal
-    // while Ogg pages/Vorbis overlap data are accumulating; emit an empty
-    // sample successfully so the stream continues.
-    hr=out->SetActualDataLength(0); if(FAILED(hr))return hr;
-    hr=out->SetTime(nullptr,nullptr); if(FAILED(hr))return hr;
-    out->SetMediaTime(nullptr,nullptr);
-    out->SetSyncPoint(FALSE);
-    out->SetDiscontinuity(FALSE);
-    out->SetPreroll(in->IsPreroll()==S_OK);
-    return S_OK;
-   }
+   // No complete PCM is normal while Ogg/Vorbis data is accumulating.
+   // S_FALSE is the BaseClasses contract for dropping this output sample;
+   // CTransformFilter::Receive converts it to S_OK upstream.
+   if(pcm.empty()) return S_FALSE;
    if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
