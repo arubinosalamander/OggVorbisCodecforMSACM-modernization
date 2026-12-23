@@ -14,7 +14,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-Windows x64 build artifacts are published by the [MF Transform GitHub Actions workflow](https://github.com/arubinosalamander/ogg-acm-codec/actions/workflows/mf-transform.yml). Download the latest successful run's `vorbis-mf-transform-x64` artifact.
+**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). No public binary release is available yet; downloads will be published there when a version is released. GitHub Actions artifacts are temporary development/CI outputs and are not the project's release download channel.
 
 ### Quick CLI examples
 
