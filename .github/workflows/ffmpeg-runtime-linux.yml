@@ -75,6 +75,12 @@ jobs:
         run: |
           ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
+      - name: Test AVI seek and decoder reset
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          ffmpeg-src/ffmpeg -v error -ss 0.1 -i test-data/OVCM.AVI -c:a pcm_s16le seeked.wav
+          test -s seeked.wav
       - name: Test WAV encode and decode for all six legacy modes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
