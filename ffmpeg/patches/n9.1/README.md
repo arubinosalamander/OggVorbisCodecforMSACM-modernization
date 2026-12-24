@@ -92,7 +92,9 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Verify non-seekable WAVE input and output through pipes for all six tags (Linux runtime CI).
 - [ ] Add FFmpeg-level FATE/regression tests and broader original-codec fixtures.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
-- [ ] Complete the Windows x64 portable package and DirectShow six-tag active-seek validation.
+- [x] Build and runtime-test the Windows x64 portable package without the MSYS2 runtime PATH.
+- [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six generated AVI tags.
+- [ ] Finish Windows near-start seek checks and resolve generated-AVI segment-stop behavior (tracked in issue #3).
 
 The Linux runtime CI confirms that the FFmpeg n9.1 adapter and full CLI build and
 pass the listed runtime matrices. Windows package/runtime and DirectShow
