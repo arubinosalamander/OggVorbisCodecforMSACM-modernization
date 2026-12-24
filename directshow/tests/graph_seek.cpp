@@ -192,6 +192,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         pos=50000000;
         const size_t pre_seek_samples=capture->sample_starts.size();
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        std::fprintf(stderr,"Active seek SetPositions: hr=0x%08lx\\n",static_cast<unsigned long>(hr));
         if (FAILED(hr)) goto cleanup;
         {
             REFERENCE_TIME current=0;
