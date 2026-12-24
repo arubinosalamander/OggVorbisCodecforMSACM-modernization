@@ -213,6 +213,7 @@ replace_once(
     AVStream *st = s->streams[0];
     const int64_t restore_pos = avio_tell(pb);
     int64_t end = wav->data_end;
+    int32_t audio_serial = -1;
     int ret = 0;
 
     if (wav->ovcm_index_built)
@@ -269,12 +270,16 @@ replace_once(
         const int64_t granule = (int64_t)AV_RL64(header + 6);
         const int32_t serial = (int32_t)AV_RL32(header + 14);
         const int continued = !!(header[5] & 0x01);
-        if (serial != -1 && granule >= 0 && !continued) {
-            /* WAV stream time_base is 1/sample_rate, matching Ogg granules. */
-            ret = av_add_index_entry(st, page_pos, granule, page_size, 0,
-                                     AVINDEX_KEYFRAME);
-            if (ret < 0)
-                break;
+        if (serial != -1) {
+            if (audio_serial < 0)
+                audio_serial = serial;
+            if (serial == audio_serial && granule >= 0 && !continued) {
+                /* WAV stream time_base is 1/sample_rate, matching Ogg granules. */
+                ret = av_add_index_entry(st, page_pos, granule, page_size, 0,
+                                         AVINDEX_KEYFRAME);
+                if (ret < 0)
+                    break;
+            }
         }
         if (avio_skip(pb, body_size) < 0)
             break;
