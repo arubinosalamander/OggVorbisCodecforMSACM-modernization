@@ -67,7 +67,7 @@ header and FFmpeg adapter sources.
 - [x] Non-seekable WAV input/output through pipes, including EOF drain.
 - [ ] WAV/Wave64 seek/preroll across all six tags and OVCM WAVE streaming through
       non-seekable pipes for all six tags (Windows CI added).
-- [ ] AVI seek/preroll and decoder reset runtime validation (CI added).
+- [x] AVI seek/preroll and decoder reset runtime validation on Linux.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
