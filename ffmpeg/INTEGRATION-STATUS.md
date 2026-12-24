@@ -174,3 +174,11 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - The video splitter output-0 connection diagnostic (0x80040207) remains present, but audio output-1 connected and is not itself the failing assertion.
 - Conclusion: a byte-clock derived from total compressed bytes restores overall duration but does not preserve local VBR timing or Stop/Run alignment. Do not use it as the fixture strategy or weaken the PCM assertions.
 - Next experiment: set only WAVEFORMATEX.nBlockAlign=1 while preserving nAvgBytesPerSec, AVI dwScale/dwRate/dwLength/dwSampleSize and all other stream metadata. Re-run all six segment-stop assertions. This isolates the earlier successful 8/8 seek/Stop-Run result (run 51604083544) from the newly required segment-stop validation.
+
+
+## Segment-stop-only isolation (run 51612455584, 2026-12-24)
+
+- [Targeted run 51612455584](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612455584) ran the six generated tags plus the legacy fixture with OVCM_SEGMENT_ONLY=1, isolating five-second segment-stop from seek and Stop/Run.
+- Result: 6/7 passed. Tags 0x6750, 0x6751, 0x676f, 0x6770 and 0x6771 passed segment-stop; only 0x674f failed with 841,984 PCM bytes versus 882,000 expected and final time 4.773 seconds. The legacy fixture passed.
+- This separates the byte-clock issues: 0x6770/0x6771 segment-stop is good, while their earlier 2,048-frame failure is specifically in Stop/Run. 0x674f remains a segment-stop under-delivery issue.
+- [Run 51612636862](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612636862) is queued/running the nBlockAlign-only experiment, preserving nAvgBytesPerSec and every AVI stream-header field. It is the next decisive comparison; do not infer its result until all tests complete.
