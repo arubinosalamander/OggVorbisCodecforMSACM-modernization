@@ -242,15 +242,22 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return 2;
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    for (int i=1;i<argc;++i) {
-        const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
-        WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) :
-            (argc>2 ? static_cast<WORD>(std::wcstoul(argv[2],nullptr,0)) : 0);
-        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
-        hr=test(argv[i],expected_tag);
-        if (FAILED(hr)) {
-            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
-            break;
+    if (argc==3) {
+        const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
+        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[1]);
+        hr=test(argv[1],expected_tag);
+        if (FAILED(hr))
+            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[1],static_cast<unsigned long>(hr));
+    } else {
+        for (int i=1;i<argc;++i) {
+            const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
+            WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
+            std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
+            hr=test(argv[i],expected_tag);
+            if (FAILED(hr)) {
+                std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
+                break;
+            }
         }
     }
     CoUninitialize();
