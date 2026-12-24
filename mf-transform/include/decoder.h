@@ -8,6 +8,7 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
+ bool granule_rebase_pending_=false;
  unsigned resume_trace_pages_=0;
  bool skip_stale_pages_=false;
  unsigned headers=0, channels=0, rate=0;
@@ -118,9 +119,13 @@ class Decoder {
     // After a random seek libvorbis may restart its internal PCM counter at
     // zero even though the Ogg page still carries an absolute granule. Rebase
     // the decoder's sample counter to that first post-seek page landmark.
-    if(seek_preroll_ && !granule_offset_valid_ && vd.granulepos>=0) {
-     granule_offset_=ogg_page_granulepos(&pg)-vd.granulepos;
-     granule_offset_valid_=true;
+    if(granule_rebase_pending_ && !granule_offset_valid_ && vd.granulepos>=0) {
+     const ogg_int64_t page_granule=ogg_page_granulepos(&pg);
+     if(page_granule>=0) {
+      granule_offset_=page_granule-vd.granulepos;
+      granule_offset_valid_=true;
+      granule_rebase_pending_=false;
+     }
     }
     float** pcm=nullptr; int n;
     while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
@@ -200,6 +205,7 @@ public:
   last_pcm_start_=-1;
   granule_offset_=0;
   granule_offset_valid_=false;
+  granule_rebase_pending_=true;
   seek_preroll_=preroll;
   duplicate_headers_pending_=(headers==3);
   if(block) { vorbis_block_clear(&vb); block=false; }
