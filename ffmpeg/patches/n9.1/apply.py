@@ -54,7 +54,7 @@ replace_once(
         .type      = AVMEDIA_TYPE_AUDIO,
         .name      = "ovcm",
         .long_name = NULL_IF_CONFIG_SMALL("OVCM-M legacy Vorbis ACM-WAVE"),
-        .props     = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSY,
+        .props     = AV_CODEC_PROP_LOSSY,
     },
 
     /* subtitle codecs */
