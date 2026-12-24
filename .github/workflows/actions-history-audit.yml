@@ -29,6 +29,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 \
-            -Repository "$env:GITHUB_REPOSITORY" \
+            -Repository "$GITHUB_REPOSITORY" \
             -Branch ffmpeg-integration \
             -KeepPerWorkflow 20
