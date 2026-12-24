@@ -306,6 +306,17 @@ replace_once(
     "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n",
     "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM: {\n        int index, ret = wav_build_ovcm_index(s, wav);\n        const AVIndexEntry *entry;\n        if (ret < 0)\n            return ret;\n        index = av_index_search_timestamp(ast, timestamp, flags | AVSEEK_FLAG_BACKWARD);\n        if (index < 0)\n            index = 0;\n        entry = avformat_index_get_entry(ast, index);\n        if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)\n            return AVERROR(EIO);\n        wav->ovcm_last_granule = -1;\n        wav->audio_eof = 0;\n        return 0;\n    }\n",
 )
+replace_once(
+    FF / "libavformat" / "avidec.c",
+    "                    ast->dshow_block_align = st->codecpar->block_align;\\n",
+    "                    ast->dshow_block_align = st->codecpar->block_align;\\n"
+    "                    /* OVCM packets are variable-size Ogg pages. AVI's\\n"
+    "                     * dwSampleSize=0 indexes packets, so do not turn\\n"
+    "                     * WAVEFORMATEX block_align into byte-based timestamps. */\\n"
+    "                    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\\n"
+    "                        ast->dshow_block_align = 0;\\n",
+)
+
 print("OVCM-M adapters and codec/tag registrations applied.")
 print("Next: build the ovcm_ffmpeg_bridge DLL with the same MSVC toolchain,")
 print("then configure FFmpeg with its import-library path and enable ovcm.")
