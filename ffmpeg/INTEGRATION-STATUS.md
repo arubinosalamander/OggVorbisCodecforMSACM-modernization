@@ -43,6 +43,8 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
   - [Actions #219](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586018445)
 - **Windows run #220** — adds compressed input sample counts/timestamps and decoder PCM-output logging for the segment-stop path.
   - [Actions #220](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586718752)
+- **Windows run #222** — adds a final per-segment EOS summary with total compressed input count and last PCM sample position.
+  - [Actions #222](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51589641851)
 
 Older diagnostic runs #209–#211 are superseded by #215/#216. Older runs #200/#201 failed only when the generated-tag segment-stop PCM-length assertion was enabled; their package tests and six-tag active-seek/Stop→Run cases passed.
 
