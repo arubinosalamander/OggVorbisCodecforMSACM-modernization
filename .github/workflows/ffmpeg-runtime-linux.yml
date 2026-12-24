@@ -65,7 +65,7 @@ jobs:
               w.setframerate(rate)
               frames = bytearray()
               for i in range(rate * 12):
-                  sample = int(12000 * math.sin(2 * math.pi * 440 * i / rate))
+                  sample = int(8000 * math.sin(2 * math.pi * 440 * i / rate) + 4000 * math.sin(2 * math.pi * 997 * i / rate))
                   frames += struct.pack("<hh", sample, sample)
               w.writeframes(frames)
           PY
