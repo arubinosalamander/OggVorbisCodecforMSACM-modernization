@@ -49,7 +49,7 @@ jobs:
       - name: Build FFmpeg
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-x86asm --disable-doc --disable-ffplay --disable-ffprobe \
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc --disable-ffplay --disable-ffprobe \
             --enable-ffmpeg --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=s16le \
@@ -194,3 +194,4 @@ jobs:
           name: ovcm-ffmpeg-windows-x64
           path: ovcm-ffmpeg-test/
           if-no-files-found: error
+          retention-days: 7
