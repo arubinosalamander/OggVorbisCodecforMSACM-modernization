@@ -4,6 +4,12 @@ This repository contains the original Windows Audio Compression Manager (ACM) Vo
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the in-tree FFmpeg 9.1 integration is under [`ffmpeg/`](ffmpeg/README.md).
 
+## Repository-wide handoff
+
+- [Project status and next actions](PROJECT-STATUS.md) — start here for the current cross-component snapshot.
+- [Working agreement for AI and contributors](AGENTS.md) — repository-wide rules and reusable handoff template.
+- [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+
 ## Current integration handoff
 
 The active FFmpeg/DirectShow integration work is tracked on the `ffmpeg-integration` branch.
