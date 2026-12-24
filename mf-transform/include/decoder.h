@@ -158,6 +158,8 @@ public:
   seek_preroll_=false;
   duplicate_headers_pending_=(headers==3);
   if(stream_ok) {
+   // The live Vorbis DSP has already consumed this packet sequence; restore
+   // it after resetting only the AVI/Ogg transport parser.
    const ogg_int64_t next_packetno=stream.packetno;
    require(ogg_stream_reset(&stream)==0,"resume stream reset");
    stream.packetno=next_packetno;
