@@ -18,6 +18,9 @@ on:
       - 'ffmpeg/bridge/**'
       - '.github/workflows/ffmpeg-patch-check.yml'
 
+permissions:
+  contents: read
+
 jobs:
   patch-check:
     runs-on: ubuntu-latest
