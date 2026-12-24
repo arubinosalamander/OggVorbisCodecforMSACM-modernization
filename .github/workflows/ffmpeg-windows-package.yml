@@ -154,6 +154,7 @@ jobs:
           python compare_seek.py input-22050-mono.wav pipe-decoded.wav 0.0
           rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ovcm-ffmpeg-windows-x64
           path: ovcm-ffmpeg-test/
