@@ -1,0 +1,24 @@
+name: Validate coordinated release packages
+
+on:
+  push:
+    branches:
+      - ffmpeg-integration
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/workflows/release-package-validation.yml"
+      - "mf-transform/**"
+      - "directshow/**"
+      - "ffmpeg/**"
+      - "src/libogg/**"
+      - "src/libvorbis/**"
+      - "LICENSE"
+
+permissions:
+  contents: write
+
+jobs:
+  validate-release-packages:
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
