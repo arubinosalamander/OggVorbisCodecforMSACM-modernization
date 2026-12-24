@@ -95,3 +95,5 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 
 
 - CodeQL Default setup coverage: GitHub scans pushes to the default branch and protected branches, plus PRs targeting those branches. Since `master` is default but branch-protection state for `ffmpeg-integration` could not be read, feature-branch push coverage remains unverified. A PR targeting master receives CodeQL PR coverage. Do not restore the conflicting custom CodeQL workflow while Default setup is enabled.
+
+- Added a bridge regression in [bridge_roundtrip.cpp](ffmpeg/bridge/bridge_roundtrip.cpp) that corrupts the checksum of a middle audio Ogg page for each of the six modes, then requires decoding to recover later PCM with a valid granule-derived sample position. This tests the existing parser recovery behavior without changing codec output. Latest source commit: [54326fa](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/54326fadc79adfa47b9753a5087875cd2720ef23). CI has not yet reported a run for this exact commit; do not treat the test as passing until bridge/patch-check CI completes.
