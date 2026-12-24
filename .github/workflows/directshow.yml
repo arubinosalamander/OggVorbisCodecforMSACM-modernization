@@ -1,19 +1,43 @@
 name: DirectShow decoder Windows x64
 on:
-  push:
-    branches: [master, ffmpeg-integration, 'directshow-v*']
-    paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', 'test-data/**', '.github/workflows/directshow.yml']
+  workflow_run:
+    workflows: ["FFmpeg Windows test package"]
+    types: [completed]
+    branches: [ffmpeg-integration]
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful FFmpeg Windows test-package run ID containing the six AVI fixtures"
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - name: Download six-tag OVCM AVI fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ovcm-directshow-avi-fixtures
+          path: directshow-avi-fixtures
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify complete six-tag fixture set
+        shell: pwsh
+        run: |
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $file = "directshow-avi-fixtures/OVCM-$tag.avi"
+            if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
+              throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
+            }
+          }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
