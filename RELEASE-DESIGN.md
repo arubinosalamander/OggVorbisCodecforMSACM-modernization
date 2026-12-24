@@ -95,7 +95,7 @@ The operational sequence after FFmpeg qualification is:
 1. Refresh and record the exact heads of `master`, `ffmpeg-integration`, and the historical branches.
 2. Prepare the reviewable integration/reconciliation branch from current `master`; merge the completed `ffmpeg-integration` work into it, preserving all 23 master-only commits and resolving overlaps explicitly.
 3. Run the full combined release-candidate matrix on that tree and merge the reviewed PR into `master`. The resulting `master` commit is the sole release source.
-4. After successful integration, rename the completed `ffmpeg-integration` ref to `ffmpeg-v0.1.0-YYYYMMDD` (use the actual pinned FFmpeg version and integration date), preserving its tip as the named historical development snapshot. Verify the new ref points to the original feature-branch tip before deleting the old ref. Do not rename it before integration is complete.
+4. After successful integration, rename the completed `ffmpeg-integration` ref to `ffmpeg-v0.1.0-YYYYMMDD` (use the integration date in the project version format; do not substitute the upstream FFmpeg release number), preserving its tip as the named historical development snapshot. Verify the new ref points to the original feature-branch tip before deleting the old ref. Do not rename it before integration is complete.
 5. Build and validate all three packages from the resulting `master` commit, then create the annotated release tag only after all qualification gates pass.
 
 The rename is a retention/recordkeeping operation, not a merge mechanism. The release branch remains `master`; the versioned FFmpeg branch is retained as a historical snapshot and is never tagged as the release source.
