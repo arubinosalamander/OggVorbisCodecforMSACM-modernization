@@ -411,6 +411,25 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
                 std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\n");
                 hr=E_FAIL; goto cleanup;
             }
+            // The full-decode capture is the reference timeline. A segment
+            // beginning at zero must reproduce its PCM prefix exactly; byte
+            // count and final timestamps alone can hide packet-content errors.
+            if (assert_segment_stop && !baseline.empty()) {
+                if (capture->pcm.size()>baseline.size()) {
+                    std::fprintf(stderr,"Segment-stop PCM exceeds full-decode baseline: %zu > %zu\n",
+                        capture->pcm.size(),baseline.size());
+                    hr=E_FAIL; goto cleanup;
+                }
+                size_t matched=0;
+                while (matched<capture->pcm.size() && capture->pcm[matched]==baseline[matched])
+                    ++matched;
+                std::fprintf(stderr,"Segment-stop PCM baseline prefix match=%zu/%zu bytes (%zu frames)\n",
+                    matched,capture->pcm.size(),capture->frame_bytes?matched/capture->frame_bytes:0);
+                if (matched!=capture->pcm.size()) {
+                    std::fprintf(stderr,"Segment-stop PCM differs from full-decode baseline at byte %zu\n",matched);
+                    hr=E_FAIL; goto cleanup;
+                }
+            }
         }
         }
         if (!assert_segment_stop) std::fprintf(stderr,"Generated AVI segment-stop: diagnostic only; PCM clamp assertion skipped\n");
