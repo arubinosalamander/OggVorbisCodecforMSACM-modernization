@@ -36,7 +36,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
   - [Actions #327](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585107424)
 - **Windows run #218** — package/runtime tests are running the tightened 60 ms AVI near-start seek bound.
   - [Actions #218](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585115559)
-- **Windows run #217** — package/runtime tests are running; workflow step name now reflects the generated-tag segment-stop diagnostic path.
+- **Windows run #217** — success. Package/runtime tests and the diagnostic-only DirectShow CTest passed with the clarified segment-stop workflow step name.
   - [Actions #217](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51584843212)
 - **Windows run #219** — adds the existing stream origin to each NewSegment diagnostic record.
   - [Actions #219](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586018445)
