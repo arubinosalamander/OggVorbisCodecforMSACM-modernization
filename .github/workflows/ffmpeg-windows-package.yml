@@ -171,7 +171,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-22050-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-22050-$name.wav" -c:a pcm_s16le "decoded-22050-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
-            python compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0
+            python compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0 0.0012 250
           done
           # Exercise the canonical 22050 Hz mono / 21000 bytes-per-second
           # legacy header case (including the Mode 3+ compatibility fixture).
@@ -180,7 +180,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 168000 "encoded-22050-canonical-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-22050-canonical-$name.wav" -c:a pcm_s16le "decoded-22050-canonical-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-canonical-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-canonical-$name.wav"
-            python compare_seek.py "decoded-22050-canonical-$name.wav" "seek-22050-canonical-$name.wav" 5.0
+            python compare_seek.py "decoded-22050-canonical-$name.wav" "seek-22050-canonical-$name.wav" 5.0 0.0012 250
           done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input-22050-mono.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 22050 -ac 1 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
