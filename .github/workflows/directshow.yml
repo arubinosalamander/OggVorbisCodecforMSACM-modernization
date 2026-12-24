@@ -2,7 +2,7 @@ name: DirectShow decoder Windows x64
 on:
   push:
     branches: [master, ffmpeg-integration, 'directshow-v*']
-    paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', 'test-data/**', '.github/workflows/directshow.yml']
+    paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', 'test-data/**', '.github/workflows/directshow.yml', '.github/workflows/directshow.yml']
   workflow_dispatch:
   workflow_run:
     workflows: ["FFmpeg Windows test package"]
