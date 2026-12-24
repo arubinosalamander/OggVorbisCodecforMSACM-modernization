@@ -5,7 +5,7 @@ concurrency:
 
 on:
   push:
-    branches: [mf-transform, 'directshow-v*', ffmpeg-integration]
+    branches: [master, mf-transform, 'directshow-v*', ffmpeg-integration]
     paths:
       - 'mf-transform/**'
       - 'src/libogg/**'
