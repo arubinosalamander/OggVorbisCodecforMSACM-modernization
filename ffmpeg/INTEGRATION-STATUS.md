@@ -93,6 +93,8 @@ Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback s
 
 ## DirectShow generated-AVI segment-stop finding
 
+Detailed investigation is tracked in [GitHub issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3).
+
 The first integrated six-tag graph run confirms active-playback seeking and Stop/Run alignment pass for all six generated tags. The segment-stop assertion is retained on the supplied legacy fixture, but skipped for generated tags because the AVI Splitter produces almost no PCM after a five-second segment stop. This is a separate unresolved segment-stop behavior, not a failure of the active-seek matrix.
 
 CTest evidence from Windows run #200: the legacy fixture passed with 861,952 PCM bytes and final time 48,863,492 (about 4.886 s, within the 150 ms tolerance). Generated tags 0x674f and 0x676f produced zero PCM; 0x6750, 0x6751, 0x6770, and 0x6771 produced only 6,400 bytes and final time 362,812 (about 36 ms), versus 882,000 bytes expected for five seconds.
