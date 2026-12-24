@@ -315,8 +315,8 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
-    // A terminal page cut short by one byte is discarded at EOF. The
-    // decoder must retain all PCM from complete preceding pages unchanged.
+    // A terminal page cut short by one byte is reported at EOF. PCM already
+    // produced from complete preceding pages must remain unchanged.
     check(ovcm_decoder_reset(decoder, 0), "truncation decoder reset");
     std::vector<uint8_t> truncated;
     for (size_t offset = 0; offset + 1 < compressed.size();
@@ -330,7 +330,11 @@ void test_mode(const Mode& mode) {
             &pcm, &pcm_size, &first_sample), "truncated stream push");
         append(truncated, pcm, pcm_size);
     }
-    check(ovcm_decoder_finish(decoder), "truncated stream finish");
+    if (ovcm_decoder_finish(decoder) == 0) {
+        std::fprintf(stderr, "mode %04x: accepted incomplete terminal Ogg page\\n",
+            mode.tag);
+        std::exit(1);
+    }
     if (truncated.empty() || truncated.size() > decoded.size() ||
         !std::equal(truncated.begin(), truncated.end(), decoded.begin())) {
         std::fprintf(stderr, "mode %04x: truncated tail changed complete PCM prefix\n",
