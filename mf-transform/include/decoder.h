@@ -120,7 +120,6 @@ class Decoder {
      // the DSP state at every page would make every subsequent block invalid.
      require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
     }
-    if(seek_preroll_) seek_preroll_=false;
    }
   }
  }
