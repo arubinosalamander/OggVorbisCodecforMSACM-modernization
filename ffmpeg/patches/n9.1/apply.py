@@ -86,7 +86,7 @@ replace_once(
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
-    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n} WAVDemuxContext;\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n} WAVDemuxContext;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -192,12 +192,12 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
-    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav->ovcm_last_granule = -1;\n\n    return 0;\n",
+    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    set_max_size(st, wav);\n\n    return 0;\n",
-    "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav->ovcm_last_granule = -1;\n\n    return 0;\n",
+    "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -206,8 +206,96 @@ replace_once(
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
+    "static int wav_read_seek(AVFormatContext *s,\n",
+    """static int wav_build_ovcm_index(AVFormatContext *s, WAVDemuxContext *wav)
+{
+    AVIOContext *pb = s->pb;
+    AVStream *st = s->streams[0];
+    const int64_t restore_pos = avio_tell(pb);
+    int64_t end = wav->data_end;
+    int ret = 0;
+
+    if (wav->ovcm_index_built)
+        return 0;
+    if (!(pb->seekable & AVIO_SEEKABLE_NORMAL) || wav->ovcm_data_start < 0)
+        return AVERROR(ENOSYS);
+    if (end == INT64_MAX || end <= wav->ovcm_data_start)
+        end = avio_size(pb);
+    if (end <= wav->ovcm_data_start)
+        return AVERROR_INVALIDDATA;
+    if (avio_seek(pb, wav->ovcm_data_start, SEEK_SET) < 0)
+        return AVERROR(EIO);
+
+    while (avio_tell(pb) >= 0 && avio_tell(pb) + 4 <= end) {
+        uint8_t window[4] = { 0 }, header[27], lacing[255];
+        int window_size = 0;
+        int found = 0;
+
+        while (avio_tell(pb) >= 0 && avio_tell(pb) < end) {
+            const int byte = avio_r8(pb);
+            if (avio_feof(pb))
+                break;
+            if (window_size < 4)
+                window[window_size++] = byte;
+            else {
+                memmove(window, window + 1, 3);
+                window[3] = byte;
+            }
+            if (window_size == 4 && !memcmp(window, "OggS", 4)) {
+                found = 1;
+                break;
+            }
+        }
+        if (!found)
+            break;
+
+        const int64_t page_pos = avio_tell(pb) - 4;
+        memcpy(header, window, 4);
+        if (avio_read(pb, header + 4, 23) != 23)
+            break;
+        if (header[4] != 0)
+            continue;
+
+        const unsigned segments = header[26];
+        if (avio_read(pb, lacing, segments) != (int)segments)
+            break;
+        unsigned body_size = 0;
+        for (unsigned i = 0; i < segments; i++)
+            body_size += lacing[i];
+        if (body_size > end - avio_tell(pb))
+            break;
+
+        const int page_size = 27 + segments + body_size;
+        const int64_t granule = (int64_t)AV_RL64(header + 6);
+        const int32_t serial = (int32_t)AV_RL32(header + 14);
+        const int continued = !!(header[5] & 0x01);
+        if (serial != -1 && granule >= 0 && !continued) {
+            ret = av_add_index_entry(st, page_pos, granule, page_size, 0,
+                                     AVINDEX_KEYFRAME);
+            if (ret < 0)
+                break;
+        }
+        if (avio_skip(pb, body_size) < 0)
+            break;
+    }
+
+    if (avio_seek(pb, restore_pos, SEEK_SET) < 0)
+        return AVERROR(EIO);
+    if (ret < 0)
+        return ret;
+    if (!st->nb_index_entries)
+        return AVERROR_INVALIDDATA;
+    wav->ovcm_index_built = 1;
+    return 0;
+}
+
+static int wav_read_seek(AVFormatContext *s,
+""",
+)
+replace_once(
+    FF / "libavformat" / "wavdec.c",
     "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n",
-    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM:\n        /* OVCM pages are indexed by their granule positions. */\n        wav->ovcm_last_granule = -1;\n        return -1;\n",
+    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM: {\n        int index, ret = wav_build_ovcm_index(s, wav);\n        const AVIndexEntry *entry;\n        if (ret < 0)\n            return ret;\n        index = av_index_search_timestamp(ast, timestamp, flags | AVSEEK_FLAG_BACKWARD);\n        if (index < 0)\n            index = 0;\n        entry = avformat_index_get_entry(ast, index);\n        if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)\n            return AVERROR(EIO);\n        wav->ovcm_last_granule = -1;\n        wav->audio_eof = 0;\n        return 0;\n    }\n",
 )
 print("OVCM-M adapters and codec/tag registrations applied.")
 print("Next: build the ovcm_ffmpeg_bridge DLL with the same MSVC toolchain,")
