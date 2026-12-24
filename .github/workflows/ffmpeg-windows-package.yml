@@ -290,7 +290,7 @@ jobs:
           cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
-      - name: Register DirectShow decoder and run legacy segment-stop plus six-tag seek/segment-stop diagnostics
+      - name: Register DirectShow decoder and run full PCM, seek, segment-stop, and A/V sync matrices
         shell: pwsh
         run: |
           $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
