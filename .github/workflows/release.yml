@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - ffmpeg-integration
+    paths:
+      - ".github/workflows/release.yml"
 
 permissions:
   contents: read
@@ -22,8 +26,12 @@ jobs:
       - name: Require release tag to point to master history
         shell: bash
         run: |
-          git fetch --no-tags origin master
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            git fetch --no-tags origin master
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          else
+            echo "Non-tag push: exercising package jobs without publishing."
+          fi
 
   mft-cli-package:
     needs: verify-release-source
@@ -247,8 +255,33 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publish-release:
+  release-assembly-check:
     needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-mf-transform-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-directshow-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: release-assets
+      - name: Verify exact release asset set
+        run: |
+          set -euo pipefail
+          test -s release-assets/vorbis-mf-transform-x64.zip
+          test -s release-assets/vorbis-directshow-x64.zip
+          test -s release-assets/vorbis-ffmpeg-x64.zip
+          test "$(find release-assets -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq 3
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
