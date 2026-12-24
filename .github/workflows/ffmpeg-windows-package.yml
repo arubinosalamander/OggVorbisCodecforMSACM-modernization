@@ -267,6 +267,14 @@ jobs:
               throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
             }
           }
+      - name: Prepare DirectShow-only AVI fixture copies
+        shell: pwsh
+        run: |
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            python directshow/tests/avi_blockalign_experiment.py "directshow-avi-fixtures/OVCM-$tag.avi"
+            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI preparation failed for 0x$tag" }
+          }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
@@ -289,7 +297,7 @@ jobs:
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
           $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
-          ctest --test-dir build-dshow -C Release --output-on-failure
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure
           if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph seek matrix failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
