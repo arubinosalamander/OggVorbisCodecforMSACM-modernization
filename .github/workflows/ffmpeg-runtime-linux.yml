@@ -84,7 +84,7 @@ jobs:
             test -s "fixture-seek-$seek_at.wav"
             python3 ffmpeg/tests/compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at"
           done
-      - name: Test WAV encode and decode for all six legacy modes
+      - name: Test WAV, Wave64, AVI, seek and OVCM WAVE pipe matrix
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
@@ -123,15 +123,11 @@ jobs:
             test -s "pipe-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
           done
-      - name: Test AVI encode and decode
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
-        run: |
-          # AVI encode/decode and seek are covered for all six tags in the loop above.
       - name: Test non-seekable streaming through pipes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
+          set -o pipefail
           ffmpeg-src/ffmpeg -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | ffmpeg-src/ffmpeg -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
           test -s pipe-decoded.wav
           python3 ffmpeg/tests/compare_seek.py input.wav pipe-decoded.wav 0.0
