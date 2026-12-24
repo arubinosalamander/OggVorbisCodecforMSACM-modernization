@@ -150,7 +150,7 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
           set -o pipefail
-          for name in 674f 6750; do
+          for name in 674f 6750 6751 676f 6770 6771; do
             cat "encoded-$name.wav" | ffmpeg-src/ffmpeg -y -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-decoded-$name.wav"
             test -s "pipe-decoded-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-decoded-$name.wav" 0.0
