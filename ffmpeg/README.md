@@ -65,6 +65,8 @@ muxer and demuxer for non-seekable PCM pipe validation.
       test passed on Linux.
 - [x] Initial random-seek and repeated decoder-reset bridge tests passed
       for all six modes on Linux and Windows x64.
+- [x] Linux bridge test verifies that reconstructed/extradata headers do not
+      bind decoding to the Ogg serial number used by the header template.
 - [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
 - [x] FFmpeg 9.1 decoder and encoder adapter translation units compile.
 - [x] Full FFmpeg 9.1 executable linked with the bridge.
