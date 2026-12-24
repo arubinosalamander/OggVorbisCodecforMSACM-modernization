@@ -9,7 +9,8 @@ class Decoder {
  bool seek_preroll_=false, duplicate_headers_pending_=false;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
- ogg_int64_t last_pcm_start_=-1;
+ ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
+ bool granule_offset_valid_=false;
  void clear() noexcept {
   if(block) vorbis_block_clear(&vb);
   if(dsp) vorbis_dsp_clear(&vd);
@@ -96,11 +97,18 @@ class Decoder {
    // available; otherwise the first output block after a seek has no
    // trustworthy absolute sample position.
    if(audio_packet_seen && headers==3 && ogg_page_granulepos(&pg)>=0) {
+    // After a random seek libvorbis may restart its internal PCM counter at
+    // zero even though the Ogg page still carries an absolute granule. Rebase
+    // the decoder's sample counter to that first post-seek page landmark.
+    if(seek_preroll_ && !granule_offset_valid_ && vd.granulepos>=0) {
+     granule_offset_=ogg_page_granulepos(&pg)-vd.granulepos;
+     granule_offset_valid_=true;
+    }
     float** pcm=nullptr; int n;
     while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
      require(vd.granulepos>=0,"missing PCM granule position");
      if(!seek_preroll_) {
-      if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n;
+      if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n+granule_offset_;
       for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
        float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
        int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
@@ -151,6 +159,8 @@ public:
   // requiring the caller to reconstruct in-band Mode 1 headers.
   ended=false;
   last_pcm_start_=-1;
+  granule_offset_=0;
+  granule_offset_valid_=false;
   seek_preroll_=preroll;
   duplicate_headers_pending_=(headers==3);
   if(block) { vorbis_block_clear(&vb); block=false; }
