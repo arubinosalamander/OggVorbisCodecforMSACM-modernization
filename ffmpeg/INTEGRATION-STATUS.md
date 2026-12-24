@@ -38,6 +38,8 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
   - [Actions #218](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585115559)
 - **Windows run #217** — package/runtime tests are running; workflow step name now reflects the generated-tag segment-stop diagnostic path.
   - [Actions #217](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51584843212)
+- **Windows run #219** — adds the existing stream origin to each NewSegment diagnostic record.
+  - [Actions #219](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586018445)
 
 Older diagnostic runs #209–#211 are superseded by #215/#216. Older runs #200/#201 failed only when the generated-tag segment-stop PCM-length assertion was enabled; their package tests and six-tag active-seek/Stop→Run cases passed.
 
