@@ -146,6 +146,21 @@ public:
  }
  Decoder(const Decoder&)=delete; Decoder& operator=(const Decoder&)=delete;
  ~Decoder(){clear();}
+ // Resume after DirectShow Stop/Run. The AVI Splitter may replay the current
+ // Ogg page, so reset only byte/page transport state. Keep the live Vorbis
+ // synthesis overlap and absolute granule mapping: rebuilding the DSP state
+ // here drops the overlap block at the resume boundary.
+ void resume_from_segment() {
+  ended=false;
+  last_pcm_start_=-1;
+  seek_preroll_=false;
+  duplicate_headers_pending_=(headers==3);
+  if(stream_ok) {
+   require(ogg_stream_reset(&stream)==0,"resume stream reset");
+   if(headers==3) stream.packetno=3;
+  }
+  require(ogg_sync_reset(&sync)==0,"resume sync reset");
+ }
  // Rebase both Ogg packet tracking and Vorbis overlap state at a seek.
  // Keep the already parsed setup header (vi), but do not carry synthesis
  // history across a discontinuity: that history belongs to the old position.
