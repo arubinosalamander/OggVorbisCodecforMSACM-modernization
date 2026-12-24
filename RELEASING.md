@@ -33,11 +33,11 @@ Before creating a release tag:
 1. Finish FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks.
 2. Finish the DirectShow graph, Stop/Run, seek, and A/V timestamp matrices; describe any remaining manual/player compatibility limits accurately.
 3. Finish MFT/CLI build, tests, COM registration checks, and package inspection.
-4. Verify all three package manifests, architecture, runtime dependencies, installation instructions, and bundled license texts.
+4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg runtime DLL has a corresponding license inventory and license text.
 5. Integrate the validated work into `master`. Run the release-candidate checks against the exact resulting `master` commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
-The feature-branch implementation has independent build/package jobs for MFT/CLI, DirectShow, and FFmpeg, a full FFmpeg FATE gate, an artifact assembly check, and a publish job that waits for every gate before attaching all three ZIPs to one GitHub prerelease. A partial release must fail rather than publish only whichever component happened to build successfully.
+The feature-branch implementation has independent build/package jobs for MFT/CLI, DirectShow, and FFmpeg, a full FFmpeg FATE gate, a ZIP content/provenance validator in the artifact assembly and publish jobs, and a publish job that waits for every gate before attaching all three ZIPs to one GitHub prerelease. The corrected branch run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) passed the original build/FATE/assembly pipeline; the stricter ZIP validator and MSYS2 license-owner lookup are a subsequent change and require a fresh passing run. A partial release must fail rather than publish only whichever component happened to build successfully.
 
 ## Versioning decision
 
