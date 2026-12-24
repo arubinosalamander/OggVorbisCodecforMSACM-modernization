@@ -7,14 +7,15 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Baseline inventory (2026-12-24)
 
-The initial branch inventory contained six workflow definitions. After the first consolidation pass, five remain:
+The initial branch inventory contained six workflow definitions. The duplicate `directshow.yml` was removed; a new `directshow-targeted.yml` now handles DirectShow-only changes without rebuilding FFmpeg. The branch currently contains six active workflows:
 
 | Workflow | Purpose | Initial assessment |
 |---|---|---|
 | `ffmpeg-patch-check.yml` | Patch application/idempotency and adapter translation-unit compile | Quick Check; keep |
 | `ffmpeg-runtime-linux.yml` | Full Linux FFmpeg build and runtime matrix | Full Integration; run only for relevant source changes or explicit validation |
-| `ffmpeg-windows-package.yml` | Windows FFmpeg build/runtime package and embedded DirectShow six-tag graph test | Full Windows Integration; expensive |
-| `directshow.yml` | Removed; its package step is now part of the already-tested Windows DirectShow job | Duplicate build/test eliminated |
+| `ffmpeg-windows-package.yml` | Windows FFmpeg build/runtime package and embedded DirectShow six-tag graph test | Full Windows Integration for FFmpeg/shared changes; expensive |
+| `directshow-targeted.yml` | DirectShow-only graph test using AVI fixtures from a recent Windows package run | Targeted Test; no FFmpeg rebuild; skips when shared/FFmpeg inputs also changed |
+| `directshow.yml` | Removed from feature and default branches | Duplicate workflow-run build eliminated |
 | `mf-transform.yml` | MFT build/test and MFT package only | Trigger narrowed to MFT/shared codec inputs; duplicate bridge and source archives removed |
 | `release.yml` | Tag-triggered release build and publication | Release-only; keep |
 
@@ -39,7 +40,7 @@ Do not run a full build merely because documentation or status files changed. Re
 
 - Use `paths` filters to map each workflow to its actual inputs; exclude documentation/status-only changes.
 - Avoid overlapping triggers that rebuild unrelated components.
-- The standalone `directshow.yml` workflow is removed. Keep DirectShow graph tests and preview packaging in the single `directshow-six-tag` job inside `ffmpeg-windows-package.yml`.
+- The standalone `directshow.yml` workflow is removed. FFmpeg/shared changes run DirectShow tests in `ffmpeg-windows-package.yml`; DirectShow-only changes run `directshow-targeted.yml` against recent generated AVI fixtures, without rebuilding FFmpeg. If a commit also changes FFmpeg/shared inputs, the targeted workflow detects that the full Windows run covers it and skips its build.
 - `mf-transform.yml` is scoped to MFT and shared codec-library inputs. FFmpeg patch-only and DirectShow-only edits must not rebuild the MFT.
 - Add workflow-level concurrency groups with `cancel-in-progress: true` for superseded pushes on the same branch, except release jobs and any run whose artifacts are still required by a downstream workflow.
 - Prefer one orchestrating integration workflow with dependent jobs over separate push-triggered workflows that repeat checkout, toolchain setup, and compilation.
@@ -52,7 +53,7 @@ Artifacts are temporary CI outputs, not a second source repository.
 - Keep only artifacts required by a downstream job, short-lived diagnostics needed to investigate failures, and the most recent few downloadable test packages.
 - Do not upload complete generated media matrices on every successful run. Upload compact logs and only the smallest reproducer on failure.
 - Do not upload a source archive that duplicates the checked-out repository.
-- Use short retention: 1–3 days for transient build/fixture outputs; up to 7 days for diagnostics or preview packages. Release assets belong in GitHub Releases, not indefinite Actions artifacts.
+- Use short retention: 1 day for transient build outputs, 14 days for the small six-tag AVI fixture set (needed by targeted DirectShow-only validation), and 3 days for test/preview packages and failure logs. Release assets belong in GitHub Releases, not indefinite Actions artifacts.
 - Use unique artifact names only when matrix jobs need separate outputs; otherwise avoid creating many near-identical names.
 - Before deleting artifacts, list and review the selection. Keep the newest three artifacts per name as a conservative initial cleanup policy. Delete older artifacts only after confirming the newest packages/fixtures remain available.
 - The cleanup helper defaults to dry-run and requires explicit `-Apply` plus typing `DELETE` to delete. It uses the GitHub CLI and Actions write permission. By default it only touches `ffmpeg-integration`; artifacts from `master` and other branches are preserved.
@@ -133,19 +134,22 @@ Implemented on `ffmpeg-integration`:
 - Removed the separate `directshow.yml` workflow from both `ffmpeg-integration` and the default branch. The default-branch definition mattered because `workflow_run` triggers are loaded there. DirectShow preview packaging now uses the same tested build in `ffmpeg-windows-package.yml`.
 - Narrowed `mf-transform.yml` to MFT and shared codec-library inputs. Removed the per-run source archive and duplicate FFmpeg bridge archive; the Windows FFmpeg package workflow already publishes the bridge alongside the executable.
 - Linux seek diagnostics now upload only small log files, only on failure, with 3-day retention. The previous upload included generated WAV/AVI/Wave64 matrices and accounted for about 3.0 GiB across 91 artifacts.
-- Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
+- Set short retention for Windows test packages and DirectShow preview (3 days), failure-only CTest logs (3 days), and 14-day retention for the small six-tag AVI fixture set so DirectShow-only tests can reuse it.
 - Added workflow concurrency cancellation for superseded pushes to patch-check, Linux runtime, Windows package and MFT workflows.
 - Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
 - Added `.github/scripts/prune-actions-artifacts.ps1` and `.github/scripts/prune-actions-runs.ps1` for separate dry-run-first artifact and workflow-history cleanup. It defaults to dry-run, targets only `ffmpeg-integration`, and retains the newest three artifacts per name. Current inventory: 1,010 artifacts on `ffmpeg-integration` (9.70 GiB) and 26 on `master` (~15 MiB). It leaves 24 branch artifacts and selects 986 branch artifacts (~9.33 GiB) for deletion; all `master` artifacts are untouched. Review the live dry-run output before using `-Apply` and type `DELETE` at the confirmation prompt.
 
-The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The artifact helper does not delete workflow run history; use the separate run-history procedure below only after reviewing the protected run references. Workflow run history is not deleted by the artifact helper. Run #232 has completed its package build and is still running the DirectShow graph tests, so retain it as the source-fix validation. Run #233 is a redundant package run started before the new concurrency policy; cancel #233 manually. Keep #236 as the optimized Windows workflow validation.
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The artifact helper does not delete workflow run history; use the separate run-history procedure below only after reviewing the protected run references. Workflow run history is not deleted by the artifact helper. Run #232 completed its package build but its six generated-AVI DirectShow tests failed with `0x80040207`; retain it as failure evidence. Run #233 is a redundant package run started before the new concurrency policy; cancel #233 manually. Windows #239 is validating the latest full-integration workflow, and targeted DirectShow run #1 is diagnosing the generated-AVI graph setup.
 
 
 ## Validation after first consolidation pass
 
 - Patch Check #264 passed after workflow edits: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596862040
 - MFT #464 passed after its trigger/package reduction: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596741300
-- Optimized Windows package #236 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596879097
-- Optimized Linux runtime #337 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596871052
+- Optimized Windows package #239 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598094073
+- Optimized Linux runtime #337 passed: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596871052
 - Windows #232 passed package/runtime and is running the DirectShow graph test; retain it as source-fix evidence. Windows #233 is redundant and should be cancelled manually. Keep #236 as the optimized Windows validation.
-- The old standalone DirectShow workflow run #187 failed while attempting to download fixtures. Its definition has now been removed from both branches, so it will not be triggered by future package completions.
+- The old standalone DirectShow workflow run #187 failed while attempting to download fixtures. Its definition has been removed from both branches. The replacement targeted workflow #1 is running against a recent fixture artifact; Windows package #239 is validating the updated full-integration workflow.
+
+- DirectShow targeted workflow #1 is running without an FFmpeg rebuild: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598100626
+- Windows package #239 is running after the workflow split: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598094073
