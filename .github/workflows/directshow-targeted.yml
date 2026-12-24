@@ -91,6 +91,27 @@ jobs:
               throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
             }
           }
+      # Diagnostic experiment: preserve the six OVCM audio streams but add the
+      # legacy fixture's video stream, matching its audio/video container layout.
+      - name: Download FFmpeg for AVI layout experiment
+        uses: actions/download-artifact@v4
+        with:
+          name: ovcm-ffmpeg-windows-x64
+          path: ffmpeg-package
+          run-id: ${{ steps.fixtures.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Remux six fixtures with legacy video stream
+        shell: pwsh
+        run: |
+          $ffmpeg = (Resolve-Path ffmpeg-package/ffmpeg.exe).Path
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $inputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
+            $outputFile = "directshow-avi-fixtures/remux-$tag.avi"
+            & $ffmpeg -y -v error -i test-data/OVCM.AVI -i $inputFile -map 0:v:0 -map 1:a:0 -c copy -t 12 $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "AVI remux failed for $tag" }
+            Move-Item -Force $outputFile $inputFile
+          }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
