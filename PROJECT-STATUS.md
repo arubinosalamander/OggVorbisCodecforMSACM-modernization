@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: a82996674cde68e0730055bb4b8c124d85cc053b
+Branch HEAD at snapshot: 1c37f26f582f48c836ea208eea2660c5ba83e420
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -50,7 +50,7 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 
 - [#2 integration tracker](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
 - [#3 DirectShow segment-stop investigation](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3)
-- Detailed experiment history and metrics: [ffmpeg/INTEGRATION-STATUS.md](ffmpeg/INTEGRATION-STATUS.md)
+- Detailed experiment history and metrics, including integrated 14/14 Windows result: [ffmpeg/INTEGRATION-STATUS.md](ffmpeg/INTEGRATION-STATUS.md)
 - CI policy and live inventory: [ffmpeg/CI-OPERATIONS.md](ffmpeg/CI-OPERATIONS.md)
 
 Update this snapshot after meaningful changes. Record exact run IDs and verified conclusions; never treat queued or running workflows as passed.
