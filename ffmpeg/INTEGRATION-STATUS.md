@@ -24,6 +24,8 @@ This file is the technical progress log for FFmpeg integration and the related D
 
 Branch: `ffmpeg-integration`
 
+- FFmpeg 9.1 patch check run #256: **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579286999
+  - Patch application and idempotency passed; adapter translation units compiled; codec registration and six WAVE-tag mappings passed.
 - FFmpeg 9.1 Linux runtime run #320: **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727434
   - Bridge build, FFmpeg 9.1 patch/configure/build and codec registration passed.
   - Existing AVI fixture decode and AVI seek/reset passed.
@@ -44,7 +46,7 @@ Branch: `ffmpeg-integration`
   - FFmpeg compilation passed; portable package assembly was in progress at last inspection.
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
   - FFmpeg build and package assembly passed; final package test had not reached a confirmed terminal result.
-- The separate Vorbis MFT Windows x64 workflow completed successfully for commit `45633924d2026179553dac090e1083c892647301`.
+- The separate Vorbis MFT Windows x64 workflow completed successfully for the current integration revisions, including commit `dd522ce064abc1f3cc3870dadc1884e770edb524`.
 - Workflow path filters now exclude progress and documentation files (`ffmpeg/INTEGRATION-STATUS.md`, FFmpeg design/readme files, and DirectShow design/readme files) so documentation-only updates do not launch full codec builds. Source and workflow changes still trigger CI.
 
 ## DirectShow seek assertion refinement
