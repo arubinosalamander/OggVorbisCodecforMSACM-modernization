@@ -43,7 +43,7 @@ ffplay.exe -nodisp -i legacy.avi
 ## 3. Windows audio backend selection
 
 FFplay uses SDL2 directly for speaker output. The SDL2 Windows build contains
-WASAPI, DirectSound, and WinMM drivers. These are SDL backend names, not
+WASAPI and DirectSound drivers. These are SDL backend names, not
 FFmpeg `-f` output formats.
 
 Test each backend separately:
@@ -53,9 +53,6 @@ set SDL_AUDIODRIVER=wasapi
 ffplay.exe -i legacy.avi
 
 set SDL_AUDIODRIVER=directsound
-ffplay.exe -i legacy.avi
-
-set SDL_AUDIODRIVER=winmm
 ffplay.exe -i legacy.avi
 
 set SDL_AUDIODRIVER=
