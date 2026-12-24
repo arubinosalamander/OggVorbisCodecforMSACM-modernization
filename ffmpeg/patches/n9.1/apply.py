@@ -308,13 +308,13 @@ replace_once(
 )
 replace_once(
     FF / "libavformat" / "avidec.c",
-    "                    ast->dshow_block_align = st->codecpar->block_align;\\n",
-    "                    ast->dshow_block_align = st->codecpar->block_align;\\n"
-    "                    /* OVCM packets are variable-size Ogg pages. AVI's\\n"
-    "                     * dwSampleSize=0 indexes packets, so do not turn\\n"
-    "                     * WAVEFORMATEX block_align into byte-based timestamps. */\\n"
-    "                    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\\n"
-    "                        ast->dshow_block_align = 0;\\n",
+    "                    ast->dshow_block_align = st->codecpar->block_align;\n",
+    "                    ast->dshow_block_align = st->codecpar->block_align;\n"
+    "                    /* OVCM packets are variable-size Ogg pages. AVI's\n"
+    "                     * dwSampleSize=0 indexes packets, so do not turn\n"
+    "                     * WAVEFORMATEX block_align into byte-based timestamps. */\n"
+    "                    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n"
+    "                        ast->dshow_block_align = 0;\n",
 )
 
 print("OVCM-M adapters and codec/tag registrations applied.")
