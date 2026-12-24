@@ -70,6 +70,17 @@ decoder or encoder. Keep the accompanying source attribution, patch, NOTICE,
 and license files with the package.
 
 
+## License and attribution
+
+The portable package keeps the applicable notices alongside the binaries:
+
+- OVCM project code: BSD 3-Clause (`LICENSE-project.txt`).
+- FFmpeg 9.1: LGPL v2.1 (`LICENSE-FFmpeg-LGPLv2.1.txt`); the exact upstream source revision and applied OVCM patch are recorded in `FFmpeg-SOURCE.txt` and `FFmpeg-OVCM-M.patch`.
+- libogg and libvorbis: their upstream license texts are included.
+- Bundled UCRT64 runtime DLLs: package-owner and license inventory in `MSYS2-RUNTIME-LICENSES.txt`, with the corresponding license texts under `licenses/msys2/`.
+
+Retain the entire package directory and all notice/license files when redistributing.
+
 ## Implementation
 
 - `bridge/`: platform-neutral C ABI bridge over the existing OVCM-M
