@@ -81,8 +81,8 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
 - [x] WAV encode/decode round trips for all six legacy tags, including tag
       preservation.
 - [x] AVI encode/decode round trip.
-- [x] Non-seekable OVCM WAVE input through stdin pipes (Mode 1 and Mode 2),
-      and OVCM WAVE output through stdout pipes for all six tags, including EOF drain.
+- [x] Non-seekable OVCM WAVE input through stdin pipes and output through
+      stdout pipes for all six tags, including EOF drain (Linux runtime CI).
 - [x] WAV/Wave64/AVI seek and preroll at multiple timestamps across all six
       tags, comparing seeked PCM against the corresponding full-decode segment.
 - [x] Legacy AVI fixture decoding and repeated seek/reset behavior.
@@ -92,7 +92,7 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
-The Linux runtime matrix now passes: codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags, 22050 Hz mono, and non-seekable WAVE pipe input/output. AVI's VBR byte-rate index returns audio preroll of roughly 0.12 seconds at the tested seek points; the regression compares decoded PCM within a bounded 0.20-second alignment window rather than requiring sample-accurate AVI demuxer timestamps. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. The portable Windows package is still under validation. Keep this integration in draft until the Windows package passes and broader discontinuity/reconnect and FATE/regression coverage is added.
+The Linux runtime matrix passes codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags, 22050 Hz mono, and non-seekable WAVE input/output through pipes for all six tags. AVI's VBR byte-rate index returns bounded preroll; the regression compares decoded PCM within a 0.20-second alignment window rather than requiring sample-accurate AVI demuxer timestamps. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. The Windows x64 package and DirectShow six-tag active-seek matrix are still under validation. Keep this integration in draft until Windows validation passes and broader discontinuity/reconnect and FATE/regression coverage is added.
 
 ## Useful upstream references
 
