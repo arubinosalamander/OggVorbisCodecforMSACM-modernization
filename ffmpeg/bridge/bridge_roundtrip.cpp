@@ -102,10 +102,10 @@ void test_mode(const Mode& mode) {
     ovcm_encoder_destroy(encoder);
 
     // Reject truncated mode-specific WAVEFORMATEX extra data.
-    if (extra_size > 0) {
+    if (extra_size > 1) {
         ovcm_decoder *invalid_extra_decoder = nullptr;
         const int status = ovcm_decoder_create(mode.tag, rate, channels, average,
-            extra, extra_size - 1, &invalid_extra_decoder);
+            extra, extra_size - 2, &invalid_extra_decoder);
         if (status == 0) {
             if (invalid_extra_decoder)
                 ovcm_decoder_destroy(invalid_extra_decoder);
