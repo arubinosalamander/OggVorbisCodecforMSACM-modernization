@@ -503,6 +503,50 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         if (FAILED(hr)) goto cleanup;
         capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        // Exercise Pause->Run inside the bounded segment. The graph must
+        // stop delivering samples while paused and resume the same PCM/A-V
+        // timeline without a discontinuity or duplicated/lost audio.
+        Sleep(500);
+        REFERENCE_TIME pause_position_before=0, pause_position_after=0;
+        hr=seek->GetCurrentPosition(&pause_position_before);
+        if (FAILED(hr)) goto cleanup;
+        const size_t paused_audio_bytes=capture->pcm.size();
+        const size_t paused_video_samples=video_capture
+            ? video_capture->sample_starts.size() : 0;
+        if (!paused_audio_bytes) {
+            std::fprintf(stderr,"Pause/Run test reached Pause before any PCM was captured\n");
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=ctl->Pause(); if (FAILED(hr)) goto cleanup;
+        FILTER_STATE pause_state=State_Stopped;
+        hr=ctl->GetState(5000,&pause_state);
+        if (FAILED(hr) || pause_state!=State_Paused) {
+            std::fprintf(stderr,"Pause/Run graph did not reach State_Paused: hr=0x%08lx state=%d\n",
+                static_cast<unsigned long>(hr),static_cast<int>(pause_state));
+            hr=E_FAIL; goto cleanup;
+        }
+        Sleep(250);
+        if (capture->pcm.size()!=paused_audio_bytes ||
+            (video_capture && video_capture->sample_starts.size()!=paused_video_samples)) {
+            std::fprintf(stderr,"Pause/Run graph continued delivering samples while paused\n");
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=seek->GetCurrentPosition(&pause_position_after);
+        if (FAILED(hr)) goto cleanup;
+        const REFERENCE_TIME pause_position_delta=
+            pause_position_after>pause_position_before
+                ? pause_position_after-pause_position_before
+                : pause_position_before-pause_position_after;
+        std::fprintf(stderr,"Pause/Run held graph position: before=%lld after=%lld delta=%lld audio_bytes=%zu video_samples=%zu\n",
+            static_cast<long long>(pause_position_before),
+            static_cast<long long>(pause_position_after),
+            static_cast<long long>(pause_position_delta),
+            paused_audio_bytes,paused_video_samples);
+        if (pause_position_delta>1000000) {
+            std::fprintf(stderr,"Pause/Run graph position advanced by more than 100 ms while paused\n");
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
         {
             long ev=0;
             hr=events->WaitForCompletion(30000,&ev);
