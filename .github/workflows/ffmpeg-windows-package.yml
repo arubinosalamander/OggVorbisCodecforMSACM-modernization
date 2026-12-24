@@ -81,7 +81,7 @@ jobs:
           ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
-          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(12000*math.sin(2*math.pi*440*i/44100)), int(12000*math.sin(2*math.pi*440*i/44100))) for i in range(44100*12))); w.close()'
+          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
           # OVCM WAV pages are indexed by granule position for VBR-safe seeks.
           # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
@@ -93,6 +93,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name.wav"
             test -s "seek-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name.wav"
+            python ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name.wav" 5.0
             # Exercise OVCM WAVE demuxing from a non-seekable pipe for every tag.
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
             test -s "pipe-$name.wav"
@@ -104,6 +105,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi.wav"
             test -s "seek-$name-avi.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-avi.wav"
+            python ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi.wav" 5.0
             # Wave64 shares the page-aware WAV demuxer and must retain VBR seek support.
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
@@ -112,6 +114,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64.wav"
             test -s "seek-$name-w64.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-w64.wav"
+            python ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64.wav" 5.0
           done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
