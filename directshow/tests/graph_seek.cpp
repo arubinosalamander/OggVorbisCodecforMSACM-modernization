@@ -306,6 +306,15 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         REFERENCE_TIME segment_stop=50000000;
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,
                               &segment_stop,AM_SEEKING_AbsolutePositioning);
+        {
+            REFERENCE_TIME current=0, actual_stop=0;
+            HRESULT current_hr=seek->GetCurrentPosition(&current);
+            HRESULT stop_hr=seek->GetStopPosition(&actual_stop);
+            std::fprintf(stderr,"Segment-stop SetPositions hr=0x%08lx current_hr=0x%08lx current=%lld stop_hr=0x%08lx stop=%lld requested_stop=%lld\\n",
+                static_cast<unsigned long>(hr),static_cast<unsigned long>(current_hr),
+                static_cast<long long>(current),static_cast<unsigned long>(stop_hr),
+                static_cast<long long>(actual_stop),static_cast<long long>(segment_stop));
+        }
         if (FAILED(hr)) goto cleanup;
         capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
@@ -313,6 +322,12 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
             long ev=0;
             hr=events->WaitForCompletion(30000,&ev);
             if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        {
+            REFERENCE_TIME current=0;
+            HRESULT current_hr=seek->GetCurrentPosition(&current);
+            std::fprintf(stderr,"Segment-stop after completion current_hr=0x%08lx current=%lld\\n",
+                static_cast<unsigned long>(current_hr),static_cast<long long>(current));
         }
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         {
