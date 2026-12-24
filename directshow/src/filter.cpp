@@ -146,7 +146,8 @@ public:
  }
  HRESULT BeginFlush() override {
   // BeginFlush is a transport barrier, not a codec-format reset. NewSegment
-  // (or the next discontinuity sample) performs the actual seek reset.
+  // decides whether the segment is a seek or resume; a sample discontinuity
+   // alone only marks output and must not reset Vorbis overlap state.
   pending_discontinuity_=true;
   first_input_time_valid_=false;
   return CTransformFilter::BeginFlush();
