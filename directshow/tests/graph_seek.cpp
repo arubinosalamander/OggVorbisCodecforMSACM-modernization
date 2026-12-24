@@ -293,7 +293,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
                 hr=E_FAIL; goto cleanup;
             }
         }
-        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         pos = 0;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
@@ -301,7 +301,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         if (FAILED(hr)) goto cleanup;
         hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
         if (capture->pcm != baseline) { std::fprintf(stderr,"Loop PCM differs from initial playback\n"); hr=E_FAIL; goto cleanup; }
-        capture->reset_capture();
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         pos = 10000000;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
@@ -325,7 +325,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         pos=0;
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
-        capture->reset_capture();
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
         Sleep(500);
         pos=50000000;
@@ -374,7 +374,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         pos=0;
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
-        capture->reset_capture();
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
         Sleep(500);
         REFERENCE_TIME before_stop=0, after_stop=0;
@@ -477,7 +477,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         // Apply a five-second segment stop and verify both EOS and the
         // clamped PCM duration delivered by the transform.
         if (FAILED(hr)) goto cleanup;
-        capture->reset_capture();
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
         {
             long ev=0;
