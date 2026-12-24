@@ -3,6 +3,7 @@ name: Coordinated Windows x64 release and validation
 on:
   push:
     branches:
+      - master
       - ffmpeg-integration
     tags:
       - "v*"
