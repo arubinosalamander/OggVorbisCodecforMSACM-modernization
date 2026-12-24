@@ -174,7 +174,7 @@ replace_once(
                 const uint32_t tag = s->streams[0]->codecpar->codec_tag;
                 const int out_of_band = tag == 0x6750 || tag == 0x6751 ||
                                         tag == 0x6770 || tag == 0x6771;
-                if (granule > 0 && wav->ovcm_origin < 0) {
+                if (granule > 0 && wav->ovcm_origin <= 0) {
                     av_log(s, AV_LOG_WARNING, "OVCM origin tag=%04x granule=%lld out_of_band=%d\\n",
                            tag, (long long)granule, out_of_band);
                     if (out_of_band)
@@ -300,7 +300,7 @@ replace_once(
             if (audio_serial < 0)
                 audio_serial = serial;
             if (serial == audio_serial && granule >= 0 && !continued) {
-                if (granule > 0 && wav->ovcm_origin < 0)
+                if (granule > 0 && wav->ovcm_origin <= 0)
                     wav->ovcm_origin = granule;
                 /* WAV stream time_base is 1/sample_rate, matching Ogg granules. */
                 ret = av_add_index_entry(st, page_pos, granule, page_size, 0,
