@@ -111,7 +111,7 @@ jobs:
             $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
             & $ffmpeg -y -v error -i test-data/OVCM.AVI -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
             if ($LASTEXITCODE -ne 0) { throw "AVI encoding failed for $tag" }
-            python ffmpeg/tests/check_avi_header.py $outputFile "0x$tag"
+            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
             if ($LASTEXITCODE -ne 0) { throw "AVI VBR header check failed for $tag" }
           }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
