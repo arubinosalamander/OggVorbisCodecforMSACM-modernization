@@ -133,11 +133,14 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        if (first_sample >= 0 &&
+        const int headers_out_of_band =
+            avctx->codec_tag == 0x6750 || avctx->codec_tag == 0x6751 ||
+            avctx->codec_tag == 0x6770 || avctx->codec_tag == 0x6771;
+        if (first_sample >= 0 && headers_out_of_band &&
             avctx->pkt_timebase.num == 1 &&
             avctx->pkt_timebase.den == avctx->sample_rate) {
-            /* WAV/Wave64 use sample timestamps. Prefer the actual first PCM
-             * sample from the bridge over estimating from the page granule. */
+            /* Mode 2/3 headers are installed before the first audio page;
+             * use the bridge's PCM origin after a random-access reset. */
             frame->pts = first_sample;
         } else if (packet_timestamp != AV_NOPTS_VALUE &&
                    avctx->pkt_timebase.num == 1 &&
