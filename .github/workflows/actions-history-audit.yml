@@ -1,0 +1,34 @@
+name: Actions history cleanup dry-run
+
+on:
+  push:
+    branches: [ffmpeg-integration]
+    paths:
+      - '.github/scripts/prune-actions-runs.ps1'
+      - '.github/workflows/actions-history-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: read
+
+concurrency:
+  group: actions-history-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Review workflow-run retention candidates (dry-run only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 \
+            -Repository "$env:GITHUB_REPOSITORY" \
+            -Branch ffmpeg-integration \
+            -KeepPerWorkflow 20
