@@ -117,6 +117,16 @@ public:
    if(!initial_headers.empty()) {
     push(initial_headers.data(),initial_headers.size());
     duplicate_headers_pending_=(headers==3);
+    // The generated/extradata header pages use their own serial number.
+    // Do not bind the decoder to it: real Ogg streams may use any serial.
+    // Keep the parsed Vorbis setup, then initialize transport from the first
+    // page in the actual file (which may be a later page after a seek).
+    if(headers==3 && stream_ok) {
+     require(ogg_stream_clear(&stream)==0,"initial header stream clear");
+     stream_ok=false;
+     audio_serial_=-1;
+     require(ogg_sync_reset(&sync)==0,"initial header sync reset");
+    }
    }
   } catch(...) { clear(); throw; }
  }
