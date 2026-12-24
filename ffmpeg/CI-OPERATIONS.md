@@ -327,3 +327,17 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 2. Review the Open alerts list, then filter by tool (CodeQL), severity, and branch. Do not infer alert count from Actions check annotations or from successful SARIF upload.
 3. For automation, call `GET /repos/arubinosalamander/OggVorbisCodecforMSACM-modernization/code-scanning/alerts?per_page=100`; add `&ref=refs/heads/ffmpeg-integration` to request the feature branch. Paginate if the response includes more than 100 alerts. Fine-grained GitHub App/PAT access requires repository permission `Code scanning alerts: read`; classic PAT uses `security_events` (public-only access may use `public_repo`).
 4. The current ChatGPT GitHub connector rejects this endpoint as unsupported before issuing the request. This is a connector allowlist limitation; it does not establish whether the caller's GitHub repository permission is sufficient or whether alerts exist.
+
+
+## Immutable GitHub Actions references (2026-12-25)
+
+Pinned every external action used by the repository's workflows to the full commit SHA resolved from its current major-version tag, retaining the version in a comment for Dependabot and review:
+
+- `actions/checkout@v7` → `3d3c42e5aac5ba805825da76410c181273ba90b1`
+- `actions/github-script@v8` → `ed597411d8f924073f98dfc5c65a23a2325f34cd`
+- `actions/download-artifact@v8` → `9000827ccba6bdab643e8b6fd33ac0654aef8333`
+- `actions/upload-artifact@v7` → `cf430e030ddbb5b0abf93d22962f4752f3646cd9`
+- `msys2/setup-msys2@v2` → `44f5200f40cc9c28b5d3fdc83540783f92d61f5e`
+- `softprops/action-gh-release@v3` → `b8fc24e13ab96efed5a0dd7ec0e96411a26065e3`
+
+Updated workflow files: `.github/workflows/directshow-targeted.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-windows-package.yml`, and `release.yml`. Other workflows use no third-party actions. Dependabot's weekly GitHub Actions ecosystem updates remain enabled. Verification runs [51650125246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650125246), [51650133351](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650133351), and [51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720) are pending/queued.
