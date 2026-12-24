@@ -94,7 +94,9 @@ jobs:
           # Ship the exact patched FFmpeg source and diff with the test executable.
           git -C ffmpeg-src add -N libavcodec/ovcmdec.c libavcodec/ovcmenc.c libavcodec/ovcm_ffmpeg_bridge.h
           git -C ffmpeg-src diff --binary > ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch
-          cp ffmpeg-src/config.log ovcm-ffmpeg-test/FFmpeg-CONFIGURE.log
+          config_log=$(find ffmpeg-src -maxdepth 3 -name config.log -print -quit)
+          test -n "$config_log"
+          cp "$config_log" ovcm-ffmpeg-test/FFmpeg-CONFIGURE.log
           tar -czf ovcm-ffmpeg-test/FFmpeg-n9.1-source.tar.gz --exclude=.git -C ffmpeg-src .
           cp ffmpeg/tests/compare_seek.py ovcm-ffmpeg-test/compare_seek.py
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
