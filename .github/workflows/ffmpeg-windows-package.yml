@@ -76,14 +76,13 @@ jobs:
       - name: Test portable package without MSYS2 runtime PATH
         run: |
           cd ovcm-ffmpeg-test
-          export PATH="/c/Windows/System32:/c/Windows"
-          ./ffmpeg.exe -version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
           ./ffmpeg.exe -codecs | grep -i ovcm
-          ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
           python -c 'import wave; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(bytes(44100*4)); w.close()'
-          ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
-          ./ffmpeg.exe -v error -i encoded.wav -c:a pcm_s16le decoded.wav
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i encoded.wav -c:a pcm_s16le decoded.wav
           test -s decoded.wav
           rm input.wav encoded.wav decoded.wav fixture-decoded.wav
       - uses: actions/upload-artifact@v4
