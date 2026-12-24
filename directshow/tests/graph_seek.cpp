@@ -210,7 +210,9 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
             std::fprintf(stderr,"Active seek completion: hr=0x%08lx event=0x%08lx\\n",static_cast<unsigned long>(hr),static_cast<unsigned long>(ev));
             if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
         }
-        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        hr=ctl->Stop();
+        std::fprintf(stderr,"Active seek graph Stop: hr=0x%08lx\\n",static_cast<unsigned long>(hr));
+        if (FAILED(hr)) goto cleanup;
         {
             size_t post_seek_offset=capture->pcm.size();
             for (size_t i=pre_seek_samples;i<capture->sample_starts.size();++i) {
