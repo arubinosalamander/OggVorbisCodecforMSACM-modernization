@@ -6,7 +6,7 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Media Foundation Transform and command-line tools
 
-The `mf-transform/` project provides. The Windows x64 DLL packages require the Microsoft Visual C++ 2015–2022 Redistributable (x64):
+The `mf-transform/` project provides the following Windows x64 tools. Its DLL packages require the Microsoft Visual C++ 2015–2022 Redistributable (x64):
 
 - `vorbis_mf.dll` — synchronous Media Foundation Transform for the six legacy Vorbis WAVE formats.
 - `vorbis.exe` — command-line encoder/decoder for creating and inspecting verification files.
