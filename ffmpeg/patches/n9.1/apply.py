@@ -85,8 +85,78 @@ replace_once(
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "    case AV_CODEC_ID_XMA2:\\n        /* use generic seeking with dynamically generated indexes */\\n",
-    "    case AV_CODEC_ID_XMA2:\\n    case AV_CODEC_ID_OVCM:\\n        /* use generic seeking with dynamically generated indexes */\\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n} WAVDemuxContext;\n",
+)
+replace_once(
+    FF / "libavformat" / "wavdec.c",
+    "static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)\n",
+    """static void wav_index_ovcm_packet(WAVDemuxContext *wav, AVPacket *pkt)
+{
+    size_t pos = 0;
+    int64_t packet_start_granule = wav->ovcm_last_granule;
+    int found_audio_page = 0;
+
+    while (pos + 27 <= pkt->size) {
+        size_t segments, header_size, body_size = 0, i;
+        size_t page_size;
+        int32_t serial;
+        int64_t granule;
+
+        if (memcmp(pkt->data + pos, "OggS", 4) != 0 ||
+            pkt->data[pos + 4] != 0) {
+            pos++;
+            continue;
+        }
+        segments = pkt->data[pos + 26];
+        if (pos + 27 + segments > pkt->size)
+            break;
+        header_size = 27 + segments;
+        for (i = 0; i < segments; i++)
+            body_size += pkt->data[pos + 27 + i];
+        if (body_size > pkt->size - pos - header_size) {
+            pos++;
+            continue;
+        }
+        page_size = header_size + body_size;
+        serial = (int32_t)AV_RL32(pkt->data + pos + 14);
+        granule = (int64_t)AV_RL64(pkt->data + pos + 6);
+
+        /* Serial -1 is the legacy pseudo-CBR padding stream, not audio. */
+        if (serial != -1 && granule >= 0) {
+            wav->ovcm_last_granule = granule;
+            found_audio_page = 1;
+        }
+        pos += page_size;
+    }
+
+    if (found_audio_page) {
+        pkt->pts = pkt->dts = packet_start_granule >= 0 ?
+            packet_start_granule : wav->ovcm_last_granule;
+        pkt->duration = packet_start_granule >= 0 &&
+            wav->ovcm_last_granule >= packet_start_granule ?
+            wav->ovcm_last_granule - packet_start_granule : 0;
+        pkt->flags |= AV_PKT_FLAG_KEY;
+    }
+}
+
+static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
+""",
+)
+replace_once(
+    FF / "libavformat" / "wavdec.c",
+    "    set_max_size(st, wav);\n\n    return 0;\n",
+    "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* Read enough bytes to usually include complete Ogg pages. */\n        wav->max_size = 131072;\n        wav->ovcm_last_granule = -1;\n    }\n\n    return 0;\n",
+)
+replace_once(
+    FF / "libavformat" / "wavdec.c",
+    "    ret = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    pkt->stream_index = 0;\n\n    return ret;\n",
+    "    ret = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav_index_ovcm_packet(wav, pkt);\n    pkt->stream_index = 0;\n\n    return ret;\n",
+)
+replace_once(
+    FF / "libavformat" / "wavdec.c",
+    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n",
+    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM:\n        /* OVCM packets carry granule-based timestamps and page index points. */\n        wav->ovcm_last_granule = -1;\n        return -1;\n",
 )
 print("OVCM-M adapters and codec/tag registrations applied.")
 print("Next: build the ovcm_ffmpeg_bridge DLL with the same MSVC toolchain,")
