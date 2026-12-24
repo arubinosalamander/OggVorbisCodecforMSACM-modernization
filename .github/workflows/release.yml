@@ -367,6 +367,7 @@ jobs:
     needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-mf-transform-x64
@@ -382,10 +383,9 @@ jobs:
       - name: Verify exact release asset set
         run: |
           set -euo pipefail
-          test -s release-assets/vorbis-mf-transform-x64.zip
-          test -s release-assets/vorbis-directshow-x64.zip
-          test -s release-assets/vorbis-ffmpeg-x64.zip
-          test "$(find release-assets -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq 3
+          python3 .github/scripts/verify_release_packages.py release-assets \
+            --source-commit "$GITHUB_SHA" \
+            --version "$GITHUB_REF_NAME"
 
   publish-release:
     if: startsWith(github.ref, 'refs/tags/')
@@ -395,6 +395,7 @@ jobs:
       contents: write
       actions: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-mf-transform-x64
