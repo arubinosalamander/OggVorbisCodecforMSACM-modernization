@@ -72,6 +72,12 @@ jobs:
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
           cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
+          # Preserve all licenses required by the bundled project, codec libraries, and FFmpeg.
+          cp LICENSE ovcm-ffmpeg-test/OVCM-M-LICENSE.txt
+          cp src/libogg/COPYING ovcm-ffmpeg-test/libogg-COPYING.txt
+          cp src/libvorbis/COPYING ovcm-ffmpeg-test/libvorbis-COPYING.txt
+          cp ffmpeg-src/COPYING.LGPLv2.1 ovcm-ffmpeg-test/FFmpeg-COPYING.LGPLv2.1.txt
+          printf "FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n9.1\nFFmpeg commit: %s\n" "$(git -C ffmpeg-src rev-parse HEAD)" > ovcm-ffmpeg-test/FFmpeg-SOURCE.txt
           cp ffmpeg/tests/compare_seek.py ovcm-ffmpeg-test/compare_seek.py
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
           ls -lah ovcm-ffmpeg-test
