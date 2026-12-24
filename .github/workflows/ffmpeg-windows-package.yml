@@ -109,7 +109,7 @@ jobs:
               cp "$license_file" "ovcm-ffmpeg-test/licenses/msys2/$package/"
             done < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
           done
-          printf "FFmpeg source: https://github.com/FFmpeg/FFmpeg/commit/${commit}\nFFmpeg version: 9.1\nFFmpeg commit: %s\n" "$(git -C ffmpeg-src rev-parse HEAD)" > ovcm-ffmpeg-test/FFmpeg-SOURCE.txt
+          printf "FFmpeg source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595cf2b5857f0da925c4e0dd74ea306e5\nFFmpeg version: 9.1\nFFmpeg commit: %s\n" "$(git -C ffmpeg-src rev-parse HEAD)" > ovcm-ffmpeg-test/FFmpeg-SOURCE.txt
           # Ship the exact patched FFmpeg source and diff with the test executable.
           git -C ffmpeg-src add -N libavcodec/ovcmdec.c libavcodec/ovcmenc.c libavcodec/ovcm_ffmpeg_bridge.h
           git -C ffmpeg-src diff --binary > ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch
