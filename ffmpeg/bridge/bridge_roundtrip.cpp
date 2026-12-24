@@ -143,6 +143,7 @@ void test_mode(const Mode& mode) {
         extra, extra_size, &initial_seek_decoder), "initial seek decoder create");
     check(ovcm_decoder_reset(initial_seek_decoder, 1), "initial seek reset");
     std::vector<uint8_t> initial_seek_pcm;
+    constexpr size_t compressed_chunk = 137;
     const size_t initial_seek_offset =
         initial_seek_pages[initial_seek_pages.size() / 2];
     for (size_t offset = initial_seek_offset; offset < compressed.size();
@@ -170,7 +171,6 @@ void test_mode(const Mode& mode) {
     ovcm_bridge_free(extra);
 
     std::vector<uint8_t> decoded;
-    constexpr size_t compressed_chunk = 137;
     for (size_t offset = 0; offset < compressed.size();
          offset += compressed_chunk) {
         const size_t count = (offset + compressed_chunk <= compressed.size())
