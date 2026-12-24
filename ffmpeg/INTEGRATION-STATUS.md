@@ -30,7 +30,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
 
 - **Windows run #215** — package/runtime tests passed; the dependent DirectShow job also configured and built the decoder/test executable successfully. Its CTest step is now running the graph/splitter and transform NewSegment/PCM-origin diagnostics.
   - [Actions #215](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583031112)
-- **Windows run #216** — package/runtime tests are running; this also resets diagnostic state on media-type changes.
+- **Windows run #216** — package/runtime tests passed; the dependent DirectShow diagnostic job is running. This also resets diagnostic state on media-type changes.
   - [Actions #216](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583320727)
 - **Linux run #327** — validates the tightened 60 ms AVI near-start seek bound.
   - [Actions #327](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585107424)
