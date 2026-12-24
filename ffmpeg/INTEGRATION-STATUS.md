@@ -247,3 +247,15 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Stop/Run alignment deltas: legacy 867 frames; `0x676f` 912 frames; `0x6770` and `0x6771` 1,024 frames (exactly at the existing limit). `0x674f`, `0x6750`, and `0x6751` matched the uninterrupted PCM capture exactly (no alignment mismatch was logged).
 - The segment-stop assertion currently validates output byte count and final media time, not byte-for-byte equality with the first five seconds of the full-decode baseline. Add that content comparison before closing issue #3; do not treat the 7/7 CTest result as completing that separate acceptance criterion.
 - [Run 51624316012](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51624316012) is the validated full targeted matrix. The diagnostic fixture transformation is now being consolidated into the full Windows workflow: [commit 11e05c4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/11e05c407c4aa8f81ae45a98d0c19f5419baef18), with integration validation in [run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283). Canonical fixture artifacts are uploaded before this step; only the downloaded DirectShow job copies are modified.
+
+
+## Byte-for-byte segment-stop prefix validation (run 51626111759)
+
+- The test now compares the entire segment-stop PCM buffer byte-for-byte with the same-length prefix of the full-decode baseline. It fails on the first differing byte or if segment-stop emits more PCM than the full-decode reference.
+- Full legacy plus six-tag matrix passed 7/7 with this stricter assertion in [run 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759). Every segment-stop buffer matched the baseline prefix exactly:
+  - legacy: 861,952 / 861,952 bytes, 4.8863492 s;
+  - `0x674f`: 874,752 / 874,752 bytes, 4.9589116 s;
+  - `0x6750`, `0x6751`, `0x676f`: 870,656 / 870,656 bytes each, 4.9356916 s;
+  - `0x6770`, `0x6771`: 882,000 / 882,000 bytes each, 5.0000000 s.
+- Stop/Run alignment deltas were 867 frames (legacy), 956 (`0x6750`), 867 (`0x676f`), and 1,024 (`0x6770`/`0x6771`, at the limit); `0x674f` and `0x6751` matched exactly. All active seeks completed.
+- The full Windows workflow fixture-copy transformation is still being validated in [run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283). The package build has passed; its portable-package test is in progress before the DirectShow job begins. Canonical uploaded fixture artifacts remain untouched.
