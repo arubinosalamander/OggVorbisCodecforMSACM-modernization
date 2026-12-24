@@ -171,7 +171,13 @@ replace_once(
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
             const int64_t granule = (int64_t)AV_RL64(pkt->data + 6);
             if (granule >= 0) {
-                pkt->pts = pkt->dts = granule;
+                const uint32_t tag = s->streams[0]->codecpar->codec_tag;
+                const int out_of_band = tag == 0x6750 || tag == 0x6751 ||
+                                        tag == 0x6770 || tag == 0x6771;
+                if (out_of_band && granule > 0 && wav->ovcm_origin < 0)
+                    wav->ovcm_origin = granule;
+                pkt->pts = pkt->dts = granule -
+                    (out_of_band && wav->ovcm_origin >= 0 ? wav->ovcm_origin : 0);
                 if (wav->ovcm_last_granule >= 0 &&
                     granule >= wav->ovcm_last_granule)
                     pkt->duration = granule - wav->ovcm_last_granule;
@@ -274,6 +280,8 @@ replace_once(
             if (audio_serial < 0)
                 audio_serial = serial;
             if (serial == audio_serial && granule >= 0 && !continued) {
+                if (granule > 0 && wav->ovcm_origin < 0)
+                    wav->ovcm_origin = granule;
                 /* WAV stream time_base is 1/sample_rate, matching Ogg granules. */
                 ret = av_add_index_entry(st, page_pos, granule, page_size, 0,
                                          AVINDEX_KEYFRAME);
