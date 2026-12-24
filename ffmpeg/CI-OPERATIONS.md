@@ -388,3 +388,9 @@ Updated all seven workflow files: `actions-history-audit.yml`, `directshow-targe
 ### Default CodeQL branch coverage
 
 GitHub Default setup runs on pushes to the default branch and protected branches, and on pull requests targeting the default/protected branches. It does not automatically scan every arbitrary feature branch on every push. The repository default branch is `master`; `GET /branches/ffmpeg-integration/protection` returned 403 `Resource not accessible by integration`; therefore whether `ffmpeg-integration` is protected could not be verified. Therefore, the successful master CodeQL run proves master analysis is active, but does not prove that this feature branch is scanned. To get PR coverage, open a pull request targeting master; to get push coverage, the branch must be protected or a separate supported advanced setup must be configured. Do not re-add the conflicting custom CodeQL workflow while Default setup remains enabled. [GitHub default setup coverage rules](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types).
+
+
+## MFT linker warning cleanup (2026-12-25)
+
+- The latest MFT build [51654410962](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654410962) passed all four CTests, including all-mode codec roundtrip, FFmpeg bridge CRC/truncated-tail regression, MFT host, and CLI help. COM registration and unregistration smoke tests also passed.
+- The build previously emitted MSVC LNK4104 warnings for the four standard COM server exports in `mf-transform/src/vorbis_mf.def`. Marked those exports `PRIVATE` (still exported by the DLL, omitted from the import library). The latest build produced zero LNK4104 warnings and retained successful regsvr32 registration/unregistration.
