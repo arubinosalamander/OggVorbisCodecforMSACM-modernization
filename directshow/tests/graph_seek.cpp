@@ -293,7 +293,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
                 hr=E_FAIL; goto cleanup;
             }
         }
-        capture->reset_capture(); if (video_capture) video_capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         pos = 0;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
