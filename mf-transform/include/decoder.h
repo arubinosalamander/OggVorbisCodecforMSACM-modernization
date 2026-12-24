@@ -210,6 +210,18 @@ public:
   return out;
  }
  ogg_int64_t last_pcm_start_sample() const noexcept { return last_pcm_start_; }
- void finish() { require(headers==3,"incomplete Vorbis headers"); ended=true; }
+ void finish() {
+  require(headers==3,"incomplete Vorbis headers");
+  // Ignore non-page tail bytes (for example, container padding), but report
+  // an Ogg capture pattern that remains buffered because its terminal page
+  // never became complete. Complete pages have already been consumed by
+  // ogg_sync_pageout(), so this does not discard previously decoded PCM.
+  const size_t pending=size_t(sync.fill-sync.returned);
+  if(pending>=4) {
+   const char* tail=sync.data+sync.returned;
+   require(std::memcmp(tail,"OggS",4)!=0,"truncated Ogg page");
+  }
+  ended=true;
+ }
 };
 }
