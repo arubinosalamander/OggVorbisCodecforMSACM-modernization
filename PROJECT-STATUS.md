@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: a43bad95b915649a8018c31ad88ab2c3b6cf48f6
+Branch HEAD at snapshot: cb69a5ee088ac2d13c23372b7d4ba7dadee89737
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -20,22 +20,22 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Full Windows package | Passed; fixture generation and integrated DirectShow matrix validated | [Run 51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681): both Windows package and DirectShow jobs succeeded; all 14 CTests passed. |
 | FFmpeg | Six-tag round-trip/runtime and portable Windows package baselines pass; stable-release qualification remains open | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux baseline 51581097672](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672). |
 | CI / operations | Least-privilege permissions added to FFmpeg patch/runtime workflows; retention policy documented | [CI operations](ffmpeg/CI-OPERATIONS.md). No workflow runs or artifacts deleted in this work. |
-| Security / quality | Initial CodeQL C/C++ scan running; Dependabot and private reporting guidance added | [CodeQL run 51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) is in progress. `.github/dependabot.yml` checks GitHub Actions weekly; `SECURITY.md` documents private reporting. Live Code Scanning/Dependabot/secret-scanning alert endpoints are not exposed by the current GitHub connector, so alert counts and settings remain unverified. |
+| Security / quality | Initial CodeQL C/C++ scan running; Dependabot and private reporting guidance added | [CodeQL run 51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) is in progress; a subsequent run [51641792294](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641792294) is queued after the status-documentation commit. `.github/dependabot.yml` checks GitHub Actions weekly; `SECURITY.md` documents private reporting. Live Code Scanning/Dependabot/secret-scanning alert endpoints are not exposed by the current GitHub connector, so alert counts and settings remain unverified. |
 
 ## Current verified technical results
 
 - The diagnostic AVI preparation is limited to DirectShow test copies. Canonical FFmpeg-generated fixture artifacts remain unchanged.
 - Legacy plus all six generated tags pass active seek, Stop/Run and five-second segment-stop. Segment-stop PCM is byte-for-byte identical to the same-length prefix of the full-decode baseline.
 - Stop/Run alignment remains within the established 1,024-frame limit; two generated tags reached the limit exactly. Do not relax this bound.
-- Six generated tags pass A/V timestamp alignment for full playback and segment-stop. This checks sample timestamps; it does not prove visible synchronization with moving picture content because the current AVI video track is static.
+- Six generated tags pass A/V timestamp alignment with changing video content in full playback and segment-stop. Integrated run 51638261681 observed 300 changing frames per tag during playback and 126 during segment-stop; A/V start delta was zero and the maximum segment-stop end delta was 64.31 ms against an 80 ms tolerance.
 - The shared decoder regression suite now truncates the final audio Ogg page by one byte and verifies that previously decoded complete-page PCM remains an exact prefix. Windows MFT CI passed 4/4 with this test.
 - The full Windows integration [51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681) is now complete: package job succeeded and all 14 DirectShow CTests passed. Its six moving-picture A/V cases each observed 300 changing playback frames and 126 changing segment-stop frames; A/V starts and full-playback ends aligned, and the maximum segment-stop end delta was 64.31 ms against an 80 ms tolerance. Every segment-stop PCM capture matched the full-decode prefix byte-for-byte. The separate targeted run [51639423907](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51639423907) remains in progress.
 
 ## Open work, in priority order
 
-1. Verify the first CodeQL result [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) and review any resulting code-scanning alerts.
+1. Verify the CodeQL runs [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) and [51641792294](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641792294), then review resulting code-scanning alerts.
 2. Verify Linux runtime matrix [51641556832](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641556832) and patch check [51641551204](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641551204); patch check has passed, Linux runtime is in progress.
-3. Inspect the still-running targeted DirectShow run [51639423907](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51639423907); the integrated full Windows workflow is already green.
+3. Targeted DirectShow run [51639423907](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51639423907) also passed; no outstanding DirectShow run remains.
 4. Expand pause/resume, reconnect/discontinuity, malformed/truncated AVI and Ogg, original-codec fixture, FFmpeg FATE and real-world media coverage.
 5. Recheck portable packaging and compatibility before any stable release.
 
