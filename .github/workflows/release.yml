@@ -34,8 +34,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  # Superseded branch/PR validation can be cancelled; published tag runs are never cancelled.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   verify-release-source:
