@@ -109,7 +109,7 @@ If the selection is correct:
 pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 -Apply
 ```
 
-The run-history helper reads issue #2 and #3 and local Markdown to protect linked run IDs. It does not delete active runs or runs on other branches.
+The run-history helper reads issues #2 and #3 and all repository Markdown (including root PROJECT-STATUS.md and AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches.
 
 ## Implementation sequence
 
