@@ -62,6 +62,8 @@ required runtime DLLs.
 - [x] C ABI bridge built and tested on Windows x64.
 - [x] Portable bridge built and its six-mode irregular-fragment round-trip
       test passed on Linux.
+- [x] Initial random-seek and repeated decoder-reset bridge tests passed
+      for all six modes on Linux and Windows x64.
 - [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
 - [x] FFmpeg 9.1 decoder and encoder adapter translation units compile.
 - [x] Full FFmpeg 9.1 executable linked with the bridge.
