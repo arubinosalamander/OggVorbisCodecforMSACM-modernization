@@ -59,9 +59,9 @@ Write-Host ("Selected {0} old completed runs for deletion." -f $delete.Count)
 $delete | Group-Object -Property name | Sort-Object Name | ForEach-Object {
     Write-Host ("  {0}: {1} runs" -f $_.Name, $_.Count)
 }
-Write-Host "Oldest selected runs (sample):"
-$delete | Sort-Object -Property created_at | Select-Object -First 10 | ForEach-Object {
-    Write-Host ("  id={0} workflow={1} created={2} conclusion={3}" -f $_.id, $_.name, $_.created_at, $_.conclusion)
+Write-Host "Complete selected run list (review every ID before any deletion):"
+$delete | Sort-Object -Property created_at | ForEach-Object {
+    Write-Host ("  id={0} workflow={1} path={2} created={3} conclusion={4}" -f $_.id, $_.name, $_.path, $_.created_at, $_.conclusion)
 }
 
 if (-not $Apply) {
