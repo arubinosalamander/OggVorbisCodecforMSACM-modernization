@@ -38,7 +38,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
   - [Actions #218](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585115559)
 - **Windows run #217** — success. Package/runtime tests and the diagnostic-only DirectShow CTest passed with the clarified segment-stop workflow step name.
   - [Actions #217](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51584843212)
-- **Windows run #219** — DirectShow diagnostic CTest passed; package/runtime tests and build passed. Artifact upload is finishing. This run includes the existing stream origin in each NewSegment diagnostic record.
+- **Windows run #219** — DirectShow diagnostic CTest passed; package/runtime tests, build, and artifact upload completed successfully. This run includes the existing stream origin in each NewSegment diagnostic record.
   - [Actions #219](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586018445)
 - **Windows run #220** — adds compressed input sample counts/timestamps and decoder PCM-output logging for the segment-stop path.
   - [Actions #220](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586718752)
