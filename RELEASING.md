@@ -22,7 +22,7 @@ Every coordinated release must attach all three assets, built from the exact sam
 |---|---|---|
 | `vorbis-mf-transform-x64.zip` | `vorbis_mf.dll`, `vorbis.exe`, `interop_wav.exe`, MFT install/uninstall scripts, README, required licenses | Media Foundation Transform and CLI |
 | `vorbis-directshow-x64.zip` | `vorbis_dshow.dll`, DirectShow install/uninstall scripts, README, project/libogg/libvorbis licenses, and Microsoft DirectShow BaseClasses MIT license | DirectShow filter |
-| `vorbis-ffmpeg-x64.zip` | Portable `ffmpeg.exe`, OVCM bridge DLL, required MinGW runtime DLLs, usage/compatibility notes, FFmpeg and runtime license texts, FFmpeg 9.1 patch/source attribution | FFmpeg 9.1 integration |
+| `vorbis-ffmpeg-x64.zip` | Portable `ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe`, OVCM bridge DLL, SDL2 and required MinGW runtime DLLs, usage/compatibility notes, FFmpeg and runtime license texts, FFmpeg 9.1 patch/source attribution | FFmpeg 9.1 integration |
 
 Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures such as `test-data/OVCM.AVI`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. The current FFmpeg CI test package is not itself a release package and must be split/cleaned before publication.
 
