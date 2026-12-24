@@ -94,7 +94,8 @@ bitrate corresponding to the legacy ACM rate table.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
 - [x] Build and runtime-test the Windows x64 portable package without the MSYS2 runtime PATH.
 - [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six generated AVI tags.
-- [ ] Finish Windows near-start seek checks and resolve generated-AVI segment-stop behavior (tracked in issue #3).
+- [x] Verify Windows 0.1-second near-start seeks for all six tags across WAVE, Wave64 and AVI.
+- [ ] Resolve generated-AVI segment-stop PCM truncation (tracked in issue #3).
 
 The Linux runtime CI confirms that the FFmpeg n9.1 adapter and full CLI build and
 pass the listed runtime matrices. Windows package/runtime and DirectShow
