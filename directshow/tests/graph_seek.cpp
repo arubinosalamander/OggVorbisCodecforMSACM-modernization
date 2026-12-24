@@ -288,6 +288,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         REFERENCE_TIME before_stop=0, after_stop=0;
         hr=seek->GetCurrentPosition(&before_stop); if (FAILED(hr)) goto cleanup;
         const size_t pre_stop_pcm_bytes=capture->pcm.size();
+        const REFERENCE_TIME pre_stop_last_end=capture->last_end;
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         hr=seek->GetCurrentPosition(&after_stop); if (FAILED(hr)) goto cleanup;
         std::fprintf(stderr,"Stop/Run position: before=%lld after=%lld pre-stop PCM=%zu\n",
@@ -305,6 +306,12 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
         }
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        std::fprintf(stderr,"Stop/Run capture pre_stop_last_end=%lld pre_stop_bytes=%zu total_bytes=%zu samples=%zu\n",
+            static_cast<long long>(pre_stop_last_end),pre_stop_pcm_bytes,capture->pcm.size(),capture->sample_starts.size());
+        for (size_t i=0;i<capture->sample_starts.size();++i) {
+            if (capture->sample_discontinuities[i] || (i && capture->sample_offsets[i]>=pre_stop_pcm_bytes && capture->sample_offsets[i-1]<pre_stop_pcm_bytes))
+                std::fprintf(stderr,"Stop/Run sample i=%zu offset=%zu start=%lld discontinuity=%u\n",i,capture->sample_offsets[i],static_cast<long long>(capture->sample_starts[i]),unsigned(capture->sample_discontinuities[i]));
+        }
         if (capture->pcm!=baseline) {
             size_t common=0;
             while (common<baseline.size() && common<capture->pcm.size() && baseline[common]==capture->pcm[common]) ++common;
