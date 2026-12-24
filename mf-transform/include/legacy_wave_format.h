@@ -32,8 +32,11 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
                              uint32_t average_bytes_per_second,
                              const uint8_t *extra, size_t extra_size) {
     require(extra && extra_size >= 8, "missing Vorbis format extra");
-    if (mode.number == 1)
-        return {};
+    // Mode 1 normally carries its Vorbis headers in-band. Reconstruct
+    // them here as well so a demuxer can seek directly to an audio page
+    // before the decoder has seen the in-band BOS/header pages. The decoder
+    // recognizes and skips the duplicate in-band headers during normal
+    // playback.
     if (mode.number == 2) {
         require(extra_size > 8, "missing mode 2 headers");
         // cbSize is word-aligned; the final alignment byte is not an Ogg page.
