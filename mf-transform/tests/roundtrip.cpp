@@ -282,7 +282,15 @@ int main() {
     append(truncated_pcm,x.data(),x.size());
     p+=n;
    }
-   truncated_decoder.finish();
+   bool truncated_finish_rejected=false;
+   try {
+    truncated_decoder.finish();
+   } catch(const std::exception& e) {
+    truncated_finish_rejected=
+      std::string(e.what())=="truncated Ogg page";
+   }
+   require(truncated_finish_rejected,
+           "terminal Ogg truncation did not report the expected error");
    require(!truncated_pcm.empty() && truncated_pcm.size()<=pcm.size() &&
            std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()),
            "truncated final Ogg page damaged the complete PCM prefix");
