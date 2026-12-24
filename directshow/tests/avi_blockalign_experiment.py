@@ -71,7 +71,7 @@ timed_audio_bytes = audio_bytes - header_bytes
 assert timed_audio_bytes > 0
 
 found = 0
-for name, p, size in chunks(12, end):
+for name, p, size in list(chunks(12, end)):
     if name != b"LIST" or data[p:p+4] != b"hdrl":
         continue
     for name, q, n in chunks(p+4, p+size):
