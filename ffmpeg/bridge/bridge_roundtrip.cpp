@@ -129,6 +129,41 @@ void test_mode(const Mode& mode) {
     if (invalid_tag_decoder)
         ovcm_decoder_destroy(invalid_tag_decoder);
 
+    // Initial demuxer seeks happen before any in-band Mode 1 headers have
+    // reached the decoder. Verify that reconstructed headers allow a direct
+    // start at a later complete audio page.
+    const std::vector<size_t> initial_seek_pages = page_offsets(compressed);
+    if (initial_seek_pages.size() < 4) {
+        std::fprintf(stderr, "mode %04x: insufficient pages for initial seek\n",
+            mode.tag);
+        std::exit(1);
+    }
+    ovcm_decoder *initial_seek_decoder = nullptr;
+    check(ovcm_decoder_create(mode.tag, rate, channels, average,
+        extra, extra_size, &initial_seek_decoder), "initial seek decoder create");
+    check(ovcm_decoder_reset(initial_seek_decoder, 1), "initial seek reset");
+    std::vector<uint8_t> initial_seek_pcm;
+    const size_t initial_seek_offset =
+        initial_seek_pages[initial_seek_pages.size() / 2];
+    for (size_t offset = initial_seek_offset; offset < compressed.size();
+         offset += compressed_chunk) {
+        const size_t count = (offset + compressed_chunk <= compressed.size())
+            ? compressed_chunk : compressed.size() - offset;
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(initial_seek_decoder, compressed.data() + offset,
+            count, &pcm, &pcm_size, &first_sample), "initial seek push");
+        append(initial_seek_pcm, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(initial_seek_decoder), "initial seek finish");
+    if (initial_seek_pcm.empty() || initial_seek_pcm.size() % 2) {
+        std::fprintf(stderr, "mode %04x: empty output on initial seek\n",
+            mode.tag);
+        std::exit(1);
+    }
+    ovcm_decoder_destroy(initial_seek_decoder);
+
     ovcm_decoder *decoder = nullptr;
     check(ovcm_decoder_create(mode.tag, rate, channels, average,
         extra, extra_size, &decoder), "decoder create");
