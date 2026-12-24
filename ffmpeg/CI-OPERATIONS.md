@@ -79,7 +79,7 @@ To retain more than three artifacts per name:
 ./.github/scripts/prune-actions-artifacts.ps1 -KeepPerName 5
 ```
 
-The script never deletes workflow runs or releases. Artifact deletion is irreversible; the dry-run is mandatory.
+The script never deletes workflow runs or releases. Artifact deletion is irreversible; the dry-run is mandatory. The apply mode also requires typing `DELETE` at the confirmation prompt.
 
 ## Implementation sequence
 
