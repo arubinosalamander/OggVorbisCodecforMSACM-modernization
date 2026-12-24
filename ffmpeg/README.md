@@ -81,6 +81,13 @@ ffplay.exe https://example.invalid/live.avi
 ffplay.exe -rtsp_transport tcp rtsp://camera.example.invalid/live
 ```
 
+For a lower-buffering live playback attempt, add FFplay's low-latency flags
+(the source stream and network still determine achievable latency):
+
+```bat
+ffplay.exe -fflags nobuffer -flags low_delay -framedrop -rtsp_transport tcp rtsp://camera.example.invalid/live
+```
+
 Replace these example URLs with an actual stream URL. The stream must carry a
 container and codec supported by this FFmpeg build; enabling a transport does
 not add decoders for arbitrary codecs. The OVCM decoder is available for OVCM AVI streams, and the native Vorbis
