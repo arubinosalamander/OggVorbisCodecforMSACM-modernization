@@ -25,7 +25,7 @@ active feature/integration lines:
 
 - Build and package `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`.
 - FFplay is linked to SDL2. The pinned SDL2 Windows configuration is checked
-  for WASAPI, DirectSound, WinMM, and dummy audio drivers. Select hardware
+  for WASAPI, DirectSound, and dummy audio drivers. Select hardware
   backends with `SDL_AUDIODRIVER=wasapi` or `directsound`; these are SDL
   driver names, not FFmpeg `-f` muxers.
 - Enable DirectShow capture, HTTP/HTTPS, TCP/UDP, RTP, RTSP/SDP, Ogg demuxing,
