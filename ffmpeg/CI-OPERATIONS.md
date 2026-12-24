@@ -7,18 +7,18 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Baseline inventory (2026-12-24)
 
-The branch contains six workflow definitions:
+The initial branch inventory contained six workflow definitions. After the first consolidation pass, five remain:
 
 | Workflow | Purpose | Initial assessment |
 |---|---|---|
 | `ffmpeg-patch-check.yml` | Patch application/idempotency and adapter translation-unit compile | Quick Check; keep |
 | `ffmpeg-runtime-linux.yml` | Full Linux FFmpeg build and runtime matrix | Full Integration; run only for relevant source changes or explicit validation |
 | `ffmpeg-windows-package.yml` | Windows FFmpeg build/runtime package and embedded DirectShow six-tag graph test | Full Windows Integration; expensive |
-| `directshow.yml` | Builds/tests and packages DirectShow after the Windows package workflow | Potential duplicate DirectShow build/test; review consolidation |
-| `mf-transform.yml` | MFT build/test and packages MFT/bridge/source archives | Broad path filter currently overlaps FFmpeg/DirectShow work; narrow trigger and remove redundant source archive |
+| `directshow.yml` | Removed; its package step is now part of the already-tested Windows DirectShow job | Duplicate build/test eliminated |
+| `mf-transform.yml` | MFT build/test and MFT package only | Trigger narrowed to MFT/shared codec inputs; duplicate bridge and source archives removed |
 | `release.yml` | Tag-triggered release build and publication | Release-only; keep |
 
-At inventory time GitHub reported 1,478 workflow runs and 1,032 artifacts. The artifact list contained eight artifact names. Largest accumulated groups were:
+At inventory time GitHub reported 1,478 workflow runs and 1,032 artifacts (about 9.7 GiB total). The artifact list contained eight artifact names. Largest accumulated groups were:
 
 - `ovcm-ffmpeg-windows-x64`: 117 artifacts, about 6.3 GiB.
 - `ffmpeg-seek-diagnostics`: 91 artifacts, about 3.0 GiB.
@@ -85,11 +85,11 @@ The script never deletes workflow runs or releases. Artifact deletion is irrever
 
 1. Establish this policy and take a baseline inventory.
 2. Reduce artifact volume and set short retention periods.
-3. Remove duplicate/overlapping workflow triggers and unnecessary uploads.
-4. Add concurrency cancellation and path-scoped jobs.
-5. Consolidate repeated toolchain/build work and pass artifacts between dependent jobs.
-6. Re-run the affected Quick Check and targeted tests, then perform one Full Integration run.
-7. Update this document with measured run count, duration, artifact count/size, and any remaining duplication.
+3. [x] Remove duplicate/overlapping workflow triggers and unnecessary uploads: the standalone `directshow.yml` workflow was removed and its packaging step moved into the existing DirectShow test job; MFT no longer uploads duplicate bridge/source archives.
+4. [x] Add concurrency cancellation and path-scoped jobs to patch check, Linux runtime, Windows package and MFT workflows.
+5. [ ] Consolidate repeated toolchain/build work further and pass reusable build outputs between dependent jobs where safe.
+6. [ ] Re-run affected Quick Check and targeted tests, then perform one Full Integration run against the optimized workflow graph.
+7. [ ] Record post-cleanup workflow run count, duration, artifact count/size, and remaining duplication.
 
 ## Acceptance criteria
 
@@ -99,3 +99,18 @@ The script never deletes workflow runs or releases. Artifact deletion is irrever
 - Successful runs do not upload large diagnostic media matrices.
 - Transient artifacts expire automatically and only a small, documented set remains downloadable.
 - A full integration result is traceable to one commit SHA and a concise set of workflow runs.
+
+
+## First consolidation pass (2026-12-24)
+
+Implemented on `ffmpeg-integration`:
+
+- Removed the separate `directshow.yml` workflow, which ran after the Windows package workflow and rebuilt/retested DirectShow even though `ffmpeg-windows-package.yml` already has a `directshow-six-tag` job. DirectShow preview packaging now uses that same tested build.
+- Narrowed `mf-transform.yml` to MFT and shared codec-library inputs. Removed the per-run source archive and duplicate FFmpeg bridge archive; the Windows FFmpeg package workflow already publishes the bridge alongside the executable.
+- Linux seek diagnostics now upload only small log files, only on failure, with 3-day retention. The previous upload included generated WAV/AVI/Wave64 matrices and accounted for about 3.0 GiB across 91 artifacts.
+- Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
+- Added workflow concurrency cancellation for superseded pushes to patch-check, Linux runtime, Windows package and MFT workflows.
+- Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
+- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run and retains the newest three artifacts per artifact name. At the baseline inventory, this selects approximately 1,008 of 1,032 artifacts (about 9.7 GiB) for deletion; review the dry-run output before using `-Apply`.
+
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. Workflow run history is not deleted by the artifact helper.
