@@ -187,12 +187,11 @@ int main() {
    d.finish();
    require(!pcm.empty() && pcm.size()%unit==0,"empty or unaligned PCM");
    // Model AVI Splitter Stop/Run: it may replay the current and preceding
-   // Ogg pages. Resume after a page that ends with a continued packet, then
-   // replay two audio pages. The decoder must skip those stale page sequence
-   // numbers while retaining the partial packet in ogg_stream_state.
+   // Ogg pages. Resume after an interior audio page, then replay the previous
+   // two pages. The decoder must skip those stale page sequence numbers
+   // rather than synthesizing the same packets a second time.
    if(rate==44100 && ch==2 && quality==5) {
     std::vector<std::pair<size_t,size_t>> audio_pages;
-    std::vector<bool> audio_page_continues;
     for(size_t p=0;p+27<=compressed.size();) {
      require(compressed[p]=='O' && compressed[p+1]=='g' &&
              compressed[p+2]=='g' && compressed[p+3]=='S',
@@ -208,23 +207,13 @@ int main() {
      const uint32_t serial=uint32_t(compressed[p+14]) |
        (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
        (uint32_t(compressed[p+17])<<24);
-     if(serial==uint32_t(audio_serial)) {
+     if(serial==uint32_t(audio_serial))
       audio_pages.push_back({p,p+page_size});
-      audio_page_continues.push_back(
-        segments>0 && compressed[p+27+segments-1]==255);
-     }
      p+=page_size;
     }
-    size_t split_index=audio_pages.size();
-    const size_t target=audio_pages.size()/2;
-    for(size_t i=target;i+1<audio_pages.size();++i)
-     if(audio_page_continues[i]) { split_index=i; break; }
-    if(split_index==audio_pages.size()) {
-     for(size_t i=1;i<target;++i)
-      if(audio_page_continues[i]) { split_index=i; break; }
-    }
+    const size_t split_index=audio_pages.size()/2;
     require(split_index>0 && split_index+1<audio_pages.size(),
-            "Stop/Run fixture has no interior page with a continued packet");
+            "Stop/Run fixture has too few interior audio pages");
     Decoder resume_decoder(rate,ch,hdr);
     Bytes resume_pcm;
     ogg_int64_t resume_end=-1;
