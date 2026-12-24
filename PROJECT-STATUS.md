@@ -210,3 +210,6 @@ Latest validation poll: Windows FFmpeg portable package job in run [51663847683]
 - Branch lineage, integration sequence, and post-merge retention are documented in `RELEASE-DESIGN.md` and `RELEASING.md`.
 - Release workflow audit: both branch versions of `release.yml` still publish only MFT/CLI and DirectShow from one job. The FFmpeg Windows ZIP is a short-retention CI/test package containing fixtures and diagnostics; it is not suitable as a release asset. The clean FFmpeg package, three independent build/package jobs, and all-success publish fan-in remain unimplemented.
 - Design audit recorded in `RELEASE-DESIGN.md` (commit `c184d7f9`). Branch lineage details recorded in commits `75d5293` and `061d45f`.
+
+
+The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
