@@ -55,7 +55,7 @@ def main():
         full_samples = read_samples(full_path, 0, full.getnframes())
         seek_samples = read_samples(seek_path, 0, seek.getnframes())
 
-    def mean_error_for(shift):
+    def mean_error_for(shift, decimate=1):
         full_start = base + max(shift, 0)
         seek_start = guard + max(-shift, 0)
         full_begin = full_start * channels
@@ -64,15 +64,21 @@ def main():
         actual = seek_samples[seek_begin:seek_begin + count * channels]
         if len(reference) != len(actual):
             raise ValueError("decoded sample count mismatch")
-        return sum(abs(a - b) for a, b in zip(reference, actual)) / len(reference)
+        stride = channels * decimate
+        error = sum(
+            abs(reference[index + channel] - actual[index + channel])
+            for index in range(0, len(reference), stride)
+            for channel in range(channels))
+        compared_samples = ((count + decimate - 1) // decimate) * channels
+        return error / compared_samples
 
-    # Coarse scan at 1 ms, then refine to individual samples around the best
-    # candidate. This keeps a 200 ms AVI preroll window inexpensive on Windows.
-    coarse_step = max(1, round(rate / 1000))
+    # Decimated coarse scan avoids aliasing a narrow PCM correlation peak;
+    # refine the best candidate sample-by-sample for an exact alignment.
+    coarse_step = 10
     coarse_shifts = list(range(-max_shift, max_shift + 1, coarse_step))
     if coarse_shifts[-1] != max_shift:
         coarse_shifts.append(max_shift)
-    best_shift = min(coarse_shifts, key=mean_error_for)
+    best_shift = min(coarse_shifts, key=lambda shift: mean_error_for(shift, 10))
     refine_start = max(-max_shift, best_shift - coarse_step)
     refine_end = min(max_shift, best_shift + coarse_step)
     best_shift = min(range(refine_start, refine_end + 1), key=mean_error_for)
