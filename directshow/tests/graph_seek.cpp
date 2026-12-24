@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <new>
 #include <cstdio>
+#include <cwchar>
 
 namespace {
 const CLSID capture_id = {0x87994aa0,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x88,0x30,0x01}};
@@ -77,7 +78,7 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
-HRESULT test(const wchar_t* file) {
+HRESULT test(const wchar_t* file, WORD expected_tag) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr;
     Capture* capture = nullptr;
@@ -111,6 +112,21 @@ HRESULT test(const wchar_t* file) {
     }
     if (b) b->Release(); b = nullptr;
     if (FAILED(hr)) goto cleanup;
+    if (expected_tag) {
+        IPin* input_pin=pin(dec,PINDIR_INPUT);
+        AM_MEDIA_TYPE mt{};
+        hr=input_pin ? input_pin->ConnectionMediaType(&mt) : E_POINTER;
+        if (input_pin) input_pin->Release();
+        if (FAILED(hr)) goto cleanup;
+        if (mt.formattype!=FORMAT_WaveFormatEx || mt.cbFormat<sizeof(WAVEFORMATEX) ||
+            reinterpret_cast<const WAVEFORMATEX*>(mt.pbFormat)->wFormatTag!=expected_tag) {
+            std::fprintf(stderr,"AVI fixture tag mismatch: expected 0x%04x\\n",expected_tag);
+            hr=VFW_E_TYPE_NOT_ACCEPTED;
+        }
+        if (mt.pUnk) mt.pUnk->Release();
+        CoTaskMemFree(mt.pbFormat);
+        if (FAILED(hr)) goto cleanup;
+    }
     capture = new(std::nothrow) Capture(&hr);
     if (!capture) { hr=E_OUTOFMEMORY; goto cleanup; }
     capture->AddRef();
@@ -211,8 +227,10 @@ int wmain(int argc, wchar_t** argv) {
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
     for (int i=1;i<argc;++i) {
-        std::wprintf(L"DirectShow six-tag/running-seek fixture: %ls\\n",argv[i]);
-        hr=test(argv[i]);
+        const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
+        WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
+        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
+        hr=test(argv[i],expected_tag);
         if (FAILED(hr)) {
             std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
             break;
