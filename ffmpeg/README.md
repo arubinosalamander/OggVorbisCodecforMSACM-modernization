@@ -30,8 +30,12 @@ pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
 rules. WAV/Wave64 timestamps use Ogg granule positions and normalize the initial
 out-of-band-mode audio granule to account for FFmpeg's container-specific
 packet timestamp origin. AVI preserves packet
-PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's VBR byte-rate index
-can return bounded preroll, which the regression checks allow within 0.20s.
+PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's FFmpeg demuxer VBR byte-rate index
+can return bounded preroll; the general seek tests allow up to 0.20s, while the
+0.1-second near-start regression is tightened to 0.06s. The AVI WAVEFORMATEX
+must advertise `nBlockAlign=0` for OVCM's variable-size pages; the patcher
+preserves this instead of allowing FFmpeg's generic WAVE header writer to
+substitute a PCM-derived block alignment.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Implementation
@@ -49,7 +53,9 @@ These formats are not interchangeable with current Vorbis extradata.
   legacy compressed Ogg pages, drains delayed output at EOF and derives packet
   timing from audio-stream granule positions (ignoring serial -1 padding pages).
 - `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
-  descriptor, registration, Makefile and RIFF/WAVE tag table. It also adapts
+  descriptor, registration, Makefile, RIFF/WAVE tag table and `riffenc.c`.
+  It preserves `WAVEFORMATEX.nBlockAlign=0` for OVCM VBR pages so Windows
+  AVI Splitter does not derive timestamps from compressed byte counts. It also adapts
   the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
   timestamps and to build a one-time page-position index for accurate VBR-safe
   seeks, without changing the legacy compressed stream. For out-of-band
@@ -89,10 +95,11 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
 - [x] 22050 Hz mono legacy-rate WAVE headers and seek comparison for all six tags;
       the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
 - [x] AVI seek/preroll at multiple timestamps with bounded VBR-index alignment.
+- [x] Linux CI verifies all six AVI tags have `nBlockAlign=0`, `dwSampleSize=0`, plausible duration, and matching chunk/index counts.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
-The Linux runtime matrix passes codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags (including WAVE seek-to-zero and 0.1-second near-start seeks for all three containers), 22050 Hz mono, and non-seekable WAVE input/output through pipes for all six tags. AVI's VBR byte-rate index returns bounded preroll; the regression compares decoded PCM within a 0.20-second alignment window rather than requiring sample-accurate AVI demuxer timestamps. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. The Windows x64 package builds and passes its runtime-isolated smoke/seek tests without the MSYS2 runtime PATH. The first integrated DirectShow matrix confirms active-playback seeking and Stop→Run alignment pass for all six generated AVI tags. Generated-AVI segment-stop behavior remains unresolved and is tracked in [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3); Windows near-start container seeks are still being validated. Keep this integration in draft until the Windows matrix and segment-stop investigation are complete and broader discontinuity/reconnect and FATE/regression coverage is added.
+The Linux runtime matrix passes codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags (including WAVE seek-to-zero and 0.1-second near-start seeks for all three containers), 22050 Hz mono, and non-seekable WAVE input/output through pipes for all six tags. The 0.1-second AVI near-start seek is bounded to 60 ms; longer AVI seeks allow up to 0.20s preroll while requiring exact PCM content. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. Linux run #334 also verifies all six generated AVI headers advertise `nBlockAlign=0` and have approximately 12-second stream durations. Windows x64 package runtime tests and DirectShow active-seek/Stop→Run tests pass. The generated-AVI segment-stop issue is now traced to FFmpeg's generic RIFF/WAVE header writer substituting `nBlockAlign=4`; the OVCM-specific zero-alignment fix is being validated on Windows. See [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization). Keep this integration in draft until the Windows VBR header and six-tag segment-stop matrix pass and broader discontinuity/reconnect and FATE/regression coverage is added.
 
 ## Useful upstream references
 
