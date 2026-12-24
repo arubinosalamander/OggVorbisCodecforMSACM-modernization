@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: dd6651d4c31d1535594f38cb58cb639660aca11e
+Branch HEAD at snapshot: 5bd31b7b2844ff8882e824eb3414246f335fd1fb
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -54,3 +54,10 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 - CI policy and live inventory: [ffmpeg/CI-OPERATIONS.md](ffmpeg/CI-OPERATIONS.md)
 
 Update this snapshot after meaningful changes. Record exact run IDs and verified conclusions; never treat queued or running workflows as passed.
+
+
+## Latest continuation update (2026-12-25)
+
+- UCRT64 package run [51644067149](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51644067149) succeeded, including portable runtime smoke test; integrated DirectShow failed only `directshow_graph_seek_6770` due 2,048-frame Stop/Run PCM alignment, above the 1,024-frame bound. All six moving-picture A/V tests passed. Regression tracked in [issue #4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4).
+- A code-path fix now adds overlap-preserving `Decoder::resume_from_segment()` and uses it from DirectShow `NewSegment` when AVI splitter Stop/Run resume is detected. Validation is running in [DirectShow #51649114529](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51649114529), [MFT #51649106662](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51649106662), [Linux #51649106534](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51649106534), and [Windows package #51649106438](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51649106438). Do not close issue #4 until all relevant tests pass.
+- Code Scanning alert retrieval is possible through GitHub's REST API with `Code scanning alerts: read`, but the current connector blocks that API endpoint as unsupported. This is not evidence of a GitHub permission denial. Direct UI: [Security → Code scanning](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/security/code-scanning). Master CodeQL run [51622269084](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51622269084) succeeded and uploaded SARIF; feature-branch coverage and actual alert count remain unverified.
