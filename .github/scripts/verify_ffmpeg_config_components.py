@@ -23,7 +23,7 @@ if not command:
     raise SystemExit("Could not locate the portable FFmpeg configure command")
 
 configure_text = (source / "configure").read_text(encoding="utf-8")
-filter_parser_pattern = r"extern[[:space:]]\\{1,\\}const FFFilter"
+filter_parser_pattern = r"extern[[:space:]]\{1,\}const FFFilter"
 if configure_text.count(filter_parser_pattern) != 2:
     print("FFmpeg configure filter registration parser spacing patch is missing", file=sys.stderr)
     raise SystemExit(1)
