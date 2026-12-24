@@ -283,7 +283,7 @@ replace_once(
         return AVERROR(EIO);
     if (ret < 0)
         return ret;
-    if (!st->nb_index_entries)
+    if (!avformat_index_get_entries_count(st))
         return AVERROR_INVALIDDATA;
     wav->ovcm_index_built = 1;
     return 0;
