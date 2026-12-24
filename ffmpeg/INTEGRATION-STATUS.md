@@ -113,3 +113,11 @@ Windows run #232 completed FFmpeg package/runtime tests successfully, but CTest 
 - MFT #465 passed after path/artifact reduction: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51597437356
 
 The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads the most recent unexpired six-tag AVI fixture artifact from a Windows package run. It skips itself when the same push also changes FFmpeg/shared inputs covered by the full Windows workflow. The Windows package workflow no longer triggers on `directshow/**` alone; fixture retention is 14 days because the fixture set is small and reused by targeted validation.
+
+## Remote-only handoff and latest CI inspection (2026-12-24)
+
+- No local repository checkout is available to the user. Do not ask for repository-relative PowerShell or local Git operations. Use the GitHub connector or GitHub-hosted workflows.
+- Artifact cleanup is in progress by the user; completion and post-cleanup totals are not yet confirmed. Do not delete workflow history during cleanup.
+- Windows #239 (run 51598094073): package job succeeded; DirectShow job failed, 2/8 tests passed. Legacy graph and COM smoke passed; all six generated AVI cases failed at **Connect AVI source to splitter** with 0x80040207, before decoder testing.
+- DirectShow targeted #1 (run 51598100626): failed because no recent unexpired six-tag AVI fixture artifact was found. It did not validate the graph. Investigate fixture selection and availability separately from the Windows #239 graph failure.
+- Next: inspect the fixture upload/selection logic and compare generated AVI source/splitter connection with the passing legacy fixture. Preserve #239 logs as evidence. Avoid a full FFmpeg rebuild for DirectShow-only changes once usable fixtures exist.
