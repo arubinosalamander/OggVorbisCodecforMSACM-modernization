@@ -316,7 +316,7 @@ replace_once(
         if (ret < 0)
             return ret;
         /* Vorbis overlap synthesis needs preceding packets after a reset. */
-        const int64_t preroll = FFMAX(ast->codecpar->sample_rate / 4, 1);
+        const int64_t preroll = FFMAX(ast->codecpar->sample_rate / 2, 8192);
         const int64_t seek_timestamp = FFMAX(timestamp - preroll, 0);
         index = av_index_search_timestamp(ast, seek_timestamp,
                                           flags | AVSEEK_FLAG_BACKWARD);
