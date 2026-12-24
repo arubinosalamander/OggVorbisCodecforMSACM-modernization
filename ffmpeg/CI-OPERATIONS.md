@@ -342,3 +342,9 @@ Pinned every external action used by the repository's workflows to the full comm
 - `softprops/action-gh-release@v3` → `b8fc24e13ab96efed5a0dd7ec0e96411a26065e3`
 
 Updated all seven workflow files: `actions-history-audit.yml`, `directshow-targeted.yml`, `ffmpeg-patch-check.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-windows-package.yml`, `mf-transform.yml`, and `release.yml`. A complete tree audit found zero remaining non-SHA-pinned `uses:` references. Dependabot's weekly GitHub Actions ecosystem updates remain enabled. Verification runs [51650125246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650125246), [51650133351](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650133351), and [51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720) are pending/queued.
+
+
+## Latest retention dry-run inventory (2026-12-25)
+
+- Workflow history audit [51650401639](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650401639) succeeded in dry-run mode: 1,359 branch runs found (1,354 completed, 5 active), 71 run IDs protected by documentation/issues and active references, 1,194 old completed runs selected under the keep-newest-20-per-workflow policy. **Nothing was deleted.** The full candidate list is in the job log for review.
+- Artifact dry-run in the same run: 100 artifacts on the feature branch (128 repository-wide), 46 unexpired artifacts totaling 0.84 GiB, 54 protected artifacts, and 21 eligible artifacts (0.05 GiB) selected under the keep-newest-3-per-name policy. **Nothing was deleted.**
