@@ -82,6 +82,7 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
           python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(12000*math.sin(2*math.pi*440*i/44100)), int(12000*math.sin(2*math.pi*440*i/44100))) for i in range(44100*12))); w.close()'
+          # OVCM WAV pages are indexed by granule position for VBR-safe seeks.
           # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
