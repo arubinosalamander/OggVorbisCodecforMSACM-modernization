@@ -170,9 +170,10 @@ Streaming is a first-class requirement, not a later optimization.
   input rather than fabricate an empty audio frame.
 - At EOF, all remaining input is submitted before drain. An Ogg page with an
   invalid checksum is discarded and the parser must resynchronize at a later
-  valid page; packet holes caused by that loss are recoverable. Truncated
-  terminal pages, incomplete headers and unrecoverable malformed packets
-  must produce deterministic errors.
+  valid page; packet holes caused by that loss are recoverable. An incomplete
+  terminal page is discarded without changing PCM already produced from
+  complete pages. Incomplete Vorbis headers and unrecoverable malformed
+  packets must produce deterministic errors.
 - Frame timestamps and durations are based on absolute PCM sample positions
   and sample rate. Compressed byte counts and nominal byte rate are not audio
   timestamps.
