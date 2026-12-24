@@ -8,10 +8,12 @@
 #include <limits.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/common.h"
+#include "libavutil/dict.h"
 #include "libavutil/dict.h"
 #include "libavutil/frame.h"
 #include "libavutil/intreadwrite.h"
@@ -162,6 +164,21 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                 (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
         } else {
             frame->pts = AV_NOPTS_VALUE;
+        }
+        {
+            size_t metadata_size = 0;
+            const uint8_t *metadata = av_packet_get_side_data(avpkt,
+                AV_PKT_DATA_STRINGS_METADATA, &metadata_size);
+            AVDictionary *dict = NULL;
+            if (metadata && av_packet_unpack_dictionary(metadata, metadata_size, &dict) >= 0) {
+                const AVDictionaryEntry *entry = av_dict_get(dict, "ovcm_granule_origin", NULL, 0);
+                if (entry && frame->pts != AV_NOPTS_VALUE) {
+                    const int64_t origin = strtoll(entry->value, NULL, 10);
+                    if (origin >= 0 && frame->pts >= INT64_MIN + origin)
+                        frame->pts -= origin;
+                }
+            }
+            av_dict_free(&dict);
         }
         if ((avctx->codec_tag == 0x674f || avctx->codec_tag == 0x6750) &&
             avctx->sample_rate == 44100 &&
