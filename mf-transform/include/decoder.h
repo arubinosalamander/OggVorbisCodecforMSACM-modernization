@@ -218,7 +218,7 @@ public:
   // ogg_sync_pageout(), so this does not discard previously decoded PCM.
   const size_t pending=size_t(sync.fill-sync.returned);
   if(pending>=4) {
-   const char* tail=sync.data+sync.returned;
+   const unsigned char* tail=sync.data+sync.returned;
    require(std::memcmp(tail,"OggS",4)!=0,"truncated Ogg page");
   }
   ended=true;
