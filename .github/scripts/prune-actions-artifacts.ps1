@@ -42,9 +42,20 @@ $delete | Group-Object -Property name | Sort-Object Name | ForEach-Object {
     Write-Host ("  {0}: {1} artifacts, {2:N2} MiB" -f $_.Name, $_.Count, ($bytes / 1MB))
 }
 
+Write-Host "Oldest selected artifacts (sample):"
+$delete | Sort-Object -Property created_at | Select-Object -First 10 | ForEach-Object {
+    Write-Host ("  id={0} name={1} created={2} size={3:N2} MiB" -f $_.id, $_.name, $_.created_at, ($_.size_in_bytes / 1MB))
+}
+
 if (-not $Apply) {
     Write-Host "Nothing was deleted. Review the selection, then rerun with -Apply."
     exit 0
+}
+
+$confirmation = Read-Host "Type DELETE to permanently delete the selected artifacts"
+if ($confirmation -cne "DELETE") {
+    Write-Host "Confirmation did not match. Nothing was deleted."
+    exit 1
 }
 
 $done = 0
