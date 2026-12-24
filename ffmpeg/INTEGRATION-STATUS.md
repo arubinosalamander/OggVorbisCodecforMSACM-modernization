@@ -19,7 +19,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
   - [Linux runtime run #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672)
 - Windows run #208 passed the portable package build and runtime tests without the MSYS2 runtime PATH. The six-tag near-start WAVE/Wave64/AVI tests passed, as did the existing seek, 22050 Hz mono, and pipe tests.
   - [Windows package run #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038)
-  - DirectShow CTest passed 8/8: legacy fixture segment-stop plus six generated-tag active-seek/Stop→Run tests. The generated-tag segment-stop assertion was intentionally skipped in this run.
+  - DirectShow CTest passed 8/8: legacy fixture segment-stop plus six generated-tag active-seek/Stop→Run tests. All six generated-tag active seeks reported 5.0 seconds; Stop/Run PCM alignment deltas were 284–823 frames (6.4–18.7 ms) across tags, within the test's 1,024-frame bound. The generated-tag segment-stop assertion was intentionally skipped in this run.
 - The DirectShow active-seek test uses requested position, segment discontinuity, and PCM comparison. Sample timestamps are not treated as absolute because DirectShow can rebase them for a new segment.
 - The active-seek assertion is tightened: after requesting 5 seconds, graph position must be 4.8–5.2 seconds and PCM must match only the corresponding 4.8–5.2-second baseline window.
 - FFmpeg VBR AVI sets codec `block_align=0`; the Windows AVI Splitter exposes generated stereo media types with `nBlockAlign=4`. DirectShow accepts 0, 1, or `channels * 2`.
