@@ -206,7 +206,7 @@ Latest validation poll: Windows FFmpeg portable package job in run [51663847683]
 ## Branch lineage and coordinated release design audit (2026-12-25)
 
 - Intended project progression is `archive/master-legacy` → `directshow-v0.1.0-20261224` → `ffmpeg-integration` → canonical `master`. Live refs are diverged rather than perfectly linear: archive/DirectShow compare is 179 ahead / 4 behind; DirectShow/FFmpeg compare is 861 ahead / 2 behind; master/FFmpeg compare is 859 ahead / 23 behind. Preserve behind-side history during reconciliation.
-- After the qualified FFmpeg work is integrated into `master`, rename `ffmpeg-integration` to `ffmpeg-9.1-YYYYMMDD`, verify the renamed ref points to the former feature-branch tip, and retain it as a historical snapshot. Do not rename before successful integration.
+- After the qualified FFmpeg work is integrated into `master`, rename `ffmpeg-integration` to `ffmpeg-v0.1.0-YYYYMMDD`, verify the renamed ref points to the former feature-branch tip, and retain it as a historical snapshot. Do not rename before successful integration.
 - Branch lineage, integration sequence, and post-merge retention are documented in `RELEASE-DESIGN.md` and `RELEASING.md`.
 - Release workflow audit: both branch versions of `release.yml` still publish only MFT/CLI and DirectShow from one job. The FFmpeg Windows ZIP is a short-retention CI/test package containing fixtures and diagnostics; it is not suitable as a release asset. The clean FFmpeg package, three independent build/package jobs, and all-success publish fan-in remain unimplemented.
 - Design audit recorded in `RELEASE-DESIGN.md` (commit `c184d7f9`). Branch lineage details recorded in commits `75d5293` and `061d45f`.
