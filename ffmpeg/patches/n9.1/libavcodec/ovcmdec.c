@@ -132,16 +132,23 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
      * instead of replacing it with a granule timestamp that may differ due
      * to muxer priming, page packing, or variable-rate padding.
      */
-    if (avpkt->pts != AV_NOPTS_VALUE &&
-        !(avctx->pkt_timebase.num == 1 &&
-          avctx->pkt_timebase.den == avctx->sample_rate)) {
-        frame->pts = avpkt->pts;
-    } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
-               avctx->pkt_timebase.den > 0) {
-        frame->pts = av_rescale_q(first_sample,
-            (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
-    } else {
-        frame->pts = AV_NOPTS_VALUE;
+    {
+        const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
+            ? avpkt->pts : avpkt->dts;
+        if (packet_timestamp != AV_NOPTS_VALUE &&
+            !(avctx->pkt_timebase.num == 1 &&
+              avctx->pkt_timebase.den == avctx->sample_rate)) {
+            frame->pts = packet_timestamp;
+        } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
+                   avctx->pkt_timebase.den > 0) {
+            frame->pts = av_rescale_q(first_sample,
+                (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
+        } else {
+            frame->pts = AV_NOPTS_VALUE;
+        }
+    }
+    /* The container timestamp is preferred for AVI; granules for WAV/W64. */
+    if (0) {
     }
     frame->sample_rate = avctx->sample_rate;
     *got_frame_ptr = 1;
