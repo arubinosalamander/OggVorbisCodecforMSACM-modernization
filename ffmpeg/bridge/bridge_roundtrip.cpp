@@ -252,8 +252,9 @@ void test_mode(const Mode& mode) {
     }
     check(ovcm_decoder_finish(recovery_decoder), "CRC recovery finish");
     ovcm_decoder_destroy(recovery_decoder);
-    if (recovered_pcm.empty() || recovered_pcm.size() % 2) {
-        std::fprintf(stderr, "mode %04x: decoder did not recover after bad page CRC\n",
+    if (recovered_pcm.empty() || recovered_pcm.size() % 2 ||
+        !recovered_after_damaged_page) {
+        std::fprintf(stderr, "mode %04x: decoder did not recover later PCM after bad page CRC\n",
             mode.tag);
         std::exit(1);
     }
