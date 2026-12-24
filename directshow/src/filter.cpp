@@ -133,7 +133,27 @@ public:
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
-
+ HRESULT BeginFlush() override {
+  // BeginFlush is a transport barrier, not a codec-format reset. NewSegment
+  // (or the next discontinuity sample) performs the actual seek reset.
+  pending_discontinuity_=true;
+  first_input_time_valid_=false;
+  return CTransformFilter::BeginFlush();
+ }
+ HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
+  if(!in||!out)return E_POINTER;
+  if(!format_ready_) {
+   HRESULT hr=ReadInputFormat(&m_pInput->CurrentMediaType(),input_); if(FAILED(hr))return hr;
+   try {const Mode* mode=find_mode(uint16_t(input_.tag));
+    Bytes hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,input_.extra.data(),input_.extra.size());
+    decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr);
+    // The constructor consumes the synthetic/fixed Vorbis headers. Start
+    // the media segment with fresh Ogg page tracking so the first source
+    // page may be either BOS (normal playback) or a later page (seek).
+    decoder_->reset_for_seek(seek_preroll_);
+   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
+   format_ready_=true;
+  }
   BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
