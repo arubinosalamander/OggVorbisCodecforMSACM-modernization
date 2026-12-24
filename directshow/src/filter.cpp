@@ -133,37 +133,7 @@ public:
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
- HRESULT EndOfStream() override {
-  if(segment_start_==0 && segment_stop_<=60000000) {
-   std::fprintf(stderr,"OVCM segment EOS tag=0x%04x inputs=%llu first_input_valid=%d first_input=%lld origin_valid=%d origin=%lld last_pcm_start=%lld\n",
-    unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
-    first_input_time_valid_?1:0,static_cast<long long>(first_input_time_),
-    stream_origin_valid_?1:0,static_cast<long long>(stream_origin_),
-    static_cast<long long>(decoder_?decoder_->last_pcm_start_sample():-1));
-  }
-  return CTransformFilter::EndOfStream();
- }
- HRESULT BeginFlush() override {
-  // BeginFlush is a transport barrier, not a codec-format reset. NewSegment
-  // (or the next discontinuity sample) performs the actual seek reset.
-  pending_discontinuity_=true;
-  first_input_time_valid_=false;
-  return CTransformFilter::BeginFlush();
- }
- HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
-  if(!in||!out)return E_POINTER;
-  if(!format_ready_) {
-   HRESULT hr=ReadInputFormat(&m_pInput->CurrentMediaType(),input_); if(FAILED(hr))return hr;
-   try {const Mode* mode=find_mode(uint16_t(input_.tag));
-    Bytes hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,input_.extra.data(),input_.extra.size());
-    decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr);
-    // The constructor consumes the synthetic/fixed Vorbis headers. Start
-    // the media segment with fresh Ogg page tracking so the first source
-    // page may be either BOS (normal playback) or a later page (seek).
-    decoder_->reset_for_seek(seek_preroll_);
-   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
-   format_ready_=true;
-  }
+
   BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
@@ -264,6 +234,13 @@ public:
   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
  }
  HRESULT EndOfStream() override {
+  if(segment_start_==0 && segment_stop_<=60000000) {
+   std::fprintf(stderr,"OVCM segment EOS tag=0x%04x inputs=%llu first_input_valid=%d first_input=%lld origin_valid=%d origin=%lld last_pcm_start=%lld\\n",
+    unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
+    first_input_time_valid_?1:0,static_cast<long long>(first_input_time_),
+    stream_origin_valid_?1:0,static_cast<long long>(stream_origin_),
+    static_cast<long long>(decoder_?decoder_->last_pcm_start_sample():-1));
+  }
   // EOS is a graph-control event, not a decoder-validation result. Even if
   // the final compressed chunk is truncated or incomplete, suppressing EOS
   // here leaves the AVI graph running forever. Finalize best-effort, then
