@@ -161,6 +161,32 @@ HRESULT test(const wchar_t* file) {
                 it=std::search(it+1,baseline.begin()+hi,capture->pcm.begin()+offset,capture->pcm.begin()+offset+length);
             if (it==baseline.begin()+hi) { std::fprintf(stderr,"Seek PCM window not found in baseline\n"); hr=E_FAIL; }
         }
+        // Seek to five seconds while the graph is actively running.
+        capture->reset_capture();
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        Sleep(500);
+        pos=50000000;
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        {
+            long ev=0;
+            hr=events->WaitForCompletion(30000,&ev);
+            if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        {
+            bool jumped=false;
+            for (size_t i=1;i<capture->sample_starts.size();++i)
+                if (capture->sample_starts[i-1]<20000000 && capture->sample_starts[i]>=50000000) { jumped=true; break; }
+            if (!jumped) { std::fprintf(stderr,"Running seek did not produce expected timestamp jump\\n"); hr=E_FAIL; goto cleanup; }
+            const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
+            const size_t length=(4096/frame)*frame;
+            const size_t lo=(rate*5/frame)*frame, hi=std::min(baseline.size(),(rate*8/frame)*frame);
+            if (!length || capture->pcm.size()<length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
+            auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
+                                capture->pcm.begin(),capture->pcm.begin()+length);
+            if (it==baseline.begin()+hi) { std::fprintf(stderr,"Running-seek PCM does not match baseline\\n"); hr=E_FAIL; }
+        }
     }
 cleanup:
     if (ctl) { ctl->Stop(); ctl->Release(); }
