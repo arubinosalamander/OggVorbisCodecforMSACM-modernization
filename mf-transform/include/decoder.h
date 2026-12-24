@@ -8,8 +8,9 @@ class Decoder {
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
  bool granule_rebase_pending_=false;
- unsigned resume_trace_pages_=0;
  bool skip_stale_pages_=false;
+ bool last_page_sequence_valid_=false;
+ uint32_t last_page_sequence_=0;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
@@ -50,6 +51,21 @@ class Decoder {
    // Ignore other logical streams (including muxer-specific metadata or
    // padding streams) after binding to the first audio candidate.
    if(serial!=audio_serial_) continue;
+   const uint32_t page_sequence=uint32_t(pg.header[18]) |
+     (uint32_t(pg.header[19])<<8) | (uint32_t(pg.header[20])<<16) |
+     (uint32_t(pg.header[21])<<24);
+   // AVI Splitter may replay one or more pages already consumed before
+   // Stop/Run. Do not feed those pages to Vorbis synthesis a second time.
+   // Keep ogg_stream_state intact so a packet continued across the resume
+   // boundary retains the fragment buffered from the last pre-stop page.
+   if(skip_stale_pages_ && last_page_sequence_valid_) {
+    const int32_t sequence_delta=static_cast<int32_t>(
+      page_sequence-last_page_sequence_);
+    if(sequence_delta<=0) continue;
+    skip_stale_pages_=false;
+   }
+   last_page_sequence_=page_sequence;
+   last_page_sequence_valid_=true;
    require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
    int packet;
    bool audio_packet_seen=false;
@@ -157,14 +173,13 @@ public:
   last_pcm_start_=-1;
   seek_preroll_=false;
   duplicate_headers_pending_=(headers==3);
-  if(stream_ok) {
-   // The live Vorbis DSP has already consumed this packet sequence; restore
-   // it after resetting only the AVI/Ogg transport parser.
-   const ogg_int64_t next_packetno=stream.packetno;
-   require(ogg_stream_reset(&stream)==0,"resume stream reset");
-   stream.packetno=next_packetno;
-  }
+  // Reset only byte-level synchronization. Keep ogg_stream_state, including
+  // its page sequence and any packet fragment continued across the last
+  // page. The AVI Splitter can replay stale pages; consume() filters them by
+  // page sequence before they reach the retained packet state.
+  skip_stale_pages_=last_page_sequence_valid_;
   require(ogg_sync_reset(&sync)==0,"resume sync reset");
+
  }
  // Rebase both Ogg packet tracking and Vorbis overlap state at a seek.
  // Keep the already parsed setup header (vi), but do not carry synthesis
@@ -180,6 +195,8 @@ public:
   granule_rebase_pending_=true;
   seek_preroll_=preroll;
   duplicate_headers_pending_=(headers==3);
+  skip_stale_pages_=false;
+  last_page_sequence_valid_=false;
   if(block) { vorbis_block_clear(&vb); block=false; }
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
   if(stream_ok) {
