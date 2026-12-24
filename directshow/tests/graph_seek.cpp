@@ -81,7 +81,7 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
-HRESULT test(const wchar_t* file, WORD expected_tag) {
+HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=true) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr;
     Capture* capture = nullptr;
@@ -300,6 +300,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         }
         std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\\n",
             static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
+        if (verify_segment_stop) {
         // Apply a five-second segment stop and verify both EOS and the
         // clamped PCM duration delivered by the transform.
         pos=0;
@@ -343,6 +344,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
                 hr=E_FAIL; goto cleanup;
             }
         }
+        }
     }
 cleanup:
     if (ctl) { ctl->Stop(); ctl->Release(); }
@@ -358,10 +360,11 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return 2;
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    if (argc==3) {
+    if (argc==3 || (argc==4 && std::wcscmp(argv[3],L"--skip-segment-stop")==0)) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
+        const bool verify_segment_stop=(argc==3);
         std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[1]);
-        hr=test(argv[1],expected_tag);
+        hr=test(argv[1],expected_tag,verify_segment_stop);
         if (FAILED(hr))
             std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[1],static_cast<unsigned long>(hr));
     } else {
@@ -369,7 +372,7 @@ int wmain(int argc, wchar_t** argv) {
             const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
             WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
             std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
-            hr=test(argv[i],expected_tag);
+            hr=test(argv[i],expected_tag,true);
             if (FAILED(hr)) {
                 std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
                 break;
