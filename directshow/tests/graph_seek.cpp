@@ -518,7 +518,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             hr=E_FAIL; goto cleanup;
         }
         hr=ctl->Pause(); if (FAILED(hr)) goto cleanup;
-        FILTER_STATE pause_state=State_Stopped;
+        OAFilterState pause_state=State_Stopped;
         hr=ctl->GetState(5000,&pause_state);
         if (FAILED(hr) || pause_state!=State_Paused) {
             std::fprintf(stderr,"Pause/Run graph did not reach State_Paused: hr=0x%08lx state=%d\n",
