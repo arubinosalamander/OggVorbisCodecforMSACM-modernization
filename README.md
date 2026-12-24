@@ -1,37 +1,37 @@
 # Legacy Vorbis ACM / Media Foundation Transform
 
-This repository contains the original Windows Audio Compression Manager (ACM) Vorbis codec and a separate Windows 10/11 x64 Media Foundation Transform (MFT) implementation with a command-line encoder/decoder.
+This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three separate Windows x64 modernization deliverables: Media Foundation Transform/CLI, DirectShow, and an FFmpeg 9.1 integration.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the in-tree FFmpeg 9.1 integration is under [`ffmpeg/`](ffmpeg/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
 
 ## Repository-wide handoff
 
-- [Project status and next actions](PROJECT-STATUS.md) — start here for the current cross-component snapshot.
-- [Working agreement for AI and contributors](AGENTS.md) — repository-wide rules and reusable handoff template.
+- [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
+- [Release design](RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
+- [Release checklist](RELEASING.md) — operator-facing release gates.
+- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.
 - [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
-- [Security policy](SECURITY.md) — private vulnerability reporting.
 
 ## Current integration handoff
 
-The active FFmpeg/DirectShow integration work is tracked on the `ffmpeg-integration` branch.
+The active FFmpeg integration and cross-component validation work is on `ffmpeg-integration`. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
 
-- [Current technical status and handoff log](ffmpeg/INTEGRATION-STATUS.md)
-- [Master integration issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
-- [DirectShow generated-AVI segment-stop investigation #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3)
-
-These records contain technical progress and test results only; personal information must not be added.
+- [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
+- [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
 
 ## Media Foundation Transform and command-line tools
 
 The `mf-transform/` project provides:
 
 - `vorbis_mf.dll` — synchronous Media Foundation Transform for the six legacy Vorbis WAVE formats.
-- `vorbis.exe` — command-line encoder/decoder for creating and inspecting verification files.
+- `vorbis.exe` — command-line encoder/decoder.
 - `interop_wav.exe` — compatibility name for the verification CLI.
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
+**Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
+
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The next coordinated release is planned to contain three separate packages (MFT/CLI, DirectShow, and FFmpeg); that three-package release workflow is not yet implemented. The current FFmpeg Windows ZIP is a short-retention CI test artifact, not an official release package. Do not treat CI artifacts as published releases.
 
 ### Quick CLI examples
 
@@ -41,7 +41,15 @@ vorbis.exe -e -i input.wav -o encoded-plus.wav -m 1p -q 5
 vorbis.exe -d -i encoded.wav -o decoded.wav
 ```
 
-Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI documentation](mf-transform/README.md) for the full argument reference, supported PCM formats, build instructions, and interoperability notes.
+Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI documentation](mf-transform/README.md) for arguments, supported PCM formats, build instructions, and interoperability notes.
+
+## DirectShow
+
+The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and [seeking design](directshow/SEEKING_DESIGN.md).
+
+## FFmpeg
+
+The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 source tree. The Linux runtime integration and Windows portable-package job have passed their latest recorded baselines; the FATE suite and latest targeted DirectShow/Windows integration checks must be confirmed separately before release qualification. See [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
 
 ## Original ACM codec
 
@@ -52,12 +60,16 @@ The original ACM driver source, installation files, and documentation remain in 
 
 ## Build and validation
 
-The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and creates development artifacts. The DirectShow CI build also compiles against pinned Microsoft BaseClasses and tests COM registration/unregistration and COM activation.
+The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. DirectShow is built against the pinned Microsoft BaseClasses revision. FFmpeg uses the pinned 9.1 integration patch and a portable Windows toolchain. CI artifacts are for development/verification and may expire; they are not release assets.
 
-DirectShow validation now includes Windows CI-generated AVI fixtures for all six legacy tags. The CI graph tests verify active-playback seeking, PCM alignment after Stop/Run, and five-second segment-stop for the legacy fixture and all six generated tags. The Stop/Run resume path preserves the live Ogg packet state and filters pages replayed by AVI Splitter; all seven graph tests pass with the 1,024-frame bound unchanged ([issue #4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4), resolved). Generated-AVI segment-stop PCM matches the full-decode baseline prefix byte-for-byte; the original RIFF `nBlockAlign` issue is resolved ([issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3)). Windows CI verifies audio/video sample timestamp alignment during full playback and five-second segment-stop for all six generated OVCM tags. DirectShow CI generates an 80x60, 25-fps moving-picture AVI and verifies changing video-frame content as well as audio/video sample timestamps for all six OVCM tags. This checks timestamp alignment with moving content; event-level audio/video correspondence and perceptual lip-sync remain separate coverage. See [`directshow/README.md`](directshow/README.md) and [`directshow/SEEKING_DESIGN.md`](directshow/SEEKING_DESIGN.md) for the exact validation scope and limitations.
+The coordinated release target is three independent ZIPs built from the same tagged `master` commit:
 
-The MFT and DirectShow filter use the shared decoder implementation under `mf-transform/include`. The regression suite includes the AVI fixture, but the AVI is test data only and is not included in either release package. The FFmpeg directory contains a version-pinned FFmpeg 9.1 decoder/encoder integration. Linux runtime, Windows portable packaging, MFT, and the six-tag DirectShow seek/Stop-Run/segment-stop/A-V matrices have passed; the integration remains a draft pending broader FFmpeg FATE/regression coverage, pause/resume and reconnect behavior, and wider real-world media compatibility.
+- `vorbis-mf-transform-x64.zip`
+- `vorbis-directshow-x64.zip`
+- `vorbis-ffmpeg-x64.zip`
+
+The release pipeline must publish only after all three package/test jobs succeed. See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
 ## License
 
-See [LICENSE](LICENSE) and [COPYING.txt](COPYING.txt). The repository declares the BSD 3-Clause license; retain the license and copyright notices when redistributing.
+See [LICENSE](LICENSE) and [COPYING.txt](COPYING.txt). Retain all applicable license and copyright notices when redistributing.
