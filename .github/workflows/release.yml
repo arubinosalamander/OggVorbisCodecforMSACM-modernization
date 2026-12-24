@@ -1,4 +1,4 @@
-name: Coordinated Windows x64 release
+name: Coordinated Windows x64 release and validation
 
 on:
   push:
