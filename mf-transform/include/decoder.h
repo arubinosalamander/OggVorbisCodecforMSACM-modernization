@@ -7,6 +7,7 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
+ unsigned seek_preroll_blocks_=0;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
@@ -97,7 +98,7 @@ class Decoder {
     float** pcm=nullptr; int n;
     while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
      require(vd.granulepos>=0,"missing PCM granule position");
-     if(!seek_preroll_) {
+     if(seek_preroll_blocks_==0) {
       if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n+granule_offset_;
       for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
        float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
@@ -105,11 +106,12 @@ class Decoder {
        uint16_t u=uint16_t(v); out.push_back(uint8_t(u)); out.push_back(uint8_t(u>>8));
       }
      }
-     // After a random seek the first complete page is synthesis preroll.
-     // Consume its PCM while retaining the Vorbis overlap history; resetting
-     // the DSP state at every page would make every subsequent block invalid.
+     // Discard two synthesis blocks after a random seek to rebuild both
+     // sides of the Vorbis overlap window, but keep the first page's granule
+     // rebase active until preroll has actually been consumed.
      require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
-     if(seek_preroll_) seek_preroll_=false;
+     if(seek_preroll_blocks_>0 && --seek_preroll_blocks_==0)
+      seek_preroll_=false;
     }
    }
   }
@@ -152,6 +154,7 @@ public:
   granule_offset_=0;
   granule_offset_valid_=false;
   seek_preroll_=preroll;
+  seek_preroll_blocks_=preroll ? 2 : 0;
   duplicate_headers_pending_=(headers==3);
   if(block) { vorbis_block_clear(&vb); block=false; }
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
