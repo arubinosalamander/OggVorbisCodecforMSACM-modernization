@@ -144,6 +144,8 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_seek_
           if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph matrix failed: $LASTEXITCODE" }
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_av_sync_674f
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow audio/video sync test failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
       - name: Package DirectShow preview
