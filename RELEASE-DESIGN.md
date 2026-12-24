@@ -112,27 +112,29 @@ The first corrected-NASM FATE attempt, run [51665010740](https://github.com/arub
 
 The workflow was corrected to build and CTest the bridge first, pass its library directory and `-lovcm_ffmpeg_bridge` to FFmpeg configure, and expose the bridge directory through `LD_LIBRARY_PATH` when executing FATE. The next run must demonstrate: bridge CTest pass → FFmpeg full build/link pass → FATE list → sample corpus sync → actual FATE suite. Until the final step completes successfully (or documented, reviewed exclusions are agreed), the FATE gate remains open.
 
-## 9. Known implementation gap at design review
+## 9. Implementation state and remaining validation
 
-At review time, `master/.github/workflows/release.yml` has one combined Windows job and publishes only:
-- `vorbis-mf-transform-x64.zip`
-- `vorbis-directshow-x64.zip`
+The canonical `master/.github/workflows/release.yml` still has one combined Windows job and publishes only the MFT/CLI and DirectShow ZIPs. The feature branch now has the replacement three-job package pipeline plus a fourth success-only publish job. This is implemented code, not yet a validated release: no release tag has been created, and the workflow must be exercised on a non-published validation path before it is considered ready for master.
 
-It has no FFmpeg package job, no three-way success gate, and no separate publish fan-in. The feature-branch `ffmpeg-windows-package.yml` produces a CI/test artifact named `ovcm-ffmpeg-windows-x64`; that artifact is not the clean release ZIP specified above. Therefore the coordinated release workflow and package staging remain implementation work, not completed functionality.
+The existing `ffmpeg-windows-package.yml` remains a CI test workflow and its `ovcm-ffmpeg-windows-x64` artifact is not a clean release ZIP. The new release job builds a separate FFmpeg package from an empty staging directory, omits fixtures and build diagnostics, records a manifest, bundles detected runtime DLLs and their license texts, and includes the exact FFmpeg source commit and OVCM patch. The FFmpeg source is pinned to commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5` (FFmpeg 9.1).
 
 
-## 10. Implementation audit (2026-12-25)
+## 10. Implementation audit and validation state (2026-12-25)
 
-The workflow and package review confirms these concrete gaps; none should be represented as completed release functionality:
+The three-package pipeline has now been written on `ffmpeg-integration` in `.github/workflows/release.yml`:
 
-- Both `master` and `ffmpeg-integration` currently have a tag-triggered `release.yml` with one combined Windows job. It builds and publishes only MFT/CLI and DirectShow. There are no independent package jobs, no FFmpeg release ZIP, no artifact fan-in, and no all-three-success publication gate.
-- The existing `ffmpeg-windows-package.yml` is a CI test workflow, not the release implementation. Its ZIP currently includes `OVCM.AVI`, generated DirectShow fixtures, the full FFmpeg source tarball, configure log, seek comparison script, and test-generated files. Those are test inputs/diagnostics, not the end-user package boundary. It uploads the test artifact with a three-day retention.
-- That CI workflow clones the movable `n9.1` tag. The release workflow must pin and record the immutable FFmpeg commit resolved for the approved 9.1 source, and apply the repository patch against that exact source.
-- The existing MFT and DirectShow staging steps copy the binaries, scripts, README and Ogg/Vorbis license texts, but do not yet add the project root license, a build/source manifest, or a package-level NOTICE. These must be reviewed and added where applicable.
-- The clean FFmpeg package must be assembled from an empty staging directory and contain only `ffmpeg.exe`, the bridge DLL, runtime DLLs actually required on a clean PATH, user-facing README/compatibility notes, manifest, FFmpeg/project/codec/runtime notices and concise source/patch attribution. It must not contain the fixture AVI, generated test media, CI logs, comparison scripts, or a complete source/build tree.
-- The release workflow should build the three packages in separate jobs, upload each ZIP as a named artifact, and use a fourth job with `needs: [mft-cli-package, directshow-package, ffmpeg-package]` to download and publish exactly those three ZIPs. The publish job must use the default success-only dependency behavior; no `always()` publication path is permitted.
+- `mft-cli-package` configures, builds, runs CTest, stages the MFT/CLI binaries and scripts into an initially empty directory, and includes the project, Ogg, and Vorbis license texts plus a source/version/runtime manifest.
+- `directshow-package` fetches the pinned BaseClasses revision, builds, registers/tests/unregisters the filter, and stages a separate ZIP with scripts, documentation, license texts, and a manifest.
+- `ffmpeg-package` builds/tests the OVCM bridge, fetches immutable FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`, applies the OVCM patch, builds the portable executable, detects runtime DLLs, bundles their package license texts, and creates a clean ZIP with a manifest, source attribution, and exact patch. Test fixtures, generated media, configure logs, comparison scripts, and the complete source tree are not staged.
+- `publish-release` depends on all package jobs, downloads their named artifacts, verifies exactly three non-empty ZIPs, and publishes only after the default success-only dependency gate. It has no `always()` path.
 
-This audit is a design/review record only. The three-job package pipeline and its clean staging scripts remain to be implemented and dry-run on the candidate commit.
+This is implementation on the feature branch, not yet a validated release pipeline. The workflow has not yet run from a release tag; before promotion, validate workflow syntax and execute all three package jobs and the publish fan-in through a safe non-publication test path. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
+
+The existing `ffmpeg-windows-package.yml` remains a CI test workflow, not the release package. Its test artifact is intentionally separate from the clean FFmpeg release ZIP.
+
+### FFmpeg source pin
+
+The immutable FFmpeg 9.1 commit resolved from the upstream `n9.1` tag is `74e4393595cf2b5857f0da925c4e0dd74ea306e5`. The release and FATE workflows now fetch this commit directly and verify the checked-out HEAD before applying the repository patch.
 
 
 ## 11. Master-only shared-change applicability audit (2026-12-25)
