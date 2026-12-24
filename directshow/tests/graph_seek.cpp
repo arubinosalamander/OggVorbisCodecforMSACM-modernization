@@ -16,7 +16,8 @@ public:
     bool have_time = false;
     std::vector<REFERENCE_TIME> sample_starts;
     std::vector<size_t> sample_offsets;
-    void reset_capture() { pcm.clear(); sample_starts.clear(); sample_offsets.clear(); have_time=false; last_end=0; }
+    std::vector<BYTE> sample_discontinuities;
+    void reset_capture() { pcm.clear(); sample_starts.clear(); sample_offsets.clear(); sample_discontinuities.clear(); have_time=false; last_end=0; }
     Capture(HRESULT* hr) : CBaseRenderer(capture_id,NAME("PCM capture"),nullptr,hr) {}
     HRESULT CheckMediaType(const CMediaType* mt) override {
         if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
@@ -29,17 +30,19 @@ public:
     HRESULT DoRenderSample(IMediaSample* sample) override {
         REFERENCE_TIME start=0, end=0;
         HRESULT hr=sample->GetTime(&start,&end);
-        if (FAILED(hr) || end<start || (have_time && start<last_end)) {
+        const bool discontinuity=sample->IsDiscontinuity()==S_OK;
+        if (FAILED(hr) || end<start || (have_time && start<last_end && !discontinuity)) {
             std::fprintf(stderr,"Invalid or non-monotonic PCM timestamp\n");
             return E_FAIL;
         }
+        if (discontinuity) have_time=false;
         have_time=true; last_end=end;
         BYTE* data=nullptr;
         hr=sample->GetPointer(&data);
         if (FAILED(hr)) return hr;
         LONG size=sample->GetActualDataLength();
         if (size<0 || pcm.size()+static_cast<size_t>(size)>64*1024*1024) return E_FAIL;
-        sample_starts.push_back(start); sample_offsets.push_back(pcm.size());
+        sample_starts.push_back(start); sample_offsets.push_back(pcm.size()); sample_discontinuities.push_back(discontinuity ? 1 : 0);
         pcm.insert(pcm.end(),data,data+size);
         return S_OK;
     }
@@ -187,8 +190,17 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
         Sleep(500);
         pos=50000000;
+        const size_t pre_seek_samples=capture->sample_starts.size();
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
+        {
+            REFERENCE_TIME current=0;
+            hr=seek->GetCurrentPosition(&current);
+            if (FAILED(hr) || current<45000000 || current>60000000) {
+                std::fprintf(stderr,"Running seek position was not applied: %lld\\n",static_cast<long long>(current));
+                hr=E_FAIL; goto cleanup;
+            }
+        }
         {
             long ev=0;
             hr=events->WaitForCompletion(30000,&ev);
@@ -197,12 +209,10 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         {
             size_t post_seek_offset=capture->pcm.size();
-            for (size_t i=1;i<capture->sample_starts.size();++i) {
-                if (capture->sample_starts[i-1]<20000000 && capture->sample_starts[i]>=50000000) {
-                    post_seek_offset=capture->sample_offsets[i]; break;
-                }
+            for (size_t i=pre_seek_samples;i<capture->sample_starts.size();++i) {
+                if (capture->sample_discontinuities[i]) { post_seek_offset=capture->sample_offsets[i]; break; }
             }
-            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not produce expected timestamp jump\\n"); hr=E_FAIL; goto cleanup; }
+            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment\\n"); hr=E_FAIL; goto cleanup; }
             const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
             const size_t length=(4096/frame)*frame;
             const size_t lo=(rate*5/frame)*frame, hi=std::min(baseline.size(),(rate*8/frame)*frame);
