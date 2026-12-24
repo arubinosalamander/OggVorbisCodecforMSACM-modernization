@@ -93,22 +93,22 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     HRESULT hr = CoCreateInstance(CLSID_FilterGraph,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&g));
     if (FAILED(hr)) goto cleanup;
     hr = g->AddSourceFilter(file,L"AVI source",&src);
-    if (FAILED(hr)) { std::fprintf(stderr,"AddSourceFilter failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"AddSourceFilter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     hr = CoCreateInstance(CLSID_AviSplitter,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
-    if (FAILED(hr)) { std::fprintf(stderr,"Create AVI Splitter failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"Create AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     hr = g->AddFilter(split,L"AVI splitter");
-    if (FAILED(hr)) { std::fprintf(stderr,"Add AVI Splitter failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"Add AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     a = pin(src,PINDIR_OUTPUT); b = pin(split,PINDIR_INPUT);
     hr = connect(g,a,b);
-    if (FAILED(hr)) std::fprintf(stderr,"Connect AVI source to splitter failed: 0x%08lx\\n",static_cast<unsigned long>(hr));
+    if (FAILED(hr)) std::fprintf(stderr,"Connect AVI source to splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr));
     if (a) a->Release(); if (b) b->Release(); a = b = nullptr;
     if (FAILED(hr)) goto cleanup;
     hr = CoCreateInstance(decoder_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dec));
-    if (FAILED(hr)) { std::fprintf(stderr,"Create OVCM decoder failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"Create OVCM decoder failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     hr = g->AddFilter(dec,L"Legacy Vorbis decoder");
-    if (FAILED(hr)) { std::fprintf(stderr,"Add OVCM decoder failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"Add OVCM decoder failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     b = pin(dec,PINDIR_INPUT);
-    if (!b) std::fprintf(stderr,"Decoder input pin not found\\n");
+    if (!b) std::fprintf(stderr,"Decoder input pin not found\n");
     hr = E_FAIL;
     for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
         IEnumMediaTypes* types=nullptr;
