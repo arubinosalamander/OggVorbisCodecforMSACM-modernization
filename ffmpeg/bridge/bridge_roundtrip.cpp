@@ -93,6 +93,34 @@ std::vector<size_t> page_offsets(const std::vector<uint8_t>& data) {
     return pages;
 }
 
+bool corrupt_middle_audio_page_crc(std::vector<uint8_t>& data) {
+    const std::vector<size_t> pages = page_offsets(data);
+    std::vector<size_t> audio_pages;
+    for (size_t pos : pages) {
+        const uint32_t serial =
+            uint32_t(data[pos + 14]) |
+            (uint32_t(data[pos + 15]) << 8) |
+            (uint32_t(data[pos + 16]) << 16) |
+            (uint32_t(data[pos + 17]) << 24);
+        if (serial != UINT32_MAX)
+            audio_pages.push_back(pos);
+    }
+    if (audio_pages.size() < 5)
+        return false;
+    const size_t pos = audio_pages[audio_pages.size() / 2];
+    const size_t segments = data[pos + 26];
+    size_t body = 0;
+    for (size_t i = 0; i < segments; ++i)
+        body += data[pos + 27 + i];
+    const size_t page_size = 27 + segments + body;
+    if (body == 0 || page_size > data.size() - pos)
+        return false;
+    // Leave the page structure intact but invalidate its checksum. libogg
+    // should discard this page and the decoder should recover at a later page.
+    data[pos + page_size - 1] ^= 0x01;
+    return true;
+}
+
 void test_mode(const Mode& mode) {
     constexpr unsigned rate = 22050;
     constexpr unsigned channels = 1;
@@ -185,6 +213,36 @@ void test_mode(const Mode& mode) {
     }
     if (invalid_tag_decoder)
         ovcm_decoder_destroy(invalid_tag_decoder);
+
+    // A bad page checksum must not permanently poison the logical stream.
+    // The decoder should discard the damaged page and resume on a later page.
+    std::vector<uint8_t> damaged = compressed;
+    if (!corrupt_middle_audio_page_crc(damaged)) {
+        std::fprintf(stderr, "mode %04x: unable to select audio page for CRC test\n",
+            mode.tag);
+        std::exit(1);
+    }
+    ovcm_decoder *recovery_decoder = nullptr;
+    check(ovcm_decoder_create(mode.tag, rate, channels, average,
+        extra, extra_size, &recovery_decoder), "CRC recovery decoder create");
+    std::vector<uint8_t> recovered_pcm;
+    for (size_t offset = 0; offset < damaged.size(); offset += compressed_chunk) {
+        const size_t count = (offset + compressed_chunk <= damaged.size())
+            ? compressed_chunk : damaged.size() - offset;
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(recovery_decoder, damaged.data() + offset,
+            count, &pcm, &pcm_size, &first_sample), "CRC recovery push");
+        append(recovered_pcm, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(recovery_decoder), "CRC recovery finish");
+    ovcm_decoder_destroy(recovery_decoder);
+    if (recovered_pcm.empty() || recovered_pcm.size() % 2) {
+        std::fprintf(stderr, "mode %04x: decoder did not recover after bad page CRC\n",
+            mode.tag);
+        std::exit(1);
+    }
 
     // Initial demuxer seeks happen before any in-band Mode 1 headers have
     // reached the decoder. Verify that reconstructed headers allow a direct
