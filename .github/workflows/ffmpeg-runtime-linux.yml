@@ -122,6 +122,9 @@ jobs:
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
             test -s "decoded-$name-w64.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-near-zero-$name-w64.wav"
+            test -s "seek-near-zero-$name-w64.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-near-zero-$name-w64.wav" 0.1
             for seek_at in 1 5 9; do
               ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
               test -s "seek-$name-w64-$seek_at.wav"
@@ -131,6 +134,9 @@ jobs:
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f avi "encoded-$name.avi"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
             test -s "decoded-$name-avi.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
+            test -s "seek-near-zero-$name-avi.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.20
             for seek_at in 1 5 9; do
               ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
               test -s "seek-$name-avi-$seek_at.wav"
