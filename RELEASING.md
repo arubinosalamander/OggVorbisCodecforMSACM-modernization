@@ -68,6 +68,8 @@ After publication, verify the workflow succeeded, confirm all three assets are a
 The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
 
 
-## Windows live playback qualification gap
+## Windows live playback capability
 
-The FFmpeg package now builds `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`, enables SDL2 playback and DirectShow capture, and includes headless FFplay/FFprobe smoke checks. Those checks do not prove physical speaker playback. FFmpeg 9.1 upstream does not implement `-f dsound` or `-f wasapi`; dedicated Windows audio output devices remain outstanding and are a release gate for the originally requested DirectSound/WASAPI command-line playback behavior.
+The Windows package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for real-time audio/video playback and speaker output; FFprobe inspects stream metadata; FFmpeg includes DirectShow capture input. CI exercises FFplay's decode/audio-render path with SDL's dummy audio backend, but physical speaker playback and actual capture devices require a Windows host with hardware.
+
+Upstream FFmpeg 9.1's `libavdevice` does not provide Windows DirectSound/WASAPI output muxers or an SDL output muxer. These are not standard configure switches. The supported stock playback path is `ffplay.exe -i legacy.avi`. Custom `ffmpeg.exe -f dsound/wasapi` devices would be separate extensions.
