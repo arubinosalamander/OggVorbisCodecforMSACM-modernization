@@ -176,8 +176,24 @@ replace_once(
                                         tag == 0x6770 || tag == 0x6771;
                 if (out_of_band && granule > 0 && wav->ovcm_origin < 0)
                     wav->ovcm_origin = granule;
-                pkt->pts = pkt->dts = granule -
-                    (out_of_band && wav->ovcm_origin >= 0 ? wav->ovcm_origin : 0);
+                pkt->pts = pkt->dts = granule;
+                if (out_of_band && wav->ovcm_origin >= 0) {
+                    AVDictionary *metadata = NULL;
+                    size_t size = 0;
+                    uint8_t *data;
+                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", wav->ovcm_origin, 0);
+                    if (ret < 0) {
+                        av_packet_unref(pkt);
+                        return ret;
+                    }
+                    data = av_packet_pack_dictionary(metadata, &size);
+                    av_dict_free(&metadata);
+                    if (!data || av_packet_add_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA, data, size) < 0) {
+                        av_free(data);
+                        av_packet_unref(pkt);
+                        return AVERROR(ENOMEM);
+                    }
+                }
                 if (wav->ovcm_last_granule >= 0 &&
                     granule >= wav->ovcm_last_granule)
                     pkt->duration = granule - wav->ovcm_last_granule;
