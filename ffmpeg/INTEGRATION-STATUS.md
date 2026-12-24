@@ -259,3 +259,11 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
   - `0x6770`, `0x6771`: 882,000 / 882,000 bytes each, 5.0000000 s.
 - Stop/Run alignment deltas were 867 frames (legacy), 956 (`0x6750`), 867 (`0x676f`), and 1,024 (`0x6770`/`0x6771`, at the limit); `0x674f` and `0x6751` matched exactly. All active seeks completed.
 - The full Windows workflow fixture-copy transformation is still being validated in [run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283). The package build has passed; its portable-package test is in progress before the DirectShow job begins. Canonical uploaded fixture artifacts remain untouched.
+
+
+## Full Windows workflow validates diagnostic fixture preparation (run 51625854283)
+
+- The full `ffmpeg-windows-package` workflow completed successfully. Both `windows-package` and `directshow-six-tag` jobs passed.
+- The DirectShow job downloaded the canonical `ovcm-directshow-avi-fixtures` artifact, verified all six files, then ran `directshow/tests/avi_blockalign_experiment.py` on its local copies before building and running CTest. The preparation step passed for all six tags; the canonical fixture artifact was uploaded by the upstream package job and was not modified.
+- The full Windows workflow's DirectShow CTest step passed. Evidence: [run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283). Byte-exact segment-stop baseline comparison was separately verified in targeted [run 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759).
+- A focused audio/video timestamp capture test for `0x674f` is now registered as `directshow_graph_av_sync_674f`; first run [51628049178](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51628049178) and follow-up with per-segment video capture resets [51628567050](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51628567050) are in progress. A/V sync remains unverified until one passes.
