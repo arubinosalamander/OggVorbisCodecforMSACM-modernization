@@ -88,9 +88,10 @@ muxer and demuxer for non-seekable PCM pipe validation.
 The Linux FFmpeg 9.1 runtime workflow has passed the round-trip, AVI
 seek/reset, and non-seekable pipe checks. The Windows package workflow reached the legacy AVI seek comparison, then
 exposed a missing test-script copy; the package now includes that script and
-uploads the portable package even if validation fails. Its current workflow
-definition should be run from Actions on branch `ffmpeg-integration` to
-execute the expanded Windows matrix. The Linux matrix now covers multi-position
+uploads the portable package even if validation fails. A new run of the
+updated Windows workflow has not been started by the GitHub connector; a
+user-originated push to `ffmpeg-integration` (or manual dispatch if available
+in Actions) is needed to execute the expanded Windows matrix. The Linux matrix now covers multi-position
 WAV/Wave64/AVI seeks, all six tags, 22050 Hz mono legacy rates, and raw PCM
 pipes. A previous fixture AVI seek at five seconds returned no decoded audio;
 the adapter now preserves AVI packet PTS/DTS, but that fix still needs a
