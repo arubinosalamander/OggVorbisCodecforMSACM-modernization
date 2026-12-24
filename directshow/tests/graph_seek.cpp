@@ -1,9 +1,43 @@
 #include <windows.h>
-#include <dshow.h>
+#include <streams.h>
+#include <vector>
+#include <algorithm>
+#include <new>
 #include <cstdio>
 
 namespace {
-const CLSID null_renderer_id = {0xc1f400a4,0x3f08,0x11d3,{0x9f,0x0b,0x00,0x60,0x08,0x03,0x9e,0x37}};
+const CLSID capture_id = {0x87994aa0,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x88,0x30,0x01}};
+class Capture final : public CBaseRenderer {
+public:
+    std::vector<BYTE> pcm;
+    unsigned bytes_per_second = 0, frame_bytes = 0;
+    Capture(HRESULT* hr) : CBaseRenderer(NAME("PCM capture"),nullptr,capture_id,hr) {}
+    HRESULT CheckMediaType(const CMediaType* mt) override {
+        if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
+            *mt->FormatType()!=FORMAT_WaveFormatEx || mt->FormatLength()<sizeof(WAVEFORMATEX))
+            return VFW_E_TYPE_NOT_ACCEPTED;
+        const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
+        return w && w->wFormatTag==WAVE_FORMAT_PCM && w->wBitsPerSample==16 &&
+            w->nBlockAlign && w->nAvgBytesPerSec ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+    }
+    HRESULT DoRenderSample(IMediaSample* sample) override {
+        BYTE* data=nullptr;
+        HRESULT hr=sample->GetPointer(&data);
+        if (FAILED(hr)) return hr;
+        LONG size=sample->GetActualDataLength();
+        if (size<0 || pcm.size()+static_cast<size_t>(size)>64*1024*1024) return E_FAIL;
+        pcm.insert(pcm.end(),data,data+size);
+        return S_OK;
+    }
+    HRESULT SetMediaType(const CMediaType* mt) override {
+        HRESULT hr=CBaseRenderer::SetMediaType(mt);
+        if (SUCCEEDED(hr)) {
+            const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
+            bytes_per_second=w->nAvgBytesPerSec; frame_bytes=w->nBlockAlign;
+        }
+        return hr;
+    }
+};
 const CLSID decoder_id = {0x8c6c71a1,0x9c7b,0x4f2a,{0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11}};
 
 IPin* pin(IBaseFilter* f, PIN_DIRECTION dir, unsigned index = 0) {
@@ -33,6 +67,8 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
 HRESULT test(const wchar_t* file) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr;
+    Capture* capture = nullptr;
+    std::vector<BYTE> baseline;
     IMediaControl* ctl = nullptr;
     IMediaSeeking* seek = nullptr;
     IMediaEvent* events = nullptr;
@@ -62,7 +98,10 @@ HRESULT test(const wchar_t* file) {
     }
     if (b) b->Release(); b = nullptr;
     if (FAILED(hr)) goto cleanup;
-    hr = CoCreateInstance(null_renderer_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&sink));
+    capture = new(std::nothrow) Capture(&hr);
+    if (!capture) { hr=E_OUTOFMEMORY; goto cleanup; }
+    capture->AddRef();
+    sink = capture;
     if (FAILED(hr)) goto cleanup;
     hr = g->AddFilter(sink,L"Null renderer");
     if (FAILED(hr)) goto cleanup;
@@ -81,16 +120,36 @@ HRESULT test(const wchar_t* file) {
         hr = run_to_eos(ctl,events);
         if (FAILED(hr)) goto cleanup;
         hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        if (capture->pcm.empty() || !capture->bytes_per_second || !capture->frame_bytes) { hr=E_FAIL; goto cleanup; }
+        baseline = capture->pcm;
+        capture->pcm.clear();
         pos = 0;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
         hr = run_to_eos(ctl,events);
         if (FAILED(hr)) goto cleanup;
         hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        if (capture->pcm != baseline) { std::fprintf(stderr,"Loop PCM differs from initial playback\n"); hr=E_FAIL; goto cleanup; }
+        capture->pcm.clear();
         pos = 10000000;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
         hr = run_to_eos(ctl,events);
+        if (FAILED(hr)) goto cleanup;
+        hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        {
+            const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
+            if (!frame || !rate) { hr=E_FAIL; goto cleanup; }
+            const size_t offset=(rate/2/frame)*frame, length=(4096/frame)*frame;
+            const size_t lo=(rate/2/frame)*frame;
+            const size_t hi=std::min(baseline.size(),(rate*3/frame)*frame);
+            if (!length || capture->pcm.size()<offset+length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
+            auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
+                                capture->pcm.begin()+offset,capture->pcm.begin()+offset+length);
+            while (it!=baseline.begin()+hi && (static_cast<size_t>(it-baseline.begin())%frame)!=0)
+                it=std::search(it+1,baseline.begin()+hi,capture->pcm.begin()+offset,capture->pcm.begin()+offset+length);
+            if (it==baseline.begin()+hi) { std::fprintf(stderr,"Seek PCM window not found in baseline\n"); hr=E_FAIL; }
+        }
     }
 cleanup:
     if (ctl) { ctl->Stop(); ctl->Release(); }
