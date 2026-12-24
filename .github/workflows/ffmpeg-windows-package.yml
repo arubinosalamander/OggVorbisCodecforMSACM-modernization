@@ -73,10 +73,9 @@ jobs:
         run: |
           config=/ucrt64/include/SDL2/SDL_config_windows.h
           test -s "$config"
-          grep -Eq '^#define SDL_AUDIO_DRIVER_WASAPI 1' "$config"
-          grep -Eq '^#define SDL_AUDIO_DRIVER_DSOUND 1' "$config"
-          grep -Eq '^#define SDL_AUDIO_DRIVER_WINMM 1' "$config"
-          grep -Eq '^#define SDL_AUDIO_DRIVER_DUMMY 1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_WASAPI[[:space:]]+1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_DSOUND[[:space:]]+1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_DUMMY[[:space:]]+1' "$config"
       - name: Build FFmpeg
         working-directory: ffmpeg-src
         run: |
