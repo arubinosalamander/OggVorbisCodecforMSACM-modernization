@@ -284,3 +284,10 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 - The repository rulesets API returned an empty list. This means no repository-level rulesets were visible at the time of inspection; it does not establish that all branch protections are absent.
 - Branch-protection reads for both master and ffmpeg-integration returned HTTP 403 to the connected GitHub integration. Required reviews, status checks, force-push restrictions and deletion protections therefore remain unverified.
 - Workflow action references are now major-version tags (all verified JavaScript actions use Node 24), not immutable commit SHAs. Dependabot is configured to keep major references current. Full-SHA pinning and enforcement remain an optional hardening task requiring a deliberate policy decision.
+
+
+## CodeQL branch coverage caveat (2026-12-25)
+
+- The CodeQL upload error confirms that repository default setup is enabled, but no CodeQL check-run was visible on the recent ffmpeg-integration commits inspected (for example, the commit used by Linux run 51642072548 only showed the linux-runtime check).
+- GitHub default setup normally scans the default branch and protected branches. The branch-protection endpoints for master and ffmpeg-integration return 403 to this connector, so it is not possible to confirm whether ffmpeg-integration is included in the default setup's protected-branch coverage.
+- Therefore do not assume this feature branch has CodeQL coverage yet. Verify the CodeQL status for master and configure the intended feature-branch coverage through repository Security settings or a pull request before treating this branch as scanned.
