@@ -244,6 +244,40 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
                                 capture->pcm.begin()+post_seek_offset,capture->pcm.begin()+post_seek_offset+length);
             if (it==baseline.begin()+hi) { std::fprintf(stderr,"Running-seek PCM does not match baseline\\n"); hr=E_FAIL; }
         }
+        // Stop and Run without moving the source position must resume the
+        // existing decoder state: no duplicate/lost PCM and no new segment.
+        pos=0;
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        capture->reset_capture();
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        Sleep(500);
+        REFERENCE_TIME before_stop=0, after_stop=0;
+        hr=seek->GetCurrentPosition(&before_stop); if (FAILED(hr)) goto cleanup;
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        hr=seek->GetCurrentPosition(&after_stop); if (FAILED(hr)) goto cleanup;
+        if (before_stop<2000000 || before_stop>20000000 ||
+            after_stop<before_stop-10000000 || after_stop>before_stop+10000000) {
+            std::fprintf(stderr,"Stop changed the source position: before=%lld after=%lld\\n",
+                static_cast<long long>(before_stop),static_cast<long long>(after_stop));
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        {
+            long ev=0;
+            hr=events->WaitForCompletion(30000,&ev);
+            if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        if (capture->pcm!=baseline) {
+            std::fprintf(stderr,"Stop/Run without seek changed PCM: got=%zu expected=%zu\\n",
+                capture->pcm.size(),baseline.size());
+            hr=E_FAIL; goto cleanup;
+        }
+        if (std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))!=1) {
+            std::fprintf(stderr,"Stop/Run without seek introduced an unexpected discontinuity\\n");
+            hr=E_FAIL; goto cleanup;
+        }
     }
 cleanup:
     if (ctl) { ctl->Stop(); ctl->Release(); }
