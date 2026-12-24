@@ -116,6 +116,11 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 
 - Added an upstream FFmpeg FATE procedure to [CI-OPERATIONS.md](ffmpeg/CI-OPERATIONS.md), linked to the [official FATE guide](https://www.ffmpeg.org/fate.html). It documents `make fate-list`, explicit external sample-suite paths for `make fate-rsync`/`make fate`, focused targets, assertion level, and the rule not to generate reference files during validation. This is documentation only; no FATE sample suite has been downloaded or full FATE run claimed.
 
+## DirectShow Pause/Run coverage (2026-12-25)
+
+- Added a Pause→Run phase inside the existing five-second segment-stop graph test. It verifies the graph reaches `State_Paused`, audio/video sample delivery remains stable while paused, graph position advances by no more than 100 ms during the pause, and resumed playback still reaches the segment stop and matches the full-decode PCM prefix.
+- First build attempt [51662030546](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51662030546) found a compile-time type mismatch (`FILTER_STATE` vs DirectShow `OAFilterState`); corrected in commit `e6e6a7b`.
+- The corrected DirectShow targeted workflow [51662257087](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51662257087) is queued. This is additional coverage; issue #4 remains resolved for the previously validated Stop/Run regression.
 ## DirectShow Stop/Run regression — resolved (2026-12-25)
 
 - Root cause: `resume_from_segment()` reset `ogg_stream_state`, losing packet assembly state while the AVI Splitter replayed already-consumed Ogg pages.
