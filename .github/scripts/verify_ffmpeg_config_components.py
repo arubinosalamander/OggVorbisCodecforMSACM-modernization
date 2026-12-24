@@ -22,6 +22,12 @@ command = re.search(
 if not command:
     raise SystemExit("Could not locate the portable FFmpeg configure command")
 
+configure_text = (source / "configure").read_text(encoding="utf-8")
+filter_parser_pattern = r"extern[[:space:]]\\{1,\\}const FFFilter"
+if configure_text.count(filter_parser_pattern) != 2:
+    print("FFmpeg configure filter registration parser spacing patch is missing", file=sys.stderr)
+    raise SystemExit(1)
+
 configured = {}
 for kind, name in re.findall(
     r"--enable-(decoder|encoder|demuxer|muxer|protocol|indev|outdev|filter)=([A-Za-z0-9_]+)",
