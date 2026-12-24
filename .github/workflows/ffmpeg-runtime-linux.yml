@@ -30,6 +30,9 @@ on:
       - 'src/libvorbis/**'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
 
+permissions:
+  contents: read
+
 jobs:
   linux-runtime:
     runs-on: ubuntu-latest
