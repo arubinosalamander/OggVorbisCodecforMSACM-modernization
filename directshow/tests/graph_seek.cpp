@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <streams.h>
+#include <dvdmedia.h>
 #include <vector>
 #include <algorithm>
 #include <new>
