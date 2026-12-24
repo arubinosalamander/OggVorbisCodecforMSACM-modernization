@@ -39,7 +39,7 @@ These formats are not interchangeable with current Vorbis extradata.
   without importing Windows Media Foundation headers. It exposes incremental
   push, encoder EOF drain, plus-mode padding, decoder reset/preroll and
   mode-specific WAVEFORMATEX extra data.
-- `patches/n9.1/ovcmdec.c`: FFmpeg decoder adapter. It accepts arbitrary
+- `patches/n9.1/libavcodec/ovcmdec.c`: FFmpeg decoder adapter. It accepts arbitrary
   compressed packet fragments and returns interleaved S16 PCM. WAV/Wave64
   frame timestamps use Ogg granule-derived PCM positions; AVI preserves packet
   PTS/DTS so FFmpeg can apply the container's input-seek offset.
@@ -58,8 +58,7 @@ The bridge can be built independently with
 [`bridge/CMakeLists.txt`](bridge/CMakeLists.txt), or as part of the Windows
 MFT CMake project. The MFT workflow builds and tests the Windows integration;
 the FFmpeg package workflow produces a portable `ffmpeg.exe`, bridge DLL and
-required runtime DLLs. The test package also enables FFmpeg's raw `s16le`
-muxer and demuxer for non-seekable PCM pipe validation.
+required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-seekable stdin pipes and OVCM WAVE output through stdout pipes.
 
 ## Validation status
 
@@ -77,24 +76,18 @@ muxer and demuxer for non-seekable PCM pipe validation.
 - [x] WAV encode/decode round trips for all six legacy tags, including tag
       preservation.
 - [x] AVI encode/decode round trip.
-- [x] Non-seekable WAV input/output through pipes, including EOF drain.
-- [ ] WAV/Wave64/AVI seek/preroll at multiple timestamps across all six tags,
-      comparing seeked PCM against the corresponding full-decode segment;
-      also verify the supplied legacy AVI fixture, 22050 Hz mono, and OVCM
-      WAVE pipe streaming for all six tags and raw `s16le` pipe fidelity at
-      22050 Hz mono (expanded Linux matrix running; Windows rerun pending).
-- [ ] AVI seek/preroll at multiple timestamps with bounded VBR-index alignment.
+- [x] Non-seekable OVCM WAVE input through stdin pipes (Mode 1 and Mode 2),
+      and OVCM WAVE output through stdout pipes for all six tags, including EOF drain.
+- [x] WAV/Wave64/AVI seek and preroll at multiple timestamps across all six
+      tags, comparing seeked PCM against the corresponding full-decode segment.
+- [x] Legacy AVI fixture decoding and repeated seek/reset behavior.
+- [x] 22050 Hz mono legacy-rate WAVE headers and seek comparison for all six tags;
+      the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
+- [x] AVI seek/preroll at multiple timestamps with bounded VBR-index alignment.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
-The current Linux runtime confirms the bridge and FFmpeg builds, codec
-registration, and full decode of the supplied legacy AVI fixture. AVI's
-VBR byte-rate index returns audio preroll of roughly 0.12 seconds at the
-tested seek points; the regression compares decoded PCM within a bounded
-0.20-second alignment window rather than requiring sample-accurate AVI
-demuxer timestamps. The expanded Linux matrix and portable Windows package
-validation are running. Keep this integration in draft until WAV/Wave64/AVI
-seeks, all six tags, 22050 Hz mono, pipe streaming, and Windows packaging pass.
+The Linux runtime matrix now passes: codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags, 22050 Hz mono, and non-seekable WAVE pipe input/output. AVI's VBR byte-rate index returns audio preroll of roughly 0.12 seconds at the tested seek points; the regression compares decoded PCM within a bounded 0.20-second alignment window rather than requiring sample-accurate AVI demuxer timestamps. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. The portable Windows package is still under validation. Keep this integration in draft until the Windows package passes and broader discontinuity/reconnect and FATE/regression coverage is added.
 
 ## Useful upstream references
 
