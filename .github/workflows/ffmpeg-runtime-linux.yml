@@ -92,7 +92,7 @@ jobs:
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
-            python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(64); expected=int(sys.argv[2],16); actual=struct.unpack_from("<H",d,20)[0]; cb=struct.unpack_from("<H",d,36)[0]; assert actual == expected and struct.unpack_from("<I",d,16)[0]==18+cb and cb>=8' "encoded-$name.wav" "$tag"
+            python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(64); expected=int(sys.argv[2],16); actual=struct.unpack_from("<H",d,20)[0]; cb=struct.unpack_from("<H",d,36)[0]; assert actual == expected and struct.unpack_from("<I",d,16)[0]==18+cb and cb>=8; assert (d[46:50]==b"OggS") if expected in (0x6750,0x6770) else (cb==8)' "encoded-$name.wav" "$tag"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
             for seek_at in 1 5 9; do
