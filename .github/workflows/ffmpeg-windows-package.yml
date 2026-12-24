@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [master, ffmpeg-integration]
+    branches: [master, ffmpeg-integration, integration/ffmpeg-release]
     paths:
       - '.github/workflows/ffmpeg-windows-package.yml'
       - 'ffmpeg/**'
