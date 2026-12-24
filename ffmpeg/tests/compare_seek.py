@@ -90,6 +90,19 @@ def main():
     print(f"{full_path} vs {seek_path}: mean_abs_error={best_mean:.2f}, shift={best_shift} frames")
     # Allow small lossy Vorbis synthesis differences at random-access boundaries.
     if best_mean > max_mean_error:
+        # Diagnostic only: distinguish a large timestamp offset from corruption.
+        # Do not change the pass/fail tolerance above.
+        diagnostic_limit = min(round(rate * 0.25), base, guard + max_shift)
+        # The seek buffer must also have enough samples for each candidate.
+        diagnostic_limit = min(round(rate * 0.25), base,
+                               max(0, len(seek_samples) // channels - guard - count))
+        diagnostic_shifts = range(-diagnostic_limit, diagnostic_limit + 1, 8)
+        diagnostic_best = min(diagnostic_shifts, key=lambda shift: mean_error_for(shift, 32))
+        diagnostic_best = min(range(max(-diagnostic_limit, diagnostic_best - 8),
+                                    min(diagnostic_limit, diagnostic_best + 8) + 1),
+                              key=lambda shift: mean_error_for(shift, 8))
+        print(f"diagnostic alignment: shift={diagnostic_best} frames, "
+              f"mean_abs_error={mean_error_for(diagnostic_best):.2f}")
         raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f} (limit {max_mean_error:.2f})")
     if max_shift_seconds > 0.001 and abs(best_shift) >= max_shift:
         raise SystemExit(
