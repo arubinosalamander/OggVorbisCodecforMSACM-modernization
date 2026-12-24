@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: 20a29ec20e167698be19037061b27d4aa4fca93d
+Branch HEAD at snapshot: 99db5d7dc9086c2e5ddbf9fa22c865a0d037cd48
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -42,7 +42,7 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 ## Operations
 
 - Live Actions artifact inventory: 117 unexpired artifacts / 757,735,126 bytes total; ffmpeg-integration: 89 / 739,863,893 bytes; master: 28 / 17,871,233 bytes. Queried 2026-12-25 across both API pages.
-- Feature-branch workflow-run count: 1,338 at the same snapshot. Artifact/run retention policy: newest 3 artifacts per name and newest 20 completed runs per workflow; preserve active and documented references; leave master untouched.
+- Feature-branch workflow-run count: 1,338 at the same snapshot. Artifact/run retention policy: newest 3 artifacts per name and newest 20 completed runs per workflow; preserve active and documented references; leave master untouched. Latest dry-run [51642048252](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642048252): 1,186 run-history candidates and 20 artifact candidates; no deletion performed.
 - No artifacts or workflow runs were deleted. Do not prune history without reviewing the current candidate set and obtaining explicit user approval.
 - Use GitHub connector and hosted CI; do not assume a local checkout or ask the user to run local commands.
 
