@@ -21,14 +21,23 @@ def chunks(start, end):
         yield name, payload, size
         pos = payload+size+(size & 1)
 
-audio_bytes = 0
+audio_entries = []
 for name, p, size in chunks(12, end):
     if name == b"idx1":
         assert size % 16 == 0
         for i in range(p, p+size, 16):
             if data[i+2:i+4] == b"wb":
-                audio_bytes += struct.unpack_from("<I", data, i+12)[0]
-assert audio_bytes > 0
+                flags = struct.unpack_from("<I", data, i+4)[0]
+                chunk_size = struct.unpack_from("<I", data, i+12)[0]
+                audio_entries.append((i, flags, chunk_size))
+audio_bytes = sum(entry[2] for entry in audio_entries)
+assert len(audio_entries) > 2 and audio_bytes > 0
+# The first two Ogg chunks carry Vorbis setup/header data and produce no PCM.
+# AVIIF_NOTIME keeps those chunks from consuming the byte-clock segment time.
+header_entries = audio_entries[:2]
+header_bytes = sum(entry[2] for entry in header_entries)
+timed_audio_bytes = audio_bytes - header_bytes
+assert timed_audio_bytes > 0
 
 found = 0
 for name, p, size in chunks(12, end):
@@ -48,16 +57,18 @@ for name, p, size in chunks(12, end):
         assert avg > 0
         scale, stream_rate, _, length, _, _, _ = struct.unpack_from("<IIIIIII", data, h+20)
         assert scale > 0 and stream_rate > 0 and length > 0
-        byte_rate = round(audio_bytes * stream_rate / (length * scale))
+        byte_rate = round(timed_audio_bytes * stream_rate / (length * scale))
         assert byte_rate > 0
         before = struct.unpack_from("<IIIIIII", data, h+20)
+        for entry_offset, flags, _ in header_entries:
+            struct.pack_into("<I", data, entry_offset+4, flags | 0x00000100)  # AVIIF_NOTIME
         struct.pack_into("<H", data, f+12, 1)
         struct.pack_into("<I", data, f+8, byte_rate)
         struct.pack_into("<II", data, h+20, 1, byte_rate)
-        struct.pack_into("<I", data, h+32, audio_bytes)
+        struct.pack_into("<I", data, h+32, timed_audio_bytes)
         struct.pack_into("<I", data, h+44, 0)
         after = struct.unpack_from("<IIIIIII", data, h+20)
-        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} strh={before}->{after}", flush=True)
+        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} header_bytes={header_bytes} no_time_chunks={len(header_entries)} timed_audio_bytes={timed_audio_bytes} byte_rate={byte_rate} strh={before}->{after}", flush=True)
         found += 1
 assert found == 1, f"Expected one audio stream, found {found}"
 path.write_bytes(data)
