@@ -17,7 +17,7 @@ The GitHub Release asset `vorbis-directshow-x64.zip` contains:
 - `install.ps1` / `uninstall.ps1` — register or unregister this filter
 - This README and the libogg/libvorbis license notices
 
-Extract the ZIP to a permanent folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
+Install the Microsoft Visual C++ 2015–2022 Redistributable (x64) if it is not already present. Extract the ZIP to a permanent folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
