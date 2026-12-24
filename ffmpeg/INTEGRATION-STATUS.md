@@ -14,74 +14,68 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
 
 ## Confirmed results
 
-- The FFmpeg n9.1 patch applies idempotently; adapter translation units and the full FFmpeg CLI build on Linux and Windows.
+- The FFmpeg n9.1 patch applies idempotently; adapter translation units and the full FFmpeg CLI build have passed on Linux and Windows before the latest RIFF-header change.
 - All six tags are covered: `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, `0x6771`.
-- Linux run #326 passed the six-tag WAV/Wave64/AVI round-trip and seek matrix, including 0.1-second near-start seeks in all three containers. WAVE/Wave64 alignment was exact; AVI used bounded preroll of 1,786 frames (~40.5 ms), with zero PCM error. 1/5/9-second seeks, 22050 Hz mono, and non-seekable WAVE pipes also passed.
+- Linux run #326 passed the six-tag WAV/Wave64/AVI round-trip and seek matrix, including 0.1-second near-start seeks in all three containers. WAVE/Wave64 alignment was exact; AVI preroll was bounded to 1,786 frames (~40.5 ms), with zero PCM error. 1/5/9-second seeks, 22050 Hz mono, and non-seekable WAVE pipes also passed.
   - [Linux runtime run #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672)
-- Windows run #208 passed the portable package build and runtime tests without the MSYS2 runtime PATH. The six-tag near-start WAVE/Wave64/AVI tests passed, as did the existing seek, 22050 Hz mono, and pipe tests.
+- Windows run #208 passed the portable package build and runtime tests without MSYS2 runtime PATH. The six-tag near-start WAVE/Wave64/AVI tests passed, as did the existing seek, 22050 Hz mono, and pipe tests.
   - [Windows package run #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038)
-  - DirectShow CTest passed 8/8: legacy fixture segment-stop plus six generated-tag active-seek/Stop→Run tests. All six generated-tag active seeks reported 5.0 seconds; Stop/Run PCM alignment deltas were 284–823 frames (6.4–18.7 ms) across tags, within the test's 1,024-frame bound. The generated-tag segment-stop assertion was intentionally skipped in this run.
-- The DirectShow active-seek test uses requested position, segment discontinuity, and PCM comparison. Sample timestamps are not treated as absolute because DirectShow can rebase them for a new segment.
-- The active-seek assertion is tightened: after requesting 5 seconds, graph position must be 4.8–5.2 seconds and PCM must match only the corresponding 4.8–5.2-second baseline window.
-- FFmpeg VBR AVI sets codec `block_align=0`; the Windows AVI Splitter exposes generated stereo media types with `nBlockAlign=4`. DirectShow accepts 0, 1, or `channels * 2`.
-- Windows SDK compatibility: the DirectShow graph test defines the standard Null Renderer CLSID locally instead of relying on an SDK-provided `CLSID_NullRenderer` symbol that is not consistently declared.
-- The separate Vorbis MFT Windows x64 workflow continues to pass, including run #405.
+  - DirectShow CTest passed 8/8: legacy fixture segment-stop plus six generated-tag active-seek/Stop→Run tests. All six active seeks reported 5.0 seconds; Stop/Run PCM alignment deltas were 284–823 frames (6.4–18.7 ms), within the 1,024-frame test bound. Generated-tag segment-stop was diagnostic-only at that time.
+- Windows diagnostic runs #215, #216, #217, #218 and #219 passed the package/runtime and DirectShow diagnostic CTest matrices. They confirmed the graph's stop position, NewSegment start/stop, and PCM-origin mapping; the compressed-input counters from #220 then isolated the actual AVI metadata problem.
+  - #215: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583031112
+  - #216: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583320727
+  - #217: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51584843212
+  - #218: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585115559
+  - #219: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586018445
+- FFmpeg patch check #256 passed patch application/idempotency, adapter compilation, codec registration and six WAVE-tag mappings.
+  - [Patch check #256](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579286999)
+- DirectShow active-seek success is judged by requested position, segment discontinuity and PCM comparison, not absolute sample timestamps; DirectShow may rebase timestamps for a new segment.
+- The DirectShow decoder accepts VBR `nBlockAlign=0`/1 as well as legacy PCM-style alignment where required.
+- Windows SDK compatibility: the graph test defines the standard Null Renderer CLSID locally instead of relying on an SDK-provided `CLSID_NullRenderer` symbol that is not consistently declared.
+- The separate Vorbis MFT Windows x64 workflow continues to pass.
 
-## Current CI
-
-- **Windows run #215** — success. Package/runtime tests and the dependent DirectShow diagnostic CTest both passed; artifacts are available. The logs confirm NewSegment start=0/stop=5s and stream_origin=0/stop_sample=220500, while PCM output remains truncated.
-  - [Actions #215](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583031112)
-- **Windows run #216** — success. Package/runtime tests and DirectShow diagnostic CTest both passed; this revision also resets diagnostic state on media-type changes.
-  - [Actions #216](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583320727)
-- **Linux run #327** — runtime matrix passed the tightened 60 ms AVI near-start seek bound; artifact upload is finishing.
-  - [Actions #327](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585107424)
-- **Windows run #218** — success. Package/runtime tests and DirectShow diagnostic CTest passed with the tightened 60 ms AVI near-start seek bound.
-  - [Actions #218](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51585115559)
-- **Windows run #217** — success. Package/runtime tests and the diagnostic-only DirectShow CTest passed with the clarified segment-stop workflow step name.
-  - [Actions #217](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51584843212)
-- **Windows run #219** — DirectShow diagnostic CTest passed; package/runtime tests, build, and artifact upload completed successfully. This run includes the existing stream origin in each NewSegment diagnostic record.
-  - [Actions #219](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586018445)
-- **Windows run #220** — adds compressed input sample counts/timestamps and decoder PCM-output logging for the segment-stop path.
-  - [Actions #220](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586718752)
-- **Windows run #222** — adds a final per-segment EOS summary with total compressed input count and last PCM sample position.
-  - [Actions #222](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51589641851)
-
-Older diagnostic runs #209–#211 are superseded by #215/#216. Older runs #200/#201 failed only when the generated-tag segment-stop PCM-length assertion was enabled; their package tests and six-tag active-seek/Stop→Run cases passed.
-
-## DirectShow generated-AVI segment-stop investigation
+## Confirmed DirectShow generated-AVI segment-stop root cause
 
 Tracked separately in [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3).
 
-The generated six-tag tests now run the segment-stop path diagnostically but do not assert PCM length. The legacy fixture retains the segment-stop assertion.
+Run #220's compressed-input counters confirmed that the Windows AVI Splitter derives sample timing from compressed chunk byte count when the AVI WAVEFORMATEX advertises `nBlockAlign=4`. The OVCM encoder already sets `AVCodecContext.block_align=0`, but FFmpeg n9.1's `riffenc.c::ff_put_wav_header` replaced zero with a PCM-derived value of four because `bits_per_coded_sample=16`.
 
-Windows run #200 showed:
-- Legacy fixture: 861,952 PCM bytes, final time 48,863,492 (~4.886 s), within the 150 ms tolerance.
-- Generated tags `0x674f` and `0x676f`: zero PCM after a five-second segment-stop request.
-- Generated tags `0x6750`, `0x6751`, `0x6770`, `0x6771`: 6,400 PCM bytes and final time 362,812 (~36 ms), versus 882,000 bytes expected.
-- The graph accepted `SetPositions`, reported stop position 49,922,903 ticks (~4.992 s), and reached that position. The stop position itself is not short.
+The AVI stream timebase is `dwScale=256`, `dwRate=11025` (1024/44100). With `nBlockAlign=4`, the AVI Splitter treats each compressed Ogg page as PCM frames. For tags `0x6750`, `0x6751`, `0x6770`, and `0x6771`, only five input samples span the requested five seconds (28, 28, 408, 285, and 106 bytes). Tags `0x674f` and `0x676f` are each delivered as one 857-byte sample over the segment. The legacy fixture, whose alignment metadata is compatible, delivers many samples and produces 861,952 PCM bytes.
 
-The synthetic AVI files have 518–519 audio chunks, `dwScale=256`, `dwRate=11025` (~12.03–12.05 s), matching `idx1` entry counts, `WAVEFORMATEX.nBlockAlign=4` and `nAvgBytesPerSec=56250`. Their audio-only main header has `dwMicroSecPerFrame=0`, `dwTotalFrames=0`, `dwStreams=1`, and `dwMaxBytesPerSec=56250`.
+NewSegment and transform time mapping were correct: start=0, stop=5s, stream_origin=0, stop_sample=220500. The inflated graph duration (~841–861 seconds for non-plus tags and ~3,923–3,943 seconds for plus tags) is a consequence of the same byte-based timing error.
 
-Run #215 passed the diagnostic-only CTest matrix and uploaded logs. The graph's `GetDuration` is badly inflated for generated AVI (~841–861 s for non-plus tags, ~3,923–3,943 s for plus tags) despite ~12-second AVI stream headers. The graph stop request and NewSegment stop are correct; the AVI Splitter filter itself returns `E_NOINTERFACE` for direct `IMediaSeeking` QI.
+**Fix now in the FFmpeg patcher:** preserve `WAVEFORMATEX.nBlockAlign=0` for OVCM variable-size pages. The encoder already requests zero; `riffenc.c` was the layer replacing it with four.
 
-Pinned Microsoft BaseClasses `CTransformFilter::Receive` converts a derived `Transform` result of `S_FALSE` into `NOERROR` upstream while dropping that output sample, so empty-PCM pages should not terminate AVI Splitter delivery (source: https://github.com/microsoft/Windows-classic-samples/blob/434f6002bdf9cf9829406c3ff2b33387982d6168/Samples/Win7Samples/multimedia/directshow/baseclasses/transfrm.cpp).
+Regression checks added:
+- `ffmpeg/tests/check_wave_header.py` asserts OVCM WAVE `nBlockAlign=0`.
+- `ffmpeg/tests/check_avi_header.py` asserts AVI `nBlockAlign=0`, `dwSampleSize=0`, plausible stream duration, and matching AVI chunk/index counts.
+- Linux and Windows workflows run the AVI header check on generated fixtures.
 
-The next probe logs compressed input sample count, sample timestamps, byte lengths, PCM bytes, and decoder PCM start position during the five-second segment-stop path. Commit `9d88fc0ace05b07d5ac4faced8e906cf6fefc741` adds it; Windows run #220 package/runtime tests passed; its dependent DirectShow build passed and the compressed-input sample diagnostic CTest is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586718752. Inspect that artifact to determine whether the splitter stops delivering compressed packets or the decoder stops producing PCM. Do not re-enable the generated-tag PCM clamp assertion until the cause is fixed and all six tags pass.
+Relevant commits:
+- `2dfacf5bdf64c7e3349a0e8b5e9df6277f5c50fc`: preserve zero block alignment in FFmpeg `riffenc.c`.
+- `c144c5d111ba883cda9d0aafa90055242e06192a`: add AVI VBR header check.
+- `668ae21ab0f3c5b9c63f7b6d30ce74560561b45b`: assert zero block alignment in WAVE headers.
+- `64363d56973703da2fad54fcc1eb3385a45c4340` and `f07ea36ab3f6acd1698c059e874515a77b25d5b3`: add AVI metadata checks to Linux/Windows CI.
 
-## FFmpeg seek-to-start regressions
+The first patcher attempts exposed escape regressions: run #227 failed on the Makefile continuation anchor, and runs #262/#333 failed on a generated C log newline. These were corrected in `4d653c7495bc442a067c0ed37c14dd3132128a89` and `29bbaf6fc210120bf0d77c4024e4cb068de8ffd2`. Run #222 also exposed a duplicate EndOfStream override; the EOS count log was moved into the existing override in `da539dc67640f368de91115a3a9030d7a2a3658d` and its newline fixed in `7b16e48915d84252ce26f233c76a228c5b637e50`.
 
-- All six WAVE tags pass `-ss 0` and `-ss 0.1` with zero PCM alignment error on Linux.
-  - [Linux run #325](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51580263949)
-- All six tags pass 0.1-second near-start seeks in WAV, Wave64, and AVI on Linux and Windows.
-  - [Linux run #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672)
-  - [Windows run #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038)
+## Current CI
 
-## Remaining work
+- **Windows run #229** — patcher/header validation and package/runtime tests; in progress.
+  - [Actions #229](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598069)
+- **Linux run #334** — patcher, FFmpeg build, and six-tag runtime matrix; in progress.
+  - [Actions #334](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598065)
+- **Patch check #263** — patch application/idempotency and adapter compilation; in progress.
+  - [Actions #263](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598059)
+- **Windows run #231** — includes the final DirectShow EndOfStream input-count diagnostic; queued.
+  - [Actions #231](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51592023476)
 
-1. Inspect run #215/#216 CTest artifacts for NewSegment and stream-origin diagnostics.
-2. Fix the generated-AVI segment-stop PCM truncation, then re-enable the segment-stop assertion for all six tags.
-3. Add stronger end-to-end tests for decoder discontinuity/reconnect, malformed/truncated input, and broader original-codec fixtures.
-4. Add FFmpeg FATE/regression coverage.
+## Next steps
+
+1. Confirm patch application/idempotency, FFmpeg compilation, and all new WAVE/AVI header checks.
+2. Inspect Windows DirectShow diagnostics. Expected: AVI Splitter timing follows the packet timebase, graph duration is close to the ~12-second AVI duration, and all six tags emit approximately five seconds of PCM for a five-second segment-stop request.
+3. Compare segment-stop PCM against the first five seconds of the full-decode baseline; re-enable the segment-stop assertion for all six tags only after they pass.
+4. Add stronger discontinuity/reconnect, malformed/truncated input, original-codec fixture and FFmpeg FATE/regression coverage.
 5. Recheck Windows SDK compatibility against the current Windows runner/toolchain.
 
 ## Update policy
