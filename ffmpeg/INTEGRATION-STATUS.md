@@ -127,3 +127,9 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Windows #239 artifact 17773308311 (ovcm-directshow-avi-fixtures) is currently unexpired, 1,095,588 bytes, expires 2027-01-07. Targeted #1 failed before upload; its rerun was superseded by the diagnostic push.
 - Added source output and splitter input media type enumeration in graph_seek.cpp, commit 8ce9c6159a4c40a976ec316225dd39a6b45f1ad7. Targeted run: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51601260622
 - No workflow history deletion performed. Artifact cleanup completion remains unconfirmed.
+
+## Video-bearing AVI experiment
+
+- Targeted #2 (run 51601260622) built successfully and reproduced 2/8 passing tests. Source output advertises MEDIATYPE_Stream / MEDIASUBTYPE_Avi; all six generated fixtures fail source-to-splitter connection. Legacy passes.
+- Legacy fixture has XVID video and OVCM audio; generated fixtures are audio-only. Targeted experiment remuxed the six audio streams with the legacy video stream without re-encoding: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51601921877 . Source-to-splitter now succeeds, but all six fail at splitter output to decoder (0x80040207). This narrows the issue; it does not establish decoder correctness.
+- Added full splitter output and decoder input media-type diagnostics in fc576b0. The remux is an experiment, not yet a validated fixture replacement.
