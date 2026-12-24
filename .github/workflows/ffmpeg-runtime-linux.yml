@@ -105,6 +105,10 @@ jobs:
             ffmpeg-src/ffmpeg -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
             test -s "seek-zero-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0
+            # A near-start seek must retain audio when no earlier audio page exists for preroll.
+            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
+            test -s "seek-near-zero-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-near-zero-$name.wav" 0.1
             for seek_at in 1 5 9; do
               ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
               test -s "seek-$name-$seek_at.wav"
