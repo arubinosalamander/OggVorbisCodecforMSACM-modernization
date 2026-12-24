@@ -1,0 +1,55 @@
+name: FFmpeg 9.1 upstream FATE
+
+on:
+  push:
+    branches: [ffmpeg-integration]
+    paths:
+      - '.github/workflows/ffmpeg-fate.yml'
+      - 'ffmpeg/patches/n9.1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpeg-fate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install FATE sample sync dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes rsync
+      - name: Fetch FFmpeg 9.1
+        run: git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
+      - name: Apply OVCM-M integration
+        run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure FFmpeg with assertion checks
+        working-directory: ffmpeg-src
+        run: ./configure --assert-level=2
+      - name: Build FFmpeg
+        run: make -C ffmpeg-src --jobs=2
+      - name: List available FATE tests
+        run: make -C ffmpeg-src fate-list | tee fate-list.txt
+      - name: Synchronize upstream FATE sample corpus
+        run: make -C ffmpeg-src fate-rsync SAMPLES="$RUNNER_TEMP/fate-suite"
+      - name: Run upstream FATE suite
+        run: |
+          set -o pipefail
+          make -C ffmpeg-src --jobs=2 fate SAMPLES="$RUNNER_TEMP/fate-suite" 2>&1 | tee fate.log
+      - name: Upload FATE diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ffmpeg-fate-diagnostics
+          path: |
+            fate-list.txt
+            fate.log
+            ffmpeg-src/tests/data/fate/
+          if-no-files-found: ignore
+          retention-days: 3
