@@ -17,13 +17,14 @@ Write-Host "Policy: keep newest $KeepPerWorkflow completed runs per workflow, al
 Write-Host ("Mode: " + $(if ($Apply) { "DELETE" } else { "DRY RUN (no changes)" }))
 
 $pinned = [System.Collections.Generic.HashSet[string]]::new()
-$markdownFiles = @()
-foreach ($root in @("ffmpeg", "directshow", "mf-transform")) {
-    if (Test-Path $root) {
-        $markdownFiles += Get-ChildItem -Path $root -Recurse -File -Filter "*.md"
-    }
-}
-if (Test-Path "README.md") { $markdownFiles += Get-Item "README.md" }
+# Scan repository Markdown, including root handoff files such as PROJECT-STATUS.md
+# and AGENTS.md. Exclude generated/build trees so stale local outputs cannot pin runs.
+$markdownFiles = @(
+    Get-ChildItem -Path . -Recurse -File -Filter "*.md" |
+        Where-Object {
+            $_.FullName -notmatch '[\\/](\.git|build[^\\/]*|external|node_modules|out|dist)[\\/]'
+        }
+)
 foreach ($file in $markdownFiles) {
     $content = Get-Content -Raw $file.FullName
     foreach ($match in [regex]::Matches($content, "/actions/runs/(\d+)")) {
