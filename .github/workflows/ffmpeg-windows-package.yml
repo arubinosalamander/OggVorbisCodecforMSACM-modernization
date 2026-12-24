@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   windows-package:
@@ -217,3 +218,54 @@ jobs:
           path: ovcm-ffmpeg-test/
           if-no-files-found: error
           retention-days: 7
+
+  directshow-six-tag:
+    needs: windows-package
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Download six-tag OVCM AVI fixtures
+        uses: actions/download-artifact@v4
+        with:
+          name: ovcm-directshow-avi-fixtures
+          path: directshow-avi-fixtures
+          run-id: ${{ github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify complete six-tag fixture set
+        shell: pwsh
+        run: |
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $file = "directshow-avi-fixtures/OVCM-$tag.avi"
+            if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
+              throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
+            }
+          }
+      - name: Fetch pinned Microsoft DirectShow BaseClasses
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+          git -C external/Windows-classic-samples config core.longpaths true
+          git -C external/Windows-classic-samples sparse-checkout init --cone
+          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
+          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Configure DirectShow six-tag graph tests
+        shell: pwsh
+        run: |
+          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+          cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
+      - name: Build DirectShow decoder and graph tests
+        run: cmake --build build-dshow --config Release
+      - name: Register DirectShow decoder and run legacy plus all six active-seek tests
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
+          $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
+          $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
+          ctest --test-dir build-dshow -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph seek matrix failed: $LASTEXITCODE" }
+          $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
