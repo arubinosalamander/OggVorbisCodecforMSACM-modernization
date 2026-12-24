@@ -22,7 +22,7 @@ jobs:
     outputs:
       covered_by_full_windows: ${{ steps.changes.outputs.covered_by_full_windows }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: changes
@@ -45,12 +45,12 @@ jobs:
     if: needs.detect.outputs.covered_by_full_windows != 'true'
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - name: Find latest Windows package run with AVI fixtures
         id: fixtures
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -79,7 +79,7 @@ jobs:
             }
             core.setFailed("No recent Windows package run has an unexpired six-tag AVI fixture artifact. Run ffmpeg-windows-package.yml once first.");
       - name: Download six-tag OVCM AVI fixtures
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ovcm-directshow-avi-fixtures
           path: directshow-avi-fixtures
@@ -98,7 +98,7 @@ jobs:
       # Encode directly into an AVI with video: stream-copying the audio through
       # the demuxer can change the VBR timing. This is a diagnostic fixture.
       - name: Download FFmpeg for AVI layout experiment
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ovcm-ffmpeg-windows-x64
           path: ffmpeg-package
@@ -161,13 +161,13 @@ jobs:
           Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
           Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
           Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vorbis-directshow-x64
           path: vorbis-directshow-x64.zip
           if-no-files-found: error
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: directshow-targeted-logs
