@@ -149,9 +149,12 @@ void test_mode(const Mode& mode) {
 
     // Real Ogg serial numbers are not guaranteed to match the serial used by
     // reconstructed/extradata header pages. Keep padding stream -1 unchanged.
-    if (!rewrite_audio_serial(compressed, 0x12345678)) {
-        std::fprintf(stderr, "mode %04x: no Ogg audio pages rewritten\n",
-            mode.tag);
+    const size_t rewritten_pages =
+        rewrite_audio_serial(compressed, 0x12345678);
+    if (rewritten_pages < 3) {
+        std::fprintf(stderr,
+            "mode %04x: expected multiple Ogg audio pages, rewrote %zu\n",
+            mode.tag, rewritten_pages);
         std::exit(1);
     }
 
