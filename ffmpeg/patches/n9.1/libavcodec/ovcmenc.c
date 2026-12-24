@@ -65,6 +65,8 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     if (avctx->bit_rate <= 0 || avctx->bit_rate / 8 > UINT32_MAX)
         return AVERROR(EINVAL);
 
+    /* Packet PTS and durations are expressed in PCM samples. */
+    avctx->time_base = (AVRational){ 1, avctx->sample_rate };
     s->average_bytes_per_second = avctx->bit_rate / 8;
     ret = ovcm_encoder_create(s->tag, avctx->sample_rate,
         avctx->ch_layout.nb_channels, s->average_bytes_per_second,
