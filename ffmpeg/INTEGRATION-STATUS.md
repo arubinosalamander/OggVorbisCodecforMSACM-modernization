@@ -63,7 +63,8 @@ Commits `14ec3e5f4084d891ed3c8c53642c313738928918` and `71fd209b7083e03d369dd8ff
 
 - Linux run #324 (seek-to-zero): **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579878567. The six-tag WAVE/Wave64/AVI matrix, 22050 Hz mono, and pipe tests passed with the new `-ss 0` checks.
 - Linux run #325 (WAV seek-to-zero plus 0.1-second near-start): **runtime matrix passed** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51580263949. All six tags passed `-ss 0` and `-ss 0.1` with zero PCM alignment error; WAV/Wave64/AVI seeks, 22050 Hz mono, and non-seekable pipe tests also passed. Diagnostic artifact upload was still running.
-- Linux run #326 adds 0.1-second near-start seeks for Wave64 and AVI: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672 (queued).
+- Linux run #326 adds 0.1-second near-start seeks for Wave64 and AVI: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672 (in progress).
+- Windows run #208 adds 0.1-second near-start seeks for Wave64 and AVI: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038 (in progress).
 - Windows run #207 (WAVE near-start): https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51580319074; FFmpeg compilation was in progress at last check.
 - Windows run #208 adds 0.1-second near-start seeks for Wave64 and AVI: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038 (in progress).
 
@@ -96,7 +97,7 @@ The first integrated six-tag graph run confirms active-playback seeking and Stop
 
 CTest evidence from Windows run #200: the legacy fixture passed with 861,952 PCM bytes and final time 48,863,492 (about 4.886 s, within the 150 ms tolerance). Generated tags 0x674f and 0x676f produced zero PCM; 0x6750, 0x6751, 0x6770, and 0x6771 produced only 6,400 bytes and final time 362,812 (about 36 ms), versus 882,000 bytes expected for five seconds.
 
-Commit `eefa52314a5f7e97211bd8284445f3ae4292263e` adds preflight diagnostics for graph and AVI Splitter `GetDuration`, `GetCurrentPosition`, and `GetStopPosition`, before and after the segment-stop `SetPositions` call. This should distinguish a bad duration/stop report from downstream delivery failure.
+Commit `eefa52314a5f7e97211bd8284445f3ae4292263e` adds preflight diagnostics for graph and AVI Splitter `GetDuration`, `GetCurrentPosition`, and `GetStopPosition`, before and after the segment-stop `SetPositions` call. Windows run #209 is compiling and will execute these probes: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581387027. This should distinguish a bad duration/stop report from downstream delivery failure.
 
 The downloaded synthetic AVI fixtures have `strh` lengths of 518–519 chunks with `dwScale=256` and `dwRate=11025` (about 12.03–12.05 seconds), with matching `idx1` entry counts. Their `WAVEFORMATEX.nBlockAlign` is 4. The exact short-segment report from DirectShow remains to be confirmed from the CTest log.
 
