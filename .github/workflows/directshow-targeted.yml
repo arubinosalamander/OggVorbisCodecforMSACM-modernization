@@ -135,7 +135,7 @@ jobs:
           cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
-      - name: Probe 674f segment-stop with header chunks excluded from byte clock
+      - name: Probe 674f segment-stop after stripping duplicate Mode-1 header chunks
         env:
           OVCM_SEGMENT_ONLY: '1'
         shell: pwsh
