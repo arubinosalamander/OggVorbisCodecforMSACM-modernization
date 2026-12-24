@@ -8,6 +8,8 @@
 ## Scope and changes
 - Preserve the original ACM codec and its documentation. Keep modern MFT/CLI, DirectShow and FFmpeg integration changes scoped to their components.
 - Prefer small, reviewable changes and regression tests. Do not claim a fix until the relevant tests pass on the affected platform.
+- Keep canonical FFmpeg-generated AVI fixture artifacts immutable. DirectShow-specific compatibility transforms must operate only on downloaded test copies after artifact upload.
+- For segment-stop validation, check PCM byte count and final media time, and compare the emitted PCM byte-for-byte with the corresponding prefix of the full-decode baseline.
 - Use the GitHub connector and hosted CI when working remotely. Do not assume a local checkout or ask the user to run local Git/PowerShell commands.
 - Do not delete workflow runs, artifacts, releases, branches or issues without explicit approval and a reviewed selection. Preserve linked evidence and active runs.
 - Follow ffmpeg/CI-OPERATIONS.md for CI scope, artifact retention and run-history policy. Documentation-only changes should not trigger full builds.
