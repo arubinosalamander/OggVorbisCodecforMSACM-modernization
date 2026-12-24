@@ -75,16 +75,17 @@ muxer and demuxer for non-seekable PCM pipe validation.
 - [x] Non-seekable WAV input/output through pipes, including EOF drain.
 - [ ] WAV/Wave64/AVI seek/preroll at multiple timestamps across all six tags,
       comparing seeked PCM against the corresponding full-decode segment;
-      also verify the supplied legacy AVI fixture and OVCM WAVE pipe streaming
-      for all six tags (Windows CI running).
+      also verify the supplied legacy AVI fixture, 22050 Hz mono, and OVCM
+      WAVE/raw-PCM pipe streaming (Windows CI rerun pending after test-harness fix).
 - [x] AVI seek/preroll and decoder reset runtime validation on Linux.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
 The Linux FFmpeg 9.1 runtime workflow has passed the round-trip, AVI
-seek/reset, and non-seekable pipe checks. The expanded multi-position
-WAV/Wave64/AVI seek matrix and six-mode Windows pipe checks are being exercised
-by the Windows package workflow. Keep this
+seek/reset, and non-seekable pipe checks. The Windows package workflow reached
+the legacy AVI seek comparison, then exposed a missing test-script copy; the
+package now includes that script, and the full matrix still needs a successful
+rerun. Keep this
 integration in draft until those checks and the remaining lifecycle tests pass.
 
 ## Useful upstream references
