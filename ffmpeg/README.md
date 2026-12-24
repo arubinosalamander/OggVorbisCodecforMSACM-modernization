@@ -99,6 +99,9 @@ Then play the selected capture device through FFplay's SDL audio output:
 ffplay.exe -f dshow -i audio="Microphone (device name)" -vn
 ```
 
+For the full Windows speaker/backend, live-stream, and DirectShow capture
+acceptance procedure, see [WINDOWS-LIVE-PLAYBACK-TEST.txt](WINDOWS-LIVE-PLAYBACK-TEST.txt).
+
 Inspect streams and codec tags:
 
 ```bat
