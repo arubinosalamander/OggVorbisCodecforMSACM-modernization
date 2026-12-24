@@ -1,12 +1,14 @@
 #pragma once
 #include "encoder.h"
 #include <cmath>
+#include <cstdio>
 namespace vorbis_mf {
 class Decoder {
  ogg_sync_state sync{}; ogg_stream_state stream{};
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
+ unsigned resume_trace_pages_=0;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
@@ -25,7 +27,18 @@ class Decoder {
    // A byte-level seek may start in the middle of an Ogg page. libogg
    // returns -1 after skipping unsynchronized bytes; keep scanning until
    // the next complete capture pattern instead of aborting the stream.
-   if(result<0) continue;
+   if(result<0) {
+    if(resume_trace_pages_) {
+     std::fprintf(stderr,"OVCM resume pageout hole fill=%ld returned=%ld\\n",sync.fill,sync.returned);
+     --resume_trace_pages_;
+    }
+    continue;
+   }
+   const bool trace_resume=resume_trace_pages_>0;
+   if(trace_resume) std::fprintf(stderr,
+     "OVCM resume page pageno=%ld granule=%lld serial=%d packetno_before=%lld stream_pageno=%ld\\n",
+     ogg_page_pageno(&pg),static_cast<long long>(ogg_page_granulepos(&pg)),
+     ogg_page_serialno(&pg),static_cast<long long>(stream.packetno),stream.pageno);
    int serial=ogg_page_serialno(&pg);
    // The legacy pseudo-CBR padding stream uses serial -1. Ogg audio stream
    // serial numbers are otherwise arbitrary; do not assume the encoder's
@@ -47,10 +60,15 @@ class Decoder {
    // Ignore other logical streams (including muxer-specific metadata or
    // padding streams) after binding to the first audio candidate.
    if(serial!=audio_serial_) continue;
-   require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
+   int pagein_result=ogg_stream_pagein(&stream,&pg);
+   if(trace_resume) std::fprintf(stderr,"OVCM resume pagein=%d packetno=%lld\\n",
+     pagein_result,static_cast<long long>(stream.packetno));
+   require(pagein_result==0,"pagein");
    int packet;
    bool audio_packet_seen=false;
    while((packet=ogg_stream_packetout(&stream,&op))!=0) {
+    if(trace_resume) std::fprintf(stderr,"OVCM resume packet status=%d packetno=%lld bytes=%ld\\n",
+      packet,static_cast<long long>(packet>0?op.packetno:-1),packet>0?op.bytes:0);
     // A seek can begin on a page whose first packet is continued from an
     // earlier page. libogg reports that missing fragment as a packet hole;
     // discard only that damaged packet and resume at the next complete one.
@@ -111,6 +129,13 @@ class Decoder {
      if(seek_preroll_) seek_preroll_=false;
     }
    }
+   if(trace_resume) {
+    std::fprintf(stderr,"OVCM resume page end packetno=%lld vd_granule=%lld last_pcm_start=%lld granule_offset=%lld offset_valid=%d\\n",
+      static_cast<long long>(stream.packetno),static_cast<long long>(vd.granulepos),
+      static_cast<long long>(last_pcm_start_),static_cast<long long>(granule_offset_),
+      granule_offset_valid_?1:0);
+    --resume_trace_pages_;
+   }
   }
  }
 public:
@@ -148,6 +173,10 @@ public:
  void reset_sync_keep_stream() {
   ended=false;
   last_pcm_start_=-1;
+  resume_trace_pages_=6;
+  std::fprintf(stderr,"OVCM reset sync only serial=%d packetno=%lld pageno=%ld fill=%ld returned=%ld\\n",
+    audio_serial_,static_cast<long long>(stream_ok?stream.packetno:-1),
+    stream_ok?stream.pageno:-1,sync.fill,sync.returned);
   require(ogg_sync_reset(&sync)==0,"transport sync reset");
  }
  void reset_for_seek(bool preroll=true) {
