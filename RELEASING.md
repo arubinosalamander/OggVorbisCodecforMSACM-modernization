@@ -7,7 +7,9 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 ## Branch and source policy
 
 - `master` is the canonical branch for release commits and tags.
-- `ffmpeg-integration` is the integration work branch. Complete validation there, integrate the finished work into `master`, and build/tag the release from the resulting `master` commit.
+- Historical work sequence: `archive/master-legacy` → `directshow-v0.1.0-20261224` → `ffmpeg-integration` → `master`. This is the intended progression; current refs have diverged and their behind-side commits must be reconciled, not discarded.
+- Complete FFmpeg qualification on `ffmpeg-integration`; reconcile it with current `master` through a reviewable integration branch/PR while preserving all 23 master-only commits; merge the validated result into `master` and release only from that resulting `master` commit.
+- After successful integration, rename `ffmpeg-integration` to `ffmpeg-9.1-YYYYMMDD` (substitute the actual FFmpeg version and integration date), verify the renamed ref retains the exact old tip, and keep it as a historical snapshot. Do not rename it before integration succeeds.
 - Never tag `ffmpeg-integration` or a component-only snapshot for a coordinated release.
 - `directshow-v0.1.0-20261224` and the older alpha tags are historical; do not move or reuse them.
 - The original ACM driver is retained in the repository but is not one of the three modernization packages in this release set.
