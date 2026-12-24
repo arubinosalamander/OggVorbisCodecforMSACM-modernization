@@ -270,3 +270,10 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 - Hosted audit [51642048252](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642048252) succeeded in dry-run mode. It enumerated 1,343 feature-branch workflow runs across 33 date windows: 1,340 completed, 3 active, 56 pinned from documentation/issues, and 1,186 older completed candidates under the keep-newest-20-per-workflow rule.
 - Artifact inventory in that audit: 90 feature-branch artifacts / 118 across the repository; 45 protected by active or pinned runs; 20 candidates (~0.05 GiB). No artifacts or workflow runs were deleted.
 - The candidate list is an audit artifact only. Re-run the dry-run immediately before any cleanup and review every selected ID. Do not delete without explicit approval.
+
+
+## Node 24 migration validation update (2026-12-25)
+
+- FFmpeg patch-check [51642063641](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642063641) passed with no Node.js 20 deprecation warning.
+- Linux runtime [51642072548](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642072548) passed the bridge test, six-tag WAV/Wave64/AVI round trips and seek matrices, 22.05 kHz mono/legacy-rate tests, and non-seekable pipe decoding. PCM comparison logs reported zero mean absolute error and zero frame shift for pipe captures. The build emitted compiler warnings in upstream FFmpeg libavcodec/vlc.c and a shallow-tag resolution warning, but the build and all tests completed successfully. No Node.js 20 deprecation warning was emitted.
+- MFT [51642089227](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642089227) and retention audit [51642048252](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642048252) also passed after the action migration. Windows package [51642081482] and targeted DirectShow [51642056248] remain in progress.
