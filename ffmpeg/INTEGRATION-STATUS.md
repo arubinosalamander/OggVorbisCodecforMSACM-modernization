@@ -182,3 +182,11 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Result: 6/7 passed. Tags 0x6750, 0x6751, 0x676f, 0x6770 and 0x6771 passed segment-stop; only 0x674f failed with 841,984 PCM bytes versus 882,000 expected and final time 4.773 seconds. The legacy fixture passed.
 - This separates the byte-clock issues: 0x6770/0x6771 segment-stop is good, while their earlier 2,048-frame failure is specifically in Stop/Run. 0x674f remains a segment-stop under-delivery issue.
 - [Run 51612636862](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612636862) is queued/running the nBlockAlign-only experiment, preserving nAvgBytesPerSec and every AVI stream-header field. It is the next decisive comparison; do not infer its result until all tests complete.
+
+
+## nBlockAlign-only experiment (run 51612636862, 2026-12-24)
+
+- [Targeted run 51612636862](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612636862) modified only WAVEFORMATEX.nBlockAlign from 0 to 1; nAvgBytesPerSec and all AVI stream-header fields were verified unchanged for all six tags.
+- Segment-stop-only result: 1/7 passed (legacy fixture only); all six generated tags delivered zero PCM. Graph durations were grossly inflated: ~3,426 seconds for 0x674f, ~3,346 seconds for 0x6750/0x6751, and ~15,675 seconds for 0x676f/0x6770/0x6771.
+- Conclusion: nBlockAlign=1 with the original AVI stream timebase is not viable. The AVI Splitter interprets the variable-size payload as a byte/sample clock, so preserving the original page-count timebase while changing block alignment causes huge durations.
+- Next experiment: do not mutate the generated video-bearing AVI at all. Keep canonical nBlockAlign=0, verify it with ffmpeg/tests/check_avi_header.py, and run the segment-stop-only six-tag matrix. This tests whether video-bearing AVI alone resolves the earlier splitter connection problem.
