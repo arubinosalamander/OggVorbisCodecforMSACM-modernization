@@ -59,11 +59,13 @@ jobs:
             $fixtures = Get-ChildItem directshow-avi-fixtures -Filter 'OVCM-*.avi' | Sort-Object Name
             if ($fixtures.Count -ne 6) { throw "Expected six OVCM AVI fixtures, found $($fixtures.Count)" }
             $exe = (Resolve-Path build-dshow/Release/directshow_graph_seek.exe).Path
+            $failedFixtures = @()
             foreach ($fixture in $fixtures) {
               Write-Host "DirectShow six-tag and running-seek regression: $($fixture.Name)"
               & $exe $fixture.FullName
-              if ($LASTEXITCODE -ne 0) { throw "DirectShow graph test failed for $($fixture.Name): $LASTEXITCODE" }
+              if ($LASTEXITCODE -ne 0) { $failedFixtures += $fixture.Name }
             }
+            if ($failedFixtures.Count -gt 0) { throw "DirectShow graph tests failed: $($failedFixtures -join ', ')" }
           }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
