@@ -4,6 +4,16 @@ This repository contains the original Windows Audio Compression Manager (ACM) Vo
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the in-tree FFmpeg 9.1 integration is under [`ffmpeg/`](ffmpeg/README.md).
 
+## Current integration handoff
+
+The active FFmpeg/DirectShow integration work is tracked on the `ffmpeg-integration` branch.
+
+- [Current technical status and handoff log](ffmpeg/INTEGRATION-STATUS.md)
+- [Master integration issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
+- [DirectShow generated-AVI segment-stop investigation #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3)
+
+These records contain technical progress and test results only; personal information must not be added.
+
 ## Media Foundation Transform and command-line tools
 
 The `mf-transform/` project provides:
