@@ -92,3 +92,6 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 
 - Updated [DirectShow seeking design](directshow/SEEKING_DESIGN.md) to document the actual overlap-preserving Stop/Run resume path, distinguish it from real seek resets, and record issue #4's acceptance gate. Documentation-only; no build required.
 - Replaced the Linux FFmpeg runtime workflow's abbreviated inline WAVE header assertion with the shared [check_wave_header.py](ffmpeg/tests/check_wave_header.py) regression check. This adds the same strict checks used by the Windows package workflow, including `nBlockAlign=0`, exact extra-data length, and mode-specific header expectations. Commit [f8fa29f](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/f8fa29fc856fe916f51def32cb903aaf9aa726f0); Linux runtime CI result pending.
+
+
+- CodeQL Default setup coverage: GitHub scans pushes to the default branch and protected branches, plus PRs targeting those branches. Since `master` is default but branch-protection state for `ffmpeg-integration` could not be read, feature-branch push coverage remains unverified. A PR targeting master receives CodeQL PR coverage. Do not restore the conflicting custom CodeQL workflow while Default setup is enabled.
