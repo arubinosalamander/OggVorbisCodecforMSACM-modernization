@@ -339,3 +339,12 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - This run validates changing-picture frame content and sample timestamp alignment; it does not establish event-level audio/video correspondence or perceptual lip-sync. Those remain separate real-world playback validation.
 - The earlier audio-only artifact gap in run 51634923197 is resolved: the full workflow now remuxes the six downloaded fixture copies with a generated moving-picture AVI, leaving canonical FFmpeg fixture artifacts unchanged.
 - [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) was closed based on this integrated evidence. Broader malformed/truncated media, reconnect/discontinuity and real-world compatibility coverage remains in issue #2.
+
+
+## DirectShow Stop/Run resume fix — final integrated validation (2026-12-25)
+
+- The final Windows package + integrated DirectShow run [51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675) completed successfully: package job passed and the integrated DirectShow job passed **14/14 CTests, zero failures**.
+- The integrated matrix covered the legacy fixture and six generated OVCM tags. All six generated tags retained Stop/Run PCM alignment at exactly 1,024 frames, preserving the existing acceptance bound.
+- All six moving-picture A/V cases passed. Full playback reported 516 audio samples and 300 changing video frames with zero start/end delta. Segment-stop reported 126 changing video frames; maximum audio/video end delta was 643,084 ticks (64.31 ms), within the 800,000-tick (80 ms) tolerance.
+- Independent targeted DirectShow run [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) passed 13/13 tests.
+- The Stop/Run resume issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) was closed after the integrated and targeted matrices passed. The existing 1,024-frame bound was not relaxed.
