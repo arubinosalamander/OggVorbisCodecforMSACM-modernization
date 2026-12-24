@@ -36,17 +36,17 @@ jobs:
       - uses: actions/checkout@v7
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             git
             make
             diffutils
             pkgconf
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-python
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
       - name: Build bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
@@ -81,7 +81,7 @@ jobs:
           # ldd includes transitive dependencies (for example libiconv and zlib).
           for binary in ffmpeg-src/ffmpeg.exe bridge-build/*ovcm_ffmpeg_bridge*.dll; do
             ldd "$binary" || true
-          done | grep -oE '/mingw64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
+          done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
