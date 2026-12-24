@@ -18,7 +18,7 @@ The initial branch inventory contained six workflow definitions. After the first
 | `mf-transform.yml` | MFT build/test and MFT package only | Trigger narrowed to MFT/shared codec inputs; duplicate bridge and source archives removed |
 | `release.yml` | Tag-triggered release build and publication | Release-only; keep |
 
-At inventory time GitHub reported 1,478 workflow runs and 1,032 artifacts (about 9.7 GiB total). The artifact list contained eight artifact names. Largest accumulated groups were:
+Initial inventory: 1,478 workflow runs and 1,032 artifacts. After the workflow-edit validation runs uploaded four additional artifacts, the current inventory is 1,036 artifacts totaling 9.71 GiB. The artifact list contained eight artifact names. Largest accumulated groups were:
 
 - `ovcm-ffmpeg-windows-x64`: 117 artifacts, about 6.3 GiB.
 - `ffmpeg-seek-diagnostics`: 91 artifacts, about 3.0 GiB.
@@ -111,6 +111,16 @@ Implemented on `ffmpeg-integration`:
 - Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
 - Added workflow concurrency cancellation for superseded pushes to patch-check, Linux runtime, Windows package and MFT workflows.
 - Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
-- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run and retains the newest three artifacts per artifact name. At the baseline inventory, this selects approximately 1,008 of 1,032 artifacts (about 9.7 GiB) for deletion; review the dry-run output before using `-Apply`.
+- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run and retains the newest three artifacts per artifact name. At the latest inventory, keeping three per each of eight names leaves 24 artifacts and selects 1,012 of 1,036 artifacts (most of the 9.71 GiB) for deletion; review the live dry-run output before using `-Apply`.
 
 The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
+
+
+## Validation after first consolidation pass
+
+- Patch Check #264 passed after workflow edits: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596862040
+- MFT #464 passed after its trigger/package reduction: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596741300
+- Optimized Windows package #236 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596879097
+- Optimized Linux runtime #337 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596871052
+- Older Windows runs #232 and #233 were already running before concurrency cancellation was introduced. They do not carry the new workflow policy and should be cancelled manually; keep #236 as the current Windows validation.
+- The old standalone DirectShow workflow run #187 failed while attempting to download fixtures. Its definition has now been removed from both branches, so it will not be triggered by future package completions.
