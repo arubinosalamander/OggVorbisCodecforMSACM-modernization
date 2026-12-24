@@ -200,6 +200,12 @@ jobs:
           name: ffmpeg-seek-diagnostics
           path: |
             seek-trace-*.log
+            full-trace.log
+            seek-trace.log
+            full-w64.log
+            seek-w64.log
+            diagnostic-*.wav
+            diagnostic-*.w64
             fixture-decoded.wav
             fixture-seek-*.wav
             input.wav
