@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: ffmpeg-fate-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   fate:
