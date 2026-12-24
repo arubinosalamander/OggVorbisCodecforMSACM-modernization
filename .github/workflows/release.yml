@@ -411,10 +411,9 @@ jobs:
       - name: Verify exact release asset set
         run: |
           set -euo pipefail
-          test -s release-assets/vorbis-mf-transform-x64.zip
-          test -s release-assets/vorbis-directshow-x64.zip
-          test -s release-assets/vorbis-ffmpeg-x64.zip
-          test "$(find release-assets -maxdepth 1 -type f -name '*.zip' | wc -l)" -eq 3
+          python3 .github/scripts/verify_release_packages.py release-assets \
+            --source-commit "$GITHUB_SHA" \
+            --version "$GITHUB_REF_NAME"
       - name: Publish one coordinated prerelease
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
