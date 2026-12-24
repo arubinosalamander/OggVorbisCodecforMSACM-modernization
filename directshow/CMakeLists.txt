@@ -74,4 +74,7 @@ if(BUILD_TESTING)
       COMMAND directshow_graph_seek "${OVCM_DIRECTSHOW_FIXTURE_DIR}/OVCM-${tag}.avi" "0x${tag}")
     set_tests_properties(directshow_graph_seek_${tag} PROPERTIES TIMEOUT 120)
   endforeach()
+  add_test(NAME directshow_graph_av_sync_674f
+    COMMAND directshow_graph_seek "${OVCM_DIRECTSHOW_FIXTURE_DIR}/OVCM-674f.avi" "0x674f" --av-sync)
+  set_tests_properties(directshow_graph_av_sync_674f PROPERTIES TIMEOUT 120)
 endif()
