@@ -229,41 +229,6 @@ int main() {
     require(!seek_pcm.empty() && seek_pcm.size()%unit==0,
             "decoder did not recover after skipped Ogg page");
 
-    // Truncate the final audio Ogg page by one byte. The parser must discard
-    // that incomplete/corrupt tail without damaging PCM from prior complete
-    // pages. This exercises the same tail condition seen with interrupted AVI
-    // and pipe inputs without requiring a particular final-page PCM length.
-    size_t last_audio_page_end=0;
-    for(size_t p=0;p+27<=compressed.size();) {
-     require(compressed[p]=='O' && compressed[p+1]=='g' &&
-             compressed[p+2]=='g' && compressed[p+3]=='S',
-             "invalid Ogg page while locating truncation boundary");
-     const size_t segments=compressed[p+26];
-     require(p+27+segments<=compressed.size(),"truncated Ogg lacing while locating tail");
-     size_t body=0;
-     for(size_t i=0;i<segments;++i) body+=compressed[p+27+i];
-     const size_t page_size=27+segments+body;
-     require(p+page_size<=compressed.size(),"truncated Ogg body while locating tail");
-     const uint32_t serial=uint32_t(compressed[p+14]) |
-       (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
-       (uint32_t(compressed[p+17])<<24);
-     if(serial==uint32_t(audio_serial)) last_audio_page_end=p+page_size;
-     p+=page_size;
-    }
-    require(last_audio_page_end>1,"truncation fixture has no audio page");
-    Decoder truncated_decoder(rate,ch,hdr);
-    Bytes truncated_pcm;
-    for(size_t p=0;p<last_audio_page_end-1;) {
-     const size_t n=std::min<size_t>(997,last_audio_page_end-1-p);
-     Bytes x=truncated_decoder.push(compressed.data()+p,n);
-     append(truncated_pcm,x.data(),x.size());
-     p+=n;
-    }
-    truncated_decoder.finish();
-    require(!truncated_pcm.empty() && truncated_pcm.size()<=pcm.size() &&
-            std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()),
-            "truncated final Ogg page damaged the complete PCM prefix");
-
     // A segment restart after EOS must retain the parsed out-of-band setup
     // headers while resetting Ogg transport and Vorbis synthesis state.
     // This models looping back to the beginning without rebuilding the
@@ -286,6 +251,40 @@ int main() {
     seek_decoder.finish();
     require(loop_pcm==pcm,"duplicate in-band headers or post-EOS reset changed PCM");
    }
+   // Truncate the final audio Ogg page by one byte. The parser must discard
+   // that incomplete/corrupt tail without damaging PCM from prior complete
+   // pages. This exercises the same tail condition seen with interrupted AVI
+   // and pipe inputs without requiring a particular final-page PCM length.
+   size_t last_audio_page_end=0;
+   for(size_t p=0;p+27<=compressed.size();) {
+    require(compressed[p]=='O' && compressed[p+1]=='g' &&
+            compressed[p+2]=='g' && compressed[p+3]=='S',
+            "invalid Ogg page while locating truncation boundary");
+    const size_t segments=compressed[p+26];
+    require(p+27+segments<=compressed.size(),"truncated Ogg lacing while locating tail");
+    size_t body=0;
+    for(size_t i=0;i<segments;++i) body+=compressed[p+27+i];
+    const size_t page_size=27+segments+body;
+    require(p+page_size<=compressed.size(),"truncated Ogg body while locating tail");
+    const uint32_t serial=uint32_t(compressed[p+14]) |
+      (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
+      (uint32_t(compressed[p+17])<<24);
+    if(serial==uint32_t(audio_serial)) last_audio_page_end=p+page_size;
+    p+=page_size;
+   }
+   require(last_audio_page_end>1,"truncation fixture has no audio page");
+   Decoder truncated_decoder(rate,ch,hdr);
+   Bytes truncated_pcm;
+   for(size_t p=0;p<last_audio_page_end-1;) {
+    const size_t n=std::min<size_t>(997,last_audio_page_end-1-p);
+    Bytes x=truncated_decoder.push(compressed.data()+p,n);
+    append(truncated_pcm,x.data(),x.size());
+    p+=n;
+   }
+   truncated_decoder.finish();
+   require(!truncated_pcm.empty() && truncated_pcm.size()<=pcm.size() &&
+           std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()),
+           "truncated final Ogg page damaged the complete PCM prefix");
    std::printf("tag=%04x rate=%u ch=%u quality=%u compressed=%zu pcm=%zu\\n",
                m.tag,rate,ch,quality,compressed.size(),pcm.size());
   }
