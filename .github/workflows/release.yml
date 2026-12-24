@@ -344,6 +344,7 @@ jobs:
             "bridge_runtime":"OVCM FFmpeg bridge",
             "executables":["ffmpeg.exe","ffplay.exe","ffprobe.exe"],
             "ffplay_audio_backend":"SDL2",
+            "ffplay_windows_audio_drivers":["wasapi","directsound","winmm"],
             "capture_input_devices":["dshow"],
             "network_protocols":["http","https","tcp","udp","rtp","tls"],
             "live_demuxers":["rtsp","sdp","rtp"],
