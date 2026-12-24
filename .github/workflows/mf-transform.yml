@@ -55,11 +55,14 @@ jobs:
         with:
           name: vorbis-mf-transform-x64
           path: vorbis-mf-transform-x64.zip
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ovcm-ffmpeg-bridge-x64
           path: ovcm-ffmpeg-bridge-x64.zip
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: vorbis-mf-transform-source
           path: vorbis-mf-transform-source.zip
+          retention-days: 7
