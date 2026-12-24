@@ -120,6 +120,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         AM_MEDIA_TYPE mt{};
         hr=input_pin ? input_pin->ConnectionMediaType(&mt) : E_POINTER;
         if (input_pin) input_pin->Release();
+        std::fprintf(stderr,"Connected decoder input media type: hr=0x%08lx\\n",static_cast<unsigned long>(hr));
         if (FAILED(hr)) goto cleanup;
         if (mt.formattype!=FORMAT_WaveFormatEx || mt.cbFormat<sizeof(WAVEFORMATEX) ||
             reinterpret_cast<const WAVEFORMATEX*>(mt.pbFormat)->wFormatTag!=expected_tag) {
