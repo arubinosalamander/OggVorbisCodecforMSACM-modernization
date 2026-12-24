@@ -33,8 +33,12 @@ Branch: `ffmpeg-integration`
   - 22050 Hz mono legacy-rate headers and seek matrix passed for all six tags.
   - Non-seekable WAVE pipe input/output passed for all six tags.
   - Diagnostic artifact upload passed.
-- FFmpeg Windows test package run #202: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579210655
-  - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
+- FFmpeg Windows test package run #204: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579903390
+  - Latest commit includes seek-to-zero tests and additional DirectShow segment-stop diagnostics; runner setup was in progress.
+- FFmpeg Windows test package run #203: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579885290
+  - Includes seek-to-zero tests for all six WAVE tags; runner setup was in progress.
+- FFmpeg 9.1 Linux runtime run #324: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579878567
+  - New regression: `-ss 0` must preserve the first audio page after FFmpeg flush; run was in configure stage.
 - FFmpeg 9.1 Linux runtime run #323: **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579220154
   - Complete six-tag WAV/Wave64/AVI matrix, 22050 Hz mono tests, and non-seekable pipe tests passed again.
 - FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
@@ -49,6 +53,8 @@ Branch: `ffmpeg-integration`
 - The separate Vorbis MFT Windows x64 workflow completed successfully for the current integration revisions, including commit `dd522ce064abc1f3cc3870dadc1884e770edb524`.
 - Workflow path filters now exclude progress and documentation files (`ffmpeg/INTEGRATION-STATUS.md`, FFmpeg design/readme files, and DirectShow design/readme files) so documentation-only updates do not launch full codec builds. Source and workflow changes still trigger CI.
 
+A follow-up commit `49f24baed92364c560795a32109cd33bf67e7dc0` also logs `GetCurrentPosition` and `GetStopPosition` around DirectShow segment-stop tests to diagnose any per-tag stop-position mismatch.
+
 ## FFmpeg seek-to-zero regression added
 
 Commits `14ec3e5f4084d891ed3c8c53642c313738928918` and `71fd209b7083e03d369dd8ff6919787c04d6bacc` add an explicit `-ss 0` test for every WAVE tag on Linux and Windows. This checks that an FFmpeg decoder flush at the start of the stream does not discard the first audio page as if it were nonzero-seek preroll. Linux run #324 is queued to validate it; Windows package run #203 will validate the Windows path.
@@ -60,7 +66,7 @@ Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback s
 - `IMediaSeeking::GetCurrentPosition` must now be within 4.8–5.2 seconds after requesting 5 seconds (previously 4.5–6.0 seconds).
 - The PCM match is restricted to the 4.8–5.2 second baseline window rather than 5–8 seconds. This prevents a periodic test signal from allowing a one-second seek error to match elsewhere in the baseline.
 - The output timestamp is still not used as an absolute seek criterion because DirectShow may rebase sample times for a new segment. The test uses requested position, discontinuity, and PCM content.
-- The new Windows run #201 will validate this stricter assertion across the six AVI tags.
+- The Windows runs #203/#204 will validate this stricter assertion across the six AVI tags.
 
 ## Immediate next checks
 
