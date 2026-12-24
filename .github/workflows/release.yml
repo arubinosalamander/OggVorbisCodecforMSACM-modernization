@@ -9,6 +9,12 @@ on:
       - "v*"
     paths:
       - ".github/workflows/release.yml"
+      - ".github/workflows/ffmpeg-fate.yml"
+      - ".github/workflows/ffmpeg-runtime-linux.yml"
+      - ".github/workflows/ffmpeg-patch-check.yml"
+      - ".github/workflows/ffmpeg-windows-package.yml"
+      - ".github/workflows/mf-transform.yml"
+      - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
       - "mf-transform/**"
       - "directshow/**"
@@ -21,6 +27,12 @@ on:
       - master
     paths:
       - ".github/workflows/release.yml"
+      - ".github/workflows/ffmpeg-fate.yml"
+      - ".github/workflows/ffmpeg-runtime-linux.yml"
+      - ".github/workflows/ffmpeg-patch-check.yml"
+      - ".github/workflows/ffmpeg-windows-package.yml"
+      - ".github/workflows/mf-transform.yml"
+      - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
       - "mf-transform/**"
       - "directshow/**"
