@@ -85,7 +85,10 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i encoded.wav -c:a pcm_s16le decoded.wav
           test -s decoded.wav
-          rm input.wav encoded.wav decoded.wav fixture-decoded.wav
+          # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
+          test -s pipe-decoded.wav
+          rm input.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav
       - uses: actions/upload-artifact@v4
         with:
           name: ovcm-ffmpeg-windows-x64
