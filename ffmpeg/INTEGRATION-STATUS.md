@@ -24,32 +24,30 @@ This file is the technical progress log for FFmpeg integration and the related D
 
 Branch: `ffmpeg-integration`
 
-- Current progress-log commit before this update: `d3d42283f534c957941ecf8bc324f5efbbcc6e7e`.
-- FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
-  - Bridge build passed.
-  - FFmpeg 9.1 fetch and patch passed.
-  - FFmpeg compilation was in progress at last inspection.
-  - Portable package and Windows DirectShow six-tag tests had not started yet.
-- FFmpeg 9.1 Linux runtime run #320: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727434
-  - Bridge build, FFmpeg patch/configure/build and codec registration passed.
+- FFmpeg 9.1 Linux runtime run #320: **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727434
+  - Bridge build, FFmpeg 9.1 patch/configure/build and codec registration passed.
   - Existing AVI fixture decode and AVI seek/reset passed.
   - Six-tag WAV, Wave64, and AVI round-trip/seek/PCM-comparison matrix passed.
-  - 22050 Hz mono legacy-rate header and seek matrix was in progress.
-  - Non-seekable pipe matrix remained pending.
+  - 22050 Hz mono legacy-rate headers and seek matrix passed for all six tags.
+  - Non-seekable WAVE pipe input/output passed for all six tags.
+  - Diagnostic artifact upload passed.
+- FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
+  - Runner setup was in progress at last inspection; bridge, FFmpeg build, portable-package tests, and DirectShow matrix remain unconfirmed.
+- FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
+  - FFmpeg compilation passed; portable package assembly was in progress at last inspection.
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
-  - FFmpeg build and package assembly passed.
-  - Portable package smoke/seek tests were in progress when last checked; this run's API state had not advanced, so do not treat it as complete.
-- The separate Vorbis MFT Windows x64 workflow had completed successfully for commit `45633924d2026179553dac090e1083c892647301`.
+  - FFmpeg build and package assembly passed; final package test had not reached a confirmed terminal result.
+- The separate Vorbis MFT Windows x64 workflow completed successfully for commit `45633924d2026179553dac090e1083c892647301`.
+- Workflow path filters now exclude `ffmpeg/INTEGRATION-STATUS.md` so progress-only updates do not launch full codec builds. Workflow-file changes still trigger CI as intended.
 
 ## Immediate next checks
 
-1. Poll Linux run #320 for 22050 Hz mono and non-seekable pipe test results.
-2. Poll Windows run #196 for FFmpeg build, portable package smoke/seek tests, and dependent Windows 2022 DirectShow six-tag graph/active-seek matrix.
+1. Poll Windows run #200 and verify FFmpeg compilation, portable package creation, runtime-isolated smoke tests, and all seek comparisons.
+2. Verify the dependent Windows 2022 DirectShow six-tag graph/active-seek job. Do not claim six-tag DirectShow success until this job passes.
 3. Inspect CTest logs and workflow artifacts for any DirectShow failure; preserve exact failing tag, seek mode/position, HRESULT/assertion, and log excerpt.
 4. If failures occur, isolate and fix the specific case, then rerun targeted and full CI.
 5. Review FFmpeg n9.1 patch behavior for flush, discontinuity/reconnect, malformed/truncated input, and upstream FATE/regression coverage.
 6. Recheck Windows SDK compatibility changes against the current Windows runner/toolchain.
-7. Update this file and the linked GitHub issue after each meaningful result.
 
 ## Known remaining coverage
 
