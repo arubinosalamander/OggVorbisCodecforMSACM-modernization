@@ -4,10 +4,7 @@ on:
   push:
     tags:
       - "v*"
-    branches:
-      - ffmpeg-integration
-    paths:
-      - ".github/workflows/release.yml"
+
 
 permissions:
   contents: read
