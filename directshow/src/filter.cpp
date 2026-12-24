@@ -40,6 +40,11 @@ class LegacyVorbisFilter final : public CTransformFilter {
     static_cast<long double>(last_output_end_sample_)*10000000.0L/static_cast<long double>(input_.rate);
   return std::fabs(last_media-static_cast<long double>(start))<=1000000.0L;
  }
+ bool same_output_timestamp(REFERENCE_TIME timestamp) const {
+  return last_output_end_valid_ &&
+    std::fabs(static_cast<long double>(sample_time(last_output_end_sample_))-
+              static_cast<long double>(timestamp))<=1000000.0L;
+ }
  REFERENCE_TIME sample_time(ogg_int64_t sample) const {
   const long double ticks=static_cast<long double>(sample)*10000000.0L/
     static_cast<long double>(input_.rate);
@@ -164,7 +169,9 @@ public:
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
   try {
    if(in->IsDiscontinuity()==S_OK) {
-    if(!same_output_position(segment_start_)) last_output_end_valid_=false;
+    REFERENCE_TIME resume_start=0,resume_stop=0;
+    if(FAILED(in->GetTime(&resume_start,&resume_stop)) || !same_output_timestamp(resume_start))
+     last_output_end_valid_=false;
     pending_discontinuity_=true;
     first_input_time_valid_=false;
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
