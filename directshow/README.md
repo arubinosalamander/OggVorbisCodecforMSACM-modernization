@@ -34,7 +34,7 @@ The shared decoder has automated tests for contiguous granule-based PCM position
 
 **The complete DirectShow graph is now tested in Windows CI.** The test builds an AVI source/splitter → this decoder → a PCM-capture renderer graph. It verifies initial playback to EOS, bit-identical loop-to-zero playback, a nonzero seek after stopping, and a five-second seek while playback is running. The active seek checks the graph's current media position, the discontinuity marker on the first post-seek PCM, and PCM correspondence with uninterrupted playback.
 
-The FFmpeg Windows workflow generates AVI fixtures for all six legacy tags, and a follow-on DirectShow workflow runs the graph test against each one. All six modes passed, including the active-playback seek: 0x674f, 0x6750, 0x6751, 0x676f, 0x6770, and 0x6771. The supplied legacy `OVCM.AVI` fixture also passes with its 0x6771 tag.
+The FFmpeg Windows workflow generates AVI fixtures for all six legacy tags, and a follow-on DirectShow workflow runs the graph test against each one. All six modes passed, including the active-playback seek: 0x674f, 0x6750, 0x6751, 0x676f, 0x6770, and 0x6771. The supplied legacy `OVCM.AVI` fixture also passes with its 0x6771 tag. [Windows six-tag DirectShow matrix run](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51563926039).
 
 This remains an **α preview**, not a stable release. Stop→Run without a seek, Pause→Run, repeated rapid seeks, audio/video synchronization, other real-world files, and player-specific behavior remain separate coverage items. The CI result demonstrates the tested six-tag AVI paths; it does not establish universal compatibility or sample-accurate seeking for every player and file.
 
