@@ -77,11 +77,14 @@ jobs:
       - name: Test portable package without MSYS2 runtime PATH
         run: |
           cd ovcm-ffmpeg-test
+          set -o pipefail
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
           ./ffmpeg.exe -codecs | grep -i ovcm
+          echo "Decode supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
           # Verify random access against the supplied legacy AVI fixture too.
+          echo "Seek supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-seek.wav
           test -s fixture-seek.wav
           python ffmpeg/tests/compare_seek.py fixture-decoded.wav fixture-seek.wav 5.0
