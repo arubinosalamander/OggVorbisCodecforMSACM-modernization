@@ -1,0 +1,128 @@
+# CI and Actions operations policy
+
+Last updated: 2026-12-24
+Scope: `ffmpeg-integration`
+
+This document is the operating procedure for keeping CI useful, fast, and understandable. The goal is to preserve meaningful coverage while avoiding redundant builds, excessive run history, and unbounded artifact storage.
+
+## Baseline inventory (2026-12-24)
+
+The initial branch inventory contained six workflow definitions. After the first consolidation pass, five remain:
+
+| Workflow | Purpose | Initial assessment |
+|---|---|---|
+| `ffmpeg-patch-check.yml` | Patch application/idempotency and adapter translation-unit compile | Quick Check; keep |
+| `ffmpeg-runtime-linux.yml` | Full Linux FFmpeg build and runtime matrix | Full Integration; run only for relevant source changes or explicit validation |
+| `ffmpeg-windows-package.yml` | Windows FFmpeg build/runtime package and embedded DirectShow six-tag graph test | Full Windows Integration; expensive |
+| `directshow.yml` | Removed; its package step is now part of the already-tested Windows DirectShow job | Duplicate build/test eliminated |
+| `mf-transform.yml` | MFT build/test and MFT package only | Trigger narrowed to MFT/shared codec inputs; duplicate bridge and source archives removed |
+| `release.yml` | Tag-triggered release build and publication | Release-only; keep |
+
+Initial inventory: 1,478 workflow runs and 1,032 artifacts. After the workflow-edit validation runs uploaded four additional artifacts, the current inventory is 1,036 artifacts totaling 9.71 GiB. The artifact list contained eight artifact names. Largest accumulated groups were:
+
+- `ovcm-ffmpeg-windows-x64`: 117 artifacts, about 6.3 GiB.
+- `ffmpeg-seek-diagnostics`: 91 artifacts, about 3.0 GiB.
+- `vorbis-mf-transform-source`: 240 artifacts, about 276 MiB.
+- `vorbis-mf-transform-x64`: 240 artifacts, about 111 MiB.
+
+The main storage problem is not a single artifact; it is repeated upload of nearly identical build packages and large diagnostic WAV/AVI outputs on every run. Workflow history is also noisy because several workflows are triggered by overlapping paths and workflow_run chaining.
+
+## Required CI tiers
+
+1. **Quick Check** — patcher syntax/application/idempotency, static checks, and small adapter compile. No full FFmpeg build.
+2. **Targeted Test** — build and test only the affected component. A DirectShow-only edit must not rebuild FFmpeg; a patch-check-only edit must not rebuild MFT.
+3. **Full Integration** — Linux and Windows FFmpeg runtime matrices, DirectShow graph tests, and compatibility checks. Run for cross-component/ABI changes, release candidates, or explicit scheduled/manual validation.
+
+Do not run a full build merely because documentation or status files changed. Reuse successful build artifacts within the same commit/run when downstream jobs need them. Avoid repeating a build that already succeeded for the exact same source SHA and configuration.
+
+## Workflow trigger and run-history rules
+
+- Use `paths` filters to map each workflow to its actual inputs; exclude documentation/status-only changes.
+- Avoid overlapping triggers that rebuild unrelated components.
+- Review `directshow.yml` against the `directshow-six-tag` job embedded in `ffmpeg-windows-package.yml`. Consolidate the graph-test build so it runs once; retain a separate packaging step only if a distinct distributable is required.
+- Narrow `mf-transform.yml` so FFmpeg patch-only edits do not automatically rebuild the MFT. Keep only paths required to compile/test/package the MFT and bridge.
+- Add workflow-level concurrency groups with `cancel-in-progress: true` for superseded pushes on the same branch, except release jobs and any run whose artifacts are still required by a downstream workflow.
+- Prefer one orchestrating integration workflow with dependent jobs over separate push-triggered workflows that repeat checkout, toolchain setup, and compilation.
+- Keep manual dispatch for expensive full integration runs. Do not use manual dispatch as a substitute for targeted automatic checks.
+
+## Artifact policy
+
+Artifacts are temporary CI outputs, not a second source repository.
+
+- Keep only artifacts required by a downstream job, short-lived diagnostics needed to investigate failures, and the most recent few downloadable test packages.
+- Do not upload complete generated media matrices on every successful run. Upload compact logs and only the smallest reproducer on failure.
+- Do not upload a source archive that duplicates the checked-out repository.
+- Use short retention: 1–3 days for transient build/fixture outputs; up to 7 days for diagnostics or preview packages. Release assets belong in GitHub Releases, not indefinite Actions artifacts.
+- Use unique artifact names only when matrix jobs need separate outputs; otherwise avoid creating many near-identical names.
+- Before deleting artifacts, list and review the selection. Keep the newest three artifacts per name as a conservative initial cleanup policy. Delete older artifacts only after confirming the newest packages/fixtures remain available.
+- The cleanup helper defaults to dry-run and requires explicit `-Apply` to delete. It uses the GitHub CLI and Actions write permission.
+
+### Initial cleanup procedure
+
+From a clone of this repository, with GitHub CLI authenticated and Actions write permission:
+
+```powershell
+gh auth status
+gh repo set-default arubinosalamander/OggVorbisCodecforMSACM-modernization
+./.github/scripts/prune-actions-artifacts.ps1
+```
+
+Review the counts and names. If the selection is correct:
+
+```powershell
+./.github/scripts/prune-actions-artifacts.ps1 -Apply
+```
+
+The script only targets `ffmpeg-integration` by default. To target another branch, pass `-Branch branch-name`; do not do this unless that branch's artifacts have been reviewed separately.
+
+To retain more than three artifacts per name:
+
+```powershell
+./.github/scripts/prune-actions-artifacts.ps1 -KeepPerName 5
+```
+
+The script never deletes workflow runs or releases. Artifact deletion is irreversible; the dry-run is mandatory. The apply mode also requires typing `DELETE` at the confirmation prompt.
+
+## Implementation sequence
+
+1. Establish this policy and take a baseline inventory.
+2. Reduce artifact volume and set short retention periods.
+3. [x] Remove duplicate/overlapping workflow triggers and unnecessary uploads: the standalone `directshow.yml` workflow was removed and its packaging step moved into the existing DirectShow test job; MFT no longer uploads duplicate bridge/source archives.
+4. [x] Add concurrency cancellation and path-scoped jobs to patch check, Linux runtime, Windows package and MFT workflows.
+5. [ ] Consolidate repeated toolchain/build work further and pass reusable build outputs between dependent jobs where safe.
+6. [ ] Re-run affected Quick Check and targeted tests, then perform one Full Integration run against the optimized workflow graph.
+7. [ ] Record post-cleanup workflow run count, duration, artifact count/size, and remaining duplication.
+
+## Acceptance criteria
+
+- Documentation-only changes do not start compile/test workflows.
+- FFmpeg patch-only changes do not start MFT or DirectShow builds unless the changed interface is shared.
+- DirectShow graph tests run once per intended Windows integration validation.
+- Successful runs do not upload large diagnostic media matrices.
+- Transient artifacts expire automatically and only a small, documented set remains downloadable.
+- A full integration result is traceable to one commit SHA and a concise set of workflow runs.
+
+
+## First consolidation pass (2026-12-24)
+
+Implemented on `ffmpeg-integration`:
+
+- Removed the separate `directshow.yml` workflow from both `ffmpeg-integration` and the default branch. The default-branch definition mattered because `workflow_run` triggers are loaded there. DirectShow preview packaging now uses the same tested build in `ffmpeg-windows-package.yml`.
+- Narrowed `mf-transform.yml` to MFT and shared codec-library inputs. Removed the per-run source archive and duplicate FFmpeg bridge archive; the Windows FFmpeg package workflow already publishes the bridge alongside the executable.
+- Linux seek diagnostics now upload only small log files, only on failure, with 3-day retention. The previous upload included generated WAV/AVI/Wave64 matrices and accounted for about 3.0 GiB across 91 artifacts.
+- Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
+- Added workflow concurrency cancellation for superseded pushes to patch-check, Linux runtime, Windows package and MFT workflows.
+- Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
+- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run and retains the newest three artifacts per artifact name. The latest inventory contains 1,036 artifacts: 1,010 on `ffmpeg-integration` (9.70 GiB) and 26 on `master` (~15 MiB). The helper is deliberately scoped to `ffmpeg-integration`; it leaves all `master` artifacts untouched. Keeping three per each of eight names leaves 24 branch artifacts and selects 986 branch artifacts (~9.33 GiB) for deletion. Review the live dry-run output before using `-Apply`.
+
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
+
+
+## Validation after first consolidation pass
+
+- Patch Check #264 passed after workflow edits: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596862040
+- MFT #464 passed after its trigger/package reduction: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596741300
+- Optimized Windows package #236 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596879097
+- Optimized Linux runtime #337 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596871052
+- Older Windows runs #232 and #233 were already running before concurrency cancellation was introduced. They do not carry the new workflow policy and should be cancelled manually; keep #236 as the current Windows validation.
+- The old standalone DirectShow workflow run #187 failed while attempting to download fixtures. Its definition has now been removed from both branches, so it will not be triggered by future package completions.
