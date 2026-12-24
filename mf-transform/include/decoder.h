@@ -210,6 +210,13 @@ public:
   return out;
  }
  ogg_int64_t last_pcm_start_sample() const noexcept { return last_pcm_start_; }
- void finish() { require(headers==3,"incomplete Vorbis headers"); ended=true; }
+ void finish() {
+  require(headers==3,"incomplete Vorbis headers");
+  // ogg_sync_pageout consumes every complete page. Bytes left beyond the
+  // returned offset at EOF therefore belong to an incomplete terminal page
+  // (or trailing garbage), which must not be silently accepted as a clean EOS.
+  require(sync.fill==sync.returned,"truncated Ogg page");
+  ended=true;
+ }
 };
 }
