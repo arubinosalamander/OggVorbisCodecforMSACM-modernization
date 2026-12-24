@@ -193,3 +193,9 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 
 - Current live inventory: 94 unexpired artifacts / 616,348,877 bytes total; feature branch 66 / 598,477,644 bytes; master 28 / 17,871,233 bytes.
 - This is newer than combined dry-run audit #7's 73-artifact snapshot. No deletion has been performed. Re-run the hosted dry-run before any future retention decision.
+
+
+## Live inventory refresh (2026-12-24 16:25 UTC)
+
+- Current live inventory: 98 unexpired artifacts / 616,519,135 bytes total; feature branch 70 / 598,647,902 bytes; master 28 / 17,871,233 bytes.
+- Branch run count: 1,316. No workflow runs or artifacts were deleted. The combined dry-run audit #7 is older than this inventory; rerun the hosted dry-run before any future retention decision.
