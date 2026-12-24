@@ -190,3 +190,12 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Segment-stop-only result: 1/7 passed (legacy fixture only); all six generated tags delivered zero PCM. Graph durations were grossly inflated: ~3,426 seconds for 0x674f, ~3,346 seconds for 0x6750/0x6751, and ~15,675 seconds for 0x676f/0x6770/0x6771.
 - Conclusion: nBlockAlign=1 with the original AVI stream timebase is not viable. The AVI Splitter interprets the variable-size payload as a byte/sample clock, so preserving the original page-count timebase while changing block alignment causes huge durations.
 - Next experiment: do not mutate the generated video-bearing AVI at all. Keep canonical nBlockAlign=0, verify it with ffmpeg/tests/check_avi_header.py, and run the segment-stop-only six-tag matrix. This tests whether video-bearing AVI alone resolves the earlier splitter connection problem.
+
+
+## Canonical nBlockAlign=0 in video-bearing AVI (run 51613508087, 2026-12-24)
+
+- The video-aware header checker passed for all six generated fixtures: nBlockAlign=0, 519 audio pages / 302 video index entries for 0x674f/0x6750/0x6751, 518 audio pages / 302 video entries for 0x676f/0x6770/0x6771, with 12.051/12.028-second stream durations.
+- [Targeted run 51613508087](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51613508087) then ran only tag 0x6771. Graph construction failed: AVI Splitter enumerated two video outputs and no OVCM audio output; ConnectDirect on output 0 returned 0x80040207. No decoder PCM test ran.
+- Run 51613191058 was a checker false negative: the audio-only checker compared total idx1 entries with audio page count (821 vs 519). The new video-aware checker counts audio and video index entries separately; this is fixed and validated in run 51613508087.
+- Conclusion: video-bearing AVI alone does not make the canonical nBlockAlign=0 OVCM stream visible as an audio pin in this AVI Splitter. Retain canonical FFmpeg output unchanged; continue with the nBlockAlign=1 plus per-tag byte-clock diagnostic fixture only.
+- [Run 51614029474](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614029474) is the next single-tag 0x6771 Stop/Run trace. It first verifies the original canonical VBR header, then applies the diagnostic byte clock and runs the instrumented graph test.
