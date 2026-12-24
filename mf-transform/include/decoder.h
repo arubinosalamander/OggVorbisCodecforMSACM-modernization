@@ -79,6 +79,16 @@ class Decoder {
      require(vorbis_synthesis(&vb,&op)==0,"invalid audio packet");
      require(vorbis_synthesis_blockin(&vd,&vb)==0,"blockin");
      audio_packet_seen=true;
+     // A page can contain several audio packets. After a seek, discard only
+     // the first PCM block that becomes available, not every block on the
+     // containing page; otherwise a large page creates an audible gap.
+     if(seek_preroll_) {
+      float** preroll_pcm=nullptr; int preroll_samples;
+      while((preroll_samples=vorbis_synthesis_pcmout(&vd,&preroll_pcm))>0) {
+       require(vorbis_synthesis_read(&vd,preroll_samples)==0,"preroll read");
+       seek_preroll_=false;
+      }
+     }
     }
    }
    // A page granule position is a PCM sample landmark for the last complete
