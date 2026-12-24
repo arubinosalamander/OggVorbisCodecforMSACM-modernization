@@ -87,3 +87,10 @@ The next Windows attempts exposed another source-edit regression: run #229 still
 ## Update policy
 
 Append technical findings, test outcomes, and relevant commit/run links. Keep personal information, machine usernames, private paths, credentials, and account identifiers out of this file and test artifacts.
+
+
+## CI operations and artifact cleanup
+
+The CI workflow and artifact retention policy is maintained in [`ffmpeg/CI-OPERATIONS.md`](CI-OPERATIONS.md). The first consolidation pass removed the duplicate standalone DirectShow workflow, moved preview packaging into the already-tested DirectShow job, narrowed MFT triggers, removed duplicate MFT bridge/source archives, limited Linux diagnostics to failure logs, shortened artifact retention, and added superseded-run cancellation.
+
+The baseline inventory on 2026-12-24 contained 1,478 workflow runs and 1,032 artifacts (~9.7 GiB). The cleanup helper [`.github/scripts/prune-actions-artifacts.ps1`](../.github/scripts/prune-actions-artifacts.ps1) retains the newest three artifacts per name and defaults to dry-run. Run the documented dry-run, inspect its selection, then execute with `-Apply` to delete older artifacts. Artifact deletion is irreversible. The helper does not delete workflow run history.
