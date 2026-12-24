@@ -134,6 +134,8 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     if (!b) std::fprintf(stderr,"Decoder input pin not found\n");
     hr = E_FAIL;
     for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
+        dump_pin("AVI splitter output",a);
+        dump_pin("Decoder input",b);
         IEnumMediaTypes* types=nullptr;
         if (SUCCEEDED(a->EnumMediaTypes(&types))) {
             AM_MEDIA_TYPE* mt=nullptr;
