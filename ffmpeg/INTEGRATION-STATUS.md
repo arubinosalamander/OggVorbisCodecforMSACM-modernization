@@ -63,7 +63,7 @@ The first patcher attempts exposed escape regressions: run #227 failed on the Ma
 
 ## Current CI
 
-- **Windows run #229** — package/runtime tests passed; all six AVI headers report `nBlockAlign=0`, 518–519 indexed pages, and ~12.03–12.05 s duration. Its dependent DirectShow job is running.
+- **Windows run #229** — package/runtime tests passed; all six AVI headers report `nBlockAlign=0`, 518–519 indexed pages, and ~12.03–12.05 s duration. Its DirectShow build failed on a duplicate `EndOfStream` override in that commit; this was corrected in `da539dc`/`7b16e48` and run #231 validates the corrected source.
   - [Actions #229](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598069)
 - **Linux run #334** — success. Patcher, FFmpeg build, six-tag runtime matrix, and all six AVI header checks passed.
   - [Actions #334](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598065)
