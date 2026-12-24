@@ -31,7 +31,7 @@ The `mf-transform/` project provides:
 
 **Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The next coordinated release is planned to contain three separate packages (MFT/CLI, DirectShow, and FFmpeg); that three-package release workflow is not yet implemented. The current FFmpeg Windows ZIP is a short-retention CI test artifact, not an official release package. Do not treat CI artifacts as published releases.
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg build/package jobs feed a publish job that requires all three to succeed. It has not yet been exercised by a release tag or integrated into master. The current FFmpeg Windows ZIP remains a short-retention CI test artifact, not an official release package. Do not treat CI artifacts as published releases.
 
 ### Quick CLI examples
 
@@ -62,7 +62,7 @@ The original ACM driver source, installation files, and documentation remain in 
 
 The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. DirectShow is built against the pinned Microsoft BaseClasses revision. FFmpeg uses the pinned 9.1 integration patch and a portable Windows toolchain. CI artifacts are for development/verification and may expire; they are not release assets.
 
-The coordinated release target is three independent ZIPs built from the same tagged `master` commit:
+The coordinated release workflow is implemented on `ffmpeg-integration`; the target remains three independent ZIPs built from the same tagged `master` commit:
 
 - `vorbis-mf-transform-x64.zip`
 - `vorbis-directshow-x64.zip`
