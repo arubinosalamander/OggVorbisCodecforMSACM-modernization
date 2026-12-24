@@ -26,13 +26,24 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes nasm rsync
+      - name: Build OVCM bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build \\
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \\
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \\
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
       - name: Fetch FFmpeg 9.1
         run: git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
       - name: Apply OVCM-M integration
         run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Configure FFmpeg with assertion checks
         working-directory: ffmpeg-src
-        run: ./configure --assert-level=2
+        run: |
+          ./configure --assert-level=2 \\
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \\
+            --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg
         run: make -C ffmpeg-src --jobs=2
       - name: List available FATE tests
@@ -40,6 +51,8 @@ jobs:
       - name: Synchronize upstream FATE sample corpus
         run: make -C ffmpeg-src fate-rsync SAMPLES="$RUNNER_TEMP/fate-suite"
       - name: Run upstream FATE suite
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
           set -o pipefail
           make -C ffmpeg-src --jobs=2 fate SAMPLES="$RUNNER_TEMP/fate-suite" 2>&1 | tee fate.log
