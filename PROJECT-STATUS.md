@@ -17,6 +17,48 @@ Preserve the original ACM codec and complete three independent Windows x64 deliv
 
 Complete and validate FFmpeg on `ffmpeg-integration`, reconcile that work with all master-only history through a reviewable master-based integration branch/PR, merge the validated result into `master`, and build all three packages from the resulting `master` commit. Do not release from the feature branch.
 
+## Windows FFmpeg live playback correction (2026-12-25)
+
+The original FFmpeg package omitted `ffplay.exe` and `ffprobe.exe`, disabled
+network input, and had no speaker playback path. This is now corrected in the
+active feature/integration lines:
+
+- Build and package `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`.
+- FFplay is linked to SDL2. The pinned SDL2 Windows configuration is checked
+  for WASAPI, DirectSound, WinMM, and dummy audio drivers. Select hardware
+  backends with `SDL_AUDIODRIVER=wasapi` or `directsound`; these are SDL
+  driver names, not FFmpeg `-f` muxers.
+- Enable DirectShow capture, HTTP/HTTPS, TCP/UDP, RTP, RTSP/SDP, Ogg demuxing,
+  and native Vorbis decoding for live inputs.
+- Enable FFplay's audio/video filter source/sink components and smoke-test
+  FFplay with SDL's dummy audio driver, FFprobe OVCM metadata, protocol and
+  demuxer registration, and Vorbis decoder registration.
+- Include `WINDOWS-LIVE-PLAYBACK-TEST.txt` in the FFmpeg package for physical
+  speaker, network stream, DirectShow capture, pause/resume, and endurance
+  acceptance.
+- Upstream FFmpeg 9.1 has no `dsound`, `wasapi`, or SDL `libavdevice` output
+  muxer. Do not claim `ffmpeg.exe -f dsound/wasapi`; FFplay SDL2 is the
+  supported standard speaker playback route. A custom CLI outdev would be a
+  separate extension.
+
+A source-driven validator now checks every `--enable-<component>` name in the
+release workflow against the pinned FFmpeg source declarations. This caught
+and corrected invalid filter and PCM component names before the new build.
+
+Current refs:
+- Feature branch `ffmpeg-integration`: `7a00a5e93ec09a242eb3fbd59eb209c1ee79ee7e`
+- Integration PR #6 head: `11c8c898c9f26eff59f9d3d5892a9bb918f39a3b`
+- PR #6 remains draft; master and historical refs are unchanged.
+
+Latest validation for the current integration head:
+- Windows three-package pipeline: [51685690275](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51685690275)
+- FFmpeg runtime: [51685690304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51685690304)
+- FFmpeg patch check: [51685690296](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51685690296)
+- FFmpeg FATE: [51685690317](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51685690317)
+
+These runs are pending/in progress, not yet passing. Physical speaker and
+capture-device acceptance remains a separate Windows hardware test.
+
 ## Current component status
 
 | Component | Latest verified state | Remaining release work |
