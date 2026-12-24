@@ -127,7 +127,7 @@ void test_mode(const Mode& mode) {
         append(decoded, pcm, pcm_size);
     }
     if (compressed.empty() || decoded.empty() || decoded.size() % 2) {
-        std::fprintf(stderr, "mode %04x: empty or unaligned round trip\\n",
+        std::fprintf(stderr, "mode %04x: empty or unaligned round trip\n",
             mode.tag);
         std::exit(1);
     }
