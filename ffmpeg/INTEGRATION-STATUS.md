@@ -59,7 +59,11 @@ A follow-up commit `49f24baed92364c560795a32109cd33bf67e7dc0` also logs `GetCurr
 
 ## FFmpeg seek-to-zero regression added
 
-Commits `14ec3e5f4084d891ed3c8c53642c313738928918` and `71fd209b7083e03d369dd8ff6919787c04d6bacc` add an explicit `-ss 0` test for every WAVE tag on Linux and Windows. This checks that an FFmpeg decoder flush at the start of the stream does not discard the first audio page as if it were nonzero-seek preroll. Linux run #324 is queued to validate it; Windows package run #203 will validate the Windows path.
+Commits `14ec3e5f4084d891ed3c8c53642c313738928918` and `71fd209b7083e03d369dd8ff6919787c04d6bacc` add an explicit `-ss 0` test for every WAVE tag on Linux and Windows. Commits `1b64e02cfb04ce3d4254c4562e18c8ddad6b3a6c` and `2c7017e8d7fc71a7b786f0f9addd8cfd2c48aaf9` also add a `-ss 0.1` near-start seek to test preroll behavior close to the beginning of the stream.
+
+- Linux run #324 (seek-to-zero): https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579878567
+- Linux run #325 (seek-to-zero plus 0.1-second near-start): https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51580263949; the six-tag container matrix was in progress at last check.
+- Windows run #207 (seek-to-zero plus near-start): https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51580319074; FFmpeg compilation was in progress at last check.
 
 ## DirectShow seek assertion refinement
 
