@@ -277,3 +277,10 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 - FFmpeg patch-check [51642063641](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642063641) passed with no Node.js 20 deprecation warning.
 - Linux runtime [51642072548](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642072548) passed the bridge test, six-tag WAV/Wave64/AVI round trips and seek matrices, 22.05 kHz mono/legacy-rate tests, and non-seekable pipe decoding. PCM comparison logs reported zero mean absolute error and zero frame shift for pipe captures. The build emitted compiler warnings in upstream FFmpeg libavcodec/vlc.c and a shallow-tag resolution warning, but the build and all tests completed successfully. No Node.js 20 deprecation warning was emitted.
 - MFT [51642089227](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642089227) and retention audit [51642048252](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642048252) also passed after the action migration. Windows package [51642081482] and targeted DirectShow [51642056248] remain in progress.
+
+
+## Repository governance visibility (2026-12-25)
+
+- The repository rulesets API returned an empty list. This means no repository-level rulesets were visible at the time of inspection; it does not establish that all branch protections are absent.
+- Branch-protection reads for both master and ffmpeg-integration returned HTTP 403 to the connected GitHub integration. Required reviews, status checks, force-push restrictions and deletion protections therefore remain unverified.
+- Workflow action references are now major-version tags (all verified JavaScript actions use Node 24), not immutable commit SHAs. Dependabot is configured to keep major references current. Full-SHA pinning and enforcement remain an optional hardening task requiring a deliberate policy decision.
