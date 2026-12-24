@@ -16,14 +16,6 @@ command = re.search(
 if not command:
     raise SystemExit("Could not locate the portable FFmpeg configure command")
 
-configured = {
-    kind: set(names)
-    for kind, names in re.findall(
-        r"--enable-(decoder|encoder|demuxer|muxer|protocol|indev|outdev|filter)=([A-Za-z0-9_]+)",
-        command.group(1),
-    )
-}
-# The comprehension above is grouped by name; rebuild the expected sets explicitly.
 configured = {}
 for kind, name in re.findall(
     r"--enable-(decoder|encoder|demuxer|muxer|protocol|indev|outdev|filter)=([A-Za-z0-9_]+)",
