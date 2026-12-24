@@ -7,6 +7,7 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
+ unsigned seek_preroll_blocks_=0;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
@@ -84,10 +85,11 @@ class Decoder {
      // the first PCM block that becomes available, not every block on the
      // containing page; otherwise a large page creates an audible gap.
      if(seek_preroll_) {
-      float** preroll_pcm=nullptr; int preroll_samples;
-      while((preroll_samples=vorbis_synthesis_pcmout(&vd,&preroll_pcm))>0) {
+      float** preroll_pcm=nullptr;
+      const int preroll_samples=vorbis_synthesis_pcmout(&vd,&preroll_pcm);
+      if(preroll_samples>0) {
        require(vorbis_synthesis_read(&vd,preroll_samples)==0,"preroll read");
-       seek_preroll_=false;
+       if(--seek_preroll_blocks_==0) seek_preroll_=false;
       }
      }
     }
@@ -119,7 +121,7 @@ class Decoder {
      // Consume its PCM while retaining the Vorbis overlap history; resetting
      // the DSP state at every page would make every subsequent block invalid.
      require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
-     if(seek_preroll_) seek_preroll_=false;
+     if(seek_preroll_ && --seek_preroll_blocks_==0) seek_preroll_=false;
     }
    }
   }
@@ -162,6 +164,7 @@ public:
   granule_offset_=0;
   granule_offset_valid_=false;
   seek_preroll_=preroll;
+  seek_preroll_blocks_=preroll ? 2 : 0;
   duplicate_headers_pending_=(headers==3);
   if(block) { vorbis_block_clear(&vb); block=false; }
   if(dsp) { vorbis_dsp_clear(&vd); dsp=false; }
