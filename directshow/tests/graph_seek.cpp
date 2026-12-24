@@ -11,6 +11,9 @@ class Capture final : public CBaseRenderer {
 public:
     std::vector<BYTE> pcm;
     unsigned bytes_per_second = 0, frame_bytes = 0;
+    REFERENCE_TIME last_end = 0;
+    bool have_time = false;
+    void reset_capture() { pcm.clear(); have_time=false; last_end=0; }
     Capture(HRESULT* hr) : CBaseRenderer(capture_id,NAME("PCM capture"),nullptr,hr) {}
     HRESULT CheckMediaType(const CMediaType* mt) override {
         if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
@@ -21,8 +24,15 @@ public:
             w->nBlockAlign && w->nAvgBytesPerSec ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
     }
     HRESULT DoRenderSample(IMediaSample* sample) override {
+        REFERENCE_TIME start=0, end=0;
+        HRESULT hr=sample->GetTime(&start,&end);
+        if (FAILED(hr) || end<start || (have_time && start<last_end)) {
+            std::fprintf(stderr,"Invalid or non-monotonic PCM timestamp\n");
+            return E_FAIL;
+        }
+        have_time=true; last_end=end;
         BYTE* data=nullptr;
-        HRESULT hr=sample->GetPointer(&data);
+        hr=sample->GetPointer(&data);
         if (FAILED(hr)) return hr;
         LONG size=sample->GetActualDataLength();
         if (size<0 || pcm.size()+static_cast<size_t>(size)>64*1024*1024) return E_FAIL;
@@ -122,7 +132,7 @@ HRESULT test(const wchar_t* file) {
         hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
         if (capture->pcm.empty() || !capture->bytes_per_second || !capture->frame_bytes) { hr=E_FAIL; goto cleanup; }
         baseline = capture->pcm;
-        capture->pcm.clear();
+        capture->reset_capture();
         pos = 0;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
@@ -130,7 +140,7 @@ HRESULT test(const wchar_t* file) {
         if (FAILED(hr)) goto cleanup;
         hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
         if (capture->pcm != baseline) { std::fprintf(stderr,"Loop PCM differs from initial playback\n"); hr=E_FAIL; goto cleanup; }
-        capture->pcm.clear();
+        capture->reset_capture();
         pos = 10000000;
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
