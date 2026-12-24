@@ -69,7 +69,7 @@ The first patcher attempts exposed escape regressions: run #227 failed on the Ma
   - [Actions #334](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598065)
 - **Patch check #263** — success. Patch application/idempotency, adapter compilation, codec registration and six WAVE tags passed.
   - [Actions #263](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598059)
-- **Windows run #231** — includes the final DirectShow EndOfStream input-count diagnostic; queued.
+- **Windows run #231** — package build is running with the final DirectShow EndOfStream input-count diagnostic in the source.
   - [Actions #231](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51592023476)
 
 ## Next steps
