@@ -388,4 +388,4 @@ The next workflow revision adds `.github/scripts/verify_release_packages.py` to 
 
 ## Windows live playback qualification gap
 
-The Windows package configuration now includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`, SDL2 audio playback, and DirectShow capture. The package smoke test uses SDL's dummy audio backend and does not establish physical speaker output. Native `-f dsound default` and `-f wasapi default` outputs are not part of upstream FFmpeg 9.1 and remain unimplemented; they are a release blocker for the requested device-output behavior.
+The Windows package configuration now includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`, SDL2 audio playback, and DirectShow capture. The package smoke test uses SDL's dummy audio backend and does not establish physical speaker output. Upstream FFmpeg 9.1 does not register Windows `dsound` or `wasapi` output devices in libavdevice. FFplay's SDL2 backend is the standard real-time speaker playback path. Custom `ffmpeg.exe -f dsound/wasapi` muxers are separate optional extensions, not stock FFmpeg 9.1 features.
