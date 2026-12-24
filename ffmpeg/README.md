@@ -40,8 +40,9 @@ These formats are not interchangeable with current Vorbis extradata.
   push, encoder EOF drain, plus-mode padding, decoder reset/preroll and
   mode-specific WAVEFORMATEX extra data.
 - `patches/n9.1/ovcmdec.c`: FFmpeg decoder adapter. It accepts arbitrary
-  compressed packet fragments, returns interleaved S16 PCM and derives frame
-  timestamps from the decoder's absolute PCM sample positions.
+  compressed packet fragments and returns interleaved S16 PCM. WAV/Wave64
+  frame timestamps use Ogg granule-derived PCM positions; AVI preserves packet
+  PTS/DTS so FFmpeg can apply the container's input-seek offset.
 - `patches/n9.1/ovcmenc.c`: FFmpeg encoder adapter. It converts S16 frames to
   legacy compressed Ogg pages, drains delayed output at EOF and derives packet
   timing from audio-stream granule positions (ignoring serial -1 padding pages).
@@ -82,22 +83,18 @@ muxer and demuxer for non-seekable PCM pipe validation.
       also verify the supplied legacy AVI fixture, 22050 Hz mono, and OVCM
       WAVE pipe streaming for all six tags and raw `s16le` pipe fidelity at
       22050 Hz mono (expanded Linux matrix running; Windows rerun pending).
-- [x] AVI seek/preroll and decoder reset runtime validation on Linux.
+- [ ] AVI seek/preroll at multiple timestamps with bounded VBR-index alignment.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
-The Linux FFmpeg 9.1 runtime workflow has passed the round-trip, AVI
-seek/reset, and non-seekable pipe checks. The Windows package workflow reached the legacy AVI seek comparison, then
-exposed a missing test-script copy; the package now includes that script and
-uploads the portable package even if validation fails. A new run of the
-updated Windows workflow has not been started by the GitHub connector; a
-user-originated push to `ffmpeg-integration` (or manual dispatch if available
-in Actions) is needed to execute the expanded Windows matrix. The Linux matrix now covers multi-position
-WAV/Wave64/AVI seeks, all six tags, 22050 Hz mono legacy rates, and raw PCM
-pipes. A previous fixture AVI seek at five seconds returned no decoded audio;
-the adapter now preserves AVI packet PTS/DTS, but that fix still needs a
-successful CI run. Keep this integration in draft until the matrix and the
-remaining lifecycle tests pass.
+The current Linux runtime confirms the bridge and FFmpeg builds, codec
+registration, and full decode of the supplied legacy AVI fixture. AVI's
+VBR byte-rate index returns audio preroll of roughly 0.12 seconds at the
+tested seek points; the regression compares decoded PCM within a bounded
+0.20-second alignment window rather than requiring sample-accurate AVI
+demuxer timestamps. The expanded Linux matrix and portable Windows package
+validation are running. Keep this integration in draft until WAV/Wave64/AVI
+seeks, all six tags, 22050 Hz mono, pipe streaming, and Windows packaging pass.
 
 ## Useful upstream references
 

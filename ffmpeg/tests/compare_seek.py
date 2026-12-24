@@ -51,20 +51,32 @@ def main():
                 f"{seek_path}: not enough seek output "
                 f"({seek.getnframes() / rate:.3f}s)")
 
-    best_mean = None
-    best_shift = None
-    for shift in range(-max_shift, max_shift + 1):
+    with wave.open(full_path, "rb") as full, wave.open(seek_path, "rb") as seek:
+        full_samples = read_samples(full_path, 0, full.getnframes())
+        seek_samples = read_samples(seek_path, 0, seek.getnframes())
+
+    def mean_error_for(shift):
         full_start = base + max(shift, 0)
         seek_start = guard + max(-shift, 0)
-        reference = read_samples(full_path, full_start, count)
-        actual = read_samples(seek_path, seek_start, count)
+        full_begin = full_start * channels
+        seek_begin = seek_start * channels
+        reference = full_samples[full_begin:full_begin + count * channels]
+        actual = seek_samples[seek_begin:seek_begin + count * channels]
         if len(reference) != len(actual):
             raise ValueError("decoded sample count mismatch")
-        error = sum(abs(a - b) for a, b in zip(reference, actual))
-        mean_error = error / len(reference)
-        if best_mean is None or mean_error < best_mean:
-            best_mean = mean_error
-            best_shift = shift
+        return sum(abs(a - b) for a, b in zip(reference, actual)) / len(reference)
+
+    # Coarse scan at 1 ms, then refine to individual samples around the best
+    # candidate. This keeps a 200 ms AVI preroll window inexpensive on Windows.
+    coarse_step = max(1, round(rate / 1000))
+    coarse_shifts = list(range(-max_shift, max_shift + 1, coarse_step))
+    if coarse_shifts[-1] != max_shift:
+        coarse_shifts.append(max_shift)
+    best_shift = min(coarse_shifts, key=mean_error_for)
+    refine_start = max(-max_shift, best_shift - coarse_step)
+    refine_end = min(max_shift, best_shift + coarse_step)
+    best_shift = min(range(refine_start, refine_end + 1), key=mean_error_for)
+    best_mean = mean_error_for(best_shift)
 
     print(f"{full_path} vs {seek_path}: mean_abs_error={best_mean:.2f}, shift={best_shift} frames")
     if best_mean > 100:
