@@ -57,12 +57,9 @@ Windows run #200 showed:
 
 The synthetic AVI files have 518–519 audio chunks, `dwScale=256`, `dwRate=11025` (~12.03–12.05 s), matching `idx1` entry counts, and `WAVEFORMATEX.nBlockAlign=4`.
 
-Diagnostic code now records:
-- Graph and AVI Splitter `GetDuration`, `GetCurrentPosition`, and `GetStopPosition` before/after `SetPositions`.
-- `NewSegment(start, stop, rate)` received by the decoder filter.
-- The transform's `first_input_time`, `pcm_start_sample`, `stream_origin`, and computed `stop_sample`.
+Run #215 passed the diagnostic-only CTest matrix and uploaded logs. The graph's `GetDuration` is badly inflated for generated AVI (~841–861 s for non-plus tags, ~3,923–3,943 s for plus tags) despite ~12-second AVI stream headers. The graph stop request and NewSegment stop are correct; the AVI Splitter filter itself returns `E_NOINTERFACE` for direct `IMediaSeeking` QI.
 
-The next step is to inspect the CTest artifact from run #215 or #216 and compare the graph/splitter stop values with the transform's NewSegment and PCM-origin mapping. Do not re-enable the generated-tag PCM clamp assertion until the cause is fixed and all six tags pass.
+The next probe logs compressed input sample count, sample timestamps, byte lengths, PCM bytes, and decoder PCM start position during the five-second segment-stop path. Commit `9d88fc0ace05b07d5ac4faced8e906cf6fefc741` adds it; Windows run #220 validates this probe: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586718752. Inspect that artifact to determine whether the splitter stops delivering compressed packets or the decoder stops producing PCM. Do not re-enable the generated-tag PCM clamp assertion until the cause is fixed and all six tags pass.
 
 ## FFmpeg seek-to-start regressions
 
