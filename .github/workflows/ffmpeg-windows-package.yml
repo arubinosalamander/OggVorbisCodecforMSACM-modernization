@@ -1,4 +1,5 @@
 name: FFmpeg Windows test package
+# This fixture-bearing CI artifact mirrors the live player build; it is not a release asset.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
