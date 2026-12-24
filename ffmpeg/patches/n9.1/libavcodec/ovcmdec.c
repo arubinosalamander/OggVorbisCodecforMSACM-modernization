@@ -126,9 +126,11 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     ovcm_bridge_free(pcm);
 
     /*
-     * WAV/Wave64 packets are timestamped at the Ogg page's ending granule.
-     * Subtract this frame's decoded sample count to recover its start sample.
-     * AVI uses packet-count timestamps, so preserve its PTS/DTS unchanged.
+     * WAV/Wave64 packets carry Ogg page granules. During input seeking FFmpeg
+     * shifts packet timestamps into its seek-relative timeline. For Mode 2/3,
+     * the bridge also reports the absolute first PCM sample; translate that
+     * sample into FFmpeg's timeline using the original page granule.
+     * AVI uses packet-count timestamps and must preserve its PTS/DTS.
      */
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
@@ -138,26 +140,26 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             avctx->codec_tag == 0x6770 || avctx->codec_tag == 0x6771;
         if (first_sample >= 0 && headers_out_of_band &&
             avctx->pkt_timebase.num == 1 &&
-            avctx->pkt_timebase.den == avctx->sample_rate) {
-            /* Mode 2/3 headers are installed before the first audio page;
-             * use the bridge's PCM origin after a random-access reset. */
-            frame->pts = first_sample;
+            avctx->pkt_timebase.den == avctx->sample_rate &&
+            avpkt->size >= 14 && !memcmp(avpkt->data, "OggS", 4)) {
+            const int64_t page_granule = (int64_t)AV_RL64(avpkt->data + 6);
+            const int64_t timestamp_offset =
+                page_granule >= 0 && packet_timestamp != AV_NOPTS_VALUE
+                    ? page_granule - packet_timestamp : 0;
+            frame->pts = first_sample - timestamp_offset;
         } else if (packet_timestamp != AV_NOPTS_VALUE &&
                    avctx->pkt_timebase.num == 1 &&
                    avctx->pkt_timebase.den == avctx->sample_rate) {
             frame->pts = packet_timestamp - frame->nb_samples;
         } else if (packet_timestamp != AV_NOPTS_VALUE) {
-            /* AVI timestamps are packet based; preserve them unchanged. */
             frame->pts = packet_timestamp;
+        } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
+                   avctx->pkt_timebase.den > 0) {
+            frame->pts = av_rescale_q(first_sample,
+                (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
         } else {
             frame->pts = AV_NOPTS_VALUE;
         }
-        av_log(avctx, AV_LOG_WARNING,
-               "OVCM frame trace: tag=%04x rate=%d pkt=%lld first=%lld samples=%d tb=%d/%d pts=%lld\n",
-               avctx->codec_tag, avctx->sample_rate,
-               (long long)packet_timestamp, (long long)first_sample,
-               frame->nb_samples, avctx->pkt_timebase.num,
-               avctx->pkt_timebase.den, (long long)frame->pts);
     }
     frame->sample_rate = avctx->sample_rate;
     *got_frame_ptr = 1;
