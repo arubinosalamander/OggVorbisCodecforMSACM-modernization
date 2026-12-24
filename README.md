@@ -18,6 +18,7 @@ The active FFmpeg integration and cross-component validation work is on `ffmpeg-
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
+- [Draft master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — master-based reconciliation and release validation
 
 ## Media Foundation Transform and command-line tools
 
