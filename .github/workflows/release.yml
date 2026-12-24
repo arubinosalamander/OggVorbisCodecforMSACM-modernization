@@ -87,7 +87,7 @@ jobs:
           retention-days: 7
 
   directshow-package:
-    needs: verify-release-source
+    needs: [verify-release-source, ffmpeg-package]
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -99,6 +99,31 @@ jobs:
           git -C external/Windows-classic-samples sparse-checkout init --cone
           git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
           git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Download and extract the tested FFmpeg package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: ffmpeg-package
+      - name: Generate six-tag DirectShow AVI fixtures
+        shell: pwsh
+        run: |
+          Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
+          New-Item -ItemType Directory -Force directshow-avi-fixtures | Out-Null
+          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
+          if ($LASTEXITCODE -ne 0) { throw "Input WAV generation failed" }
+          python directshow/tests/make_moving_video_avi.py moving-video.avi
+          if ($LASTEXITCODE -ne 0) { throw "Moving-picture AVI generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI encoding failed for 0x$tag" }
+            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
+            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI header check failed for 0x$tag" }
+            python directshow/tests/avi_blockalign_experiment.py $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI byte-clock preparation failed for 0x$tag" }
+          }
       - name: Configure DirectShow
         shell: pwsh
         run: |
