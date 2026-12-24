@@ -108,11 +108,13 @@ AVPacket. It must preserve delayed output and flush all pending packets at EOF.
    `AVCodecParameters.extradata`; do not truncate it to a generic Vorbis
    header layout.
 5. For OVCM in WAV/Wave64, read complete Ogg pages as packets and timestamp
-   them from their granule positions. For seekable inputs, build a one-time
-   page-position index from granule positions, indexing only pages that begin
-   at packet boundaries. This avoids relying on the container's average-byte
-   rate estimate. The page reader must also work on non-seekable pipes and
-   must not buffer the complete stream.
+   them from their granule positions. For AVI, preserve packet timestamps from
+   the AVI index/time base rather than replacing them with Ogg granules. For
+   seekable WAV/Wave64 inputs, build a one-time page-position index from
+   granule positions, indexing only pages that begin at packet boundaries.
+   This avoids relying on the container's average-byte-rate estimate. The
+   page reader must also work on non-seekable pipes and must not buffer the
+   complete stream.
 6. Ensure the WAV muxer writes the selected legacy WAVE tag and the exact
    mode-specific extra data. Verify AVI stream format chunks carry the same
    data.
