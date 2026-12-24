@@ -74,3 +74,10 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 
 - Workflow-history dry-run [51650401639](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650401639): 1,359 branch runs (1,354 completed, 5 active), 71 protected references, 1,194 candidates under keep-newest-20-per-workflow. No runs deleted.
 - Artifact dry-run in the same run: 100 feature-branch artifacts (128 repository-wide), 46 unexpired / 0.84 GiB, 54 protected, 21 candidates / 0.05 GiB. No artifacts deleted.
+
+
+## Validation follow-up (2026-12-25)
+
+- [DirectShow 51650610056](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650610056) ended cancelled (detect succeeded; directshow cancelled). It does not establish a pass.
+- [Windows integration 51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720) ended cancelled (windows-package and directshow-six-tag cancelled). It does not establish a pass.
+- Issue #4 remains open. Next: obtain a completed DirectShow matrix and integrated Windows package run on the overlap-preserving resume change; retain the 1,024-frame limit. Earlier Linux and MFT successes remain evidence for their respective commits only.
