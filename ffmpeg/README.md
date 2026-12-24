@@ -72,16 +72,18 @@ required runtime DLLs.
       preservation.
 - [x] AVI encode/decode round trip.
 - [x] Non-seekable WAV input/output through pipes, including EOF drain.
-- [ ] WAV/Wave64/AVI seek/preroll across all six tags, comparing seeked PCM
-      against the corresponding full-decode segment, plus OVCM WAVE streaming
-      through non-seekable pipes for all six tags (Windows CI added).
+- [ ] WAV/Wave64/AVI seek/preroll at multiple timestamps across all six tags,
+      comparing seeked PCM against the corresponding full-decode segment;
+      also verify the supplied legacy AVI fixture and OVCM WAVE pipe streaming
+      for all six tags (Windows CI running).
 - [x] AVI seek/preroll and decoder reset runtime validation on Linux.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
-The Linux FFmpeg 9.1 runtime workflow has passed the previously listed
-round-trip and pipe checks. The new page-indexed WAV seek path and the expanded
-six-mode Windows seek/pipe matrix still require successful CI runs. Keep this
+The Linux FFmpeg 9.1 runtime workflow has passed the round-trip, AVI
+seek/reset, and non-seekable pipe checks. The expanded multi-position
+WAV/Wave64/AVI seek matrix and six-mode Windows pipe checks are being exercised
+by the Windows package workflow. Keep this
 integration in draft until those checks and the remaining lifecycle tests pass.
 
 ## Useful upstream references
