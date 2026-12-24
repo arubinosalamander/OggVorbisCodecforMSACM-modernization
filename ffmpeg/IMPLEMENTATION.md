@@ -1,7 +1,8 @@
 # FFmpeg integration implementation design
 
-Status: design baseline for the FFmpeg 9.1 in-tree integration. This document is
-not a claim that an FFmpeg patch or working codec has been implemented.
+Status: implementation in progress for the FFmpeg 9.1 in-tree integration.
+The bridge, codec adapters, registrations and initial runtime tests exist, but
+the full compatibility and lifecycle validation plan below is not yet complete.
 
 ## Objective
 
@@ -105,7 +106,12 @@ AVPacket. It must preserve delayed output and flush all pending packets at EOF.
    WAVEFORMATEX extension (`cbSize` bytes) survives in
    `AVCodecParameters.extradata`; do not truncate it to a generic Vorbis
    header layout.
-5. Ensure the WAV muxer writes the selected legacy WAVE tag and the exact
+5. For OVCM in WAV/Wave64, read complete Ogg pages as packets and timestamp
+   them from their granule positions. Mark audio pages as generic seek points
+   so VBR modes do not rely on the container's average-byte-rate estimate.
+   This page reader must also work on non-seekable pipes and must not buffer
+   the complete stream.
+6. Ensure the WAV muxer writes the selected legacy WAVE tag and the exact
    mode-specific extra data. Verify AVI stream format chunks carry the same
    data.
 6. Reject invalid combinations of tag, channels, sample rate, bit depth,
@@ -204,9 +210,10 @@ The patch is not complete until the following are covered:
 6. Exercise streaming with small and irregular AVPacket sizes, including
    packets that produce zero, one or multiple PCM blocks.
 7. Exercise live/non-seekable input and output without relying on duration or
-   seeking.
-8. Exercise EOF drain, truncated input, malformed extra data, flush,
-   discontinuity, seek preroll and repeated segment resets.
+   seeking, including OVCM WAVE pipes for all six tags.
+8. Exercise WAV/Wave64 and AVI seek/preroll for all six tags, EOF drain,
+   truncated input, malformed extra data, flush, discontinuity and repeated
+   segment resets.
 9. Run the existing MFT/CLI and DirectShow regression suites unchanged.
 
 The existing `test-data/OVCM.AVI` fixture is one Mode 3+ sample. It is a
