@@ -28,9 +28,9 @@ jobs:
           sudo apt-get install --yes nasm rsync
       - name: Build OVCM bridge
         run: |
-          cmake -S ffmpeg/bridge -B bridge-build \\
-            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \\
-            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \\
+          cmake -S ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
             -DBUILD_TESTING=ON
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
@@ -41,8 +41,8 @@ jobs:
       - name: Configure FFmpeg with assertion checks
         working-directory: ffmpeg-src
         run: |
-          ./configure --assert-level=2 \\
-            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \\
+          ./configure --assert-level=2 \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg
         run: make -C ffmpeg-src --jobs=2
