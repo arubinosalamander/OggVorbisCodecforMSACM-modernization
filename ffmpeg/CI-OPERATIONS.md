@@ -5,6 +5,10 @@ Scope: `ffmpeg-integration`
 
 This document is the operating procedure for keeping CI useful, fast, and understandable. The goal is to preserve meaningful coverage while avoiding redundant builds, excessive run history, and unbounded artifact storage.
 
+## Current cleanup status (2026-12-24)
+
+The user reports artifact cleanup completed. Post-cleanup counts and bytes are not independently verified. The inventories below are historical, not current. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+
 ## Baseline inventory (2026-12-24)
 
 The initial branch inventory contained six workflow definitions. The duplicate `directshow.yml` was removed; a new `directshow-targeted.yml` now handles DirectShow-only changes without rebuilding FFmpeg. The branch currently contains six active workflows:
