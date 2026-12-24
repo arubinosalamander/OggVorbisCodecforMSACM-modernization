@@ -163,7 +163,10 @@ HRESULT test(const wchar_t* file) {
                 it=std::search(it+1,baseline.begin()+hi,capture->pcm.begin()+offset,capture->pcm.begin()+offset+length);
             if (it==baseline.begin()+hi) { std::fprintf(stderr,"Seek PCM window not found in baseline\n"); hr=E_FAIL; }
         }
-        // Seek to five seconds while the graph is actively running.
+        // Restart from zero before exercising a seek during active playback.
+        pos=0;
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
         capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
         Sleep(500);
