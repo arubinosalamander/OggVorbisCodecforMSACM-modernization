@@ -66,3 +66,8 @@ After publication, verify the workflow succeeded, confirm all three assets are a
 
 
 The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
+
+
+## Windows live playback qualification gap
+
+The FFmpeg package now builds `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`, enables SDL2 playback and DirectShow capture, and includes headless FFplay/FFprobe smoke checks. Those checks do not prove physical speaker playback. FFmpeg 9.1 upstream does not implement `-f dsound` or `-f wasapi`; dedicated Windows audio output devices remain outstanding and are a release gate for the originally requested DirectSound/WASAPI command-line playback behavior.
