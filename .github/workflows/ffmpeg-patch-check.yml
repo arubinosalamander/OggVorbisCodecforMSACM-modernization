@@ -1,5 +1,9 @@
 name: FFmpeg 9.1 patch check
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ffmpeg-integration]
