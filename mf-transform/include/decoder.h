@@ -1,7 +1,6 @@
 #pragma once
 #include "encoder.h"
 #include <cmath>
-#include <cstdio>
 namespace vorbis_mf {
 class Decoder {
  ogg_sync_state sync{}; ogg_stream_state stream{};
@@ -29,13 +28,7 @@ class Decoder {
    // A byte-level seek may start in the middle of an Ogg page. libogg
    // returns -1 after skipping unsynchronized bytes; keep scanning until
    // the next complete capture pattern instead of aborting the stream.
-   if(result<0) {
-    if(resume_trace_pages_) {
-     std::fprintf(stderr,"OVCM resume pageout hole fill=%ld returned=%ld\\n",sync.fill,sync.returned);
-     --resume_trace_pages_;
-    }
-    continue;
-   }
+   if(result<0) continue;
    int serial=ogg_page_serialno(&pg);
    // The legacy pseudo-CBR padding stream uses serial -1. Ogg audio stream
    // serial numbers are otherwise arbitrary; do not assume the encoder's
@@ -57,29 +50,10 @@ class Decoder {
    // Ignore other logical streams (including muxer-specific metadata or
    // padding streams) after binding to the first audio candidate.
    if(serial!=audio_serial_) continue;
-   const long page_no=ogg_page_pageno(&pg);
-   if(skip_stale_pages_ && page_no<=stream.pageno) {
-    if(resume_trace_pages_) {
-     std::fprintf(stderr,"OVCM resume skip stale page pageno=%ld current=%ld\\n",page_no,stream.pageno);
-     --resume_trace_pages_;
-    }
-    continue;
-   }
-   if(skip_stale_pages_) skip_stale_pages_=false;
-   const bool trace_resume=resume_trace_pages_>0;
-   if(trace_resume) std::fprintf(stderr,
-     "OVCM resume page pageno=%ld granule=%lld serial=%d packetno_before=%lld stream_pageno=%ld\\n",
-     page_no,static_cast<long long>(ogg_page_granulepos(&pg)),
-     serial,static_cast<long long>(stream.packetno),stream.pageno);
-   int pagein_result=ogg_stream_pagein(&stream,&pg);
-   if(trace_resume) std::fprintf(stderr,"OVCM resume pagein=%d packetno=%lld\\n",
-     pagein_result,static_cast<long long>(stream.packetno));
-   require(pagein_result==0,"pagein");
+   require(ogg_stream_pagein(&stream,&pg)==0,"pagein");
    int packet;
    bool audio_packet_seen=false;
    while((packet=ogg_stream_packetout(&stream,&op))!=0) {
-    if(trace_resume) std::fprintf(stderr,"OVCM resume packet status=%d packetno=%lld bytes=%ld\\n",
-      packet,static_cast<long long>(packet>0?op.packetno:-1),packet>0?op.bytes:0);
     // A seek can begin on a page whose first packet is continued from an
     // earlier page. libogg reports that missing fragment as a packet hole;
     // discard only that damaged packet and resume at the next complete one.
@@ -144,13 +118,6 @@ class Decoder {
      if(seek_preroll_) seek_preroll_=false;
     }
    }
-   if(trace_resume) {
-    std::fprintf(stderr,"OVCM resume page end packetno=%lld vd_granule=%lld last_pcm_start=%lld granule_offset=%lld offset_valid=%d\\n",
-      static_cast<long long>(stream.packetno),static_cast<long long>(vd.granulepos),
-      static_cast<long long>(last_pcm_start_),static_cast<long long>(granule_offset_),
-      granule_offset_valid_?1:0);
-    --resume_trace_pages_;
-   }
   }
  }
 public:
@@ -182,26 +149,11 @@ public:
  // Rebase both Ogg packet tracking and Vorbis overlap state at a seek.
  // Keep the already parsed setup header (vi), but do not carry synthesis
  // history across a discontinuity: that history belongs to the old position.
- // Stop/Run may leave a partial Ogg page in the byte-sync buffer even
- // though the AVI Splitter resumes at the next sample boundary. Drop only
- // those partial bytes; retain page/packet sequencing and Vorbis overlap.
- void reset_sync_keep_stream() {
-  ended=false;
-  last_pcm_start_=-1;
-  resume_trace_pages_=6;
-  skip_stale_pages_=true;
-  std::fprintf(stderr,"OVCM reset sync only serial=%d packetno=%lld pageno=%ld fill=%ld returned=%ld\\n",
-    audio_serial_,static_cast<long long>(stream_ok?stream.packetno:-1),
-    stream_ok?stream.pageno:-1,sync.fill,sync.returned);
-  require(ogg_sync_reset(&sync)==0,"transport sync reset");
- }
  void reset_for_seek(bool preroll=true) {
   // A new DirectShow segment may follow EOS (for example, a player loop).
   // The codec setup remains valid, so restart transport/synthesis without
   // requiring the caller to reconstruct in-band Mode 1 headers.
   ended=false;
-  skip_stale_pages_=false;
-  resume_trace_pages_=0;
   last_pcm_start_=-1;
   granule_offset_=0;
   granule_offset_valid_=false;
