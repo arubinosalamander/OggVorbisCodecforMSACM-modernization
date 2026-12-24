@@ -27,14 +27,13 @@ def main():
     seek_seconds = float(sys.argv[3])
     guard_seconds = 0.10
     compare_seconds = 0.50
-    max_shift = 44  # one millisecond at 44.1 kHz
-
     with wave.open(full_path, "rb") as full, wave.open(seek_path, "rb") as seek:
         params = (full.getframerate(), full.getnchannels(), full.getsampwidth())
         seek_params = (seek.getframerate(), seek.getnchannels(), seek.getsampwidth())
         if params != seek_params:
             raise ValueError(f"WAV format mismatch: {params} != {seek_params}")
         rate, channels, width = params
+        max_shift = max(1, round(rate / 1000))
         if width != 2:
             raise ValueError("expected 16-bit PCM output")
 
