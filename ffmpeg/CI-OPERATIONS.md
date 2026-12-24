@@ -7,7 +7,7 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Current cleanup status (2026-12-24)
 
-Artifact cleanup is independently verified against the live Actions artifact inventory: 104 unexpired artifacts / 663,477,504 bytes (~632.9 MiB) total; ffmpeg-integration has 76 / 645,606,271 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:54 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+Artifact cleanup is independently verified against the live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; ffmpeg-integration has 77 / 645,767,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:58 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
@@ -217,3 +217,9 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 
 - Current live inventory: 104 unexpired artifacts / 663,477,504 bytes total; feature branch 76 / 645,606,271 bytes; master 28 / 17,871,233 bytes.
 - Branch run count: 1,324. No workflow runs or artifacts were deleted. Re-run the hosted dry-run before any future retention decision.
+
+
+## Live inventory refresh (2026-12-24 16:58 UTC)
+
+- Current live inventory: 105 unexpired artifacts / 663,638,777 bytes total; feature branch 77 / 645,767,544 bytes; master 28 / 17,871,233 bytes.
+- Branch run count: 1,326. No workflow runs or artifacts were deleted. Re-run the hosted dry-run before any future retention decision.
