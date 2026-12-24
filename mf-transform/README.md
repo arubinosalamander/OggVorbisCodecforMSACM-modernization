@@ -1,6 +1,6 @@
 # Legacy Vorbis Media Foundation Transform and CLI
 
-Windows 10/11 x64. This project builds a synchronous Media Foundation Transform (MFT) DLL and a command-line encoder/decoder for the six legacy WAVE modes used by vorbis.acm. The original ACM source is unchanged.
+Windows 10/11 x64. The binary DLLs require the Microsoft Visual C++ 2015–2022 Redistributable (x64). This project builds a synchronous Media Foundation Transform (MFT) DLL and a command-line encoder/decoder for the six legacy WAVE modes used by vorbis.acm. The original ACM source is unchanged.
 
 ## Outputs
 
@@ -52,7 +52,7 @@ The process returns 0 on success and a nonzero exit code on invalid arguments, u
 
 ## Build
 
-GitHub Actions: [Windows x64 build and tests](https://github.com/arubinosalamander/ogg-acm-codec/actions/workflows/mf-transform.yml). Pushes to the `mf-transform` branch run the build, CTest, COM registration/unregistration smoke test and ZIP packaging. The binary ZIP contains the DLL, both CLI executable names, licenses and this README. The source ZIP includes the RC3 dependency sources.
+GitHub Actions: [Windows x64 build and tests](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/mf-transform.yml). Pushes to the `master` branch run the build, CTest, COM registration/unregistration smoke test and ZIP packaging. The binary ZIP contains the DLL, both CLI executable names, `install.ps1`, `uninstall.ps1`, licenses and this README. The source ZIP includes the RC3 dependency sources.
 
 ### Build from bundled RC3 source trees
 
@@ -64,7 +64,7 @@ cmake --build build-mf --config Release
 ctest --test-dir build-mf -C Release --output-on-failure
 ```
 
-To register the MFT, open 64-bit PowerShell as Administrator and run `./mf-transform/install.ps1`. To unregister, run `./mf-transform/uninstall.ps1`. Both scripts check for 64-bit Windows, 64-bit PowerShell and elevation, invoke the x64 System32 `regsvr32.exe`, and report failures. You can pass an explicit DLL path as the first argument. Manual alternatives are `regsvr32 build-mf/Release/vorbis_mf.dll` and `regsvr32 /u build-mf/Release/vorbis_mf.dll`. The COM host smoke test exercises type negotiation, input, output and drain without installing the DLL.
+To register the MFT, open 64-bit PowerShell as Administrator and run `./install.ps1` from the extracted binary package, or `./mf-transform/install.ps1` from the source checkout. To unregister, run the corresponding `uninstall.ps1`. Both scripts automatically use the DLL beside the script when packaged, otherwise they use `build-mf/Release/vorbis_mf.dll`; you can also pass an explicit DLL path as the first argument. They check for 64-bit Windows, 64-bit PowerShell and elevation, invoke the x64 System32 `regsvr32.exe`, and report failures. Manual alternatives are `regsvr32 build-mf/Release/vorbis_mf.dll` and `regsvr32 /u build-mf/Release/vorbis_mf.dll`. The COM host smoke test exercises type negotiation, input, output and drain without installing the DLL.
 
 These scripts register only the Media Foundation Transform. They do not register a DirectShow filter. See [`directshow/`](../directshow/README.md) for the experimental MPC-HC/MPC-BE filter source and build instructions, and [`ffmpeg/`](../ffmpeg/README.md) for the planned FFmpeg source integration.
 
