@@ -1,25 +1,24 @@
 name: Validate coordinated release packages
-# Reusable release workflow is invoked in validation mode; tag-only publish job is skipped.
 
 on:
   push:
     branches:
       - ffmpeg-integration
-    paths:
-      - ".github/workflows/release.yml"
-      - ".github/workflows/release-package-validation.yml"
-      - "mf-transform/**"
-      - "directshow/**"
-      - "ffmpeg/**"
-      - "src/libogg/**"
-      - "src/libvorbis/**"
-      - "LICENSE"
 
 permissions:
   contents: write
 
 jobs:
   validate-release-packages:
+    if: >-
+      contains(join(github.event.commits.*.modified, ','), '.github/workflows/release.yml') ||
+      contains(join(github.event.commits.*.modified, ','), '.github/workflows/release-package-validation.yml') ||
+      contains(join(github.event.commits.*.modified, ','), 'mf-transform/') ||
+      contains(join(github.event.commits.*.modified, ','), 'directshow/') ||
+      contains(join(github.event.commits.*.modified, ','), 'ffmpeg/') ||
+      contains(join(github.event.commits.*.modified, ','), 'src/libogg/') ||
+      contains(join(github.event.commits.*.modified, ','), 'src/libvorbis/') ||
+      contains(join(github.event.commits.*.modified, ','), 'LICENSE')
     uses: ./.github/workflows/release.yml
     permissions:
       contents: write
