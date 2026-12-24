@@ -43,8 +43,8 @@ jobs:
           ./configure --disable-everything --disable-x86asm --enable-ffmpeg \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
-            --enable-demuxer=wav --enable-demuxer=avi \
-            --enable-muxer=wav --enable-muxer=avi \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=s16le \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
@@ -64,7 +64,7 @@ jobs:
               w.setsampwidth(2)
               w.setframerate(rate)
               frames = bytearray()
-              for i in range(rate):
+              for i in range(rate * 12):
                   sample = int(12000 * math.sin(2 * math.pi * 440 * i / rate))
                   frames += struct.pack("<hh", sample, sample)
               w.writeframes(frames)
@@ -79,29 +79,59 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          ffmpeg-src/ffmpeg -v error -ss 0.1 -i test-data/OVCM.AVI -c:a pcm_s16le seeked.wav
-          test -s seeked.wav
+          for seek_at in 1 5 9; do
+            ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i test-data/OVCM.AVI -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
+            test -s "fixture-seek-$seek_at.wav"
+            python3 ffmpeg/tests/compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at"
+          done
       - name: Test WAV encode and decode for all six legacy modes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
+          set -o pipefail
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
-            ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$tag.wav"
-            python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(); expected=int(sys.argv[2],16); actual=struct.unpack_from("<H",d,20)[0]; assert actual == expected, (hex(actual),hex(expected))' "encoded-$tag.wav" "$tag"
-            ffmpeg-src/ffmpeg -v error -i "encoded-$tag.wav" -c:a pcm_s16le "decoded-$tag.wav"
-            test -s "decoded-$tag.wav"
+            name=${tag#0x}
+            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
+            python3 -c 'import struct,sys; d=open(sys.argv[1],"rb").read(64); expected=int(sys.argv[2],16); actual=struct.unpack_from("<H",d,20)[0]; cb=struct.unpack_from("<H",d,36)[0]; assert actual == expected and struct.unpack_from("<I",d,16)[0]==18+cb and cb>=8' "encoded-$name.wav" "$tag"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
+            test -s "decoded-$name.wav"
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              test -s "seek-$name-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"
+            done
+
+            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
+            test -s "decoded-$name-w64.wav"
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
+              test -s "seek-$name-w64-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
+            done
+
+            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f avi "encoded-$name.avi"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
+            test -s "decoded-$name-avi.wav"
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
+              test -s "seek-$name-avi-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at"
+            done
+
+            ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
+            test -s "pipe-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
           done
       - name: Test AVI encode and decode
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 -f avi encoded.avi
-          ffmpeg-src/ffmpeg -v error -i encoded.avi -c:a pcm_s16le decoded-avi.wav
-          test -s decoded-avi.wav
+          # AVI encode/decode and seek are covered for all six tags in the loop above.
       - name: Test non-seekable streaming through pipes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          cat input.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a ovcm -tag:a 0x6771 -b:a 450000 -f wav pipe:1 > live.wav
-          cat live.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le -f wav pipe:1 > live-decoded.wav
-          test -s live-decoded.wav
+          ffmpeg-src/ffmpeg -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | ffmpeg-src/ffmpeg -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
+          test -s pipe-decoded.wav
+          python3 ffmpeg/tests/compare_seek.py input.wav pipe-decoded.wav 0.0
