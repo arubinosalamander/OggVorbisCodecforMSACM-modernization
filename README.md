@@ -2,7 +2,7 @@
 
 This repository contains the original Windows Audio Compression Manager (ACM) Vorbis codec and a separate Windows 10/11 x64 Media Foundation Transform (MFT) implementation with a command-line encoder/decoder.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the FFmpeg integration plan is under [`ffmpeg/`](ffmpeg/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the in-tree FFmpeg 9.1 integration is under [`ffmpeg/`](ffmpeg/README.md).
 
 ## Media Foundation Transform and command-line tools
 
@@ -14,7 +14,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
+**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
 
 ### Quick CLI examples
 
@@ -39,7 +39,7 @@ The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, a
 
 A user-run DirectShow test with the supplied AVI fixture verified initial playback without seeking, end-of-file return to the beginning with audio continuing, and seeking during playback with playback continuing. No obvious playback-duration offset was observed. The fixture has a static picture, so audio/video synchronization remains unverified. Other files, all six modes, repeated seeks, and Stop/Run behavior have not been comprehensively tested. See [`directshow/README.md`](directshow/README.md) for the exact validation scope and limitations.
 
-The MFT and DirectShow filter use the shared decoder implementation under `mf-transform/include`. The regression suite includes the AVI fixture, but the AVI is test data only and is not included in either release package. The FFmpeg directory contains a version-pinned integration plan for FFmpeg 9.1; no FFmpeg decoder patch is included.
+The MFT and DirectShow filter use the shared decoder implementation under `mf-transform/include`. The regression suite includes the AVI fixture, but the AVI is test data only and is not included in either release package. The FFmpeg directory contains a version-pinned FFmpeg 9.1 decoder/encoder integration. It remains under expanded runtime and packaging validation and is not yet a stable release.
 
 ## License
 
