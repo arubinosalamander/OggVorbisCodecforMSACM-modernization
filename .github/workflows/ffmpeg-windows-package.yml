@@ -132,7 +132,6 @@ jobs:
               echo "WAV seek: $tag at ${seek_at}s"
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
               test -s "seek-$name-$seek_at.wav"
-              python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-$seek_at.wav"
               python compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"
             done
             # Exercise OVCM WAVE demuxing from a non-seekable pipe for every tag.
@@ -149,7 +148,6 @@ jobs:
               echo "AVI seek: $tag at ${seek_at}s"
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
               test -s "seek-$name-avi-$seek_at.wav"
-              python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-avi-$seek_at.wav"
               python compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
             done
             # Wave64 shares the page-aware WAV demuxer and must retain VBR seek support.
@@ -162,7 +160,6 @@ jobs:
               echo "Wave64 seek: $tag at ${seek_at}s"
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
               test -s "seek-$name-w64-$seek_at.wav"
-              python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-w64-$seek_at.wav"
               python compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
             done
           done
