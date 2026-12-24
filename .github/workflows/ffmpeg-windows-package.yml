@@ -52,8 +52,8 @@ jobs:
           ./configure --disable-everything --disable-x86asm --disable-doc --disable-ffplay --disable-ffprobe \
             --enable-ffmpeg --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
-            --enable-demuxer=wav --enable-demuxer=avi --enable-demuxer=s16le \
-            --enable-muxer=wav --enable-muxer=avi --enable-muxer=s16le \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=s16le \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
             --extra-libs="-lovcm_ffmpeg_bridge"
@@ -104,11 +104,19 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi.wav"
             test -s "seek-$name-avi.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-avi.wav"
+            # Wave64 shares the page-aware WAV demuxer and must retain VBR seek support.
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
+            test -s "decoded-$name-w64.wav"
+            python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name-w64.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64.wav"
+            test -s "seek-$name-w64.wav"
+            python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-w64.wav"
           done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
           test -s pipe-decoded.wav
-          rm -f input.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav
+          rm -f input.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
       - uses: actions/upload-artifact@v4
         with:
           name: ovcm-ffmpeg-windows-x64
