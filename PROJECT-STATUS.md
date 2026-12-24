@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: 8fca838f84fb32f7e1988513aecde92a84dc1646
+Branch HEAD at snapshot: 6716e6a1cd4893758de582499d7640ee4c95b2a9
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
