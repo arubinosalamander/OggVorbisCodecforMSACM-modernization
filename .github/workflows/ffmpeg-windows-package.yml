@@ -88,13 +88,17 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
+            python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name.wav"
             test -s "seek-$name.wav"
+            python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.avi"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
             test -s "decoded-$name-avi.wav"
+            python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name-avi.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi.wav"
             test -s "seek-$name-avi.wav"
+            python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 1.5 <= d <= 2.5, (sys.argv[1],d)' "seek-$name-avi.wav"
           done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
