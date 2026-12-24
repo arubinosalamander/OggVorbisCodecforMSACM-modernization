@@ -419,6 +419,7 @@ jobs:
         with:
           name: release-vorbis-ffmpeg-x64
           path: release-assets
+      # Enforce exact ZIP contents and runtime DLL/license provenance before assembly or publication.
       - name: Verify exact release asset set
         run: |
           set -euo pipefail
