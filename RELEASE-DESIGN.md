@@ -67,7 +67,13 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 After publication, verify the workflow conclusion and the exact three asset names, download each ZIP, inspect its manifest and file list, and test extraction/use. If a release workflow fails, fix the source on `master` and use a new incremented tag; never move or reuse a published tag.
 
-## 7. Known implementation gap at design review
+## 8. FATE workflow correction (2026-12-25)
+
+The first corrected-NASM FATE attempt, run [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740), reached the FFmpeg link stage but failed because the FATE workflow compiled the patched FFmpeg adapters without building/linking the OVCM bridge. The linker reported unresolved `ovcm_decoder_*`, `ovcm_encoder_*`, and bridge utility symbols. FATE sample synchronization and the suite itself never started; this is not an upstream FATE test failure.
+
+The workflow was corrected to build and CTest the bridge first, pass its library directory and `-lovcm_ffmpeg_bridge` to FFmpeg configure, and expose the bridge directory through `LD_LIBRARY_PATH` when executing FATE. The next run must demonstrate: bridge CTest pass → FFmpeg full build/link pass → FATE list → sample corpus sync → actual FATE suite. Until the final step completes successfully (or documented, reviewed exclusions are agreed), the FATE gate remains open.
+
+## 9. Known implementation gap at design review
 
 At review time, `master/.github/workflows/release.yml` has one combined Windows job and publishes only:
 - `vorbis-mf-transform-x64.zip`
