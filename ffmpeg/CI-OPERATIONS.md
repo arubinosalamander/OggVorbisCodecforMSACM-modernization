@@ -235,3 +235,9 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 
 - Actions artifacts: 111 unexpired, 710,919,025 bytes total. `ffmpeg-integration`: 83 artifacts / 693,047,792 bytes; `master`: 28 / 17,871,233 bytes. Inventory was fetched across both API pages.
 - `ffmpeg-integration` workflow-run count: 1,333. No artifacts or workflow runs were deleted. The 3-per-name artifact and 20-completed-runs-per-workflow policies remain unchanged.
+
+
+## Live inventory refresh (2026-12-24 UTC, after moving-picture preview and full-package uploads)
+
+- Actions artifacts: 115 unexpired, 757,411,945 bytes total. `ffmpeg-integration`: 87 artifacts / 739,540,712 bytes; `master`: 28 / 17,871,233 bytes. Inventory was fetched across both API pages.
+- `ffmpeg-integration` workflow-run count: 1,335. No artifacts or workflow runs were deleted; the existing retention policy remains unchanged.
