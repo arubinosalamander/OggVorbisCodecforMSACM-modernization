@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: 46dae65d2681d7ccf8ef04fed246aae108c52479
+Branch HEAD at snapshot: f042a485e274c5218dc43448b25bdb4cf49d0ee2
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -20,7 +20,7 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Full Windows package | Passed; fixture generation and integrated DirectShow matrix validated | [Run 51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681): both Windows package and DirectShow jobs succeeded; all 14 CTests passed. |
 | FFmpeg | Six-tag round-trip/runtime and portable Windows package baselines pass; stable-release qualification remains open | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux baseline 51581097672](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672). |
 | CI / operations | Least-privilege permissions added to FFmpeg patch/runtime workflows; retention policy documented | [CI operations](ffmpeg/CI-OPERATIONS.md). No workflow runs or artifacts deleted in this work. |
-| Security / quality | Default CodeQL setup is already enabled; custom workflow removed after detecting a configuration conflict. Dependabot and private reporting guidance added. | The initial advanced CodeQL run [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) failed because GitHub reports that default setup is enabled. The conflicting custom workflow was removed; one old-commit run [51641898061](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641898061) is still draining. `.github/dependabot.yml` checks GitHub Actions weekly; `SECURITY.md` documents private reporting. Security alert counts and private reporting settings remain unverified because the connector cannot read those endpoints/settings. |
+| Security / quality | Default CodeQL setup is already enabled; custom workflow removed after detecting a configuration conflict. Dependabot and private reporting guidance added. | The initial advanced CodeQL run [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) failed because GitHub reports that default setup is enabled. The conflicting custom workflow was removed; one old-commit run [51641898061](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641898061) is still draining. `.github/dependabot.yml` checks GitHub Actions weekly; `SECURITY.md` documents private reporting. Security alert counts and private reporting settings remain unverified because the connector cannot read those endpoints/settings. Repository rulesets API returned none; branch-protection reads for master and ffmpeg-integration returned 403, so required reviews/status checks are unknown. |
 
 ## Current verified technical results
 
