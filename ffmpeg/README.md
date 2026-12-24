@@ -51,9 +51,7 @@ audio decoded by the OVCM codec. `ffprobe.exe` inspects container and stream
 metadata. The FFmpeg build enables the Windows DirectShow (`dshow`) input
 device for capture from supported devices.
 
-FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` output
- devices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and
- `-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
+FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` outputdevices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and`-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
 Use `ffplay.exe -i legacy.avi` for real-time speaker playback. SDL2 selects an
 available Windows audio backend automatically. To force a backend, set the SDL
 audio driver before launching FFplay:
