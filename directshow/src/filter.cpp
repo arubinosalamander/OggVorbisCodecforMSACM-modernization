@@ -128,7 +128,7 @@ public:
     ? start-last_output_end_time_ : last_output_end_time_-start;
   const bool resume=decoder_ && stream_origin_valid_ && last_output_end_valid_ &&
     delta<=resume_tolerance;
-  if(decoder_ && resume) decoder_->reset_transport_keep_overlap();
+  if(decoder_ && resume) decoder_->reset_sync_keep_stream();
   else if(decoder_) decoder_->reset_for_seek(start>0);
   else format_ready_=false;
   if(!resume) last_output_end_valid_=false;
