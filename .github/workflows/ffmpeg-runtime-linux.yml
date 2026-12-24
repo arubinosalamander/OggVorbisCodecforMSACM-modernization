@@ -123,6 +123,28 @@ jobs:
             test -s "pipe-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
           done
+      - name: Test 22050 Hz mono legacy-rate headers and seeks
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          python3 - <<'PY'
+          import math, struct, wave
+          rate = 22050
+          with wave.open("input-22050-mono.wav", "wb") as w:
+              w.setnchannels(1)
+              w.setsampwidth(2)
+              w.setframerate(rate)
+              w.writeframes(b"".join(
+                  struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate)))
+                  for i in range(rate * 12)))
+          PY
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            ffmpeg-src/ffmpeg -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 168000 "encoded-22050-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-22050-$name.wav" -c:a pcm_s16le "decoded-22050-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0
+          done
       - name: Test non-seekable streaming through pipes
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
