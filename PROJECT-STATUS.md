@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Snapshot: 2026-12-24 15:29 UTC  
+Snapshot: 2026-12-24 15:58 UTC  
 Working branch: `ffmpeg-integration`  
 Branch HEAD at snapshot: `edd72fb02b340b50ea7ddccf42c5f83b5507316e`
 
@@ -48,7 +48,7 @@ Detailed experiments: [integration log](ffmpeg/INTEGRATION-STATUS.md). Persisten
 ## Operations
 
 - Live Actions artifact inventory: 89 unexpired artifacts / 569,387,513 bytes (~543.0 MiB) total; `ffmpeg-integration`: 61 / 551,516,280 bytes; `master`: 28 / 17,871,233 bytes. Queried 2026-12-24 15:56 UTC. Historical pre-cleanup inventory was 1,036 artifacts / 9.71 GiB.
-- Combined hosted retention audit #7 ([run 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845)) enumerated 1,279 branch runs at its snapshot cutoff across 33 date-range queries: 1,278 completed, 1 active, 33 pinned, and 1,143 run-history candidates. Artifact audit: 45 feature-branch artifacts, 20 protected by active/documented runs, 4 candidates (about 0.16 MiB). No runs or artifacts were deleted. Current branch run count is 1,280; current artifact inventory is 73 total.
+- Combined hosted retention audit #7 ([run 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845)) enumerated 1,279 branch runs at its snapshot cutoff across 33 date-range queries: 1,278 completed, 1 active, 33 pinned, and 1,143 run-history candidates. Artifact audit: 45 feature-branch artifacts, 20 protected by active/documented runs, 4 candidates (about 0.16 MiB). No runs or artifacts were deleted. Current branch run count is 1,308; current artifact inventory is 89 total.
 - Run-history policy: keep newest 20 completed per workflow on `ffmpeg-integration`, preserve active runs and references in all repository Markdown and issues #2/#3. Artifact policy: keep newest 3 per name, preserve artifacts from active or referenced runs, and leave `master` untouched. No history or artifact deletion was performed in this session.
 - User has no local checkout. Use GitHub connector or hosted workflows, not local commands. See [AGENTS.md](AGENTS.md).
 
