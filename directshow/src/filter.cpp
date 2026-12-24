@@ -31,6 +31,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  REFERENCE_TIME stream_origin_=0;
  bool stream_origin_valid_=false;
  bool segment_origin_logged_=false;
+ uint64_t segment_input_count_=0;
  REFERENCE_TIME first_input_time_=0;
  bool first_input_time_valid_=false;
  bool pending_discontinuity_=true;
@@ -124,6 +125,7 @@ public:
   pending_discontinuity_=true;
   first_input_time_valid_=false;
   segment_origin_logged_=false;
+  segment_input_count_=0;
   seek_preroll_=(start>0);
   if(stop!=0x7fffffffffffffffLL) std::fprintf(stderr,"OVCM NewSegment tag=0x%04x start=%lld stop=%lld rate=%.6f preroll=%d origin_valid=%d origin=%lld\n",unsigned(input_.tag),static_cast<long long>(start),static_cast<long long>(stop),rate,seek_preroll_?1:0,stream_origin_valid_?1:0,static_cast<long long>(stream_origin_));
   segment_start_=start;
@@ -174,6 +176,18 @@ public:
     first_input_time_valid_=true;
    }
    Bytes pcm=decoder_->push(src,size_t(n));
+   if(segment_start_==0 && segment_stop_<=60000000) {
+    ++segment_input_count_;
+    if(segment_input_count_<=5 || segment_input_count_%32==0) {
+     REFERENCE_TIME sample_start=0,sample_stop=0;
+     HRESULT sample_time_hr=in->GetTime(&sample_start,&sample_stop);
+     std::fprintf(stderr,"OVCM segment input tag=0x%04x n=%llu time_hr=0x%08lx start=%lld stop=%lld bytes=%ld pcm_bytes=%zu pcm_start=%lld discontinuity=%d\n",
+      unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
+      static_cast<unsigned long>(sample_time_hr),static_cast<long long>(sample_start),
+      static_cast<long long>(sample_stop),static_cast<long>(n),pcm.size(),
+      static_cast<long long>(decoder_->last_pcm_start_sample()),in->IsDiscontinuity()==S_OK?1:0);
+    }
+   }
    if(pcm.empty()) return S_FALSE;
    const size_t block_align=size_t(input_.ch)*2u;
    if(pcm.size()%block_align) return VFW_E_INVALID_FILE_FORMAT;
