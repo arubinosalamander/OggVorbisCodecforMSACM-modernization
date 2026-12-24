@@ -78,6 +78,9 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
       test passed on Linux.
 - [x] Initial random-seek and repeated decoder-reset bridge tests passed
       for all six modes on Linux and Windows x64.
+- [x] CRC-damaged middle-page recovery and truncated terminal Ogg-page
+      reporting are covered for all six modes; recovery preserves later valid
+      PCM, and truncation preserves the complete PCM prefix (bridge and MFT CTests).
 - [x] Linux bridge test verifies that reconstructed/extradata headers do not
       bind decoding to the Ogg serial number used by the header template.
 - [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
