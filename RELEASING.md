@@ -1,5 +1,7 @@
 # Releasing
 
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist.
+
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
 ## Branch and source policy
