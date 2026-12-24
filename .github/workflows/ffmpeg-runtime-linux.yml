@@ -167,6 +167,8 @@ jobs:
             input.wav
             encoded-*.wav
             encoded-*.avi
+            encoded-*.w64
+            input-22050-mono.wav
             decoded-*.wav
             pipe-decoded-*.wav
             decoded-*-avi.wav
