@@ -109,7 +109,24 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
     b = pin(dec,PINDIR_INPUT);
     hr = E_FAIL;
     for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
+        IEnumMediaTypes* types=nullptr;
+        if (SUCCEEDED(a->EnumMediaTypes(&types))) {
+            AM_MEDIA_TYPE* mt=nullptr;
+            while (types->Next(1,&mt,nullptr)==S_OK) {
+                if (mt->formattype==FORMAT_WaveFormatEx && mt->cbFormat>=sizeof(WAVEFORMATEX)) {
+                    const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->pbFormat);
+                    HRESULT accept=b->QueryAccept(mt);
+                    std::fprintf(stderr,"AVI output[%u] tag=0x%04x rate=%lu ch=%u bits=%u align=%u avg=%lu cb=%u QueryAccept=0x%08lx\\n",
+                        i,w->wFormatTag,w->nSamplesPerSec,w->nChannels,w->wBitsPerSample,w->nBlockAlign,
+                        w->nAvgBytesPerSec,w->cbSize,static_cast<unsigned long>(accept));
+                }
+                if (mt->pUnk) mt->pUnk->Release();
+                CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
+            }
+            types->Release();
+        }
         hr = connect(g,a,b);
+        if (FAILED(hr)) std::fprintf(stderr,"ConnectDirect splitter output %u failed: 0x%08lx\\n",i,static_cast<unsigned long>(hr));
         a->Release(); a = nullptr;
         if (SUCCEEDED(hr)) break;
     }
