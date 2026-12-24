@@ -61,6 +61,8 @@ The synthetic AVI files have 518–519 audio chunks, `dwScale=256`, `dwRate=1102
 
 Run #215 passed the diagnostic-only CTest matrix and uploaded logs. The graph's `GetDuration` is badly inflated for generated AVI (~841–861 s for non-plus tags, ~3,923–3,943 s for plus tags) despite ~12-second AVI stream headers. The graph stop request and NewSegment stop are correct; the AVI Splitter filter itself returns `E_NOINTERFACE` for direct `IMediaSeeking` QI.
 
+Pinned Microsoft BaseClasses `CTransformFilter::Receive` converts a derived `Transform` result of `S_FALSE` into `NOERROR` upstream while dropping that output sample, so empty-PCM pages should not terminate AVI Splitter delivery (source: https://github.com/microsoft/Windows-classic-samples/blob/434f6002bdf9cf9829406c3ff2b33387982d6168/Samples/Win7Samples/multimedia/directshow/baseclasses/transfrm.cpp).
+
 The next probe logs compressed input sample count, sample timestamps, byte lengths, PCM bytes, and decoder PCM start position during the five-second segment-stop path. Commit `9d88fc0ace05b07d5ac4faced8e906cf6fefc741` adds it; Windows run #220 package/runtime tests passed; its dependent DirectShow build passed and the compressed-input sample diagnostic CTest is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51586718752. Inspect that artifact to determine whether the splitter stops delivering compressed packets or the decoder stops producing PCM. Do not re-enable the generated-tag PCM clamp assertion until the cause is fixed and all six tags pass.
 
 ## FFmpeg seek-to-start regressions
