@@ -165,6 +165,7 @@ replace_once(
         pkt->stream_index = 0;
         pkt->pts = pkt->dts = AV_NOPTS_VALUE;
         pkt->duration = 0;
+        pkt->flags = 0;
 
         /* Ignore the separate serial -1 pseudo-CBR padding pages. */
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
