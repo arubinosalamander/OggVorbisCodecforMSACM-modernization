@@ -125,7 +125,7 @@ public:
   first_input_time_valid_=false;
   segment_origin_logged_=false;
   seek_preroll_=(start>0);
-  if(stop!=0x7fffffffffffffffLL) std::fprintf(stderr,"OVCM NewSegment tag=0x%04x start=%lld stop=%lld rate=%.6f preroll=%d\n",unsigned(input_.tag),static_cast<long long>(start),static_cast<long long>(stop),rate,seek_preroll_?1:0);
+  if(stop!=0x7fffffffffffffffLL) std::fprintf(stderr,"OVCM NewSegment tag=0x%04x start=%lld stop=%lld rate=%.6f preroll=%d origin_valid=%d origin=%lld\n",unsigned(input_.tag),static_cast<long long>(start),static_cast<long long>(stop),rate,seek_preroll_?1:0,stream_origin_valid_?1:0,static_cast<long long>(stream_origin_));
   segment_start_=start;
   segment_stop_=stop;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
