@@ -7,10 +7,12 @@
 #include <errno.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "libavutil/channel_layout.h"
 #include "libavutil/common.h"
+#include "libavutil/dict.h"
 #include "libavutil/frame.h"
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"
