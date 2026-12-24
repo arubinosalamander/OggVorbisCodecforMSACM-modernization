@@ -284,3 +284,12 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - The A/V graph records video sample timestamps and audio PCM timestamps. The video fixture is static (copied from the supplied `OVCM.AVI`); these results verify timestamp alignment, not visible lip-sync or alignment against moving picture content. A moving-picture fixture remains an explicit next test.
 - The per-segment video capture reset was validated in [run 51628567050](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51628567050), and the six-tag matrix in run 51629781486 is fully successful.
 
+
+
+## Truncated final Ogg audio-page regression (run 51635098430)
+
+- Extended `mf-transform/tests/roundtrip.cpp` for the Mode 3 family: locate the final audio-stream Ogg page, remove its last byte, feed the truncated stream in fragmented input calls, and finish decoding.
+- The regression requires nonempty, frame-aligned PCM no longer than the full decode and byte-for-byte identical to the corresponding full-decode prefix. This confirms a damaged final page does not corrupt PCM already emitted from earlier complete pages.
+- Windows MFT CI passed 4/4 CTests in [run 51635098430](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51635098430), including `codec_roundtrip`, FFmpeg bridge round-trip, MFT host, and CLI help; COM registration/unregistration and package steps also passed.
+- This is a graceful-prefix recovery test, not a claim that a truncated input is a valid complete Ogg stream or that every malformed AVI container is covered.
+
