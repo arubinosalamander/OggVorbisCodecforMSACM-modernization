@@ -34,6 +34,8 @@ class LegacyVorbisFilter final : public CTransformFilter {
  bool pending_discontinuity_=true;
  ogg_int64_t last_output_end_sample_=-1;
  bool last_output_end_valid_=false;
+ ogg_int64_t pending_output_end_sample_=-1;
+ bool pending_output_end_valid_=false;
  bool same_output_position(REFERENCE_TIME start) const {
   if(!last_output_end_valid_ || !stream_origin_valid_ || !input_.rate) return false;
   const long double last_media=static_cast<long double>(stream_origin_)+
@@ -115,6 +117,19 @@ public:
   stream_origin_valid_=false; first_input_time_valid_=false;
  }
   return S_OK;
+ }
+ HRESULT Receive(IMediaSample* sample) override {
+  pending_output_end_valid_=false;
+  HRESULT hr=CTransformFilter::Receive(sample);
+  // Commit the PCM landmark only after downstream accepted the output
+  // sample. Stop may interrupt delivery after Transform has prepared it;
+  // recording it earlier would make Stop/Run trim audio never rendered.
+  if(hr==S_OK && pending_output_end_valid_) {
+   last_output_end_sample_=pending_output_end_sample_;
+   last_output_end_valid_=true;
+  }
+  pending_output_end_valid_=false;
+  return hr;
  }
  HRESULT StartStreaming() override {
   // Stop/Run does not imply a seek. Keep the Ogg packet and Vorbis overlap
@@ -257,8 +272,8 @@ public:
    REFERENCE_TIME start=sample_time(pcm_start_sample);
    REFERENCE_TIME stop=sample_time(pcm_start_sample+static_cast<ogg_int64_t>(frames));
    hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
-   last_output_end_sample_=pcm_start_sample+static_cast<ogg_int64_t>(frames);
-   last_output_end_valid_=true;
+   pending_output_end_sample_=pcm_start_sample+static_cast<ogg_int64_t>(frames);
+   pending_output_end_valid_=true;
    out->SetMediaTime(nullptr,nullptr);
    out->SetSyncPoint(TRUE);
    out->SetDiscontinuity(pending_discontinuity_ ? TRUE : FALSE);
