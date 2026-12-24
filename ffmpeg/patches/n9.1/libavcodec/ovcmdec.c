@@ -126,17 +126,19 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     ovcm_bridge_free(pcm);
 
     /*
-     * WAV/Wave64 packets are timestamped at the Ogg page's ending granule.
-     * Subtract this frame's decoded sample count to recover its start sample;
-     * keep the packet's already-adjusted PTS so FFmpeg input seeking remains
-     * effective. AVI uses its byte-rate index, so preserve its PTS/DTS as-is.
+     * WAV/Wave64 use sample-based timestamps. Prefer the decoder's exact PCM
+     * start sample; fall back to the Ogg page granule minus this frame length.
+     * AVI uses packet-count timestamps, so preserve its PTS/DTS unchanged.
      */
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        if (packet_timestamp != AV_NOPTS_VALUE &&
-            avctx->pkt_timebase.num == 1 &&
+        if (first_sample >= 0 && avctx->pkt_timebase.num == 1 &&
             avctx->pkt_timebase.den == avctx->sample_rate) {
+            frame->pts = first_sample;
+        } else if (packet_timestamp != AV_NOPTS_VALUE &&
+                   avctx->pkt_timebase.num == 1 &&
+                   avctx->pkt_timebase.den == avctx->sample_rate) {
             frame->pts = packet_timestamp - frame->nb_samples;
         } else if (packet_timestamp != AV_NOPTS_VALUE) {
             frame->pts = packet_timestamp;
