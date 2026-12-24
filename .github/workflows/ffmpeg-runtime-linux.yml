@@ -153,3 +153,16 @@ jobs:
           ffmpeg-src/ffmpeg -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | ffmpeg-src/ffmpeg -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
           test -s pipe-decoded.wav
           python3 ffmpeg/tests/compare_seek.py input.wav pipe-decoded.wav 0.0
+
+      - name: Upload seek diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-seek-diagnostics
+          path: |
+            fixture-decoded.wav
+            fixture-seek-*.wav
+            input.wav
+            encoded-*.wav
+          if-no-files-found: ignore
+          retention-days: 7
