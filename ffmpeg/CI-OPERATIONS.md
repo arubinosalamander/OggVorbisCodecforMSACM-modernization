@@ -291,3 +291,10 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 - The CodeQL upload error confirms that repository default setup is enabled, but no CodeQL check-run was visible on the recent ffmpeg-integration commits inspected (for example, the commit used by Linux run 51642072548 only showed the linux-runtime check).
 - GitHub default setup normally scans the default branch and protected branches. The branch-protection endpoints for master and ffmpeg-integration return 403 to this connector, so it is not possible to confirm whether ffmpeg-integration is included in the default setup's protected-branch coverage.
 - Therefore do not assume this feature branch has CodeQL coverage yet. Verify the CodeQL status for master and configure the intended feature-branch coverage through repository Security settings or a pull request before treating this branch as scanned.
+
+
+## MSYS2 MINGW64 deprecation remediation (2026-12-25)
+
+- Windows package run [51642081482](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642081482) passed its package build and portable-package smoke test, but emitted a real MSYS2 deprecation warning: MINGW64 is being phased out and leaf packages are being dropped. This is not a Node.js warning.
+- Migrated .github/workflows/ffmpeg-windows-package.yml to UCRT64: msystem UCRT64, UCRT64 package names (mingw-w64-ucrt-x86_64-*), and runtime DLL discovery under /ucrt64/bin. The new UCRT64 integration run is [51644067149](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51644067149); it supersedes the previous MINGW64 workflow attempt, whose DirectShow job had not yet started.
+- This follows the official [MSYS2 deprecation guidance](https://www.msys2.org/news/) and [package naming documentation](https://www.msys2.org/docs/package-naming/). The package build and full DirectShow matrix must pass on UCRT64 before treating the migration as complete.
