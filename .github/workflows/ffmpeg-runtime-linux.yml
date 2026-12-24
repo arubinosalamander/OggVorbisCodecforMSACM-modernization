@@ -136,7 +136,7 @@ jobs:
             test -s "decoded-$name-avi.wav"
             ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
             test -s "seek-near-zero-$name-avi.wav"
-            python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.20
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.06
             for seek_at in 1 5 9; do
               ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
               test -s "seek-$name-avi-$seek_at.wav"
