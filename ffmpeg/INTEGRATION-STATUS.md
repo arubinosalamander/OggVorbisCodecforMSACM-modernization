@@ -349,3 +349,10 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - All six moving-picture A/V cases passed. Full playback reported 516 audio samples and 300 changing video frames with zero start/end delta. Segment-stop reported 126 changing video frames; maximum audio/video end delta was 643,084 ticks (64.31 ms), within the 800,000-tick (80 ms) tolerance.
 - Independent targeted DirectShow run [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) passed 13/13 tests.
 - The Stop/Run resume issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) was closed after the integrated and targeted matrices passed. The existing 1,024-frame bound was not relaxed.
+
+
+## Decoder reconnect/discontinuity regression (2026-12-25)
+
+- Added a bridge test for all six legacy tags that resets the decoder after a truncated-stream test, feeds a fresh complete Ogg stream from byte zero, and requires the resulting PCM to match the original full decode byte-for-byte. This exercises the full discontinuity path (Ogg sync, packet state, synthesis overlap and granule rebasing), rather than merely checking that reset returns success.
+- Test commit: [87206ec](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/87206ec1e28755c06c69d53897f75d839c4f1c54). A follow-up corrected diagnostic newline escaping: [ef5a6a4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/ef5a6a4407073d51b09ed079547536bf1f9989b9).
+- CI for the test commit: patch check [51663812855](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812855) was in progress; Linux runtime [51663812868](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812868) and Windows package [51663812875](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812875) were pending at the last check. No passing result is claimed yet.
