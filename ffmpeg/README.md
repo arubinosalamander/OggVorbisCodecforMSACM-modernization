@@ -74,7 +74,7 @@ output from `ffmpeg.exe` to a Windows audio endpoint would require a separate
 custom `libavdevice` implementation, not an upstream configure switch.
 
 For network live streams, the portable build enables HTTP/HTTPS, TCP/UDP, RTP,
-and RTSP input support:
+RTSP/SDP input, and native Ogg/Vorbis decoding:
 
 ```bat
 ffplay.exe https://example.invalid/live.avi
@@ -83,8 +83,8 @@ ffplay.exe -rtsp_transport tcp rtsp://camera.example.invalid/live
 
 Replace these example URLs with an actual stream URL. The stream must carry a
 container and codec supported by this FFmpeg build; enabling a transport does
-not add decoders for arbitrary codecs. The OVCM decoder is available for OVCM
-streams. Network access is enabled in the build, but no external network
+not add decoders for arbitrary codecs. The OVCM decoder is available for OVCM AVI streams, and the native Vorbis
+decoder handles standard Ogg/Vorbis streams. Network access is enabled in the build, but no external network
 endpoint is assumed by CI.
 
 For live audio capture from a Windows DirectShow device, list devices first:
