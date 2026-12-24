@@ -101,7 +101,7 @@ public:
   HRESULT hr=CTransformFilter::SetMediaType(direction,mt); if(FAILED(hr))return hr;
   if(direction==PINDIR_INPUT) {
   input_=std::move(f); decoder_.reset(); format_ready_=false; seek_preroll_=false;
-  stream_origin_valid_=false; first_input_time_valid_=false;
+  stream_origin_valid_=false; first_input_time_valid_=false; segment_origin_logged_=false;
  }
   return S_OK;
  }
