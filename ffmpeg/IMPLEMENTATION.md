@@ -108,7 +108,7 @@ AVPacket. It must preserve delayed output and flush all pending packets at EOF.
    `AVCodecParameters.extradata`; do not truncate it to a generic Vorbis
    header layout.
 5. For OVCM in WAV/Wave64, read complete Ogg pages as packets and timestamp
-   them from their granule positions. Mark audio pages as generic seek points
+   them from their granule positions. Mark audio pages that begin at packet boundaries as generic seek points
    so VBR modes do not rely on the container's average-byte-rate estimate.
    This page reader must also work on non-seekable pipes and must not buffer
    the complete stream.
