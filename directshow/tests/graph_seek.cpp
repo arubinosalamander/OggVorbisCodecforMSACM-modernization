@@ -254,8 +254,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         Sleep(500);
         REFERENCE_TIME before_stop=0, after_stop=0;
         hr=seek->GetCurrentPosition(&before_stop); if (FAILED(hr)) goto cleanup;
+        const size_t pre_stop_pcm_bytes=capture->pcm.size();
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         hr=seek->GetCurrentPosition(&after_stop); if (FAILED(hr)) goto cleanup;
+        std::fprintf(stderr,"Stop/Run position: before=%lld after=%lld pre-stop PCM=%zu\\n",
+            static_cast<long long>(before_stop),static_cast<long long>(after_stop),pre_stop_pcm_bytes);
         if (before_stop<2000000 || before_stop>20000000 ||
             after_stop<before_stop-10000000 || after_stop>before_stop+10000000) {
             std::fprintf(stderr,"Stop changed the source position: before=%lld after=%lld\\n",
@@ -270,8 +273,16 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         }
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         if (capture->pcm!=baseline) {
-            std::fprintf(stderr,"Stop/Run without seek changed PCM: got=%zu expected=%zu\\n",
-                capture->pcm.size(),baseline.size());
+            size_t common=0;
+            while (common<baseline.size() && common<capture->pcm.size() && baseline[common]==capture->pcm[common]) ++common;
+            size_t match_offset=baseline.size();
+            const size_t window=std::min<size_t>(4096,capture->pcm.size()>common?capture->pcm.size()-common:0);
+            if (window) {
+                auto it=std::search(baseline.begin(),baseline.end(),capture->pcm.begin()+common,capture->pcm.begin()+common+window);
+                if (it!=baseline.end()) match_offset=static_cast<size_t>(it-baseline.begin());
+            }
+            std::fprintf(stderr,"Stop/Run PCM mismatch: got=%zu expected=%zu common-prefix=%zu first-resume-match=%zu\\n",
+                capture->pcm.size(),baseline.size(),common,match_offset);
             hr=E_FAIL; goto cleanup;
         }
         std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\\n",
