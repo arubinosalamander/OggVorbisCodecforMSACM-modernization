@@ -46,9 +46,14 @@ for name, p, size in chunks(12, end):
         tag, channels, rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", data, f)
         assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
         assert avg > 0
+        scale, stream_rate, _, length, _, _, _ = struct.unpack_from("<IIIIIII", data, h+20)
+        assert scale > 0 and stream_rate > 0 and length > 0
+        byte_rate = round(audio_bytes * stream_rate / (length * scale))
+        assert byte_rate > 0
         before = struct.unpack_from("<IIIIIII", data, h+20)
         struct.pack_into("<H", data, f+12, 1)
-        struct.pack_into("<II", data, h+20, 1, avg)
+        struct.pack_into("<I", data, f+8, byte_rate)
+        struct.pack_into("<II", data, h+20, 1, byte_rate)
         struct.pack_into("<I", data, h+32, audio_bytes)
         struct.pack_into("<I", data, h+44, 0)
         after = struct.unpack_from("<IIIIIII", data, h+20)
