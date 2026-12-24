@@ -386,6 +386,8 @@ Artifact details:
 The next workflow revision adds `.github/scripts/verify_release_packages.py` to check required files, reject test/build payloads and unsafe paths, enforce matching source commit/version/architecture across all manifests, and verify the FFmpeg DLL and runtime-license inventories. The FFmpeg package staging step now resolves each copied runtime DLL back to its MSYS2 package owner before collecting license texts. This stricter validator is pending its own CI execution; do not treat it as passed until the follow-up run completes.
 
 
-## Windows live playback qualification gap
+## Windows live playback capability
 
-The Windows package configuration now includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`, SDL2 audio playback, and DirectShow capture. The package smoke test uses SDL's dummy audio backend and does not establish physical speaker output. Upstream FFmpeg 9.1 does not register Windows `dsound` or `wasapi` output devices in libavdevice. FFplay's SDL2 backend is the standard real-time speaker playback path. Custom `ffmpeg.exe -f dsound/wasapi` muxers are separate optional extensions, not stock FFmpeg 9.1 features.
+The Windows package builds `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for real-time audio/video playback and the Windows SDL audio backend for speaker output; FFprobe inspects stream metadata; FFmpeg includes DirectShow capture input. CI exercises the FFplay decode/audio-render path using SDL's dummy audio backend, but physical speaker playback and actual capture devices require a Windows host with hardware.
+
+Upstream FFmpeg 9.1's `libavdevice` has no Windows DirectSound/WASAPI output muxer and no SDL output muxer. Those are not standard configure switches. The supported stock playback command is `ffplay.exe -i legacy.avi`. Custom `ffmpeg.exe -f dsound/wasapi` output devices would be separate extensions.
