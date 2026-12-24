@@ -134,7 +134,7 @@ replace_once(
         }
 
         const unsigned segments = header[26];
-        if (left < segments)
+        if (left < (int64_t)segments)
             return AVERROR_INVALIDDATA;
         ret = avio_read(pb, lacing, segments);
         if (ret < 0)
@@ -146,7 +146,7 @@ replace_once(
         unsigned body_size = 0;
         for (unsigned i = 0; i < segments; i++)
             body_size += lacing[i];
-        if (left < body_size)
+        if (left < (int64_t)body_size)
             return AVERROR_INVALIDDATA;
 
         const int page_size = 27 + segments + body_size;
@@ -155,7 +155,7 @@ replace_once(
             return ret;
         memcpy(pkt->data, header, 27);
         memcpy(pkt->data + 27, lacing, segments);
-        ret = avio_read(pb, pkt->data + 27 + segments, body_size);
+        ret = avio_read(pb, pkt->data + 27 + segments, (int)body_size);
         if (ret < 0 || ret != (int)body_size) {
             av_packet_unref(pkt);
             return ret < 0 ? ret : AVERROR_INVALIDDATA;
