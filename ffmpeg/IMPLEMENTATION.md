@@ -69,11 +69,12 @@ contracts rather than substitute current Vorbis behavior.
   headers were obtained. It is not a substitute for delivering all pending
   compressed input first.
 
-Mode-specific initialization is part of the format contract: Mode 1 obtains
-headers in-band; Mode 2 obtains Ogg header pages from WAVEFORMATEX extra data;
-Mode 3 uses the legacy header-generation rules. Duplicate in-band headers and
-pseudo-CBR padding pages must retain the behavior covered by the existing
-regression tests.
+Mode-specific initialization is part of the format contract: Mode 1 carries
+headers in-band, while the decoder also reconstructs matching headers from
+the WAVE parameters so an initial random seek can begin at a later page; Mode 2
+obtains Ogg header pages from WAVEFORMATEX extra data; Mode 3 uses the legacy
+header-generation rules. Duplicate in-band headers and pseudo-CBR padding
+pages must retain the behavior covered by the regression tests.
 
 ### Encoder
 
