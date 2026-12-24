@@ -184,3 +184,7 @@ This stricter validator is a new CI gate and remains pending until the follow-up
 
 
 The DirectShow package also includes the Microsoft DirectShow BaseClasses MIT license text because BaseClasses code is incorporated into the compiled filter.
+
+## FFmpeg live playback scope correction
+
+The Windows FFmpeg package must include `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. The build enables SDL2-backed FFplay playback and the DirectShow (`dshow`) capture input. CI exercises FFplay's audio decode/render path with SDL's dummy audio backend and verifies FFprobe stream metadata. Physical speaker playback and capture-device operation require a Windows host with actual devices and remain explicit manual acceptance tests. Upstream FFmpeg 9.1 does not expose `dsound` or `wasapi` output devices; the stock SDL output device is video-only. Do not claim `-f dsound default` or `-f wasapi default` support until dedicated output-device implementations are added and tested.
