@@ -23,9 +23,9 @@ Complete and validate FFmpeg on `ffmpeg-integration`, reconcile that work with a
 |---|---|---|
 | Original ACM | Source, installation files, and original documentation remain preserved. | No original-driver fixture work is in the current release scope. |
 | MFT / CLI | Windows x64 build, four CTests, COM registration checks, and package generation passed in run [51654067139](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067139). A current development artifact is available from [run 51663420490](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663420490). | Rebuild and inspect the final release ZIP from the integrated `master` commit; include complete notices and manifest. |
-| DirectShow | Integrated Windows validation previously passed 14/14 CTests, including six-tag seeking, Stop/Run, segment-stop PCM-prefix, and moving-picture A/V timestamp matrices ([run 51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675)). A separate targeted package artifact is available from [run 51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812). | Confirm the latest targeted Pause/Run and integrated runs; rebuild and inspect the final release ZIP from `master`. |
-| FFmpeg | Linux FFmpeg 9.1 runtime integration passed in [run 51663847696](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847696). The Windows portable-package job succeeded and uploaded the development artifact `ovcm-ffmpeg-windows-x64` in [run 51663847683](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847683); the whole workflow also contains a separate DirectShow job and must not be called complete based only on the package job. | Confirm FATE suite completion, latest Windows/DirectShow matrices, and produce a clean end-user ZIP without fixtures, logs, or source/build trees. |
-| Coordinated release | Not implemented yet. Published `v0.1.0-alpha.2` remains immutable and contains only MFT/CLI and DirectShow assets. | Implement three independent package jobs plus a success-only publish fan-in. |
+| DirectShow | Latest integrated Windows run [51663847683](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847683) passed both the portable package job and the six-tag DirectShow job. Targeted Pause/Run run [51664398397](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51664398397) also passed the full 14-test DirectShow matrix. | Rebuild and inspect the final release ZIP from the integrated `master` commit. |
+| FFmpeg | Linux FFmpeg 9.1 runtime integration passed in [run 51663847696](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847696). The Windows portable-package job and separate six-tag DirectShow job both succeeded in [run 51663847683](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847683). The artifact `ovcm-ffmpeg-windows-x64` remains a CI test package, not a release ZIP. | Confirm FATE suite completion, latest Windows/DirectShow matrices, and produce a clean end-user ZIP without fixtures, logs, or source/build trees. |
+| Coordinated release | Three package jobs, clean staging, manifests, source/license notices, and success-only publish fan-in are implemented on `ffmpeg-integration`; the safe reusable validation workflow is added. Not yet executed or promoted to `master`. Published `v0.1.0-alpha.2` remains immutable and contains only MFT/CLI and DirectShow assets. | Execute package validation workflow, fix failures, then reconcile to `master`. |
 
 ## Current CI evidence and artifact boundaries
 
@@ -33,7 +33,7 @@ Complete and validate FFmpeg on `ffmpeg-integration`, reconcile that work with a
 - FFmpeg Windows: [51663847683](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847683) — the `windows-package` job succeeded; artifact `ovcm-ffmpeg-windows-x64` is a CI test package, not a release ZIP. The same workflow's separate DirectShow job is not implied to have passed.
 - MFT/CLI: [51663420490](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663420490) — development artifact `vorbis-mf-transform-x64`.
 - DirectShow: [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) — development artifact `vorbis-directshow-x64`.
-- FATE: [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740) was corrected after the first attempt exposed missing bridge linkage. Do not mark the FATE gate complete until the corrected workflow has built/linked FFmpeg, synchronized samples, and run the suite successfully.
+- FATE: the earlier [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740) run failed at FFmpeg link before the suite started. The corrected bridge-linked, immutable-source run [51668328666](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51668328666) is pending; do not mark the FATE gate complete until the actual suite succeeds.
 
 CI artifacts expire and are not GitHub Release assets. Do not include generated AVI fixtures, test media, configure logs, comparison scripts, CI diagnostics, or a full FFmpeg source/build tree in end-user packages.
 
@@ -47,7 +47,7 @@ One GitHub prerelease, built from one tagged `master` commit, with three separat
 
 The FFmpeg ZIP must contain the portable executable, OVCM bridge, only required runtime DLLs, user documentation, manifest, and all applicable project/FFmpeg/codec/runtime notices and source/patch attribution. Each package must be staged from an empty directory. The publish job must depend on all three package jobs and must not run if any package job fails, is cancelled, or is skipped.
 
-The existing tag-triggered `.github/workflows/release.yml` still has one combined Windows job and publishes only MFT/CLI and DirectShow. The three-package release pipeline is a remaining implementation task, not a completed feature.
+The canonical `master` workflow still has one combined Windows job and publishes only MFT/CLI and DirectShow. The feature branch now implements the three-package pipeline in `.github/workflows/release.yml`; `.github/workflows/release-package-validation.yml` invokes it on relevant feature-branch pushes. The publish job is tag-only, so validation pushes build and verify all three packages without creating a release.
 
 Provisional next version: `v0.1.0-alpha.3`. Do not create the tag until every release gate passes on the integrated `master` commit. Never move or reuse published tags.
 
@@ -63,14 +63,13 @@ The historical progression describes project work sequence, not guaranteed linea
 
 ## Remaining work, in execution order
 
-1. Complete current FFmpeg FATE, DirectShow Pause/Run, and integrated Windows validation; update evidence from actual completed runs only.
-2. Implement the release pipeline as separate MFT/CLI, DirectShow, and FFmpeg package jobs plus a fourth success-only publish job.
-3. Add clean staging, package manifests, project/root license and dependency notices, and immutable FFmpeg source/patch attribution.
-4. Validate each ZIP from an extracted clean directory and verify that the three packages derive from the same source commit.
-5. Refresh branch heads and merge-base comparisons; create the master-based integration branch and reconcile all master-only changes without modifying historical snapshots.
-6. Run the complete release-candidate matrix on the combined tree, merge the reviewed result to `master`, then build all three release packages from that exact commit.
-7. Only after all gates pass, create the unused annotated alpha tag and verify all three release assets.
-8. After successful integration, preserve the feature tip under `ffmpeg-v0.1.0-20261225`.
+1. Confirm corrected FFmpeg FATE run [51668328666](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51668328666) completes the bridge build, FFmpeg link, sample sync, and actual suite; verify latest DirectShow and integrated runs remain green.
+2. Execute the safe release package validation workflow. Fix package build, runtime dependency, manifest, license, and extracted-package smoke-test failures.
+3. Inspect all three ZIP contents and verify each manifest records the same source commit and architecture.
+4. Refresh branch heads and merge-base comparisons; create the master-based integration branch and reconcile all master-only changes without modifying historical snapshots.
+5. Run the complete release-candidate matrix on the combined tree, merge the reviewed result to `master`, then build all three release packages from that exact commit.
+6. Only after all gates pass, create the unused annotated alpha tag and verify all three release assets.
+7. After successful integration, preserve the feature tip under `ffmpeg-v0.1.0-20261225`.
 
 ## Operational constraints
 
