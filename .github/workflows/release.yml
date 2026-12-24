@@ -250,7 +250,7 @@ jobs:
         working-directory: ffmpeg-src
         run: |
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
-            --enable-network --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
+            --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
             --enable-indev=dshow \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=rawvideo \
