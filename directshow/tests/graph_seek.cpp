@@ -300,22 +300,49 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
         }
         std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\\n",
             static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
-        if (verify_segment_stop) {
-        // Apply a five-second segment stop and verify both EOS and the
-        // clamped PCM duration delivered by the transform.
+        // Probe both the graph's seeking interface and the AVI Splitter
+        // directly. Generated AVI fixtures have correct ~12-second stream
+        // headers, but their segment-stop delivery has differed from the
+        // supplied legacy fixture.
         pos=0;
         REFERENCE_TIME segment_stop=50000000;
+        REFERENCE_TIME graph_duration=0, graph_current_before=0, graph_stop_before=0;
+        HRESULT graph_duration_hr=seek->GetDuration(&graph_duration);
+        HRESULT graph_current_before_hr=seek->GetCurrentPosition(&graph_current_before);
+        HRESULT graph_stop_before_hr=seek->GetStopPosition(&graph_stop_before);
+        IMediaSeeking* splitter_seek=nullptr;
+        HRESULT splitter_qi=split->QueryInterface(IID_PPV_ARGS(&splitter_seek));
+        REFERENCE_TIME splitter_duration=0, splitter_stop_before=0;
+        HRESULT splitter_duration_hr=E_NOINTERFACE, splitter_stop_before_hr=E_NOINTERFACE;
+        if (SUCCEEDED(splitter_qi)) {
+            splitter_duration_hr=splitter_seek->GetDuration(&splitter_duration);
+            splitter_stop_before_hr=splitter_seek->GetStopPosition(&splitter_stop_before);
+        }
+        std::fprintf(stderr,"Segment-stop preflight graph_duration_hr=0x%08lx graph_duration=%lld graph_current_hr=0x%08lx graph_current=%lld graph_stop_hr=0x%08lx graph_stop=%lld splitter_qi=0x%08lx splitter_duration_hr=0x%08lx splitter_duration=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld\\n",
+            static_cast<unsigned long>(graph_duration_hr),static_cast<long long>(graph_duration),
+            static_cast<unsigned long>(graph_current_before_hr),static_cast<long long>(graph_current_before),
+            static_cast<unsigned long>(graph_stop_before_hr),static_cast<long long>(graph_stop_before),
+            static_cast<unsigned long>(splitter_qi),static_cast<unsigned long>(splitter_duration_hr),
+            static_cast<long long>(splitter_duration),static_cast<unsigned long>(splitter_stop_before_hr),
+            static_cast<long long>(splitter_stop_before));
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,
                               &segment_stop,AM_SEEKING_AbsolutePositioning);
         {
-            REFERENCE_TIME current=0, actual_stop=0;
+            REFERENCE_TIME current=0, actual_stop=0, splitter_actual_stop=0;
             HRESULT current_hr=seek->GetCurrentPosition(&current);
             HRESULT stop_hr=seek->GetStopPosition(&actual_stop);
-            std::fprintf(stderr,"Segment-stop SetPositions hr=0x%08lx current_hr=0x%08lx current=%lld stop_hr=0x%08lx stop=%lld requested_stop=%lld\\n",
+            HRESULT splitter_actual_stop_hr=SUCCEEDED(splitter_qi)
+                ? splitter_seek->GetStopPosition(&splitter_actual_stop) : E_NOINTERFACE;
+            std::fprintf(stderr,"Segment-stop SetPositions hr=0x%08lx current_hr=0x%08lx current=%lld stop_hr=0x%08lx stop=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld requested_stop=%lld\\n",
                 static_cast<unsigned long>(hr),static_cast<unsigned long>(current_hr),
                 static_cast<long long>(current),static_cast<unsigned long>(stop_hr),
-                static_cast<long long>(actual_stop),static_cast<long long>(segment_stop));
+                static_cast<long long>(actual_stop),static_cast<unsigned long>(splitter_actual_stop_hr),
+                static_cast<long long>(splitter_actual_stop),static_cast<long long>(segment_stop));
         }
+        if (splitter_seek) splitter_seek->Release();
+        if (verify_segment_stop) {
+        // Apply a five-second segment stop and verify both EOS and the
+        // clamped PCM duration delivered by the transform.
         if (FAILED(hr)) goto cleanup;
         capture->reset_capture();
         hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
