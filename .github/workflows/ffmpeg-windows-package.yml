@@ -81,14 +81,23 @@ jobs:
           ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
-          python -c 'import wave; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(bytes(44100*4)); w.close()'
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i encoded.wav -c:a pcm_s16le decoded.wav
-          test -s decoded.wav
+          python -c 'import wave; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(bytes(44100*4*12)); w.close()'
+          # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
+            test -s "decoded-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name.wav"
+            test -s "seek-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.avi"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
+            test -s "decoded-$name-avi.wav"
+          done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
           test -s pipe-decoded.wav
-          rm input.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav
+          rm -f input.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav encoded-*.wav decoded-*.wav seek-*.wav encoded-*.avi decoded-*-avi.wav
       - uses: actions/upload-artifact@v4
         with:
           name: ovcm-ffmpeg-windows-x64
