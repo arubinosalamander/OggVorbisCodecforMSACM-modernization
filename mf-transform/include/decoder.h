@@ -76,7 +76,9 @@ class Decoder {
        (op.packet[0]==1 || op.packet[0]==3 || op.packet[0]==5) &&
        std::memcmp(op.packet+1,"vorbis",6)==0;
      if(duplicate_headers_pending_ && duplicate_header) {
-      stream.packetno=3;
+      // Initial out-of-band setup starts at packet 3; a Stop/Run resume
+      // retains the live DSP sequence and must not rewind packet numbering.
+      if(stream.packetno<3) stream.packetno=3;
       continue;
      }
      duplicate_headers_pending_=false;
@@ -156,8 +158,9 @@ public:
   seek_preroll_=false;
   duplicate_headers_pending_=(headers==3);
   if(stream_ok) {
+   const ogg_int64_t next_packetno=stream.packetno;
    require(ogg_stream_reset(&stream)==0,"resume stream reset");
-   if(headers==3) stream.packetno=3;
+   stream.packetno=next_packetno;
   }
   require(ogg_sync_reset(&sync)==0,"resume sync reset");
  }
