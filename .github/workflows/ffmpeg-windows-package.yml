@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ovcm-ffmpeg-test/
-          find bridge-build -maxdepth 1 -iname '*ovcm_ffmpeg_bridge*.dll' -exec cp {} ovcm-ffmpeg-test/ \\;
+          cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
           for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
             cp "/mingw64/bin/$dll" ovcm-ffmpeg-test/
           done
