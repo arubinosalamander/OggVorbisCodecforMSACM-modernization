@@ -115,9 +115,10 @@ bool corrupt_middle_audio_page_crc(std::vector<uint8_t>& data) {
     const size_t page_size = 27 + segments + body;
     if (body == 0 || page_size > data.size() - pos)
         return false;
-    // Leave the page structure intact but invalidate its checksum. libogg
-    // should discard this page and the decoder should recover at a later page.
-    data[pos + page_size - 1] ^= 0x01;
+    // The checksum is the little-endian field at bytes 22..25 of the page
+    // header. Corrupt that field (not the last payload byte) so this test
+    // specifically exercises libogg's page-CRC rejection and resynchronization.
+    data[pos + 22] ^= 0x01;
     return true;
 }
 
