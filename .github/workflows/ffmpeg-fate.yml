@@ -24,7 +24,7 @@ jobs:
       - name: Install FATE sample sync dependency
         run: |
           sudo apt-get update
-          sudo apt-get install --yes rsync
+          sudo apt-get install --yes nasm rsync
       - name: Fetch FFmpeg 9.1
         run: git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
       - name: Apply OVCM-M integration
