@@ -123,7 +123,7 @@ jobs:
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
-            python -c 'import struct,sys; d=open(sys.argv[1],"rb").read(64); assert d[:4]==b"RIFF" and d[8:12]==b"WAVE" and d[12:16]==b"fmt "; n=struct.unpack_from("<I",d,16)[0]; tag=struct.unpack_from("<H",d,20)[0]; cb=struct.unpack_from("<H",d,36)[0]; assert tag==int(sys.argv[2],16),(hex(tag),sys.argv[2]); assert n==18+cb and cb>=8,(n,cb); assert (d[46:50]==b"OggS") if int(sys.argv[2],16) in (0x6750,0x6770) else (cb==8)' "encoded-$name.wav" "$tag"
+            python -c 'import struct,sys; d=open(sys.argv[1],"rb").read(64); assert d[:4]==b"RIFF" and d[8:12]==b"WAVE" and d[12:16]==b"fmt "; n=struct.unpack_from("<I",d,16)[0]; tag=struct.unpack_from("<H",d,20)[0]; cb=struct.unpack_from("<H",d,36)[0]; assert tag==int(sys.argv[2],16),(hex(tag),sys.argv[2]); assert n==18+cb and cb>=8,(n,cb); assert (d[46:50]==b"OggS") if int(sys.argv[2],16) in (0x6750,0x6751,0x6770,0x6771) else (cb==8)' "encoded-$name.wav" "$tag"
             echo "WAV full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
