@@ -215,3 +215,10 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - The sync-only reset trace showed the splitter replaying Ogg pages 24 and 25 after Stop/Run while the decoder's existing Ogg stream state was already at page 25 (`packetno=27`, `stream.pageno=25`). The first new page was 26. The replayed pages were fed to libogg again, causing the resumed PCM to diverge from the baseline even though the decoder's Vorbis DSP state was retained.
 - The input boundary itself is correct: NewSegment starts at 0.481 s, the first resumed sample is 0.0196803 s relative to that segment, and their sum is 0.5006803 s, matching the last PCM boundary captured before Stop. The splitter is deliberately supplying two pages of preroll.
 - Next correction: after a resume-only sync reset, discard audio pages whose page number is not newer than the current `ogg_stream_state.pageno`; keep the already queued packets and Vorbis overlap state. This is implemented by `skip_stale_pages_` in Decoder. [Run 51617599945](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51617599945) is queued to validate tag 6771.
+
+
+## Preroll and granule rebasing experiment (run 51617599945)
+
+- The stale-page filter correctly avoided replaying Ogg pages 24 and 25, but it also removed the packets needed to cover the output boundary: the first accepted page 26 began at PCM sample 24,128 (0.54712 s), leaving a 2,048-frame gap from the sink's last captured sample 22,080 (0.50068 s). The 1,024-frame acceptance bound remains unchanged.
+- This establishes that Stop/Run needs a decoder restart from the splitter's replay window, but must not discard the first post-reset PCM block. `Decoder::reset_for_seek` now rebases granule position independently of the optional preroll discard. On a near-boundary resume, the filter calls `reset_for_seek(false)`; real nonzero seeks still use preroll.
+- [Run 51618707975](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51618707975) is queued to test this no-preroll resume path on tag 6771.
