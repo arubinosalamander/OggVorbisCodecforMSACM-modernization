@@ -59,6 +59,8 @@ if(BUILD_TESTING)
     ../ffmpeg/bridge include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(ffmpeg_bridge_roundtrip PRIVATE ovcm_ffmpeg_bridge)
   add_test(NAME ffmpeg_bridge_roundtrip COMMAND ffmpeg_bridge_roundtrip)
+  set_tests_properties(ffmpeg_bridge_roundtrip PROPERTIES
+    TIMEOUT 120 LABELS "codec;bridge;seek")
   set_tests_properties(codec_roundtrip PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/..")
   add_executable(mft_host tests/mft_host.cpp)
   target_compile_features(mft_host PRIVATE cxx_std_17)
