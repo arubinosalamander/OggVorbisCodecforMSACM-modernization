@@ -38,7 +38,8 @@ Branch: `ffmpeg-integration`
 - FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
   - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
 - FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
-  - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
+  - Bridge build, FFmpeg patch, FFmpeg compilation, and portable package assembly passed.
+  - Runtime-isolated portable package smoke/seek matrix is now running; DirectShow six-tag job awaits the package/fixture job.
 - FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
   - FFmpeg compilation passed; portable package assembly was in progress at last inspection.
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
@@ -57,7 +58,7 @@ Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback s
 
 ## Immediate next checks
 
-1. Poll Windows run #201 for the updated DirectShow seek assertion and run #200 for FFmpeg compilation/package tests.
+1. Poll Windows run #200 for runtime-isolated smoke/seek completion; poll #201/#202 for the stricter DirectShow test and latest workflow configuration.
 2. Verify the dependent Windows 2022 DirectShow six-tag graph/active-seek job. Do not claim six-tag DirectShow success until this job passes.
 3. Inspect CTest logs and workflow artifacts for any DirectShow failure; preserve exact failing tag, seek mode/position, HRESULT/assertion, and log excerpt.
 4. If failures occur, isolate and fix the specific case, then rerun targeted and full CI.
