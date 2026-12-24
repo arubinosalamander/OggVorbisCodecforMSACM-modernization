@@ -55,7 +55,8 @@ The bridge can be built independently with
 [`bridge/CMakeLists.txt`](bridge/CMakeLists.txt), or as part of the Windows
 MFT CMake project. The MFT workflow builds and tests the Windows integration;
 the FFmpeg package workflow produces a portable `ffmpeg.exe`, bridge DLL and
-required runtime DLLs.
+required runtime DLLs. The test package also enables FFmpeg's raw `s16le`
+muxer and demuxer for non-seekable PCM pipe validation.
 
 ## Validation status
 
