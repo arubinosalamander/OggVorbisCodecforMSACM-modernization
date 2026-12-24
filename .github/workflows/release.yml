@@ -338,6 +338,10 @@ jobs:
             "ffmpeg_version":"9.1",
             "ffmpeg_commit":"74e4393595cf2b5857f0da925c4e0dd74ea306e5",
             "bridge_runtime":"OVCM FFmpeg bridge",
+            "executables":["ffmpeg.exe","ffplay.exe","ffprobe.exe"],
+            "playback_backend":"SDL2",
+            "capture_input_devices":["dshow"],
+            "native_audio_output_devices":[],
             "bundled_runtime_dlls":dlls
           }
           with open(os.path.join(stage,"MANIFEST.json"),"w",encoding="utf-8") as f:
