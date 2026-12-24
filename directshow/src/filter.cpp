@@ -32,6 +32,14 @@ class LegacyVorbisFilter final : public CTransformFilter {
  REFERENCE_TIME first_input_time_=0;
  bool first_input_time_valid_=false;
  bool pending_discontinuity_=true;
+ ogg_int64_t last_output_end_sample_=-1;
+ bool last_output_end_valid_=false;
+ bool same_output_position(REFERENCE_TIME start) const {
+  if(!last_output_end_valid_ || !stream_origin_valid_ || !input_.rate) return false;
+  const long double last_media=static_cast<long double>(stream_origin_)+
+    static_cast<long double>(last_output_end_sample_)*10000000.0L/static_cast<long double>(input_.rate);
+  return std::fabs(last_media-static_cast<long double>(start))<=1000000.0L;
+ }
  REFERENCE_TIME sample_time(ogg_int64_t sample) const {
   const long double ticks=static_cast<long double>(sample)*10000000.0L/
     static_cast<long double>(input_.rate);
@@ -114,6 +122,9 @@ public:
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
+  // Preserve the emitted PCM landmark when Stop/Run restarts at the same
+  // media position. A seek to a different position starts a new output range.
+  if(!same_output_position(start)) last_output_end_valid_=false;
   // Keep parsed codec setup. Mode 1 carries Vorbis headers in-band, so
   // destroying the decoder here would make a post-seek non-BOS page
   // undecodable. reset_for_seek rebuilds only transport/synthesis state.
@@ -153,6 +164,7 @@ public:
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
   try {
    if(in->IsDiscontinuity()==S_OK) {
+    if(!same_output_position(segment_start_)) last_output_end_valid_=false;
     pending_discontinuity_=true;
     first_input_time_valid_=false;
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
@@ -212,12 +224,25 @@ public:
     }
     if(pcm.empty()) return S_FALSE;
    }
+   // Stop/Run can make an AVI splitter replay the page containing its
+   // current position. Trim any overlap against the last PCM sample already
+   // delivered so a resumed graph does not duplicate audio.
+   if(last_output_end_valid_ && pcm_start_sample<last_output_end_sample_) {
+    const uint64_t overlap=static_cast<uint64_t>(last_output_end_sample_-pcm_start_sample);
+    const uint64_t skip=std::min<uint64_t>(overlap,frames);
+    pcm.erase(pcm.begin(),pcm.begin()+static_cast<std::ptrdiff_t>(skip*block_align));
+    pcm_start_sample+=static_cast<ogg_int64_t>(skip);
+    frames-=skip;
+    if(pcm.empty()) return S_FALSE;
+   }
    if(pcm.size()>size_t(out->GetSize()))return VFW_E_BUFFER_OVERFLOW;
    CopyMemory(dst,pcm.data(),pcm.size());
    hr=out->SetActualDataLength(LONG(pcm.size())); if(FAILED(hr))return hr;
    REFERENCE_TIME start=sample_time(pcm_start_sample);
    REFERENCE_TIME stop=sample_time(pcm_start_sample+static_cast<ogg_int64_t>(frames));
    hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
+   last_output_end_sample_=pcm_start_sample+static_cast<ogg_int64_t>(frames);
+   last_output_end_valid_=true;
    out->SetMediaTime(nullptr,nullptr);
    out->SetSyncPoint(TRUE);
    out->SetDiscontinuity(pending_discontinuity_ ? TRUE : FALSE);
