@@ -1,6 +1,6 @@
 # CI and Actions operations policy
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 Scope: `ffmpeg-integration`
 
 This document is the operating procedure for keeping CI useful, fast, and understandable. The goal is to preserve meaningful coverage while avoiding redundant builds, excessive run history, and unbounded artifact storage.
