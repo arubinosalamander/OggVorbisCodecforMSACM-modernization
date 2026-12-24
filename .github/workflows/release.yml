@@ -1,3 +1,4 @@
+# Pull requests run the same three-package and FATE gates as release tags.
 name: Coordinated Windows x64 release and validation
 
 on:
