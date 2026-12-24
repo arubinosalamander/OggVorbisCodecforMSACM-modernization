@@ -393,13 +393,13 @@ replace_once(
 # are not registered even when --enable-filter is passed.
 replace_once(
     FF / "configure",
-    r"sed -n 's/^extern const FFFilter ff_[avfsinkrc]\\{2,5\\}_\\([[:alnum:]_]\\{1,\\}\\);/\\1_filter/p' $file",
-    r"sed -n 's/^extern[[:space:]]\\{1,\\}const FFFilter ff_[avfsinkrc]\\{2,5\\}_\\([[:alnum:]_]\\{1,\\}\\);/\\1_filter/p' $file",
+    r"sed -n 's/^extern const FFFilter ff_[avfsinkrc]\{2,5\}_\([[:alnum:]_]\{1,\}\);/\1_filter/p' $file",
+    r"sed -n 's/^extern[[:space:]]\{1,\}const FFFilter ff_[avfsinkrc]\{2,5\}_\([[:alnum:]_]\{1,\}\);/\1_filter/p' $file",
 )
 replace_once(
     FF / "configure",
-    r'eval "$(sed -n "s/^extern const FFFilter ff_\\([avfsinkrc]\\{2,5\\}\\)_\\(.*\\);/full_filter_name_\\2=\\1_\\2/p" $source_path/libavfilter/allfilters.c)"',
-    r'eval "$(sed -n "s/^extern[[:space:]]\\{1,\\}const FFFilter ff_\\([avfsinkrc]\\{2,5\\}\\)_\\(.*\\);/full_filter_name_\\2=\\1_\\2/p" $source_path/libavfilter/allfilters.c)"',
+    r'eval "$(sed -n "s/^extern const FFFilter ff_\([avfsinkrc]\{2,5\}\)_\(.*\);/full_filter_name_\2=\1_\2/p" $source_path/libavfilter/allfilters.c)"',
+    r'eval "$(sed -n "s/^extern[[:space:]]\{1,\}const FFFilter ff_\([avfsinkrc]\{2,5\}\)_\(.*\);/full_filter_name_\2=\1_\2/p" $source_path/libavfilter/allfilters.c)"',
 )
 
 print("OVCM-M adapters and codec/tag registrations applied.")
