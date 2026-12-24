@@ -11,7 +11,7 @@ class Capture final : public CBaseRenderer {
 public:
     std::vector<BYTE> pcm;
     unsigned bytes_per_second = 0, frame_bytes = 0;
-    Capture(HRESULT* hr) : CBaseRenderer(NAME("PCM capture"),nullptr,capture_id,hr) {}
+    Capture(HRESULT* hr) : CBaseRenderer(capture_id,NAME("PCM capture"),nullptr,hr) {}
     HRESULT CheckMediaType(const CMediaType* mt) override {
         if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
             *mt->FormatType()!=FORMAT_WaveFormatEx || mt->FormatLength()<sizeof(WAVEFORMATEX))
