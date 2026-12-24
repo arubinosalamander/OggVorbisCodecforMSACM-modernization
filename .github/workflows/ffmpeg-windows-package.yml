@@ -150,11 +150,20 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
             python compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0
           done
+          # Exercise the canonical 22050 Hz mono / 21000 bytes-per-second
+          # legacy header case (including the Mode 3+ compatibility fixture).
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 168000 "encoded-22050-canonical-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-22050-canonical-$name.wav" -c:a pcm_s16le "decoded-22050-canonical-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-canonical-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-canonical-$name.wav"
+            python compare_seek.py "decoded-22050-canonical-$name.wav" "seek-22050-canonical-$name.wav" 5.0
+          done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input-22050-mono.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 22050 -ac 1 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
           test -s pipe-decoded.wav
           python compare_seek.py input-22050-mono.wav pipe-decoded.wav 0.0
-          rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
+          rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded-22050-canonical-*.wav decoded-22050-canonical-*.wav seek-22050-canonical-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
       - uses: actions/upload-artifact@v4
         if: always()
         with:
