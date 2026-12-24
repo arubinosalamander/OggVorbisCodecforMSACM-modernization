@@ -21,6 +21,16 @@ def chunks(start, end):
         yield name, payload, size
         pos = payload+size+(size & 1)
 
+# Probe the legacy byte clock used by the Windows AVI Splitter.
+audio_bytes = 0
+for name, p, size in chunks(12, min(len(data), 8+struct.unpack_from("<I", data, 4)[0])):
+    if name == b"idx1":
+        assert size % 16 == 0
+        for i in range(p, p+size, 16):
+            if data[i+2:i+4] == b"wb":
+                audio_bytes += struct.unpack_from("<I", data, i+12)[0]
+assert audio_bytes > 0
+
 found = 0
 for name, p, size in chunks(12, min(len(data), 8+struct.unpack_from("<I", data, 4)[0])):
     if name != b"LIST" or data[p:p+4] != b"hdrl":
@@ -39,6 +49,9 @@ for name, p, size in chunks(12, min(len(data), 8+struct.unpack_from("<I", data, 
         print(f"{path}: tag={tag:04x} channels={channels} rate={rate} align={align} bits={bits} cb={cb} scale={scale} stream_rate={stream_rate} length={length} sample_size={sample_size}", flush=True)
         assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
         struct.pack_into("<H", data, f+12, 1)
+        struct.pack_into("<II", data, h+20, 1, avg)
+        struct.pack_into("<I", data, h+32, audio_bytes)
+        struct.pack_into("<I", data, h+44, 1)
         found += 1
 assert found == 1, f"Expected one audio stream, found {found}"
 path.write_bytes(data)
