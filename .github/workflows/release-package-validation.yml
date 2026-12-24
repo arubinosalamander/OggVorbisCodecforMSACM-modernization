@@ -1,4 +1,5 @@
 name: Validate coordinated release packages
+# Reusable release workflow is invoked in validation mode; tag-only publish job is skipped.
 
 on:
   push:
