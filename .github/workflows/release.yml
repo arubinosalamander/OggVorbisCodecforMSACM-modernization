@@ -254,7 +254,7 @@ jobs:
             --enable-indev=dshow \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=rawvideo \
-            --enable-filter=abuffer --enable-filter=abuffersink --enable-filter=buffer --enable-filter=buffersink \\
+            --enable-filter=abuffer --enable-filter=abuffersink --enable-filter=buffer --enable-filter=buffersink \
             --enable-filter=anull --enable-filter=null --enable-filter=aresample --enable-filter=scale --enable-filter=format \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=s16le \
             --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
