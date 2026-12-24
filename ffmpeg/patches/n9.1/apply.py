@@ -86,57 +86,94 @@ replace_once(
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
-    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n} WAVDemuxContext;\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    uint8_t ovcm_scan[70000];\n    int ovcm_scan_size;\n    int64_t ovcm_scan_offset;\n} WAVDemuxContext;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)\n",
-    """static void wav_index_ovcm_packet(WAVDemuxContext *wav, AVPacket *pkt)
+    """static void wav_index_ovcm_data(WAVDemuxContext *wav, AVStream *st,
+                                  const uint8_t *data, int size, int64_t packet_pos)
 {
-    size_t pos = 0;
-    int64_t packet_start_granule = wav->ovcm_last_granule;
-    int found_audio_page = 0;
+    if (wav->ovcm_scan_offset < 0 ||
+        packet_pos != wav->ovcm_scan_offset + wav->ovcm_scan_size) {
+        wav->ovcm_scan_size = 0;
+        wav->ovcm_scan_offset = packet_pos;
+    }
+    if (size > (int)sizeof(wav->ovcm_scan) - wav->ovcm_scan_size) {
+        /* A damaged or unusually large fragment: resynchronize at this packet. */
+        wav->ovcm_scan_size = 0;
+        wav->ovcm_scan_offset = packet_pos;
+        if (size > (int)sizeof(wav->ovcm_scan)) {
+            data += size - sizeof(wav->ovcm_scan);
+            packet_pos += size - sizeof(wav->ovcm_scan);
+            size = sizeof(wav->ovcm_scan);
+            wav->ovcm_scan_offset = packet_pos;
+        }
+    }
+    memcpy(wav->ovcm_scan + wav->ovcm_scan_size, data, size);
+    wav->ovcm_scan_size += size;
 
-    while (pos + 27 <= pkt->size) {
-        size_t segments, header_size, body_size = 0, i;
-        size_t page_size;
+    for (;;) {
+        size_t capture = 0;
+        size_t segments, header_size, body_size = 0, page_size, i;
         int32_t serial;
         int64_t granule;
 
-        if (memcmp(pkt->data + pos, "OggS", 4) != 0 ||
-            pkt->data[pos + 4] != 0) {
-            pos++;
+        while (capture + 4 <= (size_t)wav->ovcm_scan_size &&
+               memcmp(wav->ovcm_scan + capture, "OggS", 4) != 0)
+            capture++;
+        if (capture + 4 > (size_t)wav->ovcm_scan_size) {
+            size_t keep = wav->ovcm_scan_size < 3 ?
+                wav->ovcm_scan_size : 3;
+            size_t drop = wav->ovcm_scan_size - keep;
+            if (drop) {
+                memmove(wav->ovcm_scan, wav->ovcm_scan + drop, keep);
+                wav->ovcm_scan_size = keep;
+                wav->ovcm_scan_offset += drop;
+            }
+            return;
+        }
+        if (capture) {
+            memmove(wav->ovcm_scan, wav->ovcm_scan + capture,
+                    wav->ovcm_scan_size - capture);
+            wav->ovcm_scan_size -= capture;
+            wav->ovcm_scan_offset += capture;
+        }
+        if (wav->ovcm_scan_size < 27)
+            return;
+        if (wav->ovcm_scan[4] != 0) {
+            memmove(wav->ovcm_scan, wav->ovcm_scan + 1,
+                    --wav->ovcm_scan_size);
+            wav->ovcm_scan_offset++;
             continue;
         }
-        segments = pkt->data[pos + 26];
-        if (pos + 27 + segments > pkt->size)
-            break;
+        segments = wav->ovcm_scan[26];
+        if ((size_t)wav->ovcm_scan_size < 27 + segments)
+            return;
         header_size = 27 + segments;
         for (i = 0; i < segments; i++)
-            body_size += pkt->data[pos + 27 + i];
-        if (body_size > pkt->size - pos - header_size) {
-            pos++;
+            body_size += wav->ovcm_scan[27 + i];
+        page_size = header_size + body_size;
+        if (page_size > sizeof(wav->ovcm_scan)) {
+            memmove(wav->ovcm_scan, wav->ovcm_scan + 1,
+                    --wav->ovcm_scan_size);
+            wav->ovcm_scan_offset++;
             continue;
         }
-        page_size = header_size + body_size;
-        serial = (int32_t)AV_RL32(pkt->data + pos + 14);
-        granule = (int64_t)AV_RL64(pkt->data + pos + 6);
+        if ((size_t)wav->ovcm_scan_size < page_size)
+            return;
 
+        serial = (int32_t)AV_RL32(wav->ovcm_scan + 14);
+        granule = (int64_t)AV_RL64(wav->ovcm_scan + 6);
         /* Serial -1 is the legacy pseudo-CBR padding stream, not audio. */
-        if (serial != -1 && granule >= 0) {
-            wav->ovcm_last_granule = granule;
-            found_audio_page = 1;
-        }
-        pos += page_size;
-    }
+        if (serial != -1 && granule >= 0)
+            av_add_index_entry(st, wav->ovcm_scan_offset, granule,
+                               0, 0, AVINDEX_KEYFRAME);
 
-    if (found_audio_page) {
-        pkt->pts = pkt->dts = packet_start_granule >= 0 ?
-            packet_start_granule : wav->ovcm_last_granule;
-        pkt->duration = packet_start_granule >= 0 &&
-            wav->ovcm_last_granule >= packet_start_granule ?
-            wav->ovcm_last_granule - packet_start_granule : 0;
-        pkt->flags |= AV_PKT_FLAG_KEY;
+        memmove(wav->ovcm_scan, wav->ovcm_scan + page_size,
+                wav->ovcm_scan_size - page_size);
+        wav->ovcm_scan_size -= page_size;
+        wav->ovcm_scan_offset += page_size;
     }
 }
 
@@ -146,17 +183,17 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    set_max_size(st, wav);\n\n    return 0;\n",
-    "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* Read enough bytes to usually include complete Ogg pages. */\n        wav->max_size = 131072;\n        wav->ovcm_last_granule = -1;\n    }\n\n    return 0;\n",
+    "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        wav->ovcm_scan_size = 0;\n        wav->ovcm_scan_offset = -1;\n    }\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    ret = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    pkt->stream_index = 0;\n\n    return ret;\n",
-    "    ret = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav_index_ovcm_packet(wav, pkt);\n    pkt->stream_index = 0;\n\n    return ret;\n",
+    "    ret = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav_index_ovcm_data(wav, st, pkt->data, pkt->size, pkt->pos);\n    pkt->stream_index = 0;\n\n    return ret;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n",
-    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM:\n        /* OVCM packets carry granule-based timestamps and page index points. */\n        wav->ovcm_last_granule = -1;\n        return -1;\n",
+    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM:\n        /* OVCM pages are indexed by their granule positions. */\n        wav->ovcm_scan_size = 0;\n        wav->ovcm_scan_offset = -1;\n        return -1;\n",
 )
 print("OVCM-M adapters and codec/tag registrations applied.")
 print("Next: build the ovcm_ffmpeg_bridge DLL with the same MSVC toolchain,")
