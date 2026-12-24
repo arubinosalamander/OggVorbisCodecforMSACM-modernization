@@ -46,8 +46,8 @@ These formats are not interchangeable with current Vorbis extradata.
 - `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
   descriptor, registration, Makefile and RIFF/WAVE tag table. It also adapts
   the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
-  timestamps and generic page indexes, allowing VBR-safe seeks without
-  changing the legacy compressed stream.
+  timestamps and to build a one-time page-position index for accurate VBR-safe
+  seeks, without changing the legacy compressed stream.
 - `IMPLEMENTATION.md`: detailed streaming, live-I/O, lifecycle and validation
   contract.
 
