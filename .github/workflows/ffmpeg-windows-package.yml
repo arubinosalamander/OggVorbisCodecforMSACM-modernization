@@ -8,6 +8,9 @@ on:
       - 'ffmpeg/**'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
+      - 'directshow/**'
+      - 'test-data/**'
+      - '.github/workflows/directshow.yml'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
   workflow_dispatch:
