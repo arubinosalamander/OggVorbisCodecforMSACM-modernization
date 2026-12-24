@@ -1,6 +1,6 @@
 # FFmpeg integration status
 
-Last updated: 2026-12-24 (latest CI refresh)
+Last updated: 2026-12-25 (latest CI refresh)
 Working branch: `ffmpeg-integration`
 
 This is the technical handoff log for FFmpeg integration and the related DirectShow playback/seek work. Record only technical findings, code changes, test results, and CI links. Do not add personal or account-identifying information.
@@ -33,6 +33,14 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
 - The DirectShow decoder accepts VBR `nBlockAlign=0`/1 as well as legacy PCM-style alignment where required.
 - Windows SDK compatibility: the graph test defines the standard Null Renderer CLSID locally instead of relying on an SDK-provided `CLSID_NullRenderer` symbol that is not consistently declared.
 - The separate Vorbis MFT Windows x64 workflow continues to pass.
+
+## Latest verification (2026-12-25)
+
+- Linux FFmpeg 9.1 runtime [run 51654067162](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067162) passed the bridge build/CTest, legacy AVI decode and seek/reset, all-six-tag WAV/Wave64/AVI encode/decode/seek matrix, strict WAVE/AVI header checks, 22050 Hz mono legacy-rate headers/seeks, and non-seekable pipe streaming.
+- Windows FFmpeg package [run 51654067054](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067054) passed bridge build, FFmpeg build, and portable package assembly. The portable-package runtime matrix is still running; do not report the Windows package as passed yet.
+- MFT Windows [run 51654067139](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067139) passed all four CTests, COM registration, and packaging.
+- DirectShow targeted validation [run 51655184737](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51655184737) is running the six-tag graph and A/V matrix against the latest shared decoder revision. Issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) remains open until this and the integrated Windows run complete successfully.
+- DirectShow documentation was reconciled with the completed seven-fixture segment-stop result in [run 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759): generated-tag segment-stop is no longer diagnostic-only; it asserts duration and byte-identical PCM-prefix output.
 
 ## Confirmed DirectShow generated-AVI segment-stop root cause
 
