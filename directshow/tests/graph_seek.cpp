@@ -13,7 +13,8 @@ public:
     unsigned bytes_per_second = 0, frame_bytes = 0;
     REFERENCE_TIME last_end = 0;
     bool have_time = false;
-    void reset_capture() { pcm.clear(); have_time=false; last_end=0; }
+    std::vector<REFERENCE_TIME> sample_starts;
+    void reset_capture() { pcm.clear(); sample_starts.clear(); have_time=false; last_end=0; }
     Capture(HRESULT* hr) : CBaseRenderer(capture_id,NAME("PCM capture"),nullptr,hr) {}
     HRESULT CheckMediaType(const CMediaType* mt) override {
         if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
@@ -30,7 +31,7 @@ public:
             std::fprintf(stderr,"Invalid or non-monotonic PCM timestamp\n");
             return E_FAIL;
         }
-        have_time=true; last_end=end;
+        have_time=true; last_end=end; sample_starts.push_back(start);
         BYTE* data=nullptr;
         hr=sample->GetPointer(&data);
         if (FAILED(hr)) return hr;
@@ -172,11 +173,17 @@ cleanup:
 }
 }
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) return 2;
-    HRESULT hr = CoInitializeEx(nullptr,COINIT_MULTITHREADED);
+    if (argc < 2) return 2;
+    HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    hr = test(argv[1]);
-    if (FAILED(hr)) std::fprintf(stderr,"DirectShow graph seek test failed: 0x%08lx\n",static_cast<unsigned long>(hr));
+    for (int i=1;i<argc;++i) {
+        std::wprintf(L"DirectShow six-tag/running-seek fixture: %ls\\n",argv[i]);
+        hr=test(argv[i]);
+        if (FAILED(hr)) {
+            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
+            break;
+        }
+    }
     CoUninitialize();
     return FAILED(hr) ? 1 : 0;
 }
