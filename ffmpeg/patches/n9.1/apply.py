@@ -198,8 +198,8 @@ replace_once(
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "  size = FFMIN(size, left);\n  ret = av_get_packet(s->pb, pkt, size);\n",
-    "  size = FFMIN(size, left);\n  if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n    return wav_read_ovcm_packet(s, wav, pkt, left);\n  ret = av_get_packet(s->pb, pkt, size);\n",
+    "  ret = av_get_packet(s->pb, pkt, size);\n  if (ret < 0)\n    return ret;\n  pkt->stream_index = 0;\n\n  return ret;\n",
+    "  if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n    return wav_read_ovcm_packet(s, wav, pkt, left);\n  ret = av_get_packet(s->pb, pkt, size);\n  if (ret < 0)\n    return ret;\n  pkt->stream_index = 0;\n\n  return ret;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
