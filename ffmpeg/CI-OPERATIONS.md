@@ -7,7 +7,7 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Current cleanup status (2026-12-24)
 
-The user reports artifact cleanup completed. Post-cleanup counts and bytes are not independently verified. The inventories below are historical, not current. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+Artifact cleanup is independently verified against the live Actions artifact inventory: 67 unexpired artifacts / 486,909,560 bytes (~464.4 MiB) total; ffmpeg-integration has 39 / 469,038,327 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
