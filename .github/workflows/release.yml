@@ -16,6 +16,18 @@ on:
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "LICENSE"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/scripts/**"
+      - "mf-transform/**"
+      - "directshow/**"
+      - "ffmpeg/**"
+      - "src/libogg/**"
+      - "src/libvorbis/**"
+      - "LICENSE"
   workflow_call:
 
 permissions:
