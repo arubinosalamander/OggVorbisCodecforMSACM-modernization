@@ -88,7 +88,11 @@ Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segmen
 
 ## Stop/Run and decoder lifetime
 
-`CTransformFilter::Stop` deactivates the pins and invokes `StopStreaming`; it does not itself seek the upstream source back to zero. The filter therefore no longer destroys its decoder or clears the PCM clock in `StopStreaming` / `StartStreaming`. A stop followed by Run at the current source position must continue with the same Ogg packet and Vorbis overlap state. A new `NewSegment` or input discontinuity is the event that invalidates that state. `NewSegment` now resets the existing decoder instead of destroying it, preserving in-band Mode 1 headers; the reset can also revive a decoder after EOS for loop playback.
+`CTransformFilter::Stop` deactivates the pins and invokes `StopStreaming`; it does not itself seek the upstream source back to zero. The filter therefore retains its decoder and PCM clock in `StopStreaming` / `StartStreaming`. A stop followed by Run at the current source position must continue with the same Ogg packet sequence and Vorbis overlap state.
+
+`NewSegment` distinguishes a Stop/Run resume from a real seek by comparing the new segment start with the last emitted PCM end time (50 ms tolerance). For a resume, `Decoder::resume_from_segment()` clears only Ogg byte/page transport state while retaining the live Vorbis DSP/block overlap, packet sequence number, and granule mapping. For a real seek, `reset_for_seek(start > 0)` resets transport and synthesis state while retaining parsed codec headers, then uses decoded preroll to rebuild overlap. The first input sample's discontinuity flag does not independently reset the decoder: AVI Splitter also marks Stop/Run resume samples discontinuous. A new media type still creates a fresh decoder; a new segment after EOS may reuse the parsed setup state.
+
+The resume heuristic is intentionally bounded and is validated by the six-tag Stop/Run graph matrix. Do not relax the 1,024-frame PCM alignment assertion to conceal a regression. The large-extra-data tag `0x6770` previously exceeded that limit by 2,048 frames because the former resume path called `reset_for_seek(false)`, which recreated the DSP state and discarded overlap. Issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) tracks the replacement overlap-preserving path; keep it open until the latest-code DirectShow and integrated Windows jobs pass.
 
 ## AVI-specific timing and completion
 
