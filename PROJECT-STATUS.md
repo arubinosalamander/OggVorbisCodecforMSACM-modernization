@@ -81,3 +81,8 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 - [DirectShow 51650610056](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650610056) ended cancelled (detect succeeded; directshow cancelled). It does not establish a pass.
 - [Windows integration 51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720) ended cancelled (windows-package and directshow-six-tag cancelled). It does not establish a pass.
 - Issue #4 remains open. Next: obtain a completed DirectShow matrix and integrated Windows package run on the overlap-preserving resume change; retain the 1,024-frame limit. Earlier Linux and MFT successes remain evidence for their respective commits only.
+
+
+## Validation retry (2026-12-25)
+
+- Requested rerun of the cancelled DirectShow job 159655551475 in [run 51650610056](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650610056) and the cancelled Windows package job 159654023046 in [run 51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720). GitHub accepted both requests. Results are pending; issue #4 remains open and the 1,024-frame bound is unchanged.
