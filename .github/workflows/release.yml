@@ -13,7 +13,10 @@ jobs:
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
-          git clone --filter=blob:none https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+          git -C external/Windows-classic-samples config core.longpaths true
+          git -C external/Windows-classic-samples sparse-checkout init --cone
+          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
           git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
       - name: Configure MFT/CLI
         shell: pwsh
