@@ -2,9 +2,6 @@ name: Coordinated Windows x64 release
 
 on:
   push:
-    tags:
-      - "v*"
-  workflow_call:
 
 permissions:
   contents: read
@@ -15,6 +12,16 @@ concurrency:
 
 jobs:
   verify-release-source:
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.ref == 'refs/heads/ffmpeg-integration' &&
+       (contains(join(github.event.commits.*.modified, ','), '.github/workflows/release.yml') ||
+        contains(join(github.event.commits.*.modified, ','), 'mf-transform/') ||
+        contains(join(github.event.commits.*.modified, ','), 'directshow/') ||
+        contains(join(github.event.commits.*.modified, ','), 'ffmpeg/') ||
+        contains(join(github.event.commits.*.modified, ','), 'src/libogg/') ||
+        contains(join(github.event.commits.*.modified, ','), 'src/libvorbis/') ||
+        contains(join(github.event.commits.*.modified, ','), 'LICENSE')))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
