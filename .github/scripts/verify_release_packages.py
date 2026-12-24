@@ -116,8 +116,8 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg package does not identify its SDL2 playback backend")
             if manifest.get("capture_input_devices") != ["dshow"]:
                 fail("FFmpeg package does not identify its DirectShow capture input")
-            if manifest.get("native_audio_output_devices") != []:
-                fail("FFmpeg package native audio output capability declaration is unexpected")
+            if manifest.get("native_audio_output_devices") != ["dsound", "wasapi"]:
+                fail("FFmpeg package is missing required DirectSound and WASAPI audio output devices")
             expected_ffmpeg_commit = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
             if manifest.get("ffmpeg_commit") != expected_ffmpeg_commit:
                 fail("FFmpeg manifest does not match the approved immutable 9.1 source commit")
