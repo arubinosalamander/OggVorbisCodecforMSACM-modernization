@@ -296,6 +296,33 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         }
         std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\\n",
             static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
+        // Apply a five-second segment stop and verify both EOS and the
+        // clamped PCM duration delivered by the transform.
+        pos=0;
+        REFERENCE_TIME segment_stop=50000000;
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,
+                              &segment_stop,AM_SEEKING_AbsolutePositioning);
+        if (FAILED(hr)) goto cleanup;
+        capture->reset_capture();
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        {
+            long ev=0;
+            hr=events->WaitForCompletion(30000,&ev);
+            if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        {
+            const size_t expected=static_cast<size_t>(capture->bytes_per_second)*5;
+            const size_t tolerance=static_cast<size_t>(capture->frame_bytes)*1024;
+            const size_t delta=capture->pcm.size()>expected?capture->pcm.size()-expected:expected-capture->pcm.size();
+            std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\\n",
+                capture->pcm.size(),expected,static_cast<long long>(capture->last_end));
+            if (delta>tolerance || capture->last_end>segment_stop+10000 ||
+                capture->last_end<segment_stop-1000000) {
+                std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\\n");
+                hr=E_FAIL; goto cleanup;
+            }
+        }
     }
 cleanup:
     if (ctl) { ctl->Stop(); ctl->Release(); }
