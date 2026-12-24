@@ -110,8 +110,14 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         else:
             if manifest.get("ffmpeg_version") != "9.1":
                 fail("FFmpeg package is not pinned to version 9.1")
-            if not re.fullmatch(r"[0-9a-f]{40}", str(manifest.get("ffmpeg_commit", ""))):
-                fail("FFmpeg package does not identify an immutable upstream commit")
+            expected_ffmpeg_commit = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+            if manifest.get("ffmpeg_commit") != expected_ffmpeg_commit:
+                fail("FFmpeg manifest does not match the approved immutable 9.1 source commit")
+            source_info = archive.read("FFmpeg-SOURCE.txt").decode("utf-8")
+            if "FFmpeg version: 9.1" not in source_info:
+                fail("FFmpeg source attribution does not identify version 9.1")
+            if f"Immutable upstream commit: {expected_ffmpeg_commit}" not in source_info:
+                fail("FFmpeg source attribution does not match the approved immutable commit")
 
             dlls = {name for name in names if name.lower().endswith(".dll")}
             if not any("ovcm_ffmpeg_bridge" in name.lower() for name in dlls):
