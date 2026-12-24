@@ -140,3 +140,9 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Targeted run 51604083544: directly encoded OVCM audio with legacy XVID video copied, then set nBlockAlign=1. All 8 tests passed, including six-tag seek and Stop/Run tests. Segment-stop PCM clamp was still diagnostic only.
 - Commit 82b39bd enables the five-second segment-stop assertion for all six generated fixtures. Targeted run 51605634996 is validating it: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51605634996
 - The experiment currently lives in the targeted workflow; full Windows workflow still generates audio-only fixtures. Consolidate fixture generation after assertion validation. Do not treat the experimental nBlockAlign change as a change to canonical FFmpeg VBR output.
+
+## Segment-stop assertion and timebase isolation
+
+- [Targeted run 51605634996](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51605634996): 2/8 passed. All six generated fixtures connect and pass the earlier seek/Stop-Run checks, but the newly enabled segment-stop assertion fails: zero PCM bytes before EOS (expected 882,000). The experiment's byte-clock header produces a graph duration of ~15,674 seconds, not ~12 seconds. This is not a valid segment-stop fixture.
+- Commit bea8e2c tests only nBlockAlign=1 while preserving the directly encoded AVI stream timebase, length and sample size. This isolates the block alignment change from the byte-clock changes. [Targeted run 51607939242](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51607939242) was cancelled; no result yet. Do not infer success.
+- Next: validate the isolated header change, compare duration and segment-stop PCM against the legacy fixture, and retain the canonical FFmpeg output unchanged. Artifact cleanup remains unconfirmed; no workflow history deleted.
