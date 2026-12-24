@@ -61,6 +61,23 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 - Verify the PR's resulting tree and commit ancestry explicitly. Merge only after the combined tree passes the qualification gates. Then re-run or confirm all release workflows against the exact resulting `master` commit before tagging.
 - Keep `archive/master-legacy` and `directshow-v0.1.0-20261224` as historical references; neither is a release source.
 
+
+### Master-only history inventory (2026-12-25)
+
+A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reports the feature branch as 856 commits ahead and 23 behind at this snapshot; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
+
+- Visual Studio per-user settings cleanup and ignore rules (3 commits).
+- Windows CI branch coverage and DirectShow BaseClasses sparse checkout (4 commits).
+- MFT package correctness: registration scripts, package inclusion, and runtime-prerequisite/install instructions (6 commits).
+- DirectShow six-tag matrix reliability and per-tag failure isolation (3 commits).
+- Workflow/maintenance policy: remove duplicate DirectShow workflow, scope artifact cleanup to the integration branch (2 commits).
+- Release guide correction for the next alpha tag (1 commit).
+- Upstream FFmpeg FATE workflow registration and NASM dependency (2 commits).
+
+The exact master-only commit subjects were enumerated from the compare API and are preserved in the branch history. Several touch files also changed on the feature branch, so a merge must reconcile content, not merely retain commit ancestry. In particular, keep the master-side MFT installer/package fixes and CI trigger intent unless the feature-side equivalent is demonstrably newer and retains the same behavior. Preserve the master-side FATE workflow registration/NASM changes, then apply the new bridge-link correction on top. Retain the removal of the duplicate DirectShow workflow and the integration-branch-only cleanup scope.
+
+**Preferred reconciliation shape:** create a temporary integration branch from the refreshed current `master`; merge the refreshed `ffmpeg-integration` branch into that branch; resolve the overlapping workflow, installer, README, and release-doc files with an explicit side-by-side review; run CI on the combined tree; then open a review PR from that integration branch to `master`. This retains both histories and makes the final tree diff reviewable. Do not rebase/force-push the long-running feature branch, and do not update `master` until the combined tree has passed its checks.
+
 ## 6. Version and publication rules
 
 `v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. `v0.1.0-alpha.3` is the provisional first coordinated three-package release. Re-check that the tag is unused and that no release already exists immediately before creating it. Do not create or move a tag until every gate above is satisfied.
