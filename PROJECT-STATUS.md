@@ -116,6 +116,12 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 
 - Added an upstream FFmpeg FATE procedure to [CI-OPERATIONS.md](ffmpeg/CI-OPERATIONS.md), linked to the [official FATE guide](https://www.ffmpeg.org/fate.html). It documents `make fate-list`, explicit external sample-suite paths for `make fate-rsync`/`make fate`, focused targets, assertion level, and the rule not to generate reference files during validation. This is documentation only; no FATE sample suite has been downloaded or full FATE run claimed.
 
+## DirectShow Stop/Run regression found in latest targeted run
+
+- Targeted DirectShow run [51655184737](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51655184737) built successfully but failed 5/7 graph tests. The supplied legacy fixture and generated tag `0x676f` passed; generated tags `0x674f`, `0x6750`, `0x6751`, `0x6770`, and `0x6771` failed Stop/Run PCM alignment after active seek.
+- The log confirms `NewSegment` selected `Decoder::resume_from_segment()`; however, resumed PCM did not match the uninterrupted baseline for those five tags.
+- Working hypothesis: `resume_from_segment()` currently resets `ogg_stream_state`, which discards a partially assembled packet. The AVI Splitter replays previously consumed pages after Stop/Run; skipping those pages while preserving the existing Ogg packet fragment may be required. This is not yet verified and issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) remains open.
+- Integrated Windows/DirectShow run [51654067054](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067054) is still running its full graph and A/V matrix. Do not treat the earlier 7/7 segment-stop success as proof that this newer Stop/Run regression is fixed.
 ## Latest runtime validation (2026-12-25)
 
 - Linux FFmpeg 9.1 runtime run [51654067162](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067162) passed the bridge build/CTest, legacy AVI decode and seek/reset, six-tag WAV/Wave64/AVI encode/decode/seek matrix, strict WAVE and AVI header checks, 22050 Hz mono legacy-rate header/seek matrix, and non-seekable pipe streaming.
