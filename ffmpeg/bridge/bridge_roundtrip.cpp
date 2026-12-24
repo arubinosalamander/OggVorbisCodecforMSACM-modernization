@@ -107,7 +107,8 @@ void test_mode(const Mode& mode) {
         const int status = ovcm_decoder_create(mode.tag, rate, channels, average,
             extra, extra_size - 1, &invalid_extra_decoder);
         if (status == 0) {
-            ovcm_decoder_destroy(invalid_extra_decoder);
+            if (invalid_extra_decoder)
+                ovcm_decoder_destroy(invalid_extra_decoder);
             std::fprintf(stderr, "mode %04x: accepted truncated extra data\n",
                 mode.tag);
             std::exit(1);
@@ -119,7 +120,8 @@ void test_mode(const Mode& mode) {
     ovcm_decoder *invalid_tag_decoder = nullptr;
     if (ovcm_decoder_create(0x1234, rate, channels, average,
         extra, extra_size, &invalid_tag_decoder) == 0) {
-        ovcm_decoder_destroy(invalid_tag_decoder);
+        if (invalid_tag_decoder)
+            ovcm_decoder_destroy(invalid_tag_decoder);
         std::fprintf(stderr, "mode %04x: accepted unknown WAVE tag\n",
             mode.tag);
         std::exit(1);
