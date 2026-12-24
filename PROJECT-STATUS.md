@@ -1,8 +1,8 @@
 # Project status and handoff
 
-Snapshot: 2026-12-25 01:25 JST  
+Snapshot: 2026-12-25 01:35 JST  
 Working branch: `ffmpeg-integration`  
-Branch HEAD at snapshot: `c09fac7900c278c540b44cea3029e9e5f0feeceb`
+Branch HEAD at snapshot: `11e05c407c4aa8f81ae45a98d0c19f5419baef18`
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -17,7 +17,7 @@ Maintain the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Original ACM | Preserved | [Original README](readme.txt) |
 | MFT / CLI | CI passing at last recorded validation | [MFT documentation](mf-transform/README.md); MFT #465 passed |
 | FFmpeg | Six-tag runtime matrix passed in prior Linux/Windows runs; integration not stable | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672), [Windows #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038) |
-| DirectShow | Active investigation; no current full-matrix pass | Run #18 passed 5/8. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f remains short. nBlockAlign-only runs 51612636862 and 51613023823 produced zero PCM. Canonical nBlockAlign=0 video-bearing AVI passed header validation but the AVI Splitter exposed no OVCM audio pin in run 51613508087. Instrumented byte-clock tag-6771 trace 51614029474 identified a Stop/Run NewSegment at 0.48s; the first sample was discontinuous and the filter reset Vorbis overlap state, producing a 2,048-frame delta. The first resume-aware attempt (run 51614896312) preserved too much Ogg transport state and failed with a 507,120-frame mismatch. Run #35 passed tag 6771; full matrix run #37 completed 6/7. Only 0x674f segment-stop remains, with 329-frame Stop/Run alignment within the bound. The AVIIF_NOTIME experiment failed; focused 0x674f segment-stop passed twice after duplicate Mode-1 header chunks were removed from the diagnostic AVI index (runs 51624014628 and 51624062180). Full legacy plus six-tag seek/Stop-Run/segment-stop matrix is queued in run 51624316012. [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
+| DirectShow | Full targeted graph matrix 7/7 passed; full Windows integration pending | [Run 51624316012](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51624316012) passed legacy plus all six tags for active seek, Stop/Run, and five-second segment-stop. Duplicate Mode-1 header chunks are excluded only from the downloaded diagnostic AVI copies; canonical FFmpeg fixture artifacts remain untouched. Stop/Run deltas were 867 frames (legacy), 912 (`0x676f`), and 1,024 (`0x6770`/`0x6771`, at the limit); other tags matched baseline exactly. Segment-stop output was 861,952–882,000 bytes and ended at 4.886–5.000 s. Add byte-for-byte segment-stop prefix comparison against the full-decode baseline; validate workflow consolidation in [run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283). [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
 | CI / packaging | Consolidated; retention audit is hosted and read-only | [CI operations](ffmpeg/CI-OPERATIONS.md) |
 
 ## Current technical blocker
@@ -47,8 +47,8 @@ Detailed experiments: [integration log](ffmpeg/INTEGRATION-STATUS.md). Persisten
 
 ## Operations
 
-- Live Actions artifact inventory: 98 unexpired artifacts / 616,519,135 bytes (~588.0 MiB) total; `ffmpeg-integration`: 70 / 598,647,902 bytes; `master`: 28 / 17,871,233 bytes. Queried 2026-12-24 16:25 UTC. Historical pre-cleanup inventory was 1,036 artifacts / 9.71 GiB.
-- Combined hosted retention audit #7 ([run 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845)) enumerated 1,279 branch runs at its snapshot cutoff across 33 date-range queries: 1,278 completed, 1 active, 33 pinned, and 1,143 run-history candidates. Artifact audit: 45 feature-branch artifacts, 20 protected by active/documented runs, 4 candidates (about 0.16 MiB). No runs or artifacts were deleted. Current branch run count is 1,316; current artifact inventory is 98 total.
+- Live Actions artifact inventory: 100 unexpired artifacts / 616,841,760 bytes (~588.3 MiB) total; `ffmpeg-integration`: 72 / 598,970,527 bytes; `master`: 28 / 17,871,233 bytes. Queried 2026-12-24 16:34 UTC. Historical pre-cleanup inventory was 1,036 artifacts / 9.71 GiB.
+- Combined hosted retention audit #7 ([run 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845)) enumerated 1,279 branch runs at its snapshot cutoff across 33 date-range queries: 1,278 completed, 1 active, 33 pinned, and 1,143 run-history candidates. Artifact audit: 45 feature-branch artifacts, 20 protected by active/documented runs, 4 candidates (about 0.16 MiB). No runs or artifacts were deleted. Current branch run count is 1,317; current artifact inventory is 100 total.
 - Run-history policy: keep newest 20 completed per workflow on `ffmpeg-integration`, preserve active runs and references in all repository Markdown and issues #2/#3. Artifact policy: keep newest 3 per name, preserve artifacts from active or referenced runs, and leave `master` untouched. No history or artifact deletion was performed in this session.
 - User has no local checkout. Use GitHub connector or hosted workflows, not local commands. See [AGENTS.md](AGENTS.md).
 
