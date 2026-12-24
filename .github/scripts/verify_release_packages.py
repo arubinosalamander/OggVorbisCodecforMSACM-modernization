@@ -114,6 +114,8 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg package executable inventory must include ffmpeg, ffplay, and ffprobe")
             if manifest.get("ffplay_audio_backend") != "SDL2":
                 fail("FFplay package does not identify its SDL2 audio backend")
+            if manifest.get("ffplay_windows_audio_drivers") != ["wasapi", "directsound", "winmm"]:
+                fail("FFplay package does not declare the required Windows SDL2 audio drivers")
             if manifest.get("capture_input_devices") != ["dshow"]:
                 fail("FFmpeg package does not identify its DirectShow capture input")
             if manifest.get("network_protocols") != ["http", "https", "tcp", "udp", "rtp", "tls"]:
