@@ -98,7 +98,10 @@ jobs:
             for seek_at in 1 5 9; do
               ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
               test -s "seek-$name-$seek_at.wav"
-              python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"
+              if ! python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"; then
+                ffmpeg-src/ffmpeg -y -debug_ts -v warning -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "trace-seek-$name-$seek_at.wav" 2> "seek-trace-$name-$seek_at.log" || true
+                exit 1
+              fi
             done
 
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
@@ -162,6 +165,7 @@ jobs:
         with:
           name: ffmpeg-seek-diagnostics
           path: |
+            seek-trace-*.log
             fixture-decoded.wav
             fixture-seek-*.wav
             input.wav
