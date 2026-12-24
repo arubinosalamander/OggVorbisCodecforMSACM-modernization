@@ -69,8 +69,8 @@ The historical progression describes project work sequence, not guaranteed linea
 1. Completed: corrected coordinated run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) passed the bridge build, portable FFmpeg package smoke test, upstream FATE suite, DirectShow 14/14 CTests, all three package jobs, and the three-ZIP assembly check.
 2. Review the three generated ZIPs in detail for package contents, manifests, runtime dependencies, and license completeness. The automated smoke and assembly gates passed; manual package review remains open.
 3. Inspect all three ZIP contents and verify each manifest records the same source commit and architecture.
-4. Refresh branch heads and merge-base comparisons; create the master-based integration branch and reconcile all master-only changes without modifying historical snapshots.
-5. Run the complete release-candidate matrix on the combined tree, merge the reviewed result to `master`, then build all three release packages from that exact commit.
+4. Completed: refreshed branch heads and merge-base, created master-based branch `integration/ffmpeg-release`, reconciled the feature tree while retaining master ancestry, and opened draft PR [#6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6).
+5. Run the complete release-candidate matrix on `integration/ffmpeg-release` (current run [51673589650](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589650), with component checks [51673589632](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589632), [51673589660](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589660), [51673589664](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589664), [51673589709](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589709), [51673589677](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589677), and [51673589661](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673589661)); merge PR #6 only after every required check and package review passes, then build all three release packages from that exact master commit.
 6. Only after all gates pass, create the unused annotated alpha tag and verify all three release assets.
 7. After successful integration, preserve the feature tip under `ffmpeg-v0.1.0-20261225`.
 
@@ -81,3 +81,12 @@ The historical progression describes project work sequence, not guaranteed linea
 - Never report queued, running, cancelled, or partial workflow jobs as successful.
 - Keep historical branches immutable.
 - Update this file after meaningful implementation or validation changes, recording exact commit SHAs and run IDs.
+
+
+## Master-based integration branch and draft PR (2026-12-25)
+
+Created `integration/ffmpeg-release` from canonical `master` at `0fa7db8b4130f08a027c62153fe4accf47672f5e`. The reconciliation commit `10867fa05e6cfd3931aed95b729f9d17c91b2a14` has that master SHA as its sole parent and contains the feature-tree integration. This keeps all master-only commits in ancestry while making the PR a single reviewable integration commit rather than presenting the entire divergent feature history as hundreds of PR commits. The complete feature history remains on `ffmpeg-integration` for the later date-versioned snapshot.
+
+Draft PR [#6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) is open against `master`. It currently reports mergeable, has one integration commit, and changes 51 files. The master-only tracked state file remains from master; the master version of `ffmpeg/CI-OPERATIONS.md` is also retained rather than overwritten by the feature-side version. No commit has been added to `master`, `archive/master-legacy`, or `directshow-v0.1.0-20261224`.
+
+Push triggers for the release, MFT, DirectShow targeted, FFmpeg Linux runtime, FFmpeg patch-check, FFmpeg Windows package, and FFmpeg FATE workflows were added on the integration branch. Their full validation is running on commit `68191bfb5d7f4282e43c3cf935429135cc722923`. The stricter release package checker run [51673120063](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673120063) is also running on the feature branch. Do not merge PR #6 until both the strict ZIP validator and the master-based integration checks succeed.
