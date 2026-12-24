@@ -66,7 +66,7 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 ### Master-only history inventory (2026-12-25)
 
-A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reported the feature branch as 859 commits ahead and 23 behind at the 2026-12-25 refresh; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
+A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reported the feature branch as 897 commits ahead and 23 behind at the 2026-12-25 refresh; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
 
 - Visual Studio per-user settings cleanup and ignore rules (3 commits).
 - Windows CI branch coverage and DirectShow BaseClasses sparse checkout (4 commits).
@@ -89,7 +89,7 @@ The intended historical progression is:
 This describes the project work sequence, not a claim that the current Git refs form a perfectly linear ancestry. The live compare checks on 2026-12-25 show:
 - `archive/master-legacy...directshow-v0.1.0-20261224`: diverged; DirectShow branch is 179 commits ahead and 4 behind its archive base (merge base `118e8289feac92f67a943eb667b29af64c94a8e2`).
 - `directshow-v0.1.0-20261224...ffmpeg-integration`: diverged; FFmpeg branch is 861 commits ahead and 2 behind DirectShow (merge base `95f790d6691ea592b4787fc70c6eef1daf6f40af`).
-- `master...ffmpeg-integration`: diverged; FFmpeg branch is 859 commits ahead and 23 behind master (merge base `430e76b82e714f5466ce65b948d04496984cebb2`).
+- `master...ffmpeg-integration`: diverged; FFmpeg branch is 897 commits ahead and 23 behind master (merge base `430e76b82e714f5466ce65b948d04496984cebb2`).
 
 Therefore preserve the named historical branches and reconcile missing ancestry/content deliberately; do not assume that branch creation order guarantees parent-child ancestry or discard the behind-side commits.
 
@@ -132,7 +132,7 @@ The three-package pipeline has now been written on `ffmpeg-integration` in `.git
 - `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and verifies exactly three non-empty ZIPs.
 - `publish-release` depends on all package jobs, FATE, and the assembly check; it publishes only after the default success-only dependency gate. It has no `always()` path.
 
-This is implementation on the feature branch, not yet a validated release pipeline. The workflow has not yet run from a release tag; before promotion, validate workflow syntax and execute all three package jobs and the publish fan-in through a safe non-publication test path. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
+This is implementation on the feature branch, not yet a validated release pipeline. The workflow has not yet run from a release tag. A direct feature-branch validation run [51668869904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51668869904) is now exercising the package jobs and artifact assembly; its tag-only publish job is skipped. Do not promote until that run completes successfully and all package contents are inspected. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
 
 The existing `ffmpeg-windows-package.yml` remains a CI test workflow, not the release package. Its test artifact is intentionally separate from the clean FFmpeg release ZIP.
 
