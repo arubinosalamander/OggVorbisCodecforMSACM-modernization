@@ -1,5 +1,9 @@
 name: FFmpeg 9.1 runtime integration
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ffmpeg-integration]
@@ -186,7 +190,7 @@ jobs:
           done
 
       - name: Upload seek diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: ffmpeg-seek-diagnostics
@@ -196,19 +200,5 @@ jobs:
             seek-trace.log
             full-w64.log
             seek-w64.log
-            diagnostic-*.wav
-            diagnostic-*.w64
-            fixture-decoded.wav
-            fixture-seek-*.wav
-            input.wav
-            encoded-*.wav
-            encoded-*.avi
-            encoded-*.w64
-            input-22050-mono.wav
-            decoded-*.wav
-            pipe-decoded-*.wav
-            decoded-*-avi.wav
-            seek-*.wav
-            seek-*-avi-*.wav
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
