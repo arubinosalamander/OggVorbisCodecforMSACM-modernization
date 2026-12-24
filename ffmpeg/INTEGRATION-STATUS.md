@@ -14,7 +14,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
 
 ## Confirmed results
 
-- The FFmpeg n9.1 patch applies idempotently; adapter translation units and the full FFmpeg CLI build have passed on Linux and Windows before the latest RIFF-header change.
+- The FFmpeg n9.1 patch applies idempotently; patch-check #263 passed patch application/idempotency, adapter translation-unit compilation, codec registration and WAVE-tag checks after the RIFF-header change.
 - All six tags are covered: `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, `0x6771`.
 - Linux run #326 passed the six-tag WAV/Wave64/AVI round-trip and seek matrix, including 0.1-second near-start seeks in all three containers. WAVE/Wave64 alignment was exact; AVI preroll was bounded to 1,786 frames (~40.5 ms), with zero PCM error. 1/5/9-second seeks, 22050 Hz mono, and non-seekable WAVE pipes also passed.
   - [Linux runtime run #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672)
@@ -49,6 +49,8 @@ NewSegment and transform time mapping were correct: start=0, stop=5s, stream_ori
 Regression checks added:
 - `ffmpeg/tests/check_wave_header.py` asserts OVCM WAVE `nBlockAlign=0`.
 - `ffmpeg/tests/check_avi_header.py` asserts AVI `nBlockAlign=0`, `dwSampleSize=0`, plausible stream duration, and matching AVI chunk/index counts.
+- Linux run #334 passed the full six-tag runtime matrix and verified all six AVI headers: tags `0x674f`/`0x6750`/`0x6751` have 519 indexed pages and 12.051 s duration; tags `0x676f`/`0x6770`/`0x6771` have 518 pages and 12.028 s duration. Every AVI reported `nBlockAlign=0`.
+  - [Linux run #334](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598065)
 - Linux and Windows workflows run the AVI header check on generated fixtures.
 
 Relevant commits:
@@ -61,11 +63,11 @@ The first patcher attempts exposed escape regressions: run #227 failed on the Ma
 
 ## Current CI
 
-- **Windows run #229** — patcher/header validation and package/runtime tests; in progress.
+- **Windows run #229** — FFmpeg patcher passed; FFmpeg build is running.
   - [Actions #229](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598069)
-- **Linux run #334** — patcher, FFmpeg build, and six-tag runtime matrix; in progress.
+- **Linux run #334** — success. Patcher, FFmpeg build, six-tag runtime matrix, and all six AVI header checks passed.
   - [Actions #334](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598065)
-- **Patch check #263** — patch application/idempotency and adapter compilation; in progress.
+- **Patch check #263** — success. Patch application/idempotency, adapter compilation, codec registration and six WAVE tags passed.
   - [Actions #263](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598059)
 - **Windows run #231** — includes the final DirectShow EndOfStream input-count diagnostic; queued.
   - [Actions #231](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51592023476)
