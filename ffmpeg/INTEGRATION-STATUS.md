@@ -28,7 +28,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
 
 ## Current CI
 
-- **Windows run #215** — package/runtime tests are running; this revision includes graph/splitter stop-position and transform NewSegment/PCM-origin diagnostics.
+- **Windows run #215** — package/runtime tests passed; the dependent DirectShow diagnostic job has started. This revision includes graph/splitter stop-position and transform NewSegment/PCM-origin diagnostics.
   - [Actions #215](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583031112)
 - **Windows run #216** — package/runtime tests are running; this also resets diagnostic state on media-type changes.
   - [Actions #216](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51583320727)
