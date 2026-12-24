@@ -46,13 +46,17 @@ in the same directory as the executables; do not separate or remove them. The
 package runs without an installed MSYS2 environment or an MSYS2 runtime
 directory on `PATH`.
 
-`ffplay.exe` uses SDL2 for real-time audio/video playback, including audio
-decoded by the OVCM codec. `ffprobe.exe` inspects container and stream metadata.
-The FFmpeg build enables the Windows DirectShow (`dshow`) input device for
-capture from supported capture devices. The SDL output device is for video
-display; it is not a DirectSound or WASAPI audio output muxer. Stock FFmpeg
-9.1 does not provide `-f dsound` or `-f wasapi`; those require additional
-Windows audio-output device implementations and are not claimed by this build.
+`ffplay.exe` uses SDL2 directly for real-time audio/video playback, including
+ audio decoded by the OVCM codec. `ffprobe.exe` inspects container and stream
+ metadata. The FFmpeg build enables the Windows DirectShow (`dshow`) input
+ device for capture from supported devices.
+
+FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` output
+ devices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and
+ `-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
+ Use `ffplay.exe -i legacy.avi` for real-time speaker playback. Direct PCM output
+ from `ffmpeg.exe` to a Windows audio endpoint would require a separate custom
+ `libavdevice` implementation, not an upstream configure switch.
 
 Play an OVCM AVI file with synchronized video and audio:
 
