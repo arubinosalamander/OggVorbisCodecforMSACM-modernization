@@ -129,10 +129,10 @@ The three-package pipeline has now been written on `ffmpeg-integration` in `.git
 - `directshow-package` depends on the FFmpeg package artifact, fetches the pinned BaseClasses revision, generates the six moving-picture AVI fixtures from the tested FFmpeg executable, builds, registers/tests/unregisters the filter, and stages a separate ZIP with scripts, documentation, license texts, and a manifest.
 - `ffmpeg-package` builds/tests the OVCM bridge, fetches immutable FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`, applies the OVCM patch, builds the portable executable, detects runtime DLLs, bundles their package license texts, and creates a clean ZIP with a manifest, source attribution, and exact patch. Test fixtures, generated media, configure logs, comparison scripts, and the complete source tree are not staged.
 - `ffmpeg-fate` builds the full FFmpeg tree and runs the upstream sample-backed FATE suite against the same immutable source commit.
-- `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and verifies exactly three non-empty ZIPs.
+- `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and runs `.github/scripts/verify_release_packages.py` to enforce the exact three-ZIP set, required files, safe archive paths, absence of test/build payloads, identical source commit/version/architecture across manifests, and complete FFmpeg DLL/runtime-license inventories.
 - `publish-release` depends on all package jobs, FATE, and the assembly check; it publishes only after the default success-only dependency gate. It has no `always()` path.
 
-This is implementation on the feature branch, not yet a validated release pipeline. The workflow has not yet run from a release tag. Initial branch validation [51669182266](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669182266) passed the MFT/CLI package but exposed that the DirectShow package job did not generate the six AVI fixtures expected by its CTest matrix. The DirectShow job now depends on the FFmpeg package artifact, extracts the tested portable executable, generates the six-tag moving-picture fixtures, and applies the same byte-clock preparation as the established Windows integration workflow. Corrected branch validation [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) is in progress. The FFmpeg package smoke test also decodes the legacy AVI to an enabled WAV output muxer. Do not promote until the corrected run succeeds and all package contents are inspected. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
+The corrected non-publishing branch validation [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all three package jobs, 14/14 DirectShow CTests, the upstream FFmpeg FATE job, and the three-ZIP assembly check passed. The FFmpeg package smoke test ran without MSYS2 runtime PATH, identified the OVCM codec, and decoded the legacy AVI to a non-empty WAV. The tag-only publish job was correctly skipped on a branch push. This validates the package pipeline at source commit `21aa0fe0728471f811606e7eccd772e3a3a5a08e`, but it is not a published release and does not validate the current stricter ZIP-content checker or the eventual master integration. The next revision adds that checker and corrects MSYS2 runtime license-owner lookup; a follow-up CI run must pass before promotion. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
 
 The existing `ffmpeg-windows-package.yml` remains a CI test workflow, not the release package. Its test artifact is intentionally separate from the clean FFmpeg release ZIP.
 
@@ -165,3 +165,19 @@ Historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are
 ### Forward-applied shared CI trigger correction (2026-12-25)
 
 The reusable master-side requirement to run Windows/component CI on active branches is now applied to the FFmpeg integration line: push triggers for `directshow-targeted.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-patch-check.yml`, `ffmpeg-windows-package.yml`, and `mf-transform.yml` include canonical `master` (and the relevant active development branches). This keeps the same checks available after the release tree is promoted to master. The changes are on `ffmpeg-integration`; historical refs are not modified.
+
+
+## 12. Release ZIP structural and provenance validation
+
+The release assembly and publish jobs both run `.github/scripts/verify_release_packages.py` after downloading the three product ZIPs. The validator enforces:
+
+- Exactly the three named ZIPs, with no extra ZIPs in the release asset directory.
+- Required product binaries, install/uninstall scripts, README, NOTICE, manifest, and license texts for MFT/CLI and DirectShow.
+- Required FFmpeg executable, OVCM bridge DLL, source commit attribution, exact applied patch, LGPL notice, runtime inventory, and bundled runtime license files.
+- One identical full source commit, release version, and `Windows x64` architecture across all three manifests.
+- No absolute/traversal paths, backslash paths, test fixtures, generated media, test logs, object files, debug symbols, test directories, or source/build trees.
+- Exact agreement between the FFmpeg manifest's DLL inventory and the DLL files present in the ZIP.
+
+The FFmpeg staging step resolves each copied DLL against its original `/ucrt64/bin/<name>` path to find the owning MSYS2 package before collecting license metadata and license files. Looking up ownership using the staging-directory path is incorrect because pacman does not own that copied path.
+
+This stricter validator is a new CI gate and remains pending until the follow-up workflow run succeeds. A successful previous three-package build is not evidence that this new content/provenance gate has passed.
