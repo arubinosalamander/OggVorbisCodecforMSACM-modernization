@@ -337,7 +337,8 @@ Pinned every external action used by the repository's workflows to the full comm
 - `actions/github-script@v8` → `ed597411d8f924073f98dfc5c65a23a2325f34cd`
 - `actions/download-artifact@v8` → `9000827ccba6bdab643e8b6fd33ac0654aef8333`
 - `actions/upload-artifact@v7` → `cf430e030ddbb5b0abf93d22962f4752f3646cd9`
+- `actions/setup-python@v7` → `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`
 - `msys2/setup-msys2@v2` → `44f5200f40cc9c28b5d3fdc83540783f92d61f5e`
 - `softprops/action-gh-release@v3` → `b8fc24e13ab96efed5a0dd7ec0e96411a26065e3`
 
-Updated workflow files: `.github/workflows/directshow-targeted.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-windows-package.yml`, and `release.yml`. Other workflows use no third-party actions. Dependabot's weekly GitHub Actions ecosystem updates remain enabled. Verification runs [51650125246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650125246), [51650133351](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650133351), and [51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720) are pending/queued.
+Updated all seven workflow files: `actions-history-audit.yml`, `directshow-targeted.yml`, `ffmpeg-patch-check.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-windows-package.yml`, `mf-transform.yml`, and `release.yml`. A complete tree audit found zero remaining non-SHA-pinned `uses:` references. Dependabot's weekly GitHub Actions ecosystem updates remain enabled. Verification runs [51650125246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650125246), [51650133351](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650133351), and [51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720) are pending/queued.
