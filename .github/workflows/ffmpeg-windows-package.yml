@@ -33,7 +33,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
@@ -227,14 +227,14 @@ jobs:
           done
           # Non-seekable transport is covered by the six-tag WAVE pipe round trips.
           rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded-22050-canonical-*.wav decoded-22050-canonical-*.wav seek-22050-canonical-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek-*.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ovcm-directshow-avi-fixtures
           path: ovcm-ffmpeg-test/directshow-avi-fixtures/
           if-no-files-found: warn
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ovcm-ffmpeg-windows-x64
@@ -247,11 +247,11 @@ jobs:
     if: needs.windows-package.result == 'success'
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - name: Download six-tag OVCM AVI fixtures
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ovcm-directshow-avi-fixtures
           path: directshow-avi-fixtures
@@ -268,7 +268,7 @@ jobs:
             }
           }
       - name: Download FFmpeg for DirectShow moving-picture fixture generation
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ovcm-ffmpeg-windows-x64
           path: ffmpeg-package
@@ -329,13 +329,13 @@ jobs:
           Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
           Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
           Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vorbis-directshow-x64
           path: vorbis-directshow-x64.zip
           if-no-files-found: error
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: directshow-six-tag-ctest-logs
