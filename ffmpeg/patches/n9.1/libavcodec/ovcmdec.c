@@ -161,6 +161,16 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         } else {
             frame->pts = AV_NOPTS_VALUE;
         }
+        if (avctx->codec_tag == 0x6750 && avctx->sample_rate == 44100 &&
+            avpkt->size >= 14 && !memcmp(avpkt->data, "OggS", 4)) {
+            const int64_t diagnostic_granule = (int64_t)AV_RL64(avpkt->data + 6);
+            av_log(avctx, AV_LOG_WARNING,
+                   "OVCM 44100 trace: granule=%lld packet_pts=%lld first=%lld n=%d delta=%lld frame_pts=%lld\n",
+                   (long long)diagnostic_granule, (long long)packet_timestamp,
+                   (long long)first_sample, frame->nb_samples,
+                   (long long)(diagnostic_granule - first_sample - frame->nb_samples),
+                   (long long)frame->pts);
+        }
     }
     frame->sample_rate = avctx->sample_rate;
     *got_frame_ptr = 1;
