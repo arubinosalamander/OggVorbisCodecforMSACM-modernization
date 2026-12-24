@@ -4,10 +4,11 @@ on:
     branches: [master, ffmpeg-integration, 'directshow-v*']
     paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', 'test-data/**', '.github/workflows/directshow.yml', '.github/workflows/directshow.yml']
   workflow_dispatch:
-  workflow_run:
-    workflows: ["FFmpeg Windows test package"]
-    types: [completed]
-    branches: [ffmpeg-integration]
+    inputs:
+      ffmpeg_run_id:
+        description: "FFmpeg Windows workflow run containing six-tag AVI fixtures"
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -17,16 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && 'ffmpeg-integration' || github.sha }}
+          ref: ${{ github.sha }}
       - name: Download six-tag AVI fixtures
-        if: github.event_name == 'workflow_run'
+        if: inputs.ffmpeg_run_id != ''
         uses: actions/download-artifact@v4
         with:
           name: ovcm-directshow-avi-fixtures
           path: directshow-avi-fixtures
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ inputs.ffmpeg_run_id }}
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
@@ -51,7 +52,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
           ctest --test-dir build-dshow -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { throw "DirectShow COM activation test failed: $LASTEXITCODE" }
-          if ($env:GITHUB_EVENT_NAME -eq 'workflow_run') {
+          if ('${{ inputs.ffmpeg_run_id }}' -ne '') {
             $fixtures = Get-ChildItem directshow-avi-fixtures -Filter 'OVCM-*.avi' | Sort-Object Name
             if ($fixtures.Count -ne 6) { throw "Expected six OVCM AVI fixtures, found $($fixtures.Count)" }
             $exe = (Resolve-Path build-dshow/Release/directshow_graph_seek.exe).Path
