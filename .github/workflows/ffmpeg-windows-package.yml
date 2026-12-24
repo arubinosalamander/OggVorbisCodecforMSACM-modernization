@@ -131,7 +131,7 @@ jobs:
             for seek_at in 1 5 9; do
               echo "WAV seek: $tag at ${seek_at}s"
               seek_log_level=error
-              if [[ "$tag" == "6750" ]]; then seek_log_level=warning; fi
+              if [[ "$tag" == "0x6750" ]]; then seek_log_level=warning; fi
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v "$seek_log_level" -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
               test -s "seek-$name-$seek_at.wav"
               python compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"
