@@ -24,7 +24,7 @@ void check(int result, const char *operation) {
     std::exit(1);
 }
 
-size_t middle_page_offset(const std::vector<uint8_t>& data) {
+std::vector<size_t> page_offsets(const std::vector<uint8_t>& data) {
     std::vector<size_t> pages;
     size_t pos = 0;
     while (pos + 27 <= data.size()) {
@@ -44,9 +44,7 @@ size_t middle_page_offset(const std::vector<uint8_t>& data) {
         pages.push_back(pos);
         pos += page_size;
     }
-    if (pages.size() < 3)
-        return data.size();
-    return pages[pages.size() / 2];
+    return pages;
 }
 
 void test_mode(const Mode& mode) {
@@ -132,27 +130,37 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
-    // Exercise decoder reset as FFmpeg does after a seek. Start again at a
-    // complete Ogg page in the middle of the stream; the first page is
-    // preroll and subsequent pages must produce PCM.
-    const size_t seek_offset = middle_page_offset(compressed);
-    if (seek_offset >= compressed.size()) {
-        std::fprintf(stderr, "mode %04x: insufficient pages for seek test\\n",
+    // Exercise repeated decoder resets as FFmpeg does after timestamp seeks.
+    // Each reset begins at a complete Ogg page; the first audio page is preroll.
+    const std::vector<size_t> pages = page_offsets(compressed);
+    if (pages.size() < 4) {
+        std::fprintf(stderr, "mode %04x: insufficient pages for seek tests\n",
             mode.tag);
         std::exit(1);
     }
-    check(ovcm_decoder_reset(decoder, 1), "decoder seek reset");
-    decoded.clear();
-    for (size_t offset = seek_offset; offset < compressed.size();
-         offset += compressed_chunk) {
-        const size_t count = (offset + compressed_chunk <= compressed.size())
-            ? compressed_chunk : compressed.size() - offset;
-        uint8_t *pcm = nullptr;
-        size_t pcm_size = 0;
-        int64_t first_sample = -1;
-        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
-            &pcm, &pcm_size, &first_sample), "decoder seek push");
-        append(decoded, pcm, pcm_size);
+    const size_t seek_offsets[] = {
+        pages[pages.size() / 3],
+        pages[(pages.size() * 2) / 3]
+    };
+    for (size_t seek_offset : seek_offsets) {
+        check(ovcm_decoder_reset(decoder, 1), "decoder seek reset");
+        decoded.clear();
+        for (size_t offset = seek_offset; offset < compressed.size();
+             offset += compressed_chunk) {
+            const size_t count = (offset + compressed_chunk <= compressed.size())
+                ? compressed_chunk : compressed.size() - offset;
+            uint8_t *pcm = nullptr;
+            size_t pcm_size = 0;
+            int64_t first_sample = -1;
+            check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
+                &pcm, &pcm_size, &first_sample), "decoder seek push");
+            append(decoded, pcm, pcm_size);
+        }
+        if (decoded.empty() || decoded.size() % 2) {
+            std::fprintf(stderr, "mode %04x: empty output after seek reset\n",
+                mode.tag);
+            std::exit(1);
+        }
     }
     check(ovcm_decoder_finish(decoder), "decoder seek finish");
     ovcm_decoder_destroy(decoder);
