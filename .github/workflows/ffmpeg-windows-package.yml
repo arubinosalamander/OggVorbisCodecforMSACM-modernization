@@ -67,7 +67,7 @@ jobs:
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
           python ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Verify FFmpeg configure component names
-        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src
+        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src --workflow .github/workflows/ffmpeg-windows-package.yml
       - name: Verify SDL2 Windows audio backends
         run: |
           config=/ucrt64/include/SDL2/SDL_config_windows.h
