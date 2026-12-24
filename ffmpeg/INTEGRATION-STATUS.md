@@ -293,3 +293,10 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Windows MFT CI passed 4/4 CTests in [run 51635098430](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51635098430), including `codec_roundtrip`, FFmpeg bridge round-trip, MFT host, and CLI help; COM registration/unregistration and package steps also passed.
 - This is a graceful-prefix recovery test, not a claim that a truncated input is a valid complete Ogg stream or that every malformed AVI container is covered.
 
+
+
+## Repeated DirectShow PCM and A/V matrix passes (run 51634827957)
+
+- The repeat targeted run passed the full seek/Stop-Run/segment-stop suite 7/7 and the six-tag A/V timestamp suite 6/6 in [run 51634827957](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634827957).
+- All seven segment-stop PCM outputs matched the full-decode baseline prefix byte-for-byte. All six generated tags reported A/V start delta 0; full-playback end delta 380,821 ticks (38.08 ms) against 797,222 ticks (79.72 ms) tolerance; segment-stop end delta 0–643,084 ticks (0–64.31 ms).
+- No CTest failures. The full Windows package + DirectShow integration rerun [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197) is separately running its integrated DirectShow test matrix.
