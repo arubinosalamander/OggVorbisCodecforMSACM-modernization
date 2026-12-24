@@ -138,7 +138,7 @@ Implemented on `ffmpeg-integration`:
 - Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
 - Added `.github/scripts/prune-actions-artifacts.ps1` and `.github/scripts/prune-actions-runs.ps1` for separate dry-run-first artifact and workflow-history cleanup. It defaults to dry-run, targets only `ffmpeg-integration`, and retains the newest three artifacts per name. Current inventory: 1,010 artifacts on `ffmpeg-integration` (9.70 GiB) and 26 on `master` (~15 MiB). It leaves 24 branch artifacts and selects 986 branch artifacts (~9.33 GiB) for deletion; all `master` artifacts are untouched. Review the live dry-run output before using `-Apply` and type `DELETE` at the confirmation prompt.
 
-The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The artifact helper does not delete workflow run history; use the separate run-history procedure below only after reviewing the protected run references. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The artifact helper does not delete workflow run history; use the separate run-history procedure below only after reviewing the protected run references. Workflow run history is not deleted by the artifact helper. Run #232 has completed its package build and is still running the DirectShow graph tests, so retain it as the source-fix validation. Run #233 is a redundant package run started before the new concurrency policy; cancel #233 manually. Keep #236 as the optimized Windows workflow validation.
 
 
 ## Validation after first consolidation pass
@@ -147,5 +147,5 @@ The initial inventory is historical; after running the cleanup helper, record th
 - MFT #464 passed after its trigger/package reduction: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596741300
 - Optimized Windows package #236 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596879097
 - Optimized Linux runtime #337 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596871052
-- Older Windows runs #232 and #233 were already running before concurrency cancellation was introduced. They do not carry the new workflow policy and should be cancelled manually; keep #236 as the current Windows validation.
+- Windows #232 passed package/runtime and is running the DirectShow graph test; retain it as source-fix evidence. Windows #233 is redundant and should be cancelled manually. Keep #236 as the optimized Windows validation.
 - The old standalone DirectShow workflow run #187 failed while attempting to download fixtures. Its definition has now been removed from both branches, so it will not be triggered by future package completions.
