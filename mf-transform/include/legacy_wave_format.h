@@ -37,6 +37,11 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     // before the decoder has seen the in-band BOS/header pages. The decoder
     // recognizes and skips the duplicate in-band headers during normal
     // playback.
+    // Preserve legacy in-band parsing when a Mode 1 file has a nonstandard
+    // average byte rate from which matching seek headers cannot be rebuilt.
+    if (mode.number == 1 &&
+        quality_index(rate, channels, average_bytes_per_second) < 0)
+        return {};
     if (mode.number == 2) {
         require(extra_size > 8, "missing mode 2 headers");
         // cbSize is word-aligned; the final alignment byte is not an Ogg page.
