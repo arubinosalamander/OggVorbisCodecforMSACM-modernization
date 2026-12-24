@@ -96,7 +96,7 @@ jobs:
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
             for seek_at in 1 5 9; do
-              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              ffmpeg-src/ffmpeg -y -v warning -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
               test -s "seek-$name-$seek_at.wav"
               python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"
             done
@@ -142,7 +142,7 @@ jobs:
             name=${tag#0x}
             ffmpeg-src/ffmpeg -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 168000 "encoded-22050-$name.wav"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-22050-$name.wav" -c:a pcm_s16le "decoded-22050-$name.wav"
-            ffmpeg-src/ffmpeg -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
+            ffmpeg-src/ffmpeg -y -v warning -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0
           done
       - name: Test non-seekable streaming through pipes
