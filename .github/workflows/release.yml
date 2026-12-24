@@ -168,9 +168,11 @@ jobs:
           Copy-Item LICENSE "$stage/LICENSE-project.txt"
           Copy-Item src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           Copy-Item src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
+          Copy-Item external/Windows-classic-samples/LICENSE "$stage/LICENSE-DirectShow-BaseClasses-MIT.txt"
           @'
           OVCM project code is distributed under the BSD 3-Clause license (LICENSE-project.txt).
           Bundled libogg and libvorbis components retain their upstream license texts.
+          Microsoft DirectShow BaseClasses sample code is under the MIT license (LICENSE-DirectShow-BaseClasses-MIT.txt).
           The DirectShow filter requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
           '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
           @{
