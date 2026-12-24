@@ -7,6 +7,8 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
+ ogg_int64_t resume_packetno_=3;
+ bool resume_packetno_valid_=false;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
@@ -42,7 +44,10 @@ class Decoder {
     // libvorbis derives the audio-block sequence as packetno - 3, so the
     // first audio packet must retain the same packet numbering it would
     // have had after the in-band identification/comment/setup packets.
-    if(headers==3) stream.packetno=3;
+    if(headers==3) {
+     stream.packetno=resume_packetno_valid_ ? resume_packetno_ : 3;
+     resume_packetno_valid_=false;
+    }
    }
    // Ignore other logical streams (including muxer-specific metadata or
    // padding streams) after binding to the first audio candidate.
@@ -142,11 +147,29 @@ public:
  // Rebase both Ogg packet tracking and Vorbis overlap state at a seek.
  // Keep the already parsed setup header (vi), but do not carry synthesis
  // history across a discontinuity: that history belongs to the old position.
+ // Rebind Ogg transport at a Stop/Run segment boundary while retaining
+ // the existing Vorbis DSP/block overlap state. The AVI Splitter can restart
+ // at the next Ogg page; keep the next packet number but discard any partial
+ // sync/page bytes left from the previous transport run.
+ void reset_transport_keep_overlap() {
+  ended=false;
+  last_pcm_start_=-1;
+  resume_packetno_=stream_ok ? stream.packetno : 3;
+  resume_packetno_valid_=(headers==3);
+  duplicate_headers_pending_=(headers==3);
+  if(stream_ok) {
+   require(ogg_stream_clear(&stream)==0,"transport stream clear");
+   stream_ok=false;
+  }
+  audio_serial_=-1;
+  require(ogg_sync_reset(&sync)==0,"transport sync reset");
+ }
  void reset_for_seek(bool preroll=true) {
   // A new DirectShow segment may follow EOS (for example, a player loop).
   // The codec setup remains valid, so restart transport/synthesis without
   // requiring the caller to reconstruct in-band Mode 1 headers.
   ended=false;
+  resume_packetno_valid_=false;
   last_pcm_start_=-1;
   granule_offset_=0;
   granule_offset_valid_=false;
