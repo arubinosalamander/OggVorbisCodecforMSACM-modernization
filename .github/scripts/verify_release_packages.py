@@ -87,7 +87,7 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg package is not pinned to version 9.1")
             if not re.fullmatch(r"[0-9a-f]{40}", str(manifest.get("ffmpeg_commit", ""))):
                 fail("FFmpeg package does not identify an immutable upstream commit")
-            bridge = [name for name in names if re.fullmatch(r"[^/]*ovcm_ffmpeg_bridge[^/]*\\.dll", name, re.I)]
+            bridge = [name for name in names if name.lower().endswith(".dll") and "ovcm_ffmpeg_bridge" in name.lower()]
             if not bridge:
                 fail("FFmpeg package is missing the OVCM bridge DLL")
             bundled = manifest.get("bundled_runtime_dlls")
