@@ -133,3 +133,10 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Targeted #2 (run 51601260622) built successfully and reproduced 2/8 passing tests. Source output advertises MEDIATYPE_Stream / MEDIASUBTYPE_Avi; all six generated fixtures fail source-to-splitter connection. Legacy passes.
 - Legacy fixture has XVID video and OVCM audio; generated fixtures are audio-only. Targeted experiment remuxed the six audio streams with the legacy video stream without re-encoding: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51601921877 . Source-to-splitter now succeeds, but all six fail at splitter output to decoder (0x80040207). This narrows the issue; it does not establish decoder correctness.
 - Added full splitter output and decoder input media-type diagnostics in fc576b0. The remux is an experiment, not yet a validated fixture replacement.
+
+## Video-bearing AVI with block alignment 1
+
+- Targeted run 51602943290: setting nBlockAlign=1 on video-bearing fixtures allowed the Windows AVI Splitter to expose the audio stream and connect the decoder for all six tags. Five of eight tests failed later in seeking; stream-copy remux had changed the audio stream timing (some tags reported ~2.5 seconds).
+- Targeted run 51604083544: directly encoded OVCM audio with legacy XVID video copied, then set nBlockAlign=1. All 8 tests passed, including six-tag seek and Stop/Run tests. Segment-stop PCM clamp was still diagnostic only.
+- Commit 82b39bd enables the five-second segment-stop assertion for all six generated fixtures. Targeted run 51605634996 is validating it: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51605634996
+- The experiment currently lives in the targeted workflow; full Windows workflow still generates audio-only fixtures. Consolidate fixture generation after assertion validation. Do not treat the experimental nBlockAlign change as a change to canonical FFmpeg VBR output.
