@@ -133,3 +133,11 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 - Windows FFmpeg package run [51654067054](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51654067054) passed, including portable-package runtime validation without MSYS2 runtime PATH. Its downstream DirectShow six-tag job is queued; separate targeted DirectShow graph/A-V validation [run 51655184737](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51655184737) is building.
 - DirectShow validation for the latest source revision remains pending; do not close issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) until the current integrated Windows/DirectShow graph matrix passes.
 - Corrected stale DirectShow seeking documentation: the six-tag segment-stop graph now has an asserted PCM-duration and byte-identical-prefix result in [run 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759), rather than being diagnostic-only.
+
+
+### Final DirectShow resume validation (2026-12-25)
+
+- [x] Integrated Windows package and DirectShow run [51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675) passed. The package job succeeded and the integrated DirectShow job passed **14/14 CTests, zero failures**.
+- [x] All six generated tags retained Stop/Run PCM alignment at 1,024 frames. All six moving-picture A/V cases passed; full-playback start/end deltas were zero, and segment-stop end deltas stayed within the 80 ms tolerance.
+- [x] Independent DirectShow run [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) passed 13/13 tests.
+- [x] Issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) closed as completed after both latest-code DirectShow matrices passed.
