@@ -384,3 +384,8 @@ Artifact details:
 - FFmpeg: 2,131,337 bytes; SHA-256 `64db741b9062e8a03faa13bd43cc3edcdde066ad731a414988f678ac77885dbc`.
 
 The next workflow revision adds `.github/scripts/verify_release_packages.py` to check required files, reject test/build payloads and unsafe paths, enforce matching source commit/version/architecture across all manifests, and verify the FFmpeg DLL and runtime-license inventories. The FFmpeg package staging step now resolves each copied runtime DLL back to its MSYS2 package owner before collecting license texts. This stricter validator is pending its own CI execution; do not treat it as passed until the follow-up run completes.
+
+
+## Windows live playback qualification gap
+
+The FFmpeg package now builds `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`, enables SDL2 playback and DirectShow capture, and includes headless FFplay/FFprobe smoke checks. Those checks do not prove physical speaker playback. FFmpeg 9.1 upstream does not implement `-f dsound` or `-f wasapi`; dedicated Windows audio output devices remain outstanding and are a release gate for the originally requested DirectSound/WASAPI command-line playback behavior.
