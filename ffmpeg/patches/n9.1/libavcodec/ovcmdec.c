@@ -146,6 +146,12 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         } else {
             frame->pts = AV_NOPTS_VALUE;
         }
+        if (avctx->codec_tag == 0x6750 && avctx->sample_rate == 22050)
+            av_log(avctx, AV_LOG_WARNING,
+                   "OVCM seek diag: pkt=%lld first=%lld nb=%d tb=%d/%d frame=%lld\n",
+                   (long long)packet_timestamp, (long long)first_sample,
+                   frame->nb_samples, avctx->pkt_timebase.num,
+                   avctx->pkt_timebase.den, (long long)frame->pts);
     }
     frame->sample_rate = avctx->sample_rate;
     *got_frame_ptr = 1;
