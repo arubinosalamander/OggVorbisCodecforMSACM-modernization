@@ -169,3 +169,22 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 - Release source policy in `RELEASING.md` says releases must be built from `master`. The current `ffmpeg-integration` branch is not integrated: comparison reports 840 commits ahead and 20 behind master, and PR #1 was closed without merge. Do not tag this feature branch as a release source. A stable/next release requires an explicit integration plan to reconcile the branch history and land the intended commits on master, then run the release workflow from master.
 - Remaining release qualification: complete current Windows package and DirectShow Pause→Run CI; validate the reconnect regression on Windows (Linux is now green); complete upstream FFmpeg FATE run [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740); and complete the branch-to-master integration/release-candidate review. DirectShow remains explicitly an α preview. No release tag was created.
 - Added an upstream FATE workflow on both the feature branch and master. It builds patched FFmpeg 9.1 with `--assert-level=2`, lists tests, syncs the external corpus, and runs the full FATE suite. Initial attempts [51664861872](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51664861872) and [51664904311](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51664904311) exposed the missing NASM build dependency; installed NASM and started corrected run [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740), which is in progress. No FATE result is claimed yet.
+
+
+## Coordinated release target (2026-12-25)
+
+The delivery objective is one coordinated GitHub Release from `master`, containing three separate Windows x64 packages built from the same tagged commit:
+
+1. **MFT/CLI** — `vorbis_mf.dll`, `vorbis.exe`, `interop_wav.exe`, install scripts, documentation and licenses.
+2. **DirectShow** — `vorbis_dshow.dll`, install scripts, documentation and licenses.
+3. **FFmpeg 9.1** — portable `ffmpeg.exe`, OVCM bridge DLL, required runtime DLLs, usage/compatibility documentation and all required license/source attributions. The test AVI and CI diagnostics must not ship in this release package.
+
+These are three independent ZIP downloads attached to one GitHub Release, not one combined installer. The tag workflow must build and test all three packages independently, then publish only after all three jobs succeed. A partial release is not acceptable.
+
+The release sequence is fixed: finish integration and qualification on `ffmpeg-integration` → reconcile/integrate the completed work into canonical `master` → run release-candidate validation against the exact `master` commit → create an annotated version tag on `master` → publish and inspect all three ZIP assets. Never release from the feature branch.
+
+Version decision: `v0.1.0-alpha.2` remains the existing MFT/CLI + DirectShow release and is immutable. `v0.1.0-alpha.3` is the provisional next tag for the first coordinated three-package release. Alpha remains appropriate while FFmpeg is pinned to 9.1 and broad real-world compatibility is still being qualified; reassess only after FATE, component validation, and package review pass. No tag is to be created before those gates.
+
+The release guide was corrected to record this plan in commit `e0650df33d1cf8782db15a551a9756339b8dad88`. Important implementation gap remains: the current tag-triggered `release.yml` on `master` still builds only MFT/CLI and DirectShow. It must be redesigned as three build/package jobs plus an all-success publish job before the coordinated release can be made.
+
+Latest validation poll: Windows FFmpeg portable package job in run [51663847683](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847683) has passed; its integrated DirectShow matrix is still running. DirectShow Pause→Run run [51664398397](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51664398397) and upstream FATE run [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740) are also still running. No complete FATE or full Windows integration pass is claimed.
