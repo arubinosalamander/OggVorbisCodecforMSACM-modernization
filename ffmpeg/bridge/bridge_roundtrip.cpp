@@ -93,7 +93,8 @@ std::vector<size_t> page_offsets(const std::vector<uint8_t>& data) {
     return pages;
 }
 
-bool corrupt_middle_audio_page_crc(std::vector<uint8_t>& data) {
+bool corrupt_middle_audio_page_crc(std::vector<uint8_t>& data,
+    size_t& damaged_page_end) {
     const std::vector<size_t> pages = page_offsets(data);
     std::vector<size_t> audio_pages;
     for (size_t pos : pages) {
@@ -118,6 +119,7 @@ bool corrupt_middle_audio_page_crc(std::vector<uint8_t>& data) {
     // The checksum is the little-endian field at bytes 22..25 of the page
     // header. Corrupt that field (not the last payload byte) so this test
     // specifically exercises libogg's page-CRC rejection and resynchronization.
+    damaged_page_end = pos + page_size;
     data[pos + 22] ^= 0x01;
     return true;
 }
@@ -218,7 +220,8 @@ void test_mode(const Mode& mode) {
     // A bad page checksum must not permanently poison the logical stream.
     // The decoder should discard the damaged page and resume on a later page.
     std::vector<uint8_t> damaged = compressed;
-    if (!corrupt_middle_audio_page_crc(damaged)) {
+    size_t damaged_page_end = 0;
+    if (!corrupt_middle_audio_page_crc(damaged, damaged_page_end)) {
         std::fprintf(stderr, "mode %04x: unable to select audio page for CRC test\n",
             mode.tag);
         std::exit(1);
@@ -227,6 +230,7 @@ void test_mode(const Mode& mode) {
     check(ovcm_decoder_create(mode.tag, rate, channels, average,
         extra, extra_size, &recovery_decoder), "CRC recovery decoder create");
     std::vector<uint8_t> recovered_pcm;
+    bool recovered_after_damaged_page = false;
     constexpr size_t recovery_chunk = 137;
     for (size_t offset = 0; offset < damaged.size(); offset += recovery_chunk) {
         const size_t count = (offset + recovery_chunk <= damaged.size())
@@ -241,6 +245,9 @@ void test_mode(const Mode& mode) {
                 mode.tag);
             std::exit(1);
         }
+        if (offset >= damaged_page_end && pcm_size &&
+            first_sample >= static_cast<int64_t>(total_frames / 4))
+            recovered_after_damaged_page = true;
         append(recovered_pcm, pcm, pcm_size);
     }
     check(ovcm_decoder_finish(recovery_decoder), "CRC recovery finish");
