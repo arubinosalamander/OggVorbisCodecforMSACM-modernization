@@ -63,3 +63,6 @@ The tag-triggered workflow must build all three packages from that tag, run the 
 - `vorbis-ffmpeg-x64.zip`
 
 After publication, verify the workflow succeeded, confirm all three assets are attached, download and inspect each ZIP, and check the release notes accurately describe component scope and known limitations. If any package job fails, do not publish a partial release; fix the source on `master` and use a new unused version tag after validation. Never move or reuse a published tag.
+
+
+The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
