@@ -88,7 +88,7 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Reproducible source patcher for codec ID, descriptors, registration,
       build lists and RIFF/WAVE tags.
 - [x] Compile the FFmpeg adapters against an actual n9.1 checkout and link the full CLI (Linux runtime CI).
-- [x] Verify WAV, Wave64 and AVI demux/mux round trips and seek comparisons for all six tags (Linux runtime CI).
+- [x] Verify WAV, Wave64 and AVI demux/mux round trips and seek comparisons for all six tags, including 0.1-second near-start seeks (Linux runtime CI).
 - [x] Verify non-seekable WAVE input and output through pipes for all six tags (Linux runtime CI).
 - [ ] Add FFmpeg-level FATE/regression tests and broader original-codec fixtures.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
