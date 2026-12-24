@@ -319,3 +319,14 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - All six segment-stop PCM buffers matched the full-decode baseline prefix byte-for-byte: 874,752 bytes for `0x674f`, 870,656 bytes each for `0x6750`, `0x6751`, and `0x676f`, and 882,000 bytes each for `0x6770` and `0x6771`.
 - This proves timestamp alignment with changing video content. It does not establish event-level synchronization between an audio cue and a visual cue or subjective lip-sync.
 - The corrected full Windows workflow [51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681) has passed its package job and is now running the integrated DirectShow matrix with the same moving-picture fixture preparation.
+
+
+## Full Windows integration pass after fixture consolidation (run 51638261681)
+
+- [Full workflow run 51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681) completed successfully: Windows package job and DirectShow six-tag job both succeeded; all 14 CTests passed.
+- Seven legacy/generated-tag graph tests passed active seek, Stop/Run and five-second segment-stop. Every segment-stop PCM output matched the same-length prefix of the full-decode baseline byte-for-byte. Output bytes: legacy 861,952; `0x674f` 874,752; `0x6750`, `0x6751`, `0x676f` 870,656 each; `0x6770`, `0x6771` 882,000 each.
+- Stop/Run PCM alignment remained within the existing 1,024-frame bound; some generated tags reached the bound exactly. Do not relax the limit.
+- Six video-bearing A/V tests passed. Each full-playback capture observed 516 audio and 300 changing video frames, with zero start delta and zero end delta. Each five-second segment-stop observed 213–216 audio and 126 changing video frames. Segment-stop A/V start delta was zero; end delta ranged from 0 to 643,084 100-ns units (0–64.31 ms), below the 800,000-unit (80 ms) tolerance. Audio PCM prefix comparison passed in each case.
+- This run validates changing-picture frame content and sample timestamp alignment; it does not establish event-level audio/video correspondence or perceptual lip-sync. Those remain separate real-world playback validation.
+- The earlier audio-only artifact gap in run 51634923197 is resolved: the full workflow now remuxes the six downloaded fixture copies with a generated moving-picture AVI, leaving canonical FFmpeg fixture artifacts unchanged.
+- [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) was closed based on this integrated evidence. Broader malformed/truncated media, reconnect/discontinuity and real-world compatibility coverage remains in issue #2.
