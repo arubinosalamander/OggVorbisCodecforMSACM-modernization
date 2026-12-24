@@ -235,6 +235,11 @@ void test_mode(const Mode& mode) {
         int64_t first_sample = -1;
         check(ovcm_decoder_push(recovery_decoder, damaged.data() + offset,
             count, &pcm, &pcm_size, &first_sample), "CRC recovery push");
+        if (pcm_size && first_sample < 0) {
+            std::fprintf(stderr, "mode %04x: recovered PCM has no granule position\\n",
+                mode.tag);
+            std::exit(1);
+        }
         append(recovered_pcm, pcm, pcm_size);
     }
     check(ovcm_decoder_finish(recovery_decoder), "CRC recovery finish");
