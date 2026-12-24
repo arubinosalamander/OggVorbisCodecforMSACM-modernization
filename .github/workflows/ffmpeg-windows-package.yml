@@ -52,7 +52,8 @@ jobs:
           ./configure --disable-everything --disable-x86asm --disable-doc --disable-ffplay --disable-ffprobe \
             --enable-ffmpeg --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
-            --enable-demuxer=wav --enable-demuxer=avi --enable-muxer=wav --enable-muxer=avi \
+            --enable-demuxer=wav --enable-demuxer=avi --enable-demuxer=s16le \
+            --enable-muxer=wav --enable-muxer=avi --enable-muxer=s16le \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
             --extra-libs="-lovcm_ffmpeg_bridge"
