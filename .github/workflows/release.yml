@@ -262,7 +262,7 @@ jobs:
           : > "$stage/MSYS2-RUNTIME-LICENSES.txt"
           for dll in "$stage"/*.dll; do
             [ -f "$dll" ] || continue
-            package=$(pacman -Qoq "$(cygpath -u "$dll")" 2>/dev/null || true)
+            package=$(pacman -Qoq "/ucrt64/bin/$(basename "$dll")" 2>/dev/null || true)
             [ -n "$package" ] || continue
             pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p' >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
             while IFS= read -r license_file; do
