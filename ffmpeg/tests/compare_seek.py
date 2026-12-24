@@ -96,8 +96,8 @@ def main():
         diagnostic_limit = min(round(rate * 0.25), base,
                                max(0, full.getnframes() - base - count),
                                max(0, len(seek_samples) // channels - guard - count))
-        diagnostic_shifts = range(-diagnostic_limit, diagnostic_limit + 1, 8)
-        diagnostic_best = min(diagnostic_shifts, key=lambda shift: mean_error_for(shift, 32))
+        diagnostic_shifts = range(-diagnostic_limit, diagnostic_limit + 1)
+        diagnostic_best = min(diagnostic_shifts, key=lambda shift: mean_error_for(shift, 64))
         diagnostic_best = min(range(max(-diagnostic_limit, diagnostic_best - 8),
                                     min(diagnostic_limit, diagnostic_best + 8) + 1),
                               key=lambda shift: mean_error_for(shift, 1))
