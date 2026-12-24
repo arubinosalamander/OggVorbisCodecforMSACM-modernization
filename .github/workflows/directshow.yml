@@ -4,14 +4,29 @@ on:
     branches: [master, ffmpeg-integration, 'directshow-v*']
     paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/directshow.yml']
   workflow_dispatch:
+  workflow_run:
+    workflows: ["FFmpeg Windows test package"]
+    types: [completed]
+    branches: [ffmpeg-integration]
 permissions:
   contents: read
-  actions: write
+  actions: read
 jobs:
   build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.sha }}
+      - name: Download six-tag AVI fixtures
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: ovcm-directshow-avi-fixtures
+          path: directshow-avi-fixtures
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
@@ -36,6 +51,16 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
           ctest --test-dir build-dshow -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { throw "DirectShow COM activation test failed: $LASTEXITCODE" }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_run') {
+            $fixtures = Get-ChildItem directshow-avi-fixtures -Filter 'OVCM-*.avi' | Sort-Object Name
+            if ($fixtures.Count -ne 6) { throw "Expected six OVCM AVI fixtures, found $($fixtures.Count)" }
+            $exe = (Resolve-Path build-dshow/Release/directshow_graph_seek.exe).Path
+            foreach ($fixture in $fixtures) {
+              Write-Host "DirectShow six-tag and running-seek regression: $($fixture.Name)"
+              & $exe $fixture.FullName
+              if ($LASTEXITCODE -ne 0) { throw "DirectShow graph test failed for $($fixture.Name): $LASTEXITCODE" }
+            }
+          }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
       - name: Package DirectShow preview
