@@ -100,7 +100,7 @@ jobs:
           path: ffmpeg-package
           run-id: ${{ steps.fixtures.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Encode video-bearing fixtures and verify canonical VBR headers
+      - name: Verify canonical VBR headers and apply diagnostic byte clock
         shell: pwsh
         run: |
           python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
@@ -113,6 +113,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "AVI encoding failed for $tag" }
             python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
             if ($LASTEXITCODE -ne 0) { throw "AVI VBR header check failed for $tag" }
+            python directshow/tests/avi_blockalign_experiment.py $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "AVI byte-clock experiment failed for $tag" }
           }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
