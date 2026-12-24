@@ -338,6 +338,8 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
+    check(ovcm_decoder_reset(decoder, 0), "post-truncation decoder reset");
+
     // Exercise repeated decoder resets as FFmpeg does after timestamp seeks.
     // Each reset begins at a complete Ogg page; the first audio page is preroll.
     const std::vector<size_t> pages = page_offsets(compressed);
