@@ -2,12 +2,17 @@
 """Reject misspelled FFmpeg --enable-<component> names before configure runs."""
 from __future__ import annotations
 
+import argparse
 import re
-import sys
 from pathlib import Path
 
-source = Path(sys.argv[1])
-workflow = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
+parser = argparse.ArgumentParser()
+parser.add_argument("source", type=Path)
+parser.add_argument("--workflow", type=Path, default=Path(".github/workflows/release.yml"))
+args = parser.parse_args()
+
+source = args.source
+workflow = args.workflow.read_text(encoding="utf-8")
 
 command = re.search(
     r"(?ms)^\s*\./configure\s+(.*?)^\s*--extra-libs=",
