@@ -179,23 +179,9 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                         frame->pts -= origin;
                 }
             }
-            if (avctx->codec_tag == 0x6750 && first_sample == 0)
-                av_log(avctx, AV_LOG_WARNING, "OVCM metadata present=%d size=%zu origin=%s\\n",
-                       !!metadata, metadata_size, av_dict_get(dict, "ovcm_granule_origin", NULL, 0) ?
-                       av_dict_get(dict, "ovcm_granule_origin", NULL, 0)->value : "missing");
             av_dict_free(&dict);
         }
-        if ((avctx->codec_tag == 0x674f || avctx->codec_tag == 0x6750) &&
-            avctx->sample_rate == 44100 &&
-            avpkt->size >= 14 && !memcmp(avpkt->data, "OggS", 4)) {
-            const int64_t diagnostic_granule = (int64_t)AV_RL64(avpkt->data + 6);
-            av_log(avctx, AV_LOG_WARNING,
-                   "OVCM 44100 trace: tag=%04x granule=%lld packet_pts=%lld first=%lld n=%d delta=%lld frame_pts=%lld\n",
-                   avctx->codec_tag, (long long)diagnostic_granule, (long long)packet_timestamp,
-                   (long long)first_sample, frame->nb_samples,
-                   (long long)(diagnostic_granule - first_sample - frame->nb_samples),
-                   (long long)frame->pts);
-        }
+
     }
     frame->sample_rate = avctx->sample_rate;
     *got_frame_ptr = 1;
