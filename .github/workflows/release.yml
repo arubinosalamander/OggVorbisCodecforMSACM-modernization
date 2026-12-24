@@ -8,6 +8,7 @@ on:
       - "v*"
     paths:
       - ".github/workflows/release.yml"
+      - ".github/scripts/**"
       - "mf-transform/**"
       - "directshow/**"
       - "ffmpeg/**"
