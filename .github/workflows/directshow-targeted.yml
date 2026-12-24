@@ -2,7 +2,7 @@ name: DirectShow targeted Windows x64
 
 on:
   push:
-    branches: [ffmpeg-integration]
+    branches: [master, ffmpeg-integration, 'directshow-v*']
     paths:
       - 'directshow/**'
       - 'mf-transform/include/decoder.h'
