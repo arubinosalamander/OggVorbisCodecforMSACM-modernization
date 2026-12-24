@@ -74,7 +74,7 @@ function Add-RunRange {
     $pages = @($pagesJson | ConvertFrom-Json)
     $rangeRuns = @($pages | ForEach-Object { $_.workflow_runs })
     if ($rangeRuns.Count -ne $total) {
-        throw "Incomplete history range $startText..$endText: expected $total runs, retrieved $($rangeRuns.Count)."
+        throw "Incomplete history range ${startText}..${endText}: expected $total runs, retrieved $($rangeRuns.Count)."
     }
     foreach ($run in $rangeRuns) {
         $script:allRunsById[[string]$run.id] = $run
