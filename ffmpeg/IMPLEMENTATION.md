@@ -221,11 +221,18 @@ The patch is not complete until the following are covered:
 6. Exercise streaming with small and irregular AVPacket sizes, including
    packets that produce zero, one or multiple PCM blocks.
 7. Exercise live/non-seekable input and output without relying on duration or
-   seeking, including OVCM WAVE pipes for all six tags.
+   seeking. Linux and Windows matrices cover WAVE output for all six tags;
+   Linux input coverage has been expanded to all six tags. Windows package
+   validation also exercises non-seekable raw PCM input.
 8. Exercise WAV/Wave64 and AVI seek/preroll for all six tags, EOF drain,
    truncated input, malformed extra data, flush, discontinuity and repeated
    segment resets.
 9. Run the existing MFT/CLI and DirectShow regression suites unchanged.
+
+The Linux runtime matrix covers WAV, Wave64 and AVI seek comparisons for all
+six tags and 22050 Hz mono WAVE seeks. AVI comparisons allow bounded preroll
+because the AVI VBR index is not sample-accurate. These tests do not replace
+explicit discontinuity/reconnect, malformed-input or upstream FATE coverage.
 
 The existing `test-data/OVCM.AVI` fixture is one Mode 3+ sample. It is a
 smoke/regression fixture, not coverage of all six modes. Add deterministic
