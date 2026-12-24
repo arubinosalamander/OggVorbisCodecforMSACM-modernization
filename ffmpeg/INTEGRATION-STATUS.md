@@ -97,3 +97,5 @@ The baseline inventory on 2026-12-24 contained 1,478 workflow runs and 1,032 art
 
 
 CI consolidation validation: Patch Check #264 passed; MFT #464 passed; optimized Windows package #236 and Linux runtime #337 are running. Old Windows runs #232/#233 predate the concurrency policy and should be cancelled manually. See [CI operations](CI-OPERATIONS.md) for cleanup procedure and current inventory.
+
+Workflow history has a separate dry-run-first helper at [`.github/scripts/prune-actions-runs.ps1`](../.github/scripts/prune-actions-runs.ps1). It scopes to `ffmpeg-integration`, retains the newest 20 completed runs per workflow, all active runs, and all run IDs linked from local Markdown plus issues #2/#3. Run it only after artifact cleanup; deleting a workflow run also deletes its logs and remaining attached artifacts.
