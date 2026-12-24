@@ -36,8 +36,14 @@ PACKAGES = {
         "product": "OVCM FFmpeg 9.1 integration",
     },
 }
-FORBIDDEN_SUFFIXES = {".avi", ".wav", ".ogg", ".log", ".obj", ".pdb"}
-FORBIDDEN_PARTS = {"test-data", "tests", "ffmpeg-src", "build", "build-mf", "build-dshow"}
+FORBIDDEN_SUFFIXES = {
+    ".avi", ".wav", ".ogg", ".log", ".obj", ".pdb", ".mp4", ".mkv",
+    ".flac", ".mp3", ".yuv", ".h264", ".ivf", ".nut", ".m4a", ".raw",
+}
+FORBIDDEN_PARTS = {
+    "test", "tests", "test-data", "fixtures", "diagnostics", "logs",
+    "ffmpeg-src", "build", "build-mf", "build-dshow",
+}
 
 
 def fail(message: str) -> None:
@@ -57,16 +63,21 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         names = {item.filename for item in infos}
         if len(names) != len(infos):
             fail(f"{path.name} contains duplicate paths")
+        info_by_name = {item.filename: item for item in infos}
+
         for name in names:
             pure = PurePosixPath(name)
             if pure.is_absolute() or ".." in pure.parts or "\\" in name:
                 fail(f"{path.name} contains unsafe path: {name}")
             if pure.suffix.lower() in FORBIDDEN_SUFFIXES or FORBIDDEN_PARTS.intersection(pure.parts):
-                fail(f"{path.name} contains test/build content: {name}")
+                fail(f"{path.name} contains test/build payload: {name}")
 
         missing = spec["required"] - names
         if missing:
             fail(f"{path.name} is missing required files: {', '.join(sorted(missing))}")
+        empty_required = sorted(name for name in spec["required"] if info_by_name[name].file_size == 0)
+        if empty_required:
+            fail(f"{path.name} contains empty required files: {', '.join(empty_required)}")
 
         try:
             manifest = json.loads(archive.read("MANIFEST.json"))
@@ -82,26 +93,51 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         if manifest.get("architecture") != "Windows x64":
             fail(f"{path.name} is not marked Windows x64")
 
-        if path.name == "vorbis-ffmpeg-x64.zip":
+        if path.name == "vorbis-mf-transform-x64.zip":
+            if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
+                fail("MFT manifest does not identify the required VC++ x64 runtime")
+            if names != spec["required"]:
+                fail(f"MFT package has unexpected files: {', '.join(sorted(names - spec['required']))}")
+
+        elif path.name == "vorbis-directshow-x64.zip":
+            if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
+                fail("DirectShow manifest does not identify the required VC++ x64 runtime")
+            if manifest.get("baseclasses_commit") != "434f6002bdf9cf9829406c3ff2b33387982d6168":
+                fail("DirectShow manifest does not identify the pinned BaseClasses revision")
+            if names != spec["required"]:
+                fail(f"DirectShow package has unexpected files: {', '.join(sorted(names - spec['required']))}")
+
+        else:
             if manifest.get("ffmpeg_version") != "9.1":
                 fail("FFmpeg package is not pinned to version 9.1")
             if not re.fullmatch(r"[0-9a-f]{40}", str(manifest.get("ffmpeg_commit", ""))):
                 fail("FFmpeg package does not identify an immutable upstream commit")
-            bridge = [name for name in names if name.lower().endswith(".dll") and "ovcm_ffmpeg_bridge" in name.lower()]
-            if not bridge:
+
+            dlls = {name for name in names if name.lower().endswith(".dll")}
+            if not any("ovcm_ffmpeg_bridge" in name.lower() for name in dlls):
                 fail("FFmpeg package is missing the OVCM bridge DLL")
             bundled = manifest.get("bundled_runtime_dlls")
             if not isinstance(bundled, list) or not bundled:
                 fail("FFmpeg manifest has no bundled runtime DLL inventory")
-            zip_dlls = {name for name in names if name.lower().endswith(".dll")}
-            if set(bundled) != zip_dlls:
+            if set(bundled) != dlls:
                 fail("FFmpeg manifest runtime DLL inventory does not exactly match ZIP contents")
+
+            root_files = {name for name in names if "/" not in name}
+            if root_files != spec["required"] | dlls:
+                unexpected = sorted(root_files - spec["required"] - dlls)
+                fail(f"FFmpeg package has unexpected root files: {', '.join(unexpected)}")
+            nested = names - root_files
+            if any(not name.startswith("licenses/msys2/") for name in nested):
+                fail("FFmpeg package contains an unexpected nested directory")
+
             license_entries = [
                 item for item in infos
                 if item.filename.startswith("licenses/msys2/")
             ]
             if not license_entries or any(item.file_size == 0 for item in license_entries):
                 fail("FFmpeg package is missing non-empty bundled MSYS2 runtime license files")
+            if info_by_name["MSYS2-RUNTIME-LICENSES.txt"].file_size == 0:
+                fail("FFmpeg package runtime license inventory is empty")
 
         return manifest
 
