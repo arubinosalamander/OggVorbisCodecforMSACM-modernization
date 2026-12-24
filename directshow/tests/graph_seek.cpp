@@ -238,7 +238,8 @@ int wmain(int argc, wchar_t** argv) {
     if (FAILED(hr)) return 1;
     for (int i=1;i<argc;++i) {
         const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
-        WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
+        WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) :
+            (argc>2 ? static_cast<WORD>(std::wcstoul(argv[2],nullptr,0)) : 0);
         std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
         hr=test(argv[i],expected_tag);
         if (FAILED(hr)) {
