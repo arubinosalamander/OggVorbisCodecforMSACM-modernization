@@ -367,7 +367,7 @@ void test_mode(const Mode& mode) {
             &pcm, &pcm_size, &first_sample), "reconnected stream push");
         if (pcm_size && first_sample < 0) {
             std::fprintf(stderr,
-                "mode %04x: reconnected PCM has no granule position\\n",
+                "mode %04x: reconnected PCM has no granule position\n",
                 mode.tag);
             std::exit(1);
         }
@@ -376,7 +376,7 @@ void test_mode(const Mode& mode) {
     check(ovcm_decoder_finish(decoder), "reconnected stream finish");
     if (reconnected != decoded) {
         std::fprintf(stderr,
-            "mode %04x: discontinuity reset changed restarted PCM\\n",
+            "mode %04x: discontinuity reset changed restarted PCM\n",
             mode.tag);
         std::exit(1);
     }
