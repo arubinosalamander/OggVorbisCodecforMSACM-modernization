@@ -114,7 +114,8 @@ The run-history helper reads issues #2 and #3 and all repository Markdown (inclu
 ## Upstream FFmpeg FATE validation
 
 The OVCM-specific runtime matrix is maintained in this repository's Linux and
-Windows workflows. Upstream FATE is a separate regression suite and should be
+Windows workflows. See the [official FFmpeg FATE guide](https://www.ffmpeg.org/fate.html)
+for upstream test-suite details. Upstream FATE is a separate regression suite and should be
 run against the exact patched FFmpeg 9.1 source tree when validating a release
 candidate or a change that affects shared FFmpeg behavior.
 
