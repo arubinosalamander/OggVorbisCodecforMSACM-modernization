@@ -105,7 +105,7 @@ The script never deletes workflow runs or releases. Artifact deletion is irrever
 
 Implemented on `ffmpeg-integration`:
 
-- Removed the separate `directshow.yml` workflow, which ran after the Windows package workflow and rebuilt/retested DirectShow even though `ffmpeg-windows-package.yml` already has a `directshow-six-tag` job. DirectShow preview packaging now uses that same tested build.
+- Removed the separate `directshow.yml` workflow from both `ffmpeg-integration` and the default branch. The default-branch definition mattered because `workflow_run` triggers are loaded there. DirectShow preview packaging now uses the same tested build in `ffmpeg-windows-package.yml`.
 - Narrowed `mf-transform.yml` to MFT and shared codec-library inputs. Removed the per-run source archive and duplicate FFmpeg bridge archive; the Windows FFmpeg package workflow already publishes the bridge alongside the executable.
 - Linux seek diagnostics now upload only small log files, only on failure, with 3-day retention. The previous upload included generated WAV/AVI/Wave64 matrices and accounted for about 3.0 GiB across 91 artifacts.
 - Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
@@ -113,4 +113,4 @@ Implemented on `ffmpeg-integration`:
 - Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
 - Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run and retains the newest three artifacts per artifact name. At the baseline inventory, this selects approximately 1,008 of 1,032 artifacts (about 9.7 GiB) for deletion; review the dry-run output before using `-Apply`.
 
-The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. Workflow run history is not deleted by the artifact helper.
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
