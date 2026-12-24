@@ -100,6 +100,15 @@ jobs:
           echo 'Seek timestamp processing'
           grep -E 'demuxer ->|decoder ->|filter ->|encoder <-|muxer <-' seek-trace.log | head -n 32 || true
           ffmpeg-src/ffmpeg -y -v error -i diagnostic-mode2.wav -ss 1 -t 2 -c:a pcm_s16le diagnostic-output-seek.wav
+          ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a 0x6750 -b:a 450000 -f w64 diagnostic-mode2.w64
+          ffmpeg-src/ffmpeg -y -v warning -i diagnostic-mode2.w64 -c:a pcm_s16le diagnostic-full-w64.wav 2> full-w64.log
+          ffmpeg-src/ffmpeg -y -v warning -ss 1 -i diagnostic-mode2.w64 -t 2 -c:a pcm_s16le diagnostic-seek-w64.wav 2> seek-w64.log
+          echo "Wave64 origin metadata"
+          grep -m 3 'OVCM metadata present' full-w64.log || true
+          grep -m 3 'OVCM metadata present' seek-w64.log || true
+          grep -m 3 'OVCM 44100 trace' full-w64.log || true
+          grep -m 3 'OVCM 44100 trace' seek-w64.log || true
+          python3 ffmpeg/tests/compare_seek.py diagnostic-full-w64.wav diagnostic-seek-w64.wav 1 || true
           echo "Output seek control"
           python3 ffmpeg/tests/compare_seek.py diagnostic-full.wav diagnostic-output-seek.wav 1 || true
           echo "Input seek"
