@@ -250,7 +250,7 @@ jobs:
         working-directory: ffmpeg-src
         run: |
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
-            --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
+            --enable-network --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
             --enable-indev=dshow \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=rawvideo \
@@ -258,7 +258,9 @@ jobs:
             --enable-filter=anull --enable-filter=null --enable-filter=aresample --enable-filter=scale --enable-filter=format \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=s16le \
             --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
-            --enable-protocol=file --enable-protocol=pipe \
+            --enable-protocol=file --enable-protocol=pipe --enable-protocol=http --enable-protocol=https \
+            --enable-protocol=tcp --enable-protocol=udp --enable-protocol=rtp --enable-protocol=tls \
+            --enable-demuxer=rtsp --enable-demuxer=sdp --enable-demuxer=rtp \
             --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
             --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
@@ -361,6 +363,11 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -devices 2>&1 | grep -i dshow
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -qx http
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -qx https
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -qx tcp
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -qx udp
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers 2>&1 | grep -E ' rtsp '
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -c:a pcm_s16le legacy-decoded.wav
