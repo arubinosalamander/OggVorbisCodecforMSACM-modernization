@@ -279,14 +279,36 @@ jobs:
           : > "$stage/MSYS2-RUNTIME-LICENSES.txt"
           for dll in "$stage"/*.dll; do
             [ -f "$dll" ] || continue
-            package=$(pacman -Qoq "/ucrt64/bin/$(basename "$dll")" 2>/dev/null || true)
-            [ -n "$package" ] || continue
-            pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p' >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
-            while IFS= read -r license_file; do
-              [ -f "$license_file" ] || continue
+            basename=$(basename "$dll")
+            case "$basename" in
+              *ovcm_ffmpeg_bridge*.dll) continue ;;
+            esac
+            package=$(pacman -Qoq "/ucrt64/bin/$basename" 2>/dev/null || true)
+            if [ -z "$package" ]; then
+              echo "No MSYS2 package owns runtime DLL: $basename" >&2
+              exit 1
+            fi
+            mapfile -t license_files < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+            if [ "${#license_files[@]}" -eq 0 ]; then
+              echo "No license files found for runtime package: $package ($basename)" >&2
+              exit 1
+            fi
+            {
+              echo "DLL: $basename"
+              echo "Package: $package"
+              pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p'
+            } >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
+            copied=0
+            for license_file in "${license_files[@]}"; do
+              [ -s "$license_file" ] || continue
               mkdir -p "$stage/licenses/msys2/$package"
               cp "$license_file" "$stage/licenses/msys2/$package/"
-            done < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+              copied=$((copied + 1))
+            done
+            if [ "$copied" -eq 0 ]; then
+              echo "No non-empty license text copied for runtime package: $package ($basename)" >&2
+              exit 1
+            fi
           done
           python - <<'PY'
           import json, os, subprocess
