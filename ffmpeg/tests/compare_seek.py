@@ -100,7 +100,7 @@ def main():
         diagnostic_best = min(diagnostic_shifts, key=lambda shift: mean_error_for(shift, 32))
         diagnostic_best = min(range(max(-diagnostic_limit, diagnostic_best - 8),
                                     min(diagnostic_limit, diagnostic_best + 8) + 1),
-                              key=lambda shift: mean_error_for(shift, 8))
+                              key=lambda shift: mean_error_for(shift, 1))
         print(f"diagnostic alignment: shift={diagnostic_best} frames, "
               f"mean_abs_error={mean_error_for(diagnostic_best):.2f}")
         raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f} (limit {max_mean_error:.2f})")
