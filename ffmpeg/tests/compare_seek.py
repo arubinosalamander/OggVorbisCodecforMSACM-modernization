@@ -20,13 +20,14 @@ def read_samples(path, start_frame, frame_count):
 
 
 def main():
-    if len(sys.argv) not in (4, 5):
+    if len(sys.argv) not in (4, 5, 6):
         raise SystemExit(
-            "usage: compare_seek.py FULL.wav SEEK.wav SEEK_SECONDS [MAX_SHIFT_SECONDS]")
+            "usage: compare_seek.py FULL.wav SEEK.wav SEEK_SECONDS [MAX_SHIFT_SECONDS [MAX_MEAN_ERROR]]")
 
     full_path, seek_path = sys.argv[1:3]
     seek_seconds = float(sys.argv[3])
-    max_shift_seconds = float(sys.argv[4]) if len(sys.argv) == 5 else 0.001
+    max_shift_seconds = float(sys.argv[4]) if len(sys.argv) >= 5 else 0.001
+    max_mean_error = float(sys.argv[5]) if len(sys.argv) == 6 else 200.0
     guard_seconds = 0.10
     compare_seconds = 0.50
     with wave.open(full_path, "rb") as full, wave.open(seek_path, "rb") as seek:
@@ -86,8 +87,8 @@ def main():
 
     print(f"{full_path} vs {seek_path}: mean_abs_error={best_mean:.2f}, shift={best_shift} frames")
     # Allow small lossy Vorbis synthesis differences at random-access boundaries.
-    if best_mean > 200:
-        raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f}")
+    if best_mean > max_mean_error:
+        raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f} (limit {max_mean_error:.2f})")
     if max_shift_seconds > 0.001 and abs(best_shift) >= max_shift:
         raise SystemExit(
             f"{full_path} vs {seek_path}: required alignment reached the "
