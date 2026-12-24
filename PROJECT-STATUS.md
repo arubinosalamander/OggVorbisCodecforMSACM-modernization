@@ -151,7 +151,7 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 
 ## Latest continuation (2026-12-25)
 
-- Branch HEAD: `ef5a6a4407073d51b09ed079547536bf1f9989b9`.
+- Latest source/test commit: `ef5a6a4407073d51b09ed079547536bf1f9989b9`; subsequent commits update only project/test documentation and the issue tracker.
 - Updated Bark analysis output in `src/libvorbis/lib/analysis.c` to promote `j` and `n` to `double` before arithmetic. Source types are both `int`; the change explicitly uses double-precision arithmetic. The commit is `2aa4e931c9dd330c41e28d8e743c7cd9b383572e`. MFT CI passed on that commit; FFmpeg runtime and Windows package workflows were still running at the last inventory.
 - Added an all-six-mode bridge regression for decoder reconnect/discontinuity: reset parser, Ogg packet and synthesis state, replay the complete stream, and require byte-identical PCM to the initial decode. Test commit: `87206ec1e28755c06c69d53897f75d839c4f1c54`. Fixed diagnostic newline escaping in follow-up commit `ef5a6a4407073d51b09ed079547536bf1f9989b9`.
 - CI for the reconnect test commit: patch check run [51663812855](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812855) in progress; Linux runtime [51663812868](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812868) and Windows package [51663812875](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812875) pending. These runs target `87206ec1`; they do not include the subsequent diagnostic-only commit unless a new run is created.
