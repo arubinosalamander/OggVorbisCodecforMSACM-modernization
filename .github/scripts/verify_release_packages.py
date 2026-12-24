@@ -120,7 +120,7 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg package does not identify its DirectShow capture input")
             if manifest.get("network_protocols") != ["http", "https", "tcp", "udp", "rtp", "tls"]:
                 fail("FFmpeg package does not declare the required live network protocols")
-            if manifest.get("live_demuxers") != ["rtsp", "sdp", "rtp"]:
+            if manifest.get("live_demuxers") != ["rtsp", "sdp", "rtp", "ogg"]:
                 fail("FFmpeg package does not declare the required live stream demuxers")
             if manifest.get("native_audio_output_devices") != []:
                 fail("FFmpeg package must accurately report that upstream FFmpeg 9.1 has no Windows native audio outdev")
