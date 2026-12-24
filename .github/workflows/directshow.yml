@@ -1,7 +1,7 @@
 name: DirectShow decoder Windows x64
 on:
   push:
-    branches: [mf-transform, 'directshow-v*']
+    branches: [master, ffmpeg-integration, 'directshow-v*']
     paths: ['directshow/**', 'mf-transform/include/**', 'mf-transform/cmake/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/directshow.yml']
   workflow_dispatch:
 permissions:
