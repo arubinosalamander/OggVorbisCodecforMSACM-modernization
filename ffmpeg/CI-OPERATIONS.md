@@ -7,7 +7,7 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Current cleanup status (2026-12-24)
 
-Artifact cleanup is independently verified against the live Actions artifact inventory: 72 unexpired artifacts / 486,923,262 bytes (~464.4 MiB) total; ffmpeg-integration has 44 / 469,052,029 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+Artifact cleanup is independently verified against the live Actions artifact inventory: 73 unexpired artifacts / 486,924,777 bytes (~464.4 MiB) total; ffmpeg-integration has 45 / 469,053,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
@@ -174,3 +174,10 @@ The initial inventory is historical. Live inventory checked 2026-12-24: 67 unexp
 
 
 The artifact helper now protects artifacts belonging to active runs and runs referenced from repository Markdown or issues #2/#3, excludes expired artifacts, and prints every selected artifact ID. The combined hosted audit workflow runs both history and artifact retention in dry-run mode only.
+
+
+## Combined retention audit result (2026-12-24 15:26 UTC)
+
+- [Hosted audit #7 / 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845) succeeded. Stable history snapshot: 1,279 branch runs, 1,278 completed, 1 active, 33 pinned, and 1,143 candidates under the keep-newest-20-per-workflow policy. Full candidate IDs are in the run log.
+- Artifact snapshot: 45 unexpired feature-branch artifacts; 20 protected because their runs are active or referenced by repository Markdown/issues; 4 candidates (~0.16 MiB). Master's 28 artifacts were excluded.
+- This is dry-run only. No workflow runs or artifacts were deleted. Require explicit approval before any irreversible cleanup.
