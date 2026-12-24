@@ -66,8 +66,9 @@ required runtime DLLs.
       preservation.
 - [x] AVI encode/decode round trip.
 - [x] Non-seekable WAV input/output through pipes, including EOF drain.
-- [ ] WAV/Wave64 seek/preroll across all six tags and OVCM WAVE streaming through
-      non-seekable pipes for all six tags (Windows CI added).
+- [ ] WAV/Wave64/AVI seek/preroll across all six tags, comparing seeked PCM
+      against the corresponding full-decode segment, plus OVCM WAVE streaming
+      through non-seekable pipes for all six tags (Windows CI added).
 - [x] AVI seek/preroll and decoder reset runtime validation on Linux.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
