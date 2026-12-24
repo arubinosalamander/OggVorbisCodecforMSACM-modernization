@@ -99,3 +99,17 @@ The baseline inventory on 2026-12-24 contained 1,478 workflow runs and 1,032 art
 CI consolidation validation: Patch Check #264 passed; MFT #464 passed; optimized Windows package #236 and Linux runtime #337 are running. Windows #232 passed package/runtime and is running DirectShow graph tests; retain it as source-fix evidence. Windows #233 is redundant and should be cancelled manually. See [CI operations](CI-OPERATIONS.md) for cleanup procedure and current inventory.
 
 Workflow history has a separate dry-run-first helper at [`.github/scripts/prune-actions-runs.ps1`](../.github/scripts/prune-actions-runs.ps1). It scopes to `ffmpeg-integration`, retains the newest 20 completed runs per workflow, all active runs, and all run IDs linked from local Markdown plus issues #2/#3. Run it only after artifact cleanup; deleting a workflow run also deletes its logs and remaining attached artifacts.
+
+
+## DirectShow generated-AVI graph test failure and targeted validation
+
+Windows run #232 completed FFmpeg package/runtime tests successfully, but CTest passed only 2/8 tests. All six generated AVI graph tests failed immediately with HRESULT `0x80040207`; the legacy AVI graph test passed. The generated-AVI tests emitted no media-type/decoder diagnostics before failure, so the failing graph-construction stage is not yet isolated. Added explicit HRESULT logging around source-filter creation, AVI Splitter creation/connection, and decoder creation in `directshow/tests/graph_seek.cpp`.
+
+- Failure run #232: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51595389925
+- New targeted DirectShow workflow #1 (no FFmpeg rebuild) is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598100626
+- Updated full Windows workflow #239 is running: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598094073
+- Linux runtime #337 passed after the CI workflow edits: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596871052
+- Patch Check #264 passed: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51596862040
+- MFT #465 passed after path/artifact reduction: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51597437356
+
+The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads the most recent unexpired six-tag AVI fixture artifact from a Windows package run. It skips itself when the same push also changes FFmpeg/shared inputs covered by the full Windows workflow. The Windows package workflow no longer triggers on `directshow/**` alone; fixture retention is 14 days because the fixture set is small and reused by targeted validation.
