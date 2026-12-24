@@ -13,6 +13,7 @@ on:
       - '!ffmpeg/INTEGRATION-STATUS.md'
       - '!ffmpeg/README.md'
       - '!ffmpeg/IMPLEMENTATION.md'
+      - '!ffmpeg/CI-OPERATIONS.md'
       - '!ffmpeg/patches/n9.1/README.md'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
