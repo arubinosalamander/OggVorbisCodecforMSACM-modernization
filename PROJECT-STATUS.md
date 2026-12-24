@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-24 15:29 UTC  
 Working branch: `ffmpeg-integration`  
-Branch HEAD at snapshot: `b3a19d0499e9b759d8409c7db443166d88cbf7dc`
+Branch HEAD at snapshot: `079d44a75b8d2c0fa8168268cc5417d753276e05`
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -17,7 +17,7 @@ Maintain the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Original ACM | Preserved | [Original README](readme.txt) |
 | MFT / CLI | CI passing at last recorded validation | [MFT documentation](mf-transform/README.md); MFT #465 passed |
 | FFmpeg | Six-tag runtime matrix passed in prior Linux/Windows runs; integration not stable | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672), [Windows #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038) |
-| DirectShow | Active investigation; no current full-matrix pass | Run #18 passed 5/8. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f remains short. nBlockAlign-only runs 51612636862 and 51613023823 produced zero PCM. Canonical nBlockAlign=0 video-bearing AVI passed header validation but the AVI Splitter exposed no OVCM audio pin in run 51613508087. Instrumented byte-clock tag-6771 trace 51614029474 identified a Stop/Run NewSegment at 0.48s; the first sample was discontinuous and the filter reset Vorbis overlap state, producing a 2,048-frame delta. The first resume-aware attempt (run 51614896312) preserved too much Ogg transport state and failed with a 507,120-frame mismatch. The second correction resets Ogg transport while retaining Vorbis overlap and packet numbering; run #28 (51615486815) is validating tag 6771. [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
+| DirectShow | Active investigation; no current full-matrix pass | Run #18 passed 5/8. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f remains short. nBlockAlign-only runs 51612636862 and 51613023823 produced zero PCM. Canonical nBlockAlign=0 video-bearing AVI passed header validation but the AVI Splitter exposed no OVCM audio pin in run 51613508087. Instrumented byte-clock tag-6771 trace 51614029474 identified a Stop/Run NewSegment at 0.48s; the first sample was discontinuous and the filter reset Vorbis overlap state, producing a 2,048-frame delta. The first resume-aware attempt (run 51614896312) preserved too much Ogg transport state and failed with a 507,120-frame mismatch. The transport-reset and sync-only attempts failed; the stale-page experiment exposed a 2,048-frame gap. The current experiment decouples granule rebasing from preroll and restarts with `reset_for_seek(false)` on resume; run #35 (51618707975) is queued. [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
 | CI / packaging | Consolidated; retention audit is hosted and read-only | [CI operations](ffmpeg/CI-OPERATIONS.md) |
 
 ## Current technical blocker
