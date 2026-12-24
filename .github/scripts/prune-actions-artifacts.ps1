@@ -1,5 +1,6 @@
 param(
     [string]$Repository = "",
+    [string]$Branch = "ffmpeg-integration",
     [int]$KeepPerName = 3,
     [switch]$Apply
 )
@@ -11,6 +12,7 @@ if (-not $Repository) {
 if ($KeepPerName -lt 1) { throw "KeepPerName must be at least 1." }
 
 Write-Host "Repository: $Repository"
+Write-Host "Scope: branch $Branch (artifacts on other branches are untouched)."
 Write-Host "Policy: keep newest $KeepPerName artifacts per artifact name."
 Write-Host ("Mode: " + $(if ($Apply) { "DELETE" } else { "DRY RUN (no changes)" }))
 
@@ -19,22 +21,23 @@ $pagesJson = gh api --paginate --slurp "repos/$Repository/actions/artifacts?per_
 if ($LASTEXITCODE -ne 0) { throw "Unable to list Actions artifacts." }
 $pages = $pagesJson | ConvertFrom-Json
 $artifacts = @($pages | ForEach-Object { $_.artifacts })
-if ($artifacts.Count -eq 0) {
+$targetArtifacts = @($artifacts | Where-Object { $_.workflow_run.head_branch -eq $Branch })
+if ($targetArtifacts.Count -eq 0) {
     Write-Host "No artifacts found."
     exit 0
 }
 
 $delete = @()
-foreach ($group in ($artifacts | Group-Object -Property name)) {
+foreach ($group in ($targetArtifacts | Group-Object -Property name)) {
     $ordered = @($group.Group | Sort-Object -Property created_at -Descending)
     if ($ordered.Count -gt $KeepPerName) {
         $delete += $ordered | Select-Object -Skip $KeepPerName
     }
 }
 
-$totalBytes = ($artifacts | Measure-Object -Property size_in_bytes -Sum).Sum
+$totalBytes = ($targetArtifacts | Measure-Object -Property size_in_bytes -Sum).Sum
 $deleteBytes = ($delete | Measure-Object -Property size_in_bytes -Sum).Sum
-Write-Host ("Found: {0} artifacts across {1} names ({2:N2} GiB)." -f $artifacts.Count, (($artifacts | Select-Object -ExpandProperty name -Unique).Count), ($totalBytes / 1GB))
+Write-Host ("Found: {0} artifacts on selected branch ({1} across repository); {2} names, {3:N2} GiB on selected branch." -f $targetArtifacts.Count, $artifacts.Count, (($targetArtifacts | Select-Object -ExpandProperty name -Unique).Count), ($totalBytes / 1GB))
 Write-Host ("Selected: {0} artifacts ({1:N2} GiB) for deletion." -f $delete.Count, ($deleteBytes / 1GB))
 
 $delete | Group-Object -Property name | Sort-Object Name | ForEach-Object {
