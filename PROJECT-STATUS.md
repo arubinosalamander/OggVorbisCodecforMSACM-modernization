@@ -46,8 +46,8 @@ release workflow against the pinned FFmpeg source declarations. This caught
 and corrected invalid filter and PCM component names before the new build.
 
 Current refs:
-- Feature branch `ffmpeg-integration`: `7a00a5e93ec09a242eb3fbd59eb209c1ee79ee7e`
-- Integration PR #6 head: `11c8c898c9f26eff59f9d3d5892a9bb918f39a3b`
+- Feature branch `ffmpeg-integration`: `b309965f5cc6a5095ba95e3d31e5fac5701973a9`
+- Integration PR #6 head: `e484913e96bafb7581a8955f633234856b51126f`
 - PR #6 remains draft; master and historical refs are unchanged.
 
 Latest validation for the current integration head:
