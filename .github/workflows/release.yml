@@ -1,12 +1,11 @@
+# Pull requests run the same three-package and FATE gates as release tags.
 name: Coordinated Windows x64 release and validation
-# Branch pushes validate all packages; version tags publish only after every gate passes.
 
 on:
   push:
     branches:
       - master
       - ffmpeg-integration
-      - integration/ffmpeg-release
     tags:
       - "v*"
     paths:

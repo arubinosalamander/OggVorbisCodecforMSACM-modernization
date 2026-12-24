@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [master, ffmpeg-integration, integration/ffmpeg-release]
+    branches: [master, ffmpeg-integration]
     paths:
       - 'ffmpeg/**'
       - '!ffmpeg/INTEGRATION-STATUS.md'
@@ -46,6 +46,7 @@ jobs:
             -DBUILD_TESTING=ON
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
+      # Use the approved immutable source commit; never follow the moving n9.1 tag.
       - name: Fetch FFmpeg 9.1
         run: |
           set -euo pipefail
