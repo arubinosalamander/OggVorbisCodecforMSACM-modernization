@@ -67,8 +67,8 @@ replace_once(
 )
 replace_once(
     FF / "libavcodec" / "Makefile",
-    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\n                                          vorbis_data.o\n",
-    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\n                                          vorbis_data.o\n"
+    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\\n                                          vorbis_data.o\n",
+    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\\n                                          vorbis_data.o\n"
     "OBJS-$(CONFIG_OVCM_DECODER)            += ovcmdec.o\n"
     "OBJS-$(CONFIG_OVCM_ENCODER)            += ovcmenc.o\n",
 )
