@@ -34,6 +34,8 @@ jobs:
           Copy-Item build/Release/vorbis.exe package/
           Copy-Item build/Release/interop_wav.exe package/
           Copy-Item mf-transform/README.md package/
+          Copy-Item mf-transform/install.ps1 package/
+          Copy-Item mf-transform/uninstall.ps1 package/
           Copy-Item src/libogg/COPYING package/LICENSE-libogg.txt
           Copy-Item src/libvorbis/COPYING package/LICENSE-libvorbis.txt
           Compress-Archive -Path package/* -DestinationPath vorbis-mf-transform-x64.zip
