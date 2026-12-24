@@ -221,6 +221,7 @@ jobs:
 
   directshow-six-tag:
     needs: windows-package
+    if: always() && needs.windows-package.result != 'cancelled'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
