@@ -235,7 +235,7 @@ public:
  }
  HRESULT EndOfStream() override {
   if(segment_start_==0 && segment_stop_<=60000000) {
-   std::fprintf(stderr,"OVCM segment EOS tag=0x%04x inputs=%llu first_input_valid=%d first_input=%lld origin_valid=%d origin=%lld last_pcm_start=%lld\\n",
+   std::fprintf(stderr,"OVCM segment EOS tag=0x%04x inputs=%llu first_input_valid=%d first_input=%lld origin_valid=%d origin=%lld last_pcm_start=%lld\n",
     unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
     first_input_time_valid_?1:0,static_cast<long long>(first_input_time_),
     stream_origin_valid_?1:0,static_cast<long long>(stream_origin_),
