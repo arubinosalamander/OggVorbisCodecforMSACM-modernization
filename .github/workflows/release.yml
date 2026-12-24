@@ -14,6 +14,7 @@ on:
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "LICENSE"
+  workflow_call:
 
 permissions:
   contents: read
