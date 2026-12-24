@@ -93,12 +93,12 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     avctx->bits_per_coded_sample = 16;
     avctx->bits_per_raw_sample = 16;
     /*
-     * Ogg pages are variable-size packets. Advertise byte-granular AVI
-     * indexing so the muxer uses its average-byte-rate time base rather
-     * than pretending every Ogg page is exactly 1024 PCM samples.
+     * AVI indexes each variable-size Ogg page as one packet. Keep the
+     * packet-count time base at 1024 PCM samples and clear block_align;
+     * the matching AVI demuxer patch ignores WAVE block_align for OVCM.
      */
-    avctx->block_align = 1;
-    avctx->frame_size = 0;
+    avctx->block_align = 0;
+    avctx->frame_size = 1024;
     avctx->initial_padding = 0;
     s->submitted_samples = 0;
     s->emitted_granule = 0;
@@ -245,8 +245,7 @@ const FFCodec ff_ovcm_encoder = {
     CODEC_LONG_NAME("OVCM-M legacy Vorbis ACM-WAVE"),
     .p.type         = AVMEDIA_TYPE_AUDIO,
     .p.id           = AV_CODEC_ID_OVCM,
-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME |
-                      AV_CODEC_CAP_VARIABLE_FRAME_SIZE,
+    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME,
     .priv_data_size = sizeof(OVCMEncoderContext),
     .init           = ovcm_encode_init,
     FF_CODEC_ENCODE_CB(ovcm_encode_frame),
