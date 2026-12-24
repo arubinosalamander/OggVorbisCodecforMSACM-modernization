@@ -1,8 +1,8 @@
 # Project status and handoff
 
-Snapshot: 2026-12-24 15:24 UTC  
+Snapshot: 2026-12-24 15:29 UTC  
 Working branch: `ffmpeg-integration`  
-Branch HEAD at snapshot: `f0504653439a307a3b1a7bb5b1e9444f5e7265a9`
+Branch HEAD at snapshot: `b3a19d0499e9b759d8409c7db443166d88cbf7dc`
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -17,7 +17,7 @@ Maintain the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Original ACM | Preserved | [Original README](readme.txt) |
 | MFT / CLI | CI passing at last recorded validation | [MFT documentation](mf-transform/README.md); MFT #465 passed |
 | FFmpeg | Six-tag runtime matrix passed in prior Linux/Windows runs; integration not stable | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672), [Windows #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038) |
-| DirectShow | Active investigation; no current full-matrix pass | Run #18 passed 5/8. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f remains short. nBlockAlign-only runs 51612636862 and 51613023823 produced zero PCM. Canonical nBlockAlign=0 video-bearing AVI passed header validation but the AVI Splitter exposed no OVCM audio pin in run 51613508087. Instrumented byte-clock tag-6771 trace 51614029474 is queued. [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
+| DirectShow | Active investigation; no current full-matrix pass | Run #18 passed 5/8. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f remains short. nBlockAlign-only runs 51612636862 and 51613023823 produced zero PCM. Canonical nBlockAlign=0 video-bearing AVI passed header validation but the AVI Splitter exposed no OVCM audio pin in run 51613508087. Instrumented byte-clock tag-6771 trace 51614029474 identified a Stop/Run NewSegment at 0.48s; the first sample was discontinuous and the filter reset Vorbis overlap state, producing a 2,048-frame delta. A resume-aware filter change is in run #27 (51614896312). [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
 | CI / packaging | Consolidated; retention audit is hosted and read-only | [CI operations](ffmpeg/CI-OPERATIONS.md) |
 
 ## Current technical blocker
@@ -47,8 +47,8 @@ Detailed experiments: [integration log](ffmpeg/INTEGRATION-STATUS.md). Persisten
 
 ## Operations
 
-- Live Actions artifact inventory: 72 unexpired artifacts / 486,923,262 bytes (~464.4 MiB) total; `ffmpeg-integration`: 44 / 469,052,029 bytes; `master`: 28 / 17,871,233 bytes. Queried 2026-12-24 15:23 UTC. Historical pre-cleanup inventory was 1,036 artifacts / 9.71 GiB.
-- Hosted retention audit #5 ([run 51612980536](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612980536)) enumerated 1,274 branch runs across 33 date-range queries: 1,271 completed, 3 active, 29 pinned run IDs, and 1,141 run-history candidates. No runs were deleted. A combined read-only run/artifact audit is now available at [actions-history-audit.yml](.github/workflows/actions-history-audit.yml); its latest execution should be checked before any retention action.
+- Live Actions artifact inventory: 73 unexpired artifacts / 486,924,777 bytes (~464.4 MiB) total; `ffmpeg-integration`: 45 / 469,053,544 bytes; `master`: 28 / 17,871,233 bytes. Queried 2026-12-24 15:29 UTC. Historical pre-cleanup inventory was 1,036 artifacts / 9.71 GiB.
+- Combined hosted retention audit #7 ([run 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845)) enumerated 1,279 branch runs at its snapshot cutoff across 33 date-range queries: 1,278 completed, 1 active, 33 pinned, and 1,143 run-history candidates. Artifact audit: 45 feature-branch artifacts, 20 protected by active/documented runs, 4 candidates (about 0.16 MiB). No runs or artifacts were deleted. Current branch run count is 1,280; current artifact inventory is 73 total.
 - Run-history policy: keep newest 20 completed per workflow on `ffmpeg-integration`, preserve active runs and references in all repository Markdown and issues #2/#3. Artifact policy: keep newest 3 per name, preserve artifacts from active or referenced runs, and leave `master` untouched. No history or artifact deletion was performed in this session.
 - User has no local checkout. Use GitHub connector or hosted workflows, not local commands. See [AGENTS.md](AGENTS.md).
 
@@ -62,8 +62,8 @@ Open tracking issues: [#2 integration tracker](https://github.com/arubinosalaman
 - Segment-stop-only run 51612455584: failed, 6/7 passed; 674f only failure.
 - nBlockAlign-only runs 51612636862 and 51613023823: failed, 1/7 passed (legacy fixture only).
 - Canonical nBlockAlign=0 single-tag run 51613508087: failed at graph construction because no OVCM audio output pin was exposed.
-- Instrumented byte-clock tag-6771 run 51614029474: queued at this snapshot; not a pass.
-- Workflow history audit #5 succeeded with 1,141 candidates; no deletions. The combined artifact/history audit run is in progress/queued; check its conclusion and logs.
+- Instrumented byte-clock tag-6771 run 51614029474: failed with a 2,048-frame Stop/Run delta. Logs show NewSegment start 0.48s, last decoded PCM end 0.50068s, and first resumed sample discontinuity. Filter now preserves overlap state when NewSegment begins within 50ms of the last decoded PCM boundary; run #27 (51614896312) is queued.
+- Combined retention audit #7 succeeded: 1,143 run-history candidates and 4 artifact candidates; no deletions. Full candidate IDs are in its run log.
 
 ## Update protocol
 
