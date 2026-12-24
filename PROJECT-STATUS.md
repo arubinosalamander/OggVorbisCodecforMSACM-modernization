@@ -1,70 +1,56 @@
 # Project status and handoff
 
-Snapshot: 2026-12-25 02:00 JST  
-Working branch: `ffmpeg-integration`  
-Branch HEAD at snapshot: `1fd88b08608df3cbaaf939cb0460388260b8fc0a`
+Snapshot: 2026-12-25 02:36 JST  
+Working branch: ffmpeg-integration  
+Branch HEAD at snapshot: bb0ad5775695e05ea31da2254bab196430928efa
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
 ## Objective
 
-Maintain the original ACM codec while developing Windows x64 MFT/CLI, DirectShow and FFmpeg 9.1 integration. See [README](README.md) for entry points.
+Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow and FFmpeg 9.1 integration. See [README](README.md) for entry points and [AGENTS.md](AGENTS.md) for working rules.
 
 ## Component status
 
 | Component | Status | Evidence / next step |
 |---|---|---|
 | Original ACM | Preserved | [Original README](readme.txt) |
-| MFT / CLI | CI passing at last recorded validation | [MFT documentation](mf-transform/README.md); MFT #465 passed |
-| FFmpeg | Six-tag runtime matrix passed in prior Linux/Windows runs; integration not stable | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672), [Windows #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038) |
-| DirectShow | Full targeted graph matrix 7/7 passed; full Windows integration pending | [Run 51624316012](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51624316012) passed legacy plus all six tags for active seek, Stop/Run, and five-second segment-stop. Duplicate Mode-1 header chunks are excluded only from the downloaded diagnostic AVI copies; canonical FFmpeg fixture artifacts remain untouched. Stop/Run deltas were 867 frames (legacy), 956 (`0x6750`), 867 (`0x676f`), and 1,024 (`0x6770`/`0x6771`, at the limit); other tags matched exactly. Segment-stop output matched the full-decode PCM prefix byte-for-byte for all seven tests (861,952–882,000 bytes, 4.886–5.000 s). The full Windows workflow passed both packaging and DirectShow jobs in [run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283), including transformation of downloaded DirectShow fixture copies only. The focused `0x674f` test in [run 51628049178](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51628049178) validated full-playback timing (38.08 ms end delta within 79.72 ms), but its segment video capture accumulated samples across graph segments. Per-segment capture resets are being verified in [run 51628567050](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51628567050); the six-tag A/V sync matrix is queued in [run 51629781486](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51629781486). [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
-| CI / packaging | Consolidated; retention audit is hosted and read-only | [CI operations](ffmpeg/CI-OPERATIONS.md) |
+| MFT / CLI | CI passing | Windows run [51635098430](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51635098430): 4/4 CTests, COM registration and packaging passed. Added regression for truncation of the final Ogg audio page across Mode 3 format/quality combinations; complete PCM from preceding pages remains byte-identical. |
+| DirectShow | Core seek/Stop-Run/segment-stop and A/V timestamp matrices pass | [PCM/seek matrix 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759): 7/7 legacy plus six tags; all segment-stop PCM matched the full-decode prefix byte-for-byte; Stop/Run alignment stayed within 1,024 frames. [A/V matrix 51629781486](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51629781486): 6/6; start deltas 0, full-playback end delta 38.08 ms / 79.72 ms tolerance, segment-stop end delta 0–64.31 ms. Video fixture is static; moving-picture visible sync remains open. |
+| Full Windows package | Prior run passed; latest rerun in progress | [Run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283) passed both package and DirectShow jobs. Rerun [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197) is currently building FFmpeg and will execute the expanded CTest suite. |
+| FFmpeg | Six-tag round-trip/runtime and portable Windows package baselines pass; stable-release qualification remains open | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux baseline 51581097672](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672). |
+| CI / operations | Retention policy documented; inventory current | [CI operations](ffmpeg/CI-OPERATIONS.md). No workflow runs or artifacts deleted in this work. |
 
-## Current technical blocker
+## Current verified technical results
 
-Canonical FFmpeg OVCM VBR output preserves nBlockAlign=0. The video-aware AVI header checker confirms all six video-bearing fixtures are structurally valid (audio page counts match the audio stream length, video index entries are present, and durations are about 12 seconds). However, Windows AVI Splitter exposes only video outputs and no OVCM audio pin for nBlockAlign=0.
+- The diagnostic AVI preparation is limited to DirectShow test copies. Canonical FFmpeg-generated fixture artifacts remain unchanged.
+- Legacy plus all six generated tags pass active seek, Stop/Run and five-second segment-stop. Segment-stop PCM is byte-for-byte identical to the same-length prefix of the full-decode baseline.
+- Stop/Run alignment remains within the established 1,024-frame limit; two generated tags reached the limit exactly. Do not relax this bound.
+- Six generated tags pass A/V timestamp alignment for full playback and segment-stop. This checks sample timestamps; it does not prove visible synchronization with moving picture content because the current AVI video track is static.
+- The shared decoder regression suite now truncates the final audio Ogg page by one byte and verifies that previously decoded complete-page PCM remains an exact prefix. Windows MFT CI passed 4/4 with this test.
+- The full Windows package + DirectShow rerun is [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197), currently in progress. A targeted DirectShow rerun [51634827957](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634827957) is also in progress. Do not mark either passed until its conclusion is success.
 
-Changing only nBlockAlign to 1 is also invalid: with the original AVI stream timebase, the splitter treats compressed bytes as clock units, producing zero PCM and graph durations of roughly 3,300–15,700 seconds. The diagnostic byte-clock mutation makes the audio pin visible and restores plausible overall duration, but local VBR timing still has two defects: tag 674f under-delivers segment-stop PCM by about 0.227 seconds, and tags 6770/6771 exceed the Stop/Run alignment bound by 2,048 frames.
+## Open work, in priority order
 
-Do not change canonical FFmpeg output or relax the 1,024-frame alignment bound to hide these fixture/splitter issues.
-
-- [Run #18 / 51610822346](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51610822346): 5/8 full CTests passed. 674f segment-stop returned 841,984/882,000 PCM bytes; 6770/6771 Stop/Run deltas were 2,048 frames.
-- [Run 51612455584](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612455584): segment-stop-only matrix passed 6/7 (legacy plus five generated tags); only 674f failed.
-- [Runs 51612636862 and 51613023823](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612636862): nBlockAlign-only experiment failed all six generated tags with zero PCM and inflated graph duration.
-- [Run 51613508087](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51613508087): canonical nBlockAlign=0 video-bearing fixtures passed header checks, but DirectShow exposed no OVCM audio pin; graph construction failed before PCM testing.
-- [Run 51614029474](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614029474): next instrumented single-tag 6771 Stop/Run trace. It verifies canonical headers, then applies the diagnostic byte clock and emits sample-boundary/discontinuity evidence.
-
-Detailed experiments: [integration log](ffmpeg/INTEGRATION-STATUS.md). Persistent acceptance criteria: [issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) and [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3).
-
-## Next actions
-
-1. Complete run 51614029474 and inspect Stop/Run PCM offsets, discontinuities, and the 2,048-frame delta for tag 6771.
-2. If the instrumented trace identifies the boundary issue, make the smallest targeted correction and rerun tag 6771.
-3. Re-run all six tags with segment-stop assertions; fix the remaining 674f under-delivery without weakening PCM comparisons.
-4. Run the complete seek/Stop-Run matrix for all six tags; retain the 1,024-frame bound.
-5. Consolidate validated video-bearing fixture generation into the full Windows workflow only after the targeted matrix passes.
-6. Expand malformed/truncated, discontinuity/reconnect, original-codec and FFmpeg regression coverage; verify A/V sync with a moving-picture fixture.
+1. Verify full Windows rerun 51634923197, including the PCM-prefix and six-tag A/V CTests; inspect logs and artifacts.
+2. Verify the current DirectShow rerun 51634827957; the latest graph test source only changed stale comments after the previously passing matrices.
+3. Once full integration is confirmed, close issue #3 if its segment-stop and seek/Stop-Run acceptance criteria remain satisfied.
+4. Add a moving-picture AVI fixture and validate A/V timestamp alignment against actual changing image content.
+5. Expand pause/resume, reconnect/discontinuity, malformed/truncated AVI and Ogg, original-codec fixture, FFmpeg FATE and real-world media coverage.
+6. Recheck portable packaging and compatibility before any stable release.
 
 ## Operations
 
-- Live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; `ffmpeg-integration`: 77 / 645,767,544 bytes; `master`: 28 / 17,871,233 bytes. Queried 2026-12-24 16:58 UTC. Historical pre-cleanup inventory was 1,036 artifacts / 9.71 GiB.
-- Combined hosted retention audit #7 ([run 51614336845](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51614336845)) enumerated 1,279 branch runs at its snapshot cutoff across 33 date-range queries: 1,278 completed, 1 active, 33 pinned, and 1,143 run-history candidates. Artifact audit: 45 feature-branch artifacts, 20 protected by active/documented runs, 4 candidates (about 0.16 MiB). No runs or artifacts were deleted. Current branch run count is 1,326; current artifact inventory is 105 total.
-- Run-history policy: keep newest 20 completed per workflow on `ffmpeg-integration`, preserve active runs and references in all repository Markdown and issues #2/#3. Artifact policy: keep newest 3 per name, preserve artifacts from active or referenced runs, and leave `master` untouched. No history or artifact deletion was performed in this session.
-- User has no local checkout. Use GitHub connector or hosted workflows, not local commands. See [AGENTS.md](AGENTS.md).
+- Live Actions artifact inventory: 107 unexpired artifacts / 663,961,407 bytes total; ffmpeg-integration: 79 / 646,090,174 bytes; master: 28 / 17,871,233 bytes. Queried 2026-12-24 17:03 UTC across both API pages.
+- Feature-branch workflow-run count: 1,326 at the same snapshot. Artifact/run retention policy: newest 3 artifacts per name and newest 20 completed runs per workflow; preserve active and documented references; leave master untouched.
+- No artifacts or workflow runs were deleted. Do not prune history without reviewing the current candidate set and obtaining explicit user approval.
+- Use GitHub connector and hosted CI; do not assume a local checkout or ask the user to run local commands.
 
-## Issue inventory
+## Issues and evidence
 
-Open tracking issues: [#2 integration tracker](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) and [#3 DirectShow segment-stop](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3). Detailed historical evidence remains in the technical log and issue history.
+- [#2 integration tracker](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
+- [#3 DirectShow segment-stop investigation](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3)
+- Detailed experiment history and metrics: [ffmpeg/INTEGRATION-STATUS.md](ffmpeg/INTEGRATION-STATUS.md)
+- CI policy and live inventory: [ffmpeg/CI-OPERATIONS.md](ffmpeg/CI-OPERATIONS.md)
 
-## Latest Actions state (2026-12-24 15:24 UTC)
-
-- DirectShow run #18 (51610822346): failed, 5/8 CTests passed.
-- Segment-stop-only run 51612455584: failed, 6/7 passed; 674f only failure.
-- nBlockAlign-only runs 51612636862 and 51613023823: failed, 1/7 passed (legacy fixture only).
-- Canonical nBlockAlign=0 single-tag run 51613508087: failed at graph construction because no OVCM audio output pin was exposed.
-- Instrumented byte-clock tag-6771 run 51614029474: failed with a 2,048-frame Stop/Run delta. Logs show NewSegment start 0.48s, last PCM end 0.50068s, and first resumed sample discontinuity. Run #27 (51614896312) preserved the entire decoder but failed with a 507,120-frame mismatch. Run #28 (51615486815) now resets Ogg transport while retaining Vorbis overlap.
-- Combined retention audit #7 succeeded: 1,143 run-history candidates and 4 artifact candidates; no deletions. Full candidate IDs are in its run log.
-
-## Update protocol
-
-Update this snapshot after meaningful changes. Put detailed logs in component documents and task-specific evidence in issues. Record exact commit/run and pass/fail/cancelled status; do not treat queued or running as passed. Keep personal data and credentials out of records.
+Update this snapshot after meaningful changes. Record exact run IDs and verified conclusions; never treat queued or running workflows as passed.
