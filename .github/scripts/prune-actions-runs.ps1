@@ -72,7 +72,9 @@ function Add-RunRange {
     $pagesJson = gh api --paginate --slurp $url
     if ($LASTEXITCODE -ne 0) { throw "Unable to retrieve workflow runs for created range $startText..$endText." }
     $pages = @($pagesJson | ConvertFrom-Json)
-    $rangeRuns = @($pages | ForEach-Object { $_.workflow_runs })
+    $rangeRuns = @($pages | ForEach-Object { $_.workflow_runs } | Where-Object {
+        [DateTime]::Parse($_.created_at).ToUniversalTime() -le $script:historyEnd
+    })
     if ($rangeRuns.Count -ne $total) {
         throw "Incomplete history range ${startText}..${endText}: expected $total runs, retrieved $($rangeRuns.Count)."
     }
@@ -82,7 +84,10 @@ function Add-RunRange {
 }
 
 $historyStart = [DateTime]::Parse("1970-01-01T00:00:00Z").ToUniversalTime()
-$historyEnd = [DateTime]::UtcNow.AddMinutes(1)
+# Freeze a stable snapshot before pagination; ignore runs created while the audit is executing.
+$script:historyEnd = [DateTime]::UtcNow.AddSeconds(-10)
+$historyEnd = $script:historyEnd
+Write-Host ("History snapshot cutoff (UTC): {0}" -f $historyEnd.ToString("yyyy-MM-ddTHH:mm:ssZ"))
 Add-RunRange -StartUtc $historyStart -EndUtc $historyEnd
 $runs = @($script:allRunsById.Values)
 $completed = @($runs | Where-Object { $_.status -eq "completed" })
