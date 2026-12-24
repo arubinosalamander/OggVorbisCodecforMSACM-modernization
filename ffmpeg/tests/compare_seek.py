@@ -61,9 +61,9 @@ def main():
             best_mean = mean_error
             best_shift = shift
 
-    print(f"seek comparison: mean_abs_error={best_mean:.2f}, shift={best_shift} frames")
+    print(f"{full_path} vs {seek_path}: mean_abs_error={best_mean:.2f}, shift={best_shift} frames")
     if best_mean > 100:
-        raise SystemExit(f"seek content mismatch: mean absolute error {best_mean:.2f}")
+        raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f}")
 
 
 if __name__ == "__main__":
