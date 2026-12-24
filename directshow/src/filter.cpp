@@ -129,7 +129,10 @@ public:
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
   // Preserve the emitted PCM landmark when Stop/Run restarts at the same
   // media position. A seek to a different position starts a new output range.
-  if(!same_output_position(start)) last_output_end_valid_=false;
+  const bool preserve_output=same_output_position(start);
+  std::fprintf(stderr,"OVCM NewSegment start=%lld preserve=%d last_end=%lld origin=%lld\\n",
+    static_cast<long long>(start),preserve_output?1:0,static_cast<long long>(last_output_end_sample_),static_cast<long long>(stream_origin_));
+  if(!preserve_output) last_output_end_valid_=false;
   // Keep parsed codec setup. Mode 1 carries Vorbis headers in-band, so
   // destroying the decoder here would make a post-seek non-BOS page
   // undecodable. reset_for_seek rebuilds only transport/synthesis state.
@@ -170,8 +173,11 @@ public:
   try {
    if(in->IsDiscontinuity()==S_OK) {
     REFERENCE_TIME resume_start=0,resume_stop=0;
-    if(FAILED(in->GetTime(&resume_start,&resume_stop)) || !same_output_timestamp(resume_start))
-     last_output_end_valid_=false;
+    const bool have_resume_time=SUCCEEDED(in->GetTime(&resume_start,&resume_stop));
+    const bool preserve_output=have_resume_time && same_output_timestamp(resume_start);
+    std::fprintf(stderr,"OVCM input discontinuity time=%lld preserve=%d last_end=%lld\\n",
+      static_cast<long long>(resume_start),preserve_output?1:0,static_cast<long long>(last_output_end_sample_));
+    if(!preserve_output) last_output_end_valid_=false;
     pending_discontinuity_=true;
     first_input_time_valid_=false;
     // NewSegment/flush can restart the source at an arbitrary Ogg page.
@@ -237,6 +243,9 @@ public:
    if(last_output_end_valid_ && pcm_start_sample<last_output_end_sample_) {
     const uint64_t overlap=static_cast<uint64_t>(last_output_end_sample_-pcm_start_sample);
     const uint64_t skip=std::min<uint64_t>(overlap,frames);
+    std::fprintf(stderr,"OVCM overlap trim start=%lld end=%lld frames=%llu skip=%llu\\n",
+      static_cast<long long>(pcm_start_sample),static_cast<long long>(last_output_end_sample_),
+      static_cast<unsigned long long>(frames),static_cast<unsigned long long>(skip));
     pcm.erase(pcm.begin(),pcm.begin()+static_cast<std::ptrdiff_t>(skip*block_align));
     pcm_start_sample+=static_cast<ogg_int64_t>(skip);
     frames-=skip;
