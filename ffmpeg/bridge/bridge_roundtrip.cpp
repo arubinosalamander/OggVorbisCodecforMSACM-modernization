@@ -142,6 +142,14 @@ void test_mode(const Mode& mode) {
         pages[pages.size() / 3],
         pages[(pages.size() * 2) / 3]
     };
+    // Leave a partial page buffered, then reset to verify stale sync bytes vanish.
+    uint8_t *partial_pcm = nullptr;
+    size_t partial_pcm_size = 0;
+    int64_t partial_first_sample = -1;
+    check(ovcm_decoder_push(decoder, compressed.data(), 19,
+        &partial_pcm, &partial_pcm_size, &partial_first_sample),
+        "decoder partial-page push");
+    append(decoded, partial_pcm, partial_pcm_size);
     for (size_t seek_offset : seek_offsets) {
         check(ovcm_decoder_reset(decoder, 1), "decoder seek reset");
         decoded.clear();
