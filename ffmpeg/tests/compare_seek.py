@@ -92,9 +92,9 @@ def main():
     if best_mean > max_mean_error:
         # Diagnostic only: distinguish a large timestamp offset from corruption.
         # Do not change the pass/fail tolerance above.
-        diagnostic_limit = min(round(rate * 0.25), base, guard + max_shift)
         # The seek buffer must also have enough samples for each candidate.
         diagnostic_limit = min(round(rate * 0.25), base,
+                               max(0, full.getnframes() - base - count),
                                max(0, len(seek_samples) // channels - guard - count))
         diagnostic_shifts = range(-diagnostic_limit, diagnostic_limit + 1, 8)
         diagnostic_best = min(diagnostic_shifts, key=lambda shift: mean_error_for(shift, 32))
