@@ -39,10 +39,46 @@ foreach ($issueNumber in @(2, 3)) {
     }
 }
 
-$pagesJson = gh api --paginate --slurp "repos/$Repository/actions/runs?branch=$Branch&per_page=100"
-if ($LASTEXITCODE -ne 0) { throw "Unable to list workflow runs." }
-$pages = $pagesJson | ConvertFrom-Json
-$runs = @($pages | ForEach-Object { $_.workflow_runs })
+# GitHub's list-workflow-runs endpoint caps a single query at 1,000 results.
+# Split oversized created-date ranges recursively so older history is not silently omitted.
+$script:allRunsById = @{}
+$script:runQueryCount = 0
+function Add-RunRange {
+    param(
+        [DateTime]$StartUtc,
+        [DateTime]$EndUtc
+    )
+    $startText = $StartUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    $endText = $EndUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    $createdRange = [uri]::EscapeDataString("$startText..$endText")
+    $url = "repos/$Repository/actions/runs?branch=$Branch&per_page=100&created=$createdRange"
+    $pagesJson = gh api --paginate --slurp $url
+    if ($LASTEXITCODE -ne 0) { throw "Unable to list workflow runs for created range $startText..$endText." }
+    $pages = @($pagesJson | ConvertFrom-Json)
+    if ($pages.Count -eq 0) { return }
+    $script:runQueryCount++
+    $total = [int]$pages[0].total_count
+    if ($total -gt 1000) {
+        $spanTicks = $EndUtc.Ticks - $StartUtc.Ticks
+        if ($spanTicks -le [TimeSpan]::TicksPerSecond) {
+            throw "More than 1,000 runs share a one-second creation window; refusing an incomplete history audit."
+        }
+        $mid = $StartUtc.AddTicks([long]($spanTicks / 2))
+        Add-RunRange -StartUtc $StartUtc -EndUtc $mid
+        Add-RunRange -StartUtc $mid -EndUtc $EndUtc
+        return
+    }
+    foreach ($page in $pages) {
+        foreach ($run in $page.workflow_runs) {
+            $script:allRunsById[[string]$run.id] = $run
+        }
+    }
+}
+
+$historyStart = [DateTime]::Parse("1970-01-01T00:00:00Z").ToUniversalTime()
+$historyEnd = [DateTime]::UtcNow.AddMinutes(1)
+Add-RunRange -StartUtc $historyStart -EndUtc $historyEnd
+$runs = @($script:allRunsById.Values)
 $completed = @($runs | Where-Object { $_.status -eq "completed" })
 $delete = @()
 foreach ($group in ($completed | Group-Object -Property path)) {
@@ -54,7 +90,7 @@ foreach ($group in ($completed | Group-Object -Property path)) {
     }
 }
 
-Write-Host ("Found {0} runs for branch; {1} completed, {2} active; {3} run IDs pinned from docs/issues." -f $runs.Count, $completed.Count, ($runs.Count - $completed.Count), $pinned.Count)
+Write-Host ("Found {0} runs for branch across {1} date-range queries; {2} completed, {3} active; {4} run IDs pinned from docs/issues." -f $runs.Count, $script:runQueryCount, $completed.Count, ($runs.Count - $completed.Count), $pinned.Count)
 Write-Host ("Selected {0} old completed runs for deletion." -f $delete.Count)
 $delete | Group-Object -Property name | Sort-Object Name | ForEach-Object {
     Write-Host ("  {0}: {1} runs" -f $_.Name, $_.Count)
