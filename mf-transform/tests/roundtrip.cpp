@@ -303,11 +303,13 @@ int main() {
      truncated_finish_rejected=
        std::string(e.what())=="truncated Ogg page";
     }
-    require(truncated_finish_rejected,
-            std::string(label)+": terminal Ogg truncation did not report the expected error");
-    require(!truncated_pcm.empty() && truncated_pcm.size()<=pcm.size() &&
-            std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()),
-            std::string(label)+": truncation damaged the complete PCM prefix");
+    if(!truncated_finish_rejected)
+     throw std::runtime_error(std::string(label)+
+       ": terminal Ogg truncation did not report the expected error");
+    if(truncated_pcm.empty() || truncated_pcm.size()>pcm.size() ||
+       !std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()))
+     throw std::runtime_error(std::string(label)+
+       ": truncation damaged the complete PCM prefix");
    };
    verify_truncated_tail(last_audio_page_start+10,"partial Ogg fixed header");
    verify_truncated_tail(last_audio_page_header_end,"missing Ogg page body");
