@@ -1,4 +1,5 @@
 #include "wave_format.h"
+#include <algorithm>
 #include <cstdio>
 #include <cmath>
 #include <fstream>
