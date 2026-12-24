@@ -9,6 +9,7 @@ class Decoder {
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
  unsigned resume_trace_pages_=0;
+ bool skip_stale_pages_=false;
  unsigned headers=0, channels=0, rate=0;
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
@@ -34,11 +35,6 @@ class Decoder {
     }
     continue;
    }
-   const bool trace_resume=resume_trace_pages_>0;
-   if(trace_resume) std::fprintf(stderr,
-     "OVCM resume page pageno=%ld granule=%lld serial=%d packetno_before=%lld stream_pageno=%ld\\n",
-     ogg_page_pageno(&pg),static_cast<long long>(ogg_page_granulepos(&pg)),
-     ogg_page_serialno(&pg),static_cast<long long>(stream.packetno),stream.pageno);
    int serial=ogg_page_serialno(&pg);
    // The legacy pseudo-CBR padding stream uses serial -1. Ogg audio stream
    // serial numbers are otherwise arbitrary; do not assume the encoder's
@@ -60,6 +56,20 @@ class Decoder {
    // Ignore other logical streams (including muxer-specific metadata or
    // padding streams) after binding to the first audio candidate.
    if(serial!=audio_serial_) continue;
+   const long page_no=ogg_page_pageno(&pg);
+   if(skip_stale_pages_ && page_no<=stream.pageno) {
+    if(resume_trace_pages_) {
+     std::fprintf(stderr,"OVCM resume skip stale page pageno=%ld current=%ld\\n",page_no,stream.pageno);
+     --resume_trace_pages_;
+    }
+    continue;
+   }
+   if(skip_stale_pages_) skip_stale_pages_=false;
+   const bool trace_resume=resume_trace_pages_>0;
+   if(trace_resume) std::fprintf(stderr,
+     "OVCM resume page pageno=%ld granule=%lld serial=%d packetno_before=%lld stream_pageno=%ld\\n",
+     page_no,static_cast<long long>(ogg_page_granulepos(&pg)),
+     serial,static_cast<long long>(stream.packetno),stream.pageno);
    int pagein_result=ogg_stream_pagein(&stream,&pg);
    if(trace_resume) std::fprintf(stderr,"OVCM resume pagein=%d packetno=%lld\\n",
      pagein_result,static_cast<long long>(stream.packetno));
@@ -174,6 +184,7 @@ public:
   ended=false;
   last_pcm_start_=-1;
   resume_trace_pages_=6;
+  skip_stale_pages_=true;
   std::fprintf(stderr,"OVCM reset sync only serial=%d packetno=%lld pageno=%ld fill=%ld returned=%ld\\n",
     audio_serial_,static_cast<long long>(stream_ok?stream.packetno:-1),
     stream_ok?stream.pageno:-1,sync.fill,sync.returned);
@@ -184,6 +195,8 @@ public:
   // The codec setup remains valid, so restart transport/synthesis without
   // requiring the caller to reconstruct in-band Mode 1 headers.
   ended=false;
+  skip_stale_pages_=false;
+  resume_trace_pages_=0;
   last_pcm_start_=-1;
   granule_offset_=0;
   granule_offset_valid_=false;
