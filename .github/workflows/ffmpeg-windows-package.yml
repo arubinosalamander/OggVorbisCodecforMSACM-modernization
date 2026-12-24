@@ -62,15 +62,22 @@ jobs:
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ovcm-ffmpeg-test/
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
-          for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
-            cp "/mingw64/bin/$dll" ovcm-ffmpeg-test/
+          # Bundle every MinGW runtime DLL reported by the executable and bridge.
+          # ldd includes transitive dependencies (for example libiconv and zlib).
+          for binary in ffmpeg-src/ffmpeg.exe bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+            ldd "$binary" || true
+          done | grep -oE '/mingw64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
+            cp "$dll" ovcm-ffmpeg-test/
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
           cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
-      - name: Test portable package
+          ls -lah ovcm-ffmpeg-test
+      - name: Test portable package without MSYS2 runtime PATH
         run: |
           cd ovcm-ffmpeg-test
+          export PATH="/c/Windows/System32:/c/Windows"
+          ./ffmpeg.exe -version
           ./ffmpeg.exe -codecs | grep -i ovcm
           ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
