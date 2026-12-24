@@ -111,6 +111,40 @@ pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 -Apply
 
 The run-history helper reads issues #2 and #3 and all repository Markdown (including root PROJECT-STATUS.md and AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
 
+## Upstream FFmpeg FATE validation
+
+The OVCM-specific runtime matrix is maintained in this repository's Linux and
+Windows workflows. Upstream FATE is a separate regression suite and should be
+run against the exact patched FFmpeg 9.1 source tree when validating a release
+candidate or a change that affects shared FFmpeg behavior.
+
+From the patched FFmpeg source directory:
+
+```sh
+make fate-list
+```
+
+This lists available regression targets without downloading the FATE sample
+corpus. A full FATE run requires the external sample suite; keep it outside
+the repository checkout and use an explicit path:
+
+```sh
+make fate-rsync SAMPLES=/path/to/fate-suite
+make fate SAMPLES=/path/to/fate-suite
+```
+
+For higher assertion coverage, configure FFmpeg with
+`--assert-level=2` before building. Run a focused subset by selecting exact
+targets from `make fate-list` and prefixing each target with `fate-`.
+Do not run `GEN=1` in validation jobs: that changes reference outputs instead
+of checking them. Do not submit results to the upstream FATE aggregation
+server as part of ordinary CI; local test logs are sufficient.
+
+FATE does not replace the OVCM-specific six-tag tests: those verify legacy
+WAVE tags, WAVEFORMATEX extra data, pseudo-CBR padding, AVI seeking, decoder
+reset, truncated Ogg tails and CRC recovery, which upstream samples do not
+necessarily cover.
+
 ## Implementation sequence
 
 1. [x] Establish this policy and take a baseline inventory.
