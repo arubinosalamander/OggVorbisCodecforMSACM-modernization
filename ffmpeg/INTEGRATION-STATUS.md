@@ -57,7 +57,7 @@ Windows run #200 showed:
 - Generated tags `0x6750`, `0x6751`, `0x6770`, `0x6771`: 6,400 PCM bytes and final time 362,812 (~36 ms), versus 882,000 bytes expected.
 - The graph accepted `SetPositions`, reported stop position 49,922,903 ticks (~4.992 s), and reached that position. The stop position itself is not short.
 
-The synthetic AVI files have 518–519 audio chunks, `dwScale=256`, `dwRate=11025` (~12.03–12.05 s), matching `idx1` entry counts, and `WAVEFORMATEX.nBlockAlign=4`.
+The synthetic AVI files have 518–519 audio chunks, `dwScale=256`, `dwRate=11025` (~12.03–12.05 s), matching `idx1` entry counts, `WAVEFORMATEX.nBlockAlign=4` and `nAvgBytesPerSec=56250`. Their audio-only main header has `dwMicroSecPerFrame=0`, `dwTotalFrames=0`, `dwStreams=1`, and `dwMaxBytesPerSec=56250`.
 
 Run #215 passed the diagnostic-only CTest matrix and uploaded logs. The graph's `GetDuration` is badly inflated for generated AVI (~841–861 s for non-plus tags, ~3,923–3,943 s for plus tags) despite ~12-second AVI stream headers. The graph stop request and NewSegment stop are correct; the AVI Splitter filter itself returns `E_NOINTERFACE` for direct `IMediaSeeking` QI.
 
