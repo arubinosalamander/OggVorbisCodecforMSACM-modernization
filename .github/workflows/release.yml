@@ -246,6 +246,14 @@ jobs:
           git -C ffmpeg-src checkout --detach FETCH_HEAD
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
           python ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Verify SDL2 Windows audio backends
+        run: |
+          config=/ucrt64/include/SDL2/SDL_config.h
+          test -s "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_WASAPI 1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_DSOUND 1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_WINMM 1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_DUMMY 1' "$config"
       - name: Build portable FFmpeg
         working-directory: ffmpeg-src
         run: |
