@@ -150,9 +150,11 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
           set -o pipefail
-          cat input.wav | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
-          test -s pipe-decoded.wav
-          python3 ffmpeg/tests/compare_seek.py decoded.wav pipe-decoded.wav 0.0
+          for name in 674f 6750; do
+            cat "encoded-$name.wav" | ffmpeg-src/ffmpeg -y -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-decoded-$name.wav"
+            test -s "pipe-decoded-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-decoded-$name.wav" 0.0
+          done
 
       - name: Upload seek diagnostics
         if: always()
