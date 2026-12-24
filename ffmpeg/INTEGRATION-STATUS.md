@@ -365,3 +365,22 @@ The new `directshow-targeted.yml` runs on DirectShow-only changes and downloads 
 - Windows package [51663847683](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663847683) and DirectShow Pause→Run [51664398397](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51664398397) remain in progress at this snapshot; do not infer success from active steps.
 - Added upstream FFmpeg 9.1 FATE workflow [51665010740](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51665010740), configured with `--assert-level=2` and external FATE sample synchronization. Two initial attempts failed because NASM was missing; the workflow now installs NASM and the corrected run is active. Full FATE result remains pending.
 - The FATE workflow is registered on both `master` and `ffmpeg-integration`; source commits: master `0fa7db8b`, feature `81dc30a7`.
+
+
+## Coordinated release-candidate validation (2026-12-25)
+
+The three-package workflow [run 51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379), on tested source commit `21aa0fe0728471f811606e7eccd772e3a3a5a08e`, completed successfully:
+
+- MFT/CLI: 4/4 CTests passed; clean package artifact uploaded.
+- FFmpeg: OVCM bridge CTest passed; pinned FFmpeg 9.1 built; portable package ran without MSYS2 runtime PATH, reported the OVCM codec, and decoded the legacy AVI fixture to a non-empty WAV.
+- DirectShow: all 14 CTests passed, including COM registration smoke, seven graph/seek cases, and six generated moving-picture A/V cases for the six legacy tags. The generated fixtures each contained 300 changing video frames.
+- FFmpeg FATE: full upstream sample-backed suite job completed successfully after immutable-source build and sample synchronization.
+- Release assembly: all three ZIPs were downloaded; the exact three-asset set and artifact digests were verified. Publication was skipped as expected for a branch push.
+- Artifacts are CI validation outputs with seven-day retention, not published release assets.
+
+Artifact details:
+- MFT/CLI: 484,531 bytes; SHA-256 `48a3e6ea271797ae79d6f433052cc7a07409f37a1eb439056d186979cf51b34e`.
+- DirectShow: 162,198 bytes; SHA-256 `cd07f5ce11e7ff5b94450d4dcd52af77686e551135567f3dc452d3a41b7776d7`.
+- FFmpeg: 2,131,337 bytes; SHA-256 `64db741b9062e8a03faa13bd43cc3edcdde066ad731a414988f678ac77885dbc`.
+
+The next workflow revision adds `.github/scripts/verify_release_packages.py` to check required files, reject test/build payloads and unsafe paths, enforce matching source commit/version/architecture across all manifests, and verify the FFmpeg DLL and runtime-license inventories. The FFmpeg package staging step now resolves each copied runtime DLL back to its MSYS2 package owner before collecting license texts. This stricter validator is pending its own CI execution; do not treat it as passed until the follow-up run completes.
