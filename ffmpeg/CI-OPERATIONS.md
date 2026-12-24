@@ -7,7 +7,7 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Current cleanup status (2026-12-24)
 
-Artifact cleanup is independently verified against the live Actions artifact inventory: 68 unexpired artifacts / 486,913,770 bytes (~464.4 MiB) total; ffmpeg-integration has 40 / 469,042,537 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+Artifact cleanup is independently verified against the live Actions artifact inventory: 71 unexpired artifacts / 486,922,257 bytes (~464.4 MiB) total; ffmpeg-integration has 43 / 469,051,024 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
@@ -163,3 +163,11 @@ The initial inventory is historical. Live inventory checked 2026-12-24: 67 unexp
 - The user has no local repository checkout. Do not instruct them to run repository-relative PowerShell scripts, git pull, or commands requiring a local clone. Artifact deletion is currently being performed by the user; do not assume completion until confirmed.
 - Prefer the GitHub connector for repository inspection, edits, workflow logs and issue updates. If a repository script must run, arrange a GitHub-hosted workflow or another explicitly available remote execution path rather than assuming a local checkout. Confirm destructive operations separately.
 - Record this constraint in future handoffs. After the user completes artifact deletion, verify remaining counts and bytes through available remote capabilities; do not infer them from the dry-run.
+
+
+## Workflow-run history audit (2026-12-24)
+
+- Hosted dry-run [#5 / 51612980536](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51612980536) completed successfully. It enumerated 1,274 workflow runs on ffmpeg-integration across 33 date-range queries (1,271 completed, 3 active), found 29 run IDs pinned from repository Markdown and issues #2/#3, and selected 1,141 older completed runs under the keep-newest-20-per-workflow policy.
+- Candidate counts: FFmpeg patch check 244; FFmpeg Linux runtime 312; FFmpeg Windows package 213; MFT Windows x64 323; DirectShow Windows x64 44; legacy DirectShow workflow path 5.
+- The complete 1,141-ID selection is in the audit run log. This was read-only: no workflow runs were deleted. Deletion remains a separate, approval-gated operation because it also removes logs and remaining run artifacts.
+- The first audit's 1,000-result cap was corrected by recursive created-date windows and per-window result-count validation. Do not use the earlier 874-candidate partial selection.
