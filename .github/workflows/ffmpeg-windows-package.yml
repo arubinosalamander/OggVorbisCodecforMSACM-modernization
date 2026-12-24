@@ -1,0 +1,86 @@
+name: FFmpeg Windows test package
+
+on:
+  push:
+    branches: [ffmpeg-integration]
+    paths:
+      - '.github/workflows/ffmpeg-windows-package.yml'
+      - 'ffmpeg/**'
+      - 'mf-transform/include/**'
+      - 'mf-transform/cmake/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+  workflow_dispatch:
+
+jobs:
+  windows-package:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            git
+            make
+            diffutils
+            pkgconf
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-python
+      - name: Build bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
+            -DOGG_SOURCE_DIR="$(cygpath -m "$PWD/src/libogg")" \
+            -DVORBIS_SOURCE_DIR="$(cygpath -m "$PWD/src/libvorbis")" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch and patch FFmpeg
+        run: |
+          git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
+          python ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Build FFmpeg
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --disable-x86asm --disable-doc --disable-ffplay --disable-ffprobe \
+            --enable-ffmpeg --enable-decoder=ovcm --enable-encoder=ovcm \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
+            --enable-demuxer=wav --enable-demuxer=avi --enable-muxer=wav --enable-muxer=avi \
+            --enable-protocol=file --enable-protocol=pipe \
+            --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+          make -j2 ffmpeg.exe
+      - name: Assemble portable package
+        run: |
+          mkdir -p ovcm-ffmpeg-test
+          cp ffmpeg-src/ffmpeg.exe ovcm-ffmpeg-test/
+          find bridge-build -maxdepth 1 -iname '*ovcm_ffmpeg_bridge*.dll' -exec cp {} ovcm-ffmpeg-test/ \\;
+          for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
+            cp "/mingw64/bin/$dll" ovcm-ffmpeg-test/
+          done
+          cp test-data/OVCM.AVI ovcm-ffmpeg-test/
+          cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
+          test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
+      - name: Test portable package
+        run: |
+          cd ovcm-ffmpeg-test
+          ./ffmpeg.exe -codecs | grep -i ovcm
+          ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
+          test -s fixture-decoded.wav
+          python -c 'import wave; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(bytes(44100*4)); w.close()'
+          ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a 0x6771 -b:a 450000 encoded.wav
+          ./ffmpeg.exe -v error -i encoded.wav -c:a pcm_s16le decoded.wav
+          test -s decoded.wav
+          rm input.wav encoded.wav decoded.wav fixture-decoded.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ovcm-ffmpeg-windows-x64
+          path: ovcm-ffmpeg-test/
+          if-no-files-found: error
