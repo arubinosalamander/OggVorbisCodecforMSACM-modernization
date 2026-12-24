@@ -11,7 +11,7 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 
 ## Preview package
 
-The GitHub Release asset `vorbis-directshow-x64.zip` contains:
+The GitHub Release asset `vorbis-directshow-x64.zip` is a standalone DirectShow package, separate from the MFT/CLI and FFmpeg ZIPs. All three packages are built from the same release-tag commit. It contains:
 
 - `vorbis_dshow.dll` — DirectShow decoder filter
 - `install.ps1` / `uninstall.ps1` — register or unregister this filter
