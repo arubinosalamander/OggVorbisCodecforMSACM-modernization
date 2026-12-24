@@ -31,7 +31,7 @@ The `mf-transform/` project provides:
 
 **Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. It has not yet been exercised by a release tag or integrated into master; the non-publishing branch validation run is now in progress. The current FFmpeg Windows ZIP remains a short-retention CI test artifact, not an official release package. Do not treat CI artifacts as published releases.
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. Non-publishing validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all package jobs, the FFmpeg FATE suite, and the three-ZIP assembly check passed; publication was correctly skipped because this was a branch push, not a release tag. The resulting CI artifacts are temporary validation outputs, not official GitHub Release assets. The workflow has not yet been integrated into master.
 
 ### Quick CLI examples
 
@@ -49,7 +49,7 @@ The DirectShow filter is an independent Windows x64 package. CI covers the six l
 
 ## FFmpeg
 
-The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 source tree. The Linux runtime integration and Windows portable-package job have passed their latest recorded baselines; the FATE suite and latest targeted DirectShow/Windows integration checks must be confirmed separately before release qualification. See [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
+The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 source tree. The Linux runtime integration and Windows portable-package job have passed their recorded baselines. The coordinated release validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) also passed the upstream FATE suite and all 14 DirectShow tests, including six-tag seek and A/V synchronization. See [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
 
 ## Original ACM codec
 
