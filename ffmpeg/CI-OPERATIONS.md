@@ -39,8 +39,8 @@ Do not run a full build merely because documentation or status files changed. Re
 
 - Use `paths` filters to map each workflow to its actual inputs; exclude documentation/status-only changes.
 - Avoid overlapping triggers that rebuild unrelated components.
-- Review `directshow.yml` against the `directshow-six-tag` job embedded in `ffmpeg-windows-package.yml`. Consolidate the graph-test build so it runs once; retain a separate packaging step only if a distinct distributable is required.
-- Narrow `mf-transform.yml` so FFmpeg patch-only edits do not automatically rebuild the MFT. Keep only paths required to compile/test/package the MFT and bridge.
+- The standalone `directshow.yml` workflow is removed. Keep DirectShow graph tests and preview packaging in the single `directshow-six-tag` job inside `ffmpeg-windows-package.yml`.
+- `mf-transform.yml` is scoped to MFT and shared codec-library inputs. FFmpeg patch-only and DirectShow-only edits must not rebuild the MFT.
 - Add workflow-level concurrency groups with `cancel-in-progress: true` for superseded pushes on the same branch, except release jobs and any run whose artifacts are still required by a downstream workflow.
 - Prefer one orchestrating integration workflow with dependent jobs over separate push-triggered workflows that repeat checkout, toolchain setup, and compilation.
 - Keep manual dispatch for expensive full integration runs. Do not use manual dispatch as a substitute for targeted automatic checks.
@@ -55,7 +55,7 @@ Artifacts are temporary CI outputs, not a second source repository.
 - Use short retention: 1–3 days for transient build/fixture outputs; up to 7 days for diagnostics or preview packages. Release assets belong in GitHub Releases, not indefinite Actions artifacts.
 - Use unique artifact names only when matrix jobs need separate outputs; otherwise avoid creating many near-identical names.
 - Before deleting artifacts, list and review the selection. Keep the newest three artifacts per name as a conservative initial cleanup policy. Delete older artifacts only after confirming the newest packages/fixtures remain available.
-- The cleanup helper defaults to dry-run and requires explicit `-Apply` to delete. It uses the GitHub CLI and Actions write permission.
+- The cleanup helper defaults to dry-run and requires explicit `-Apply` plus typing `DELETE` to delete. It uses the GitHub CLI and Actions write permission. By default it only touches `ffmpeg-integration`; artifacts from `master` and other branches are preserved.
 
 ### Initial cleanup procedure
 
@@ -64,27 +64,27 @@ From a clone of this repository, with GitHub CLI authenticated and Actions write
 ```powershell
 gh auth status
 gh repo set-default arubinosalamander/OggVorbisCodecforMSACM-modernization
-./.github/scripts/prune-actions-artifacts.ps1
+pwsh -NoProfile -File .github/scripts/prune-actions-artifacts.ps1
 ```
 
 Review the counts and names. If the selection is correct:
 
 ```powershell
-./.github/scripts/prune-actions-artifacts.ps1 -Apply
+pwsh -NoProfile -File .github/scripts/prune-actions-artifacts.ps1 -Apply
 ```
 
 To retain more than three artifacts per name:
 
 ```powershell
-./.github/scripts/prune-actions-artifacts.ps1 -KeepPerName 5
+pwsh -NoProfile -File .github/scripts/prune-actions-artifacts.ps1 -KeepPerName 5
 ```
 
 The script never deletes workflow runs or releases. Artifact deletion is irreversible; the dry-run is mandatory. The apply mode also requires typing `DELETE` at the confirmation prompt.
 
 ## Implementation sequence
 
-1. Establish this policy and take a baseline inventory.
-2. Reduce artifact volume and set short retention periods.
+1. [x] Establish this policy and take a baseline inventory.
+2. [x] Reduce artifact volume and set short retention periods.
 3. [x] Remove duplicate/overlapping workflow triggers and unnecessary uploads: the standalone `directshow.yml` workflow was removed and its packaging step moved into the existing DirectShow test job; MFT no longer uploads duplicate bridge/source archives.
 4. [x] Add concurrency cancellation and path-scoped jobs to patch check, Linux runtime, Windows package and MFT workflows.
 5. [ ] Consolidate repeated toolchain/build work further and pass reusable build outputs between dependent jobs where safe.
@@ -111,9 +111,9 @@ Implemented on `ffmpeg-integration`:
 - Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
 - Added workflow concurrency cancellation for superseded pushes to patch-check, Linux runtime, Windows package and MFT workflows.
 - Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
-- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run and retains the newest three artifacts per artifact name. At the latest inventory, keeping three per each of eight names leaves 24 artifacts and selects 1,012 of 1,036 artifacts (most of the 9.71 GiB) for deletion; review the live dry-run output before using `-Apply`.
+- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run, targets only `ffmpeg-integration`, and retains the newest three artifacts per name. Current inventory: 1,010 artifacts on `ffmpeg-integration` (9.70 GiB) and 26 on `master` (~15 MiB). It leaves 24 branch artifacts and selects 986 branch artifacts (~9.33 GiB) for deletion; all `master` artifacts are untouched. Review the live dry-run output before using `-Apply` and type `DELETE` at the confirmation prompt.
 
-The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The helper does not delete workflow run history. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
 
 
 ## Validation after first consolidation pass
