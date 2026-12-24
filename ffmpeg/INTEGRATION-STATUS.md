@@ -34,9 +34,9 @@ Branch: `ffmpeg-integration`
   - Non-seekable WAVE pipe input/output passed for all six tags.
   - Diagnostic artifact upload passed.
 - FFmpeg Windows test package run #202: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579210655
-  - Latest workflow configuration; runner setup was in progress at last inspection.
-- FFmpeg 9.1 Linux runtime run #323: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579220154
-  - Bridge build and FFmpeg patch/configure passed; FFmpeg CLI build was in progress.
+  - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
+- FFmpeg 9.1 Linux runtime run #323: **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579220154
+  - Complete six-tag WAV/Wave64/AVI matrix, 22050 Hz mono tests, and non-seekable pipe tests passed again.
 - FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
   - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
 - FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
@@ -48,6 +48,10 @@ Branch: `ffmpeg-integration`
   - FFmpeg build and package assembly passed; final package test had not reached a confirmed terminal result.
 - The separate Vorbis MFT Windows x64 workflow completed successfully for the current integration revisions, including commit `dd522ce064abc1f3cc3870dadc1884e770edb524`.
 - Workflow path filters now exclude progress and documentation files (`ffmpeg/INTEGRATION-STATUS.md`, FFmpeg design/readme files, and DirectShow design/readme files) so documentation-only updates do not launch full codec builds. Source and workflow changes still trigger CI.
+
+## FFmpeg seek-to-zero regression added
+
+Commits `14ec3e5f4084d891ed3c8c53642c313738928918` and `71fd209b7083e03d369dd8ff6919787c04d6bacc` add an explicit `-ss 0` test for every WAVE tag on Linux and Windows. This checks that an FFmpeg decoder flush at the start of the stream does not discard the first audio page as if it were nonzero-seek preroll. Linux run #324 is queued to validate it; Windows package run #203 will validate the Windows path.
 
 ## DirectShow seek assertion refinement
 
