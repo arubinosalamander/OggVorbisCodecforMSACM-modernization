@@ -216,7 +216,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
             REFERENCE_TIME current=0;
             hr=seek->GetCurrentPosition(&current);
             std::fprintf(stderr,"Active seek GetCurrentPosition: hr=0x%08lx position=%lld\\n",static_cast<unsigned long>(hr),static_cast<long long>(current));
-            if (FAILED(hr) || current<45000000 || current>60000000) {
+            if (FAILED(hr) || current<48000000 || current>52000000) {
                 std::fprintf(stderr,"Running seek position was not applied: %lld\\n",static_cast<long long>(current));
                 hr=E_FAIL; goto cleanup;
             }
@@ -238,7 +238,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
             if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment; pre=%zu total=%zu\\n",pre_seek_samples,capture->sample_starts.size()); hr=E_FAIL; goto cleanup; }
             const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
             const size_t length=(4096/frame)*frame;
-            const size_t lo=(rate*5/frame)*frame, hi=std::min(baseline.size(),(rate*8/frame)*frame);
+            // The filter trims page preroll to the requested segment boundary.
+            // Keep this PCM match window tight so a one-second periodic-fixture
+            // alias cannot make a mis-seek appear successful.
+            const size_t lo=(rate*48/10/frame)*frame;
+            const size_t hi=std::min(baseline.size(),(rate*52/10/frame)*frame);
             if (!length || capture->pcm.size()<post_seek_offset+length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
             auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
                                 capture->pcm.begin()+post_seek_offset,capture->pcm.begin()+post_seek_offset+length);
