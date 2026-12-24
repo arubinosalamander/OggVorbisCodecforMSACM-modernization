@@ -352,6 +352,37 @@ void test_mode(const Mode& mode) {
 
     check(ovcm_decoder_reset(decoder, 0), "post-truncation decoder reset");
 
+    // Model a transport reconnect/discontinuity: discard all old parser,
+    // packet and synthesis state, then feed a fresh stream from its beginning.
+    // The restarted stream must reproduce the original PCM byte-for-byte.
+    std::vector<uint8_t> reconnected;
+    for (size_t offset = 0; offset < compressed.size();
+         offset += compressed_chunk) {
+        const size_t count = (offset + compressed_chunk <= compressed.size())
+            ? compressed_chunk : compressed.size() - offset;
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
+            &pcm, &pcm_size, &first_sample), "reconnected stream push");
+        if (pcm_size && first_sample < 0) {
+            std::fprintf(stderr,
+                "mode %04x: reconnected PCM has no granule position\\n",
+                mode.tag);
+            std::exit(1);
+        }
+        append(reconnected, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(decoder), "reconnected stream finish");
+    if (reconnected != decoded) {
+        std::fprintf(stderr,
+            "mode %04x: discontinuity reset changed restarted PCM\\n",
+            mode.tag);
+        std::exit(1);
+    }
+    check(ovcm_decoder_reset(decoder, 0),
+        "post-reconnect decoder reset");
+
     // Exercise repeated decoder resets as FFmpeg does after timestamp seeks.
     // Each reset begins at a complete Ogg page; the first audio page is preroll.
     const std::vector<size_t> pages = page_offsets(compressed);
