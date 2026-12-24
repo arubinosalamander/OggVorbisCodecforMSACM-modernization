@@ -1,6 +1,7 @@
 # FFmpeg integration status
 
 Last updated: 2026-12-24
+Working branch: `ffmpeg-integration`
 
 This is the technical handoff log for FFmpeg integration and the related DirectShow playback/seek work. Record only technical findings, code changes, test results, and CI links. Do not add personal or account-identifying information.
 
