@@ -152,6 +152,10 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
             test -s "seek-zero-$name.wav"
             python compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0
+            # A near-start seek must retain audio when no earlier audio page exists for preroll.
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0.1 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
+            test -s "seek-near-zero-$name.wav"
+            python compare_seek.py "decoded-$name.wav" "seek-near-zero-$name.wav" 0.1
             for seek_at in 1 5 9; do
               echo "WAV seek: $tag at ${seek_at}s"
               seek_log_level=error
