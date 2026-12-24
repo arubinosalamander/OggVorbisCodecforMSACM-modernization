@@ -40,10 +40,47 @@ These formats are not interchangeable with current Vorbis extradata.
 
 ## Windows portable package quick start
 
-The Windows x64 ZIP contains `ffmpeg.exe`, the OVCM bridge DLL, and the runtime DLLs
-required by this build. Keep all DLLs in the same directory as `ffmpeg.exe`; do
-not separate or remove them. The package runs without an installed MSYS2
-environment or an MSYS2 runtime directory on `PATH`.
+The Windows x64 ZIP contains `ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe`, the OVCM
+bridge DLL, SDL2, and the runtime DLLs required by these tools. Keep all DLLs
+in the same directory as the executables; do not separate or remove them. The
+package runs without an installed MSYS2 environment or an MSYS2 runtime
+directory on `PATH`.
+
+`ffplay.exe` uses SDL2 for real-time audio/video playback, including audio
+decoded by the OVCM codec. `ffprobe.exe` inspects container and stream metadata.
+The FFmpeg build enables the Windows DirectShow (`dshow`) input device for
+capture from supported capture devices. The SDL output device is for video
+display; it is not a DirectSound or WASAPI audio output muxer. Stock FFmpeg
+9.1 does not provide `-f dsound` or `-f wasapi`; those require additional
+Windows audio-output device implementations and are not claimed by this build.
+
+Play an OVCM AVI file with synchronized video and audio:
+
+```bat
+ffplay.exe -i legacy.avi
+```
+
+Inspect streams and codec tags:
+
+```bat
+ffprobe.exe -v error -show_streams -show_format legacy.avi
+```
+
+List DirectShow capture devices:
+
+```bat
+ffmpeg.exe -list_devices true -f dshow -i dummy
+```
+
+Capture from a DirectShow audio device (replace the device name with one
+shown by the preceding command):
+
+```bat
+ffmpeg.exe -f dshow -i audio="Microphone (device name)" -c:a ovcm -tag:a 0x674f -b:a 450000 capture.avi
+```
+
+Physical speaker playback and capture-device operation require a Windows host
+with available devices; CI uses a headless SDL audio backend.
 
 Check that the legacy codec is registered:
 
