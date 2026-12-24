@@ -1,8 +1,8 @@
 # Project status and handoff
 
-Snapshot: 2026-12-25 02:58 JST  
+Snapshot: 2026-12-25 03:05 JST  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: 6c1264f1fa1a41391b79b3eb77f9c00906b281a4
+Branch HEAD at snapshot: 87f2b6f11db43985a6a767c83750300f92d7ea08
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -17,7 +17,7 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Original ACM | Preserved | [Original README](readme.txt) |
 | MFT / CLI | CI passing | Windows run [51635098430](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51635098430): 4/4 CTests, COM registration and packaging passed. Added regression for truncation of the final Ogg audio page across Mode 3 format/quality combinations; complete PCM from preceding pages remains byte-identical. |
 | DirectShow | Core seek/Stop-Run/segment-stop and A/V timestamp matrices pass | [PCM/seek matrix 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759): 7/7 legacy plus six tags; all segment-stop PCM matched the full-decode prefix byte-for-byte; Stop/Run alignment stayed within 1,024 frames. Repeat [run 51634827957](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634827957) passed 7/7 seek/Stop-Run/segment-stop and 6/6 A/V timestamp tests. The static-fixture A/V metrics remain 0 start delta, 38.08 ms full-playback end delta, and 0–64.31 ms segment-stop end delta. A dependency-free moving-picture AVI generator and per-frame content-variation assertion have been added; validation is running in [run 51636671547](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51636671547). |
-| Full Windows package | Prior run passed; latest rerun in progress | [Run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283) passed both package and DirectShow jobs. Rerun [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197): package job passed; DirectShow integration CTest is in progress. |
+| Full Windows package | Prior run passed; latest rerun in progress | [Run 51625854283](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51625854283) passed both package and DirectShow jobs. Rerun [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197): package job passed; seven seek/Stop-Run/segment-stop tests passed; six A/V tests failed because the full workflow supplied audio-only fixtures. The workflow fixture-generation gap is corrected in [run 51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681). |
 | FFmpeg | Six-tag round-trip/runtime and portable Windows package baselines pass; stable-release qualification remains open | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux baseline 51581097672](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672). |
 | CI / operations | Retention policy documented; inventory current | [CI operations](ffmpeg/CI-OPERATIONS.md). No workflow runs or artifacts deleted in this work. |
 
@@ -28,13 +28,13 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 - Stop/Run alignment remains within the established 1,024-frame limit; two generated tags reached the limit exactly. Do not relax this bound.
 - Six generated tags pass A/V timestamp alignment for full playback and segment-stop. This checks sample timestamps; it does not prove visible synchronization with moving picture content because the current AVI video track is static.
 - The shared decoder regression suite now truncates the final audio Ogg page by one byte and verifies that previously decoded complete-page PCM remains an exact prefix. Windows MFT CI passed 4/4 with this test.
-- The full Windows package + DirectShow rerun is [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197); the package job succeeded and the DirectShow matrix is running. The targeted static-fixture rerun [51634827957](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634827957) passed 7/7 and 6/6. The moving-picture frame-content matrix [51636671547](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51636671547) is in progress. Do not mark the latter two workflows passed until their conclusions are success.
+- The full Windows rerun [51634923197](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634923197) failed only in its six A/V tests because the DirectShow job had downloaded audio-only fixtures. The full workflow now regenerates video-bearing fixtures from the same-run FFmpeg artifact; corrected run [51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681) is in progress. The targeted static-fixture rerun [51634827957](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51634827957) passed 7/7 and 6/6. The moving-picture frame-content matrix [51636671547](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51636671547) is in progress. Do not mark the latter two workflows passed until their conclusions are success.
 
 ## Open work, in priority order
 
-1. Verify full Windows rerun 51634923197, including the PCM-prefix and six-tag A/V CTests; inspect logs and artifacts.
-2. Verify moving-picture generation and frame-content checks in run 51636671547; if successful, switch the full Windows workflow's video source to the generated moving AVI and rerun integration.
-3. Once full integration is confirmed, close issue #3 if its segment-stop and seek/Stop-Run acceptance criteria remain satisfied.
+1. Verify moving-picture generation and frame-content checks in run 51636671547.
+2. Verify corrected full integration run 51638261681, including the six video-bearing A/V CTests.
+3. Once the corrected full integration passes, close issue #3 if its segment-stop and seek/Stop-Run acceptance criteria remain satisfied.
 5. Expand pause/resume, reconnect/discontinuity, malformed/truncated AVI and Ogg, original-codec fixture, FFmpeg FATE and real-world media coverage.
 6. Recheck portable packaging and compatibility before any stable release.
 
