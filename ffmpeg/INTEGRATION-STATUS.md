@@ -34,18 +34,20 @@ Branch: `ffmpeg-integration`
   - Non-seekable WAVE pipe input/output passed for all six tags.
   - Diagnostic artifact upload passed.
 - FFmpeg Windows test package run #204: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579903390
-  - Latest commit includes seek-to-zero tests and additional DirectShow segment-stop diagnostics; runner setup was in progress.
+  - Latest commit includes seek-to-zero tests and additional DirectShow segment-stop diagnostics; FFmpeg patch application was in progress.
 - FFmpeg Windows test package run #203: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579885290
-  - Includes seek-to-zero tests for all six WAVE tags; runner setup was in progress.
+  - Includes seek-to-zero tests for all six WAVE tags; MSYS2 setup was in progress.
 - FFmpeg 9.1 Linux runtime run #324: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579878567
   - New regression: `-ss 0` must preserve the first audio page after FFmpeg flush; run was in configure stage.
 - FFmpeg 9.1 Linux runtime run #323: **success** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579220154
   - Complete six-tag WAV/Wave64/AVI matrix, 22050 Hz mono tests, and non-seekable pipe tests passed again.
 - FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
-  - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
+  - Windows package build, portable package assembly, runtime-isolated smoke/seek tests, and artifact uploads passed.
+  - Dependent DirectShow job downloaded all six fixtures and built/configured the graph test; DirectShow graph build was in progress.
 - FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
-  - Bridge build, FFmpeg patch, FFmpeg compilation, and portable package assembly passed.
-  - Runtime-isolated portable package smoke/seek matrix is now running; DirectShow six-tag job awaits the package/fixture job.
+  - Windows package build, portable package assembly, runtime-isolated smoke/seek tests, and artifact uploads passed.
+  - Artifacts: `ovcm-ffmpeg-windows-x64` (~45.2 MB) and `ovcm-directshow-avi-fixtures` (~1.1 MB).
+  - Dependent DirectShow six-tag graph/active-seek test was running; no final result yet.
 - FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
   - FFmpeg compilation passed; portable package assembly was in progress at last inspection.
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
@@ -66,7 +68,7 @@ Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback s
 - `IMediaSeeking::GetCurrentPosition` must now be within 4.8–5.2 seconds after requesting 5 seconds (previously 4.5–6.0 seconds).
 - The PCM match is restricted to the 4.8–5.2 second baseline window rather than 5–8 seconds. This prevents a periodic test signal from allowing a one-second seek error to match elsewhere in the baseline.
 - The output timestamp is still not used as an absolute seek criterion because DirectShow may rebase sample times for a new segment. The test uses requested position, discontinuity, and PCM content.
-- The Windows runs #203/#204 will validate this stricter assertion across the six AVI tags.
+- Windows runs #203/#204 will validate this stricter assertion across the six AVI tags.
 
 ## Immediate next checks
 
