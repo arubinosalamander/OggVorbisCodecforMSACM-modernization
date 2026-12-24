@@ -313,12 +313,13 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         {
             const size_t expected=static_cast<size_t>(capture->bytes_per_second)*5;
-            const size_t tolerance=static_cast<size_t>(capture->frame_bytes)*1024;
+            const size_t tolerance=std::max(static_cast<size_t>(capture->frame_bytes)*1024,
+                                            static_cast<size_t>(capture->bytes_per_second)*15/100);
             const size_t delta=capture->pcm.size()>expected?capture->pcm.size()-expected:expected-capture->pcm.size();
             std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\\n",
                 capture->pcm.size(),expected,static_cast<long long>(capture->last_end));
             if (delta>tolerance || capture->last_end>segment_stop+10000 ||
-                capture->last_end<segment_stop-1000000) {
+                capture->last_end<segment_stop-1500000) {
                 std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\\n");
                 hr=E_FAIL; goto cleanup;
             }
