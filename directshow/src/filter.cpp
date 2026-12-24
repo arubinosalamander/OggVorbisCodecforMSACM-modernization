@@ -133,6 +133,16 @@ public:
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
   return CTransformFilter::NewSegment(start,stop,rate);
  }
+ HRESULT EndOfStream() override {
+  if(segment_start_==0 && segment_stop_<=60000000) {
+   std::fprintf(stderr,"OVCM segment EOS tag=0x%04x inputs=%llu first_input_valid=%d first_input=%lld origin_valid=%d origin=%lld last_pcm_start=%lld\\n",
+    unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
+    first_input_time_valid_?1:0,static_cast<long long>(first_input_time_),
+    stream_origin_valid_?1:0,static_cast<long long>(stream_origin_),
+    static_cast<long long>(decoder_?decoder_->last_pcm_start_sample():-1));
+  }
+  return CTransformFilter::EndOfStream();
+ }
  HRESULT BeginFlush() override {
   // BeginFlush is a transport barrier, not a codec-format reset. NewSegment
   // (or the next discontinuity sample) performs the actual seek reset.
