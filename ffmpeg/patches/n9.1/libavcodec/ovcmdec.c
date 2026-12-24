@@ -125,8 +125,19 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     memcpy(frame->data[0], pcm, pcm_size);
     ovcm_bridge_free(pcm);
 
-    if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
-        avctx->pkt_timebase.den > 0) {
+    /*
+     * WAV/Wave64 use a sample-based time base (1/sample_rate), so the
+     * decoder's Ogg granule-derived first_sample is the precise timestamp.
+     * AVI uses the container's byte-rate time base; preserve its packet PTS
+     * instead of replacing it with a granule timestamp that may differ due
+     * to muxer priming, page packing, or variable-rate padding.
+     */
+    if (avpkt->pts != AV_NOPTS_VALUE &&
+        !(avctx->pkt_timebase.num == 1 &&
+          avctx->pkt_timebase.den == avctx->sample_rate)) {
+        frame->pts = avpkt->pts;
+    } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
+               avctx->pkt_timebase.den > 0) {
         frame->pts = av_rescale_q(first_sample,
             (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
     } else {
