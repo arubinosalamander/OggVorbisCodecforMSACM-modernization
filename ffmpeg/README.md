@@ -78,7 +78,8 @@ muxer and demuxer for non-seekable PCM pipe validation.
 - [ ] WAV/Wave64/AVI seek/preroll at multiple timestamps across all six tags,
       comparing seeked PCM against the corresponding full-decode segment;
       also verify the supplied legacy AVI fixture, 22050 Hz mono, and OVCM
-      WAVE/raw-PCM pipe streaming (Windows CI rerun pending after test-harness fix).
+      WAVE pipe streaming for all six tags and raw `s16le` pipe fidelity at
+      22050 Hz mono (Windows CI rerun pending after test-harness fix).
 - [x] AVI seek/preroll and decoder reset runtime validation on Linux.
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
