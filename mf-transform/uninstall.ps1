@@ -1,7 +1,12 @@
 param(
     [Parameter(Position=0)]
-    [string]$DllPath = (Join-Path $PSScriptRoot "..\build-mf\Release\vorbis_mf.dll")
+    [string]$DllPath
 )
+if ([string]::IsNullOrWhiteSpace($DllPath)) {
+    $packagedDll = Join-Path $PSScriptRoot "vorbis_mf.dll"
+    $buildDll = Join-Path $PSScriptRoot "..\build-mf\Release\vorbis_mf.dll"
+    $DllPath = if (Test-Path -LiteralPath $packagedDll) { $packagedDll } else { $buildDll }
+}
 $ErrorActionPreference = "Stop"
 function Test-Administrator {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
