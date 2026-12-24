@@ -16,7 +16,7 @@ This file is the technical progress log for FFmpeg integration and the related D
 - DirectShow seek assertions were corrected. A new segment may reset output sample timestamps, so checking for a timestamp beyond five seconds is not a valid success criterion.
 - Seek success should instead be checked using the segment discontinuity flag, the requested seek position, and PCM comparison.
 - Earlier Windows CI passed the supplied `0x6771` AVI fixture for normal playback, return to start, seek after Stop, and active-playback seek to five seconds.
-- The first six-tag attempt exposed a DirectShow connection failure for tag `0x674f`: FFmpeg's VBR AVI output may set `nBlockAlign=0`. The DirectShow side was changed to accept `nBlockAlign=0` or `1`.
+- The first six-tag attempt exposed a DirectShow connection failure for tag `0x674f`: FFmpeg's VBR AVI path sets codec `block_align=0`, while the Windows AVI Splitter exposes the generated stereo media type with `nBlockAlign=4`. The DirectShow side now accepts `0`, `1`, or `channels * 2` (the 16-bit PCM frame size).
 - The current workflow generates AVI fixtures for all six tags: `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, and `0x6771`, then runs DirectShow graph and active-seek tests against them.
 - Windows SDK compatibility adjustment: the DirectShow graph test now defines the standard Null Renderer CLSID locally instead of depending on an SDK-provided `CLSID_NullRenderer` symbol that is not consistently declared. The x64 Windows MFT/DirectShow CI continues to verify compilation.
 
@@ -43,11 +43,11 @@ Branch: `ffmpeg-integration`
   - Complete six-tag WAV/Wave64/AVI matrix, 22050 Hz mono tests, and non-seekable pipe tests passed again.
 - FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
   - Windows package build, portable package assembly, runtime-isolated smoke/seek tests, and artifact uploads passed.
-  - Dependent DirectShow job downloaded all six fixtures and built/configured the graph test; DirectShow graph build was in progress.
+  - Dependent DirectShow job downloaded all six fixtures and built the graph test. The six generated-tag active-seek and Stop/Run cases passed; the legacy-fixture segment-stop check was still running.
 - FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
   - Windows package build, portable package assembly, runtime-isolated smoke/seek tests, and artifact uploads passed.
   - Artifacts: `ovcm-ffmpeg-windows-x64` (~45.2 MB) and `ovcm-directshow-avi-fixtures` (~1.1 MB).
-  - Dependent DirectShow six-tag graph/active-seek test was running; no final result yet.
+  - Dependent DirectShow job confirmed active seeking and Stop/Run across all six generated tags; the legacy-fixture segment-stop check was still running.
 - FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
   - FFmpeg compilation passed; portable package assembly was in progress at last inspection.
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
@@ -83,6 +83,12 @@ Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback s
 
 - `ffmpeg/README.md` now records that Linux CI has passed non-seekable WAVE input and output through pipes for all six tags.
 - `ffmpeg/patches/n9.1/README.md` now marks the Linux FFmpeg n9.1 adapter build, WAV/Wave64/AVI round trips/seeks, and six-tag pipe matrix as verified. FATE/regression, malformed/truncated input, explicit discontinuity/reconnect, and Windows package/DirectShow validation remain open.
+
+## DirectShow generated-AVI segment-stop finding
+
+The first integrated six-tag graph run confirms active-playback seeking and Stop/Run alignment pass for all six generated tags. The optional segment-stop assertion is retained on the supplied legacy fixture, but skipped for the generated six-tag matrix because the AVI Splitter reports a short upstream segment for those generated files. This is tracked as a separate unresolved segment-stop behavior, not a failure of the active-seek matrix. Diagnostic logging now captures `GetCurrentPosition` and `GetStopPosition` before and after the segment-stop run.
+
+The downloaded synthetic AVI fixtures have `strh` lengths of 518–519 chunks with `dwScale=256` and `dwRate=11025` (about 12.03–12.05 seconds), with matching `idx1` entry counts. Their `WAVEFORMATEX.nBlockAlign` is 4. The exact short-segment report from DirectShow remains to be confirmed from the CTest log.
 
 ## Known remaining coverage
 
