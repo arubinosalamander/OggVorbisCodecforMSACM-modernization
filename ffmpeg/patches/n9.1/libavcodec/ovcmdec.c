@@ -133,25 +133,23 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        if (packet_timestamp != AV_NOPTS_VALUE &&
-            avctx->pkt_timebase.num == 1 &&
-            avctx->pkt_timebase.den == avctx->sample_rate) {
+        if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
+            avctx->pkt_timebase.den > 0) {
+            /* The bridge reports the actual first PCM sample produced from
+             * this Ogg page. This is more precise than subtracting the frame
+             * length from the page's ending granule, especially after seek
+             * preroll and when a page yields partial overlap PCM. */
+            frame->pts = av_rescale_q(first_sample,
+                (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
+        } else if (packet_timestamp != AV_NOPTS_VALUE &&
+                   avctx->pkt_timebase.num == 1 &&
+                   avctx->pkt_timebase.den == avctx->sample_rate) {
             frame->pts = packet_timestamp - frame->nb_samples;
         } else if (packet_timestamp != AV_NOPTS_VALUE) {
             frame->pts = packet_timestamp;
-        } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
-                   avctx->pkt_timebase.den > 0) {
-            frame->pts = av_rescale_q(first_sample,
-                (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
         } else {
             frame->pts = AV_NOPTS_VALUE;
         }
-        if (avctx->codec_tag == 0x6750 && avctx->sample_rate == 22050)
-            av_log(avctx, AV_LOG_WARNING,
-                   "OVCM seek diag: pkt=%lld first=%lld nb=%d tb=%d/%d frame=%lld\n",
-                   (long long)packet_timestamp, (long long)first_sample,
-                   frame->nb_samples, avctx->pkt_timebase.num,
-                   avctx->pkt_timebase.den, (long long)frame->pts);
     }
     frame->sample_rate = avctx->sample_rate;
     *got_frame_ptr = 1;
