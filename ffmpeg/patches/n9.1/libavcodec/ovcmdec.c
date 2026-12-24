@@ -174,7 +174,8 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                 const AVDictionaryEntry *entry = av_dict_get(dict, "ovcm_granule_origin", NULL, 0);
                 if (entry && frame->pts != AV_NOPTS_VALUE) {
                     const int64_t origin = strtoll(entry->value, NULL, 10);
-                    if (origin >= 0 && frame->pts >= INT64_MIN + origin)
+                    if ((origin >= 0 && frame->pts >= INT64_MIN + origin) ||
+                        (origin < 0 && frame->pts <= INT64_MAX + origin))
                         frame->pts -= origin;
                 }
             }
