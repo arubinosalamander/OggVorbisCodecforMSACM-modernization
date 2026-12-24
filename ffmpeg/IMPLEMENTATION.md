@@ -115,6 +115,12 @@ AVPacket. It must preserve delayed output and flush all pending packets at EOF.
    This avoids relying on the container's average-byte-rate estimate. The
    page reader must also work on non-seekable pipes and must not buffer the
    complete stream.
+
+   AVI audio packets may carry DTS without PTS. The decoder adapter preserves
+   packet PTS, falling back to DTS, when the packet time base is container-
+   defined; WAV/Wave64 instead use the exact sample positions derived from Ogg
+   granules. This keeps demuxer seeking and decoded-frame timestamps on the
+   same timeline.
 6. Ensure the WAV muxer writes the selected legacy WAVE tag and the exact
    mode-specific extra data. Verify AVI stream format chunks carry the same
    data.
