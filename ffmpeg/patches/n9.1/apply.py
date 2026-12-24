@@ -337,7 +337,7 @@ replace_once(
     if (!avformat_index_get_entries_count(st))
         return AVERROR_INVALIDDATA;
     av_log(s, AV_LOG_DEBUG,
-           "indexed %d OVCM Ogg pages for serial %d seeking\n",
+           "indexed %d OVCM Ogg pages for serial %d seeking\\n",
            avformat_index_get_entries_count(st), audio_serial);
     wav->ovcm_index_built = 1;
     return 0;
