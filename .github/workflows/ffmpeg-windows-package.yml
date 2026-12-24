@@ -17,9 +17,6 @@ on:
       - '!ffmpeg/patches/n9.1/README.md'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
-      - 'directshow/**'
-      - '!directshow/README.md'
-      - '!directshow/SEEKING_DESIGN.md'
       - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
@@ -236,7 +233,7 @@ jobs:
           name: ovcm-directshow-avi-fixtures
           path: ovcm-ffmpeg-test/directshow-avi-fixtures/
           if-no-files-found: warn
-          retention-days: 1
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
