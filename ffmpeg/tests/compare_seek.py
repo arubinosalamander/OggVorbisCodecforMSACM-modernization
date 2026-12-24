@@ -75,7 +75,9 @@ def main():
 
     # Decimated coarse scan avoids aliasing a narrow PCM correlation peak;
     # refine the best candidate sample-by-sample for an exact alignment.
-    coarse_step = 10
+    # Check every candidate shift in the bounded window. A 10-sample stride
+    # can alias periodic fixtures (for example, a 440 Hz tone at 22.05 kHz).
+    coarse_step = 1
     coarse_shifts = list(range(-max_shift, max_shift + 1, coarse_step))
     if coarse_shifts[-1] != max_shift:
         coarse_shifts.append(max_shift)
