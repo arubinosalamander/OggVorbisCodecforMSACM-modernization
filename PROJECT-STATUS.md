@@ -147,3 +147,12 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 - [x] All six generated tags retained Stop/Run PCM alignment at 1,024 frames. All six moving-picture A/V cases passed; full-playback start/end deltas were zero, and segment-stop end deltas stayed within the 80 ms tolerance.
 - [x] Independent DirectShow run [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) passed 13/13 tests.
 - [x] Issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) closed as completed after both latest-code DirectShow matrices passed.
+
+
+## Latest continuation (2026-12-25)
+
+- Branch HEAD: `ef5a6a4407073d51b09ed079547536bf1f9989b9`.
+- Updated Bark analysis output in `src/libvorbis/lib/analysis.c` to promote `j` and `n` to `double` before arithmetic. Source types are both `int`; the change explicitly uses double-precision arithmetic. The commit is `2aa4e931c9dd330c41e28d8e743c7cd9b383572e`. MFT CI passed on that commit; FFmpeg runtime and Windows package workflows were still running at the last inventory.
+- Added an all-six-mode bridge regression for decoder reconnect/discontinuity: reset parser, Ogg packet and synthesis state, replay the complete stream, and require byte-identical PCM to the initial decode. Test commit: `87206ec1e28755c06c69d53897f75d839c4f1c54`. Fixed diagnostic newline escaping in follow-up commit `ef5a6a4407073d51b09ed079547536bf1f9989b9`.
+- CI for the reconnect test commit: patch check run [51663812855](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812855) in progress; Linux runtime [51663812868](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812868) and Windows package [51663812875](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51663812875) pending. These runs target `87206ec1`; they do not include the subsequent diagnostic-only commit unless a new run is created.
+- Remaining non-security work: obtain a legitimate original-`vorbis.acm` encoded fixture (the checked-in `test-data/OVCM.AVI` is locally authored and not documented as original ACM output); run upstream FATE with the external sample corpus; broaden malformed AVI/Ogg and real-world media coverage; validate release packaging. Do not fabricate the original-codec fixture.
