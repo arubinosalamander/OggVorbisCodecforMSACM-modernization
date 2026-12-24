@@ -133,3 +133,24 @@ The workflow and package review confirms these concrete gaps; none should be rep
 - The release workflow should build the three packages in separate jobs, upload each ZIP as a named artifact, and use a fourth job with `needs: [mft-cli-package, directshow-package, ffmpeg-package]` to download and publish exactly those three ZIPs. The publish job must use the default success-only dependency behavior; no `always()` publication path is permitted.
 
 This audit is a design/review record only. The three-job package pipeline and its clean staging scripts remain to be implemented and dry-run on the candidate commit.
+
+
+## 11. Master-only shared-change applicability audit (2026-12-25)
+
+The 23 commits reachable from `master` but not from `ffmpeg-integration` were reviewed at the commit/file-scope level, excluding security-alert/configuration work from this audit. The goal is to carry forward applicable product/CI fixes without blindly merging the entire divergent history or rewriting historical snapshots.
+
+| Master-side change group | Feature-branch state | Forward action |
+|---|---|---|
+| Visual Studio per-user state cleanup and ignore rules | `.gitignore` already matches master; tracked user-state files are not part of the feature tree | Retain current cleanup; no duplicate cherry-pick |
+| Active-branch Windows CI triggers | Feature workflows already target the integration and DirectShow development branches; trigger coverage still needs review when preparing the final master-based integration branch | Reconcile triggers during master integration |
+| MFT registration scripts and package inclusion | Feature install/uninstall scripts match master; MFT workflow packages both scripts | Already present; retain |
+| MFT/DirectShow runtime prerequisite documentation | Feature component READMEs already state the x64 VC++ runtime prerequisite | Already present; retain |
+| DirectShow six-tag test isolation and fixture handling | Feature FFmpeg Windows workflow owns the six-tag fixture/graph matrix; the duplicate standalone `directshow.yml` is absent and the targeted workflow is the replacement | Preserve the feature-branch workflow design; verify full six-tag coverage in final integration |
+| Duplicate DirectShow workflow removal | Already reflected; `directshow.yml` is absent | No action |
+| Artifact cleanup scope | Feature operations guide already scopes cleanup to the integration branch | Update the documented branch name after snapshot rename; never clean historical branches |
+| Alpha release version correction | Feature release guide identifies `v0.1.0-alpha.3` as provisional | Already present; retain |
+| Upstream FATE workflow and NASM dependency | Feature branch has `ffmpeg-fate.yml` with NASM/rsync installation and bridge linking | Already present; retain and wait for actual suite result |
+
+No wholesale cherry-pick of the 23-commit set is appropriate: several changes are already represented by newer feature-branch implementations, some are operational history/status updates rather than source changes, and security-related changes are deliberately outside this review. The final integration branch must be based on current `master`, preserving its complete ancestry; the table above identifies forward-equivalent behavior, not permission to discard master history.
+
+Historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are snapshots and must remain untouched. New fixes belong on the active `ffmpeg-integration` branch (then on the master-based integration PR), not retroactively on historical refs.
