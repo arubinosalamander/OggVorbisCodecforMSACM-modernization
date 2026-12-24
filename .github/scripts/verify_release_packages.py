@@ -22,7 +22,7 @@ PACKAGES = {
         "required": {
             "vorbis_dshow.dll", "README.txt", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
-            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
         "product": "OVCM DirectShow filter",
     },
