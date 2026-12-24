@@ -185,7 +185,11 @@ replace_once(
                     AVDictionary *metadata = NULL;
                     size_t size = 0;
                     uint8_t *data;
-                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", wav->ovcm_origin, 0);
+                    /* Wave64's generic packet timestamp normalization has the
+                     * opposite initial-granule offset to RIFF/WAVE. */
+                    const int64_t origin = !strcmp(s->iformat->name, "w64")
+                        ? -wav->ovcm_origin : wav->ovcm_origin;
+                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
                     if (ret < 0) {
                         av_packet_unref(pkt);
                         return ret;
