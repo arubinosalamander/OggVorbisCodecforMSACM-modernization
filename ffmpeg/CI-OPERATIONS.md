@@ -153,3 +153,9 @@ The initial inventory is historical; after running the cleanup helper, record th
 
 - DirectShow targeted workflow #1 is running without an FFmpeg rebuild: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598100626
 - Windows package #239 is running after the workflow split: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51598094073
+
+## Execution environment and handoff (2026-12-24)
+
+- The user has no local repository checkout. Do not instruct them to run repository-relative PowerShell scripts, git pull, or commands requiring a local clone. Artifact deletion is currently being performed by the user; do not assume completion until confirmed.
+- Prefer the GitHub connector for repository inspection, edits, workflow logs and issue updates. If a repository script must run, arrange a GitHub-hosted workflow or another explicitly available remote execution path rather than assuming a local checkout. Confirm destructive operations separately.
+- Record this constraint in future handoffs. After the user completes artifact deletion, verify remaining counts and bytes through available remote capabilities; do not infer them from the dry-run.
