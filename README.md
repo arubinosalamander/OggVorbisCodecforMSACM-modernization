@@ -9,6 +9,7 @@ The original ACM implementation and its documentation are retained. The MFT and 
 - [Project status and next actions](PROJECT-STATUS.md) — start here for the current cross-component snapshot.
 - [Working agreement for AI and contributors](AGENTS.md) — repository-wide rules and reusable handoff template.
 - [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+- [Security policy](SECURITY.md) — private vulnerability reporting.
 
 ## Current integration handoff
 
