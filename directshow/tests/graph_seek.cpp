@@ -312,19 +312,21 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
         HRESULT graph_stop_before_hr=seek->GetStopPosition(&graph_stop_before);
         IMediaSeeking* splitter_seek=nullptr;
         HRESULT splitter_qi=split->QueryInterface(IID_PPV_ARGS(&splitter_seek));
+        HRESULT splitter_time_format_hr=SUCCEEDED(splitter_qi)
+            ? splitter_seek->SetTimeFormat(&TIME_FORMAT_MEDIA_TIME) : E_NOINTERFACE;
         REFERENCE_TIME splitter_duration=0, splitter_stop_before=0;
         HRESULT splitter_duration_hr=E_NOINTERFACE, splitter_stop_before_hr=E_NOINTERFACE;
-        if (SUCCEEDED(splitter_qi)) {
+        if (SUCCEEDED(splitter_time_format_hr)) {
             splitter_duration_hr=splitter_seek->GetDuration(&splitter_duration);
             splitter_stop_before_hr=splitter_seek->GetStopPosition(&splitter_stop_before);
         }
-        std::fprintf(stderr,"Segment-stop preflight graph_duration_hr=0x%08lx graph_duration=%lld graph_current_hr=0x%08lx graph_current=%lld graph_stop_hr=0x%08lx graph_stop=%lld splitter_qi=0x%08lx splitter_duration_hr=0x%08lx splitter_duration=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld\\n",
+        std::fprintf(stderr,"Segment-stop preflight graph_duration_hr=0x%08lx graph_duration=%lld graph_current_hr=0x%08lx graph_current=%lld graph_stop_hr=0x%08lx graph_stop=%lld splitter_qi=0x%08lx splitter_time_format_hr=0x%08lx splitter_duration_hr=0x%08lx splitter_duration=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld\\n",
             static_cast<unsigned long>(graph_duration_hr),static_cast<long long>(graph_duration),
             static_cast<unsigned long>(graph_current_before_hr),static_cast<long long>(graph_current_before),
             static_cast<unsigned long>(graph_stop_before_hr),static_cast<long long>(graph_stop_before),
-            static_cast<unsigned long>(splitter_qi),static_cast<unsigned long>(splitter_duration_hr),
-            static_cast<long long>(splitter_duration),static_cast<unsigned long>(splitter_stop_before_hr),
-            static_cast<long long>(splitter_stop_before));
+            static_cast<unsigned long>(splitter_qi),static_cast<unsigned long>(splitter_time_format_hr),
+            static_cast<unsigned long>(splitter_duration_hr),static_cast<long long>(splitter_duration),
+            static_cast<unsigned long>(splitter_stop_before_hr),static_cast<long long>(splitter_stop_before));
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,
                               &segment_stop,AM_SEEKING_AbsolutePositioning);
         {
