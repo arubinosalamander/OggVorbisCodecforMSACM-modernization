@@ -51,4 +51,4 @@ jobs:
           name: vorbis-directshow-x64
           path: vorbis-directshow-x64.zip
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
