@@ -70,6 +70,27 @@ IPin* pin(IBaseFilter* f, PIN_DIRECTION dir, unsigned index = 0) {
     }
     e->Release(); return nullptr;
 }
+void dump_guid(const GUID& g) {
+    std::fprintf(stderr,"%08lx-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+        static_cast<unsigned long>(g.Data1),g.Data2,g.Data3,g.Data4[0],g.Data4[1],
+        g.Data4[2],g.Data4[3],g.Data4[4],g.Data4[5],g.Data4[6],g.Data4[7]);
+}
+void dump_pin(const char* label, IPin* p) {
+    if (!p) { std::fprintf(stderr,"%s: missing pin\n",label); return; }
+    IEnumMediaTypes* types=nullptr;
+    HRESULT hr=p->EnumMediaTypes(&types);
+    if (FAILED(hr)) { std::fprintf(stderr,"%s: EnumMediaTypes 0x%08lx\n",label,static_cast<unsigned long>(hr)); return; }
+    AM_MEDIA_TYPE* mt=nullptr;
+    while (types->Next(1,&mt,nullptr)==S_OK) {
+        std::fprintf(stderr,"%s: major=",label); dump_guid(mt->majortype);
+        std::fprintf(stderr," subtype="); dump_guid(mt->subtype);
+        std::fprintf(stderr," format="); dump_guid(mt->formattype);
+        std::fprintf(stderr," bytes=%lu\n",static_cast<unsigned long>(mt->cbFormat));
+        if (mt->pUnk) mt->pUnk->Release();
+        CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
+    }
+    types->Release();
+}
 HRESULT connect(IGraphBuilder* g, IPin* a, IPin* b) {
     return a && b ? g->ConnectDirect(a,b,nullptr) : E_POINTER;
 }
@@ -99,6 +120,8 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     hr = g->AddFilter(split,L"AVI splitter");
     if (FAILED(hr)) { std::fprintf(stderr,"Add AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     a = pin(src,PINDIR_OUTPUT); b = pin(split,PINDIR_INPUT);
+    dump_pin("AVI source output",a);
+    dump_pin("AVI splitter input",b);
     hr = connect(g,a,b);
     if (FAILED(hr)) std::fprintf(stderr,"Connect AVI source to splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr));
     if (a) a->Release(); if (b) b->Release(); a = b = nullptr;
