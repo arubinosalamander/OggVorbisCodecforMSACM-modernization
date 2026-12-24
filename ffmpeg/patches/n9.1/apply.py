@@ -270,6 +270,7 @@ replace_once(
         const int32_t serial = (int32_t)AV_RL32(header + 14);
         const int continued = !!(header[5] & 0x01);
         if (serial != -1 && granule >= 0 && !continued) {
+            /* WAV stream time_base is 1/sample_rate, matching Ogg granules. */
             ret = av_add_index_entry(st, page_pos, granule, page_size, 0,
                                      AVINDEX_KEYFRAME);
             if (ret < 0)
