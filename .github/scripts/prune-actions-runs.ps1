@@ -52,12 +52,13 @@ function Add-RunRange {
     $endText = $EndUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     $createdRange = [uri]::EscapeDataString("$startText..$endText")
     $url = "repos/$Repository/actions/runs?branch=$Branch&per_page=100&created=$createdRange"
-    $pagesJson = gh api --paginate --slurp $url
-    if ($LASTEXITCODE -ne 0) { throw "Unable to list workflow runs for created range $startText..$endText." }
-    $pages = @($pagesJson | ConvertFrom-Json)
-    if ($pages.Count -eq 0) { return }
+    # Read only page one first. If the range exceeds the endpoint's 1,000-run
+    # cap, split before requesting the remaining pages.
+    $firstJson = gh api $url
+    if ($LASTEXITCODE -ne 0) { throw "Unable to inspect workflow runs for created range $startText..$endText." }
+    $first = $firstJson | ConvertFrom-Json
+    $total = [int]$first.total_count
     $script:runQueryCount++
-    $total = [int]$pages[0].total_count
     if ($total -gt 1000) {
         $spanTicks = $EndUtc.Ticks - $StartUtc.Ticks
         if ($spanTicks -le [TimeSpan]::TicksPerSecond) {
@@ -68,10 +69,15 @@ function Add-RunRange {
         Add-RunRange -StartUtc $mid -EndUtc $EndUtc
         return
     }
-    foreach ($page in $pages) {
-        foreach ($run in $page.workflow_runs) {
-            $script:allRunsById[[string]$run.id] = $run
-        }
+    $pagesJson = gh api --paginate --slurp $url
+    if ($LASTEXITCODE -ne 0) { throw "Unable to retrieve workflow runs for created range $startText..$endText." }
+    $pages = @($pagesJson | ConvertFrom-Json)
+    $rangeRuns = @($pages | ForEach-Object { $_.workflow_runs })
+    if ($rangeRuns.Count -ne $total) {
+        throw "Incomplete history range $startText..$endText: expected $total runs, retrieved $($rangeRuns.Count)."
+    }
+    foreach ($run in $rangeRuns) {
+        $script:allRunsById[[string]$run.id] = $run
     }
 }
 
