@@ -119,3 +119,17 @@ At review time, `master/.github/workflows/release.yml` has one combined Windows 
 - `vorbis-directshow-x64.zip`
 
 It has no FFmpeg package job, no three-way success gate, and no separate publish fan-in. The feature-branch `ffmpeg-windows-package.yml` produces a CI/test artifact named `ovcm-ffmpeg-windows-x64`; that artifact is not the clean release ZIP specified above. Therefore the coordinated release workflow and package staging remain implementation work, not completed functionality.
+
+
+## 10. Implementation audit (2026-12-25)
+
+The workflow and package review confirms these concrete gaps; none should be represented as completed release functionality:
+
+- Both `master` and `ffmpeg-integration` currently have a tag-triggered `release.yml` with one combined Windows job. It builds and publishes only MFT/CLI and DirectShow. There are no independent package jobs, no FFmpeg release ZIP, no artifact fan-in, and no all-three-success publication gate.
+- The existing `ffmpeg-windows-package.yml` is a CI test workflow, not the release implementation. Its ZIP currently includes `OVCM.AVI`, generated DirectShow fixtures, the full FFmpeg source tarball, configure log, seek comparison script, and test-generated files. Those are test inputs/diagnostics, not the end-user package boundary. It uploads the test artifact with a three-day retention.
+- That CI workflow clones the movable `n9.1` tag. The release workflow must pin and record the immutable FFmpeg commit resolved for the approved 9.1 source, and apply the repository patch against that exact source.
+- The existing MFT and DirectShow staging steps copy the binaries, scripts, README and Ogg/Vorbis license texts, but do not yet add the project root license, a build/source manifest, or a package-level NOTICE. These must be reviewed and added where applicable.
+- The clean FFmpeg package must be assembled from an empty staging directory and contain only `ffmpeg.exe`, the bridge DLL, runtime DLLs actually required on a clean PATH, user-facing README/compatibility notes, manifest, FFmpeg/project/codec/runtime notices and concise source/patch attribution. It must not contain the fixture AVI, generated test media, CI logs, comparison scripts, or a complete source/build tree.
+- The release workflow should build the three packages in separate jobs, upload each ZIP as a named artifact, and use a fourth job with `needs: [mft-cli-package, directshow-package, ffmpeg-package]` to download and publish exactly those three ZIPs. The publish job must use the default success-only dependency behavior; no `always()` publication path is permitted.
+
+This audit is a design/review record only. The three-job package pipeline and its clean staging scripts remain to be implemented and dry-run on the candidate commit.
