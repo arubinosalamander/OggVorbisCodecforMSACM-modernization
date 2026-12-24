@@ -199,13 +199,13 @@ replace_once(
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "  ret = av_get_packet(s->pb, pkt, size);\n  if (ret < 0)\n    return ret;\n  pkt->stream_index = 0;\n\n  return ret;\n",
-    "  if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n    return wav_read_ovcm_packet(s, wav, pkt, left);\n  ret = av_get_packet(s->pb, pkt, size);\n  if (ret < 0)\n    return ret;\n  pkt->stream_index = 0;\n\n  return ret;\n",
+    "    ret  = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    pkt->stream_index = 0;\n\n    return ret;\n",
+    "    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        return wav_read_ovcm_packet(s, wav, pkt, left);\n    ret  = av_get_packet(s->pb, pkt, size);\n    if (ret < 0)\n        return ret;\n    pkt->stream_index = 0;\n\n    return ret;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "  case AV_CODEC_ID_XMA2:\n    /* use generic seeking with dynamically generated indexes */\n    return -1;\n",
-    "  case AV_CODEC_ID_XMA2:\n    /* use generic seeking with dynamically generated indexes */\n    return -1;\n  case AV_CODEC_ID_OVCM:\n    /* OVCM pages are indexed by their granule positions. */\n    wav->ovcm_last_granule = -1;\n    return -1;\n",
+    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n",
+    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM:\n        /* OVCM pages are indexed by their granule positions. */\n        wav->ovcm_last_granule = -1;\n        return -1;\n",
 )
 print("OVCM-M adapters and codec/tag registrations applied.")
 print("Next: build the ovcm_ffmpeg_bridge DLL with the same MSVC toolchain,")
