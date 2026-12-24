@@ -41,9 +41,13 @@ def main():
         count = round(compare_seconds * rate)
         base = round(seek_seconds * rate) + guard
         if full.getnframes() < base + count + max_shift:
-            raise ValueError(f"{full_path}: not enough reference audio")
+            raise ValueError(
+                f"{full_path}: not enough reference audio "
+                f"({full.getnframes() / rate:.3f}s)")
         if seek.getnframes() < guard + count + max_shift:
-            raise ValueError(f"{seek_path}: not enough seek output")
+            raise ValueError(
+                f"{seek_path}: not enough seek output "
+                f"({seek.getnframes() / rate:.3f}s)")
 
     best_mean = None
     best_shift = None
