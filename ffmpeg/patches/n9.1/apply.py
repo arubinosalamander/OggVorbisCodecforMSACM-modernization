@@ -188,6 +188,11 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
+    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav->ovcm_last_granule = -1;\n\n    return 0;\n",
+)
+replace_once(
+    FF / "libavformat" / "wavdec.c",
     "    set_max_size(st, wav);\n\n    return 0;\n",
     "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM)\n        wav->ovcm_last_granule = -1;\n\n    return 0;\n",
 )
