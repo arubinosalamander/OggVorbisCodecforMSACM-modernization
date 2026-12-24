@@ -24,7 +24,6 @@ typedef struct OVCMDecoderContext {
     ovcm_decoder *decoder;
     uint32_t tag;
     uint32_t average_bytes_per_second;
-    unsigned debug_frames;
 } OVCMDecoderContext;
 
 static int ovcm_valid_tag(uint32_t tag)
@@ -126,32 +125,24 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     memcpy(frame->data[0], pcm, pcm_size);
     ovcm_bridge_free(pcm);
 
-    if (s->debug_frames < 12) {
-        av_log(avctx, AV_LOG_INFO,
-               "OVCM timestamp sample=%lld packet_pts=%lld packet_dts=%lld tb=%d/%d samples=%d\n",
-               (long long)first_sample, (long long)avpkt->pts,
-               (long long)avpkt->dts, avctx->pkt_timebase.num,
-               avctx->pkt_timebase.den, frame->nb_samples);
-        s->debug_frames++;
-    }
-
     /*
-     * Ogg granule positions are the authoritative PCM sample timeline for
-     * this codec in every container. AVI packet timestamps are estimated
-     * from compressed byte offsets and the nominal byte rate; they drift on
-     * VBR data and can insert leading/trailing silence or misalign seeks.
-     * Use the decoder's absolute first PCM sample whenever it is available,
-     * falling back to the container timestamp only before a granule exists.
+     * WAV/Wave64 use a sample-based time base (1/sample_rate), so the
+     * decoder's Ogg granule-derived first_sample is the precise timestamp.
+     * AVI uses the container's byte-rate time base; preserve its packet PTS
+     * (or DTS when AVI supplies no PTS) instead of replacing it with a granule
+     * timestamp that may differ due to muxer priming or variable-rate padding.
      */
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
-            avctx->pkt_timebase.den > 0) {
+        if (packet_timestamp != AV_NOPTS_VALUE &&
+            !(avctx->pkt_timebase.num == 1 &&
+              avctx->pkt_timebase.den == avctx->sample_rate)) {
+            frame->pts = packet_timestamp;
+        } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
+                   avctx->pkt_timebase.den > 0) {
             frame->pts = av_rescale_q(first_sample,
                 (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
-        } else if (packet_timestamp != AV_NOPTS_VALUE) {
-            frame->pts = packet_timestamp;
         } else {
             frame->pts = AV_NOPTS_VALUE;
         }
@@ -172,7 +163,6 @@ static av_cold int ovcm_decode_close(AVCodecContext *avctx)
 static av_cold void ovcm_decode_flush(AVCodecContext *avctx)
 {
     OVCMDecoderContext *s = avctx->priv_data;
-    s->debug_frames = 0;
     if (s->decoder && ovcm_decoder_reset(s->decoder, 1) < 0)
         av_log(avctx, AV_LOG_WARNING, "OVCM-M decoder reset failed: %s\n",
                ovcm_bridge_last_error());

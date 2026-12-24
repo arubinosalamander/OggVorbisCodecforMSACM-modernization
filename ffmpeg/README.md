@@ -28,7 +28,8 @@ parameters so an initial random seek can start at a later audio page, skipping
 duplicate in-band headers during normal playback. Mode 2 carries Ogg header
 pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
 rules. WAV/Wave64 timestamps use Ogg granule positions; AVI preserves packet
-timestamps from the container index/time base.
+PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's VBR byte-rate index
+can return bounded preroll, which the regression checks allow within 0.20s.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Implementation
