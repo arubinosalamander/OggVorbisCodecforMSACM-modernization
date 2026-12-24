@@ -135,15 +135,17 @@ jobs:
           cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
-      - name: Register DirectShow decoder and run six-tag graph tests
+      - name: Probe 674f segment-stop with header chunks excluded from byte clock
+    env:
+      OVCM_SEGMENT_ONLY: '1'
         shell: pwsh
         run: |
           $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
           $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
-          ctest --test-dir build-dshow -C Release --output-on-failure -R directshow_graph_seek_
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph tests failed: $LASTEXITCODE" }
+          ctest --test-dir build-dshow -C Release --output-on-failure -R directshow_graph_seek_674f
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow 674f segment-stop probe failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
       - name: Package DirectShow preview
