@@ -79,7 +79,7 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
-          for seek_at in 5 9;
+          for seek_at in 5 9; do
             ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i test-data/OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
             test -s "fixture-seek-$seek_at.wav"
             python3 ffmpeg/tests/compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20

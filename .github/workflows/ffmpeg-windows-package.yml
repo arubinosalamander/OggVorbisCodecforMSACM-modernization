@@ -112,7 +112,7 @@ jobs:
           test -s fixture-decoded.wav
           # Verify random access against the supplied legacy AVI fixture too.
           echo "Seek supplied legacy OVCM.AVI fixture"
-          for seek_at in 5 9;
+          for seek_at in 5 9; do
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
             test -s "fixture-seek-$seek_at.wav"
             python compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20
