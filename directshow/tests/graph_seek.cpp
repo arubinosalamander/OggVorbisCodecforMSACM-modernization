@@ -543,11 +543,12 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             pause_position_after>pause_position_before
                 ? pause_position_after-pause_position_before
                 : pause_position_before-pause_position_after;
-        std::fprintf(stderr,"Pause/Run held graph position: before=%lld after=%lld delta=%lld audio_bytes=%zu video_samples=%zu\n",
+        std::fprintf(stderr,"Pause/Run held graph position: before=%lld after=%lld delta=%lld audio_bytes=%zu->%zu video_samples=%zu->%zu\n",
             static_cast<long long>(pause_position_before),
             static_cast<long long>(pause_position_after),
             static_cast<long long>(pause_position_delta),
-            paused_audio_bytes,paused_video_samples);
+            pre_pause_audio_bytes,paused_audio_bytes,
+            pre_pause_video_samples,paused_video_samples);
         if (pause_position_delta>1000000) {
             std::fprintf(stderr,"Pause/Run graph position advanced by more than 100 ms while paused\n");
             hr=E_FAIL; goto cleanup;
