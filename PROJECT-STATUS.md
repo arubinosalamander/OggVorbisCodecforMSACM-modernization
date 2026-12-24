@@ -13,7 +13,7 @@ Maintain the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Original ACM | Preserved | [Original README](readme.txt) |
 | MFT / CLI | CI passing at last recorded validation | [MFT documentation](mf-transform/README.md); MFT #465 passed |
 | FFmpeg | Six-tag runtime matrix passed in prior Linux/Windows runs; integration not stable | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux #326](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672), [Windows #208](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581105038) |
-| DirectShow | Failing experimental matrix | Latest run #18 passed 5/8. Tag 674f segment-stop under-delivered PCM; tags 6770/6771 exceeded the Stop/Run delta bound by 2,048 frames. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f still under-delivered PCM. nBlockAlign-only run 51612636862 is in progress. [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
+| DirectShow | Failing experimental matrix | Latest run #18 passed 5/8. Tag 674f segment-stop under-delivered PCM; tags 6770/6771 exceeded the Stop/Run delta bound by 2,048 frames. Byte-clock segment-stop-only run 51612455584 passed 5/6 generated tags; 674f still under-delivered PCM. nBlockAlign-only run 51612636862 failed all six generated segment-stop cases with zero PCM and inflated durations. Next test video-bearing AVI with canonical nBlockAlign=0. [Issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) |
 | CI / packaging | Consolidated; follow-up cleanup and validation | [CI operations](ffmpeg/CI-OPERATIONS.md) |
 
 ## Current technical blocker
@@ -24,7 +24,7 @@ Canonical FFmpeg OVCM VBR output preserves nBlockAlign=0; Linux header/runtime c
 - [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) tracks integration; [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) tracks segment-stop. Detailed experiments: [integration log](ffmpeg/INTEGRATION-STATUS.md).
 
 ## Next actions
-1. Complete nBlockAlign-only run 51612636862; verify segment-stop PCM for all six tags. If segment-stop passes, rerun without OVCM_SEGMENT_ONLY to validate seek and Stop/Run.
+1. Test video-bearing AVI with unmodified nBlockAlign=0 and canonical stream timing; verify all six segment-stop cases. If segment-stop passes, rerun without OVCM_SEGMENT_ONLY to validate seek and Stop/Run.
 2. If passing, compare PCM to baseline, consolidate fixture generation into full Windows workflow and require segment-stop assertions for all six tags. If failing, isolate splitter timing before changing decoder logic.
 3. Validate the optimized workflow graph with a full integration run after fixture changes; retain key evidence.
 4. Expand malformed/truncated, discontinuity/reconnect, original-codec and FFmpeg regression coverage; verify A/V sync with a moving-picture fixture.
@@ -42,7 +42,8 @@ Canonical FFmpeg OVCM VBR output preserves nBlockAlign=0; Linux header/runtime c
 
 - DirectShow targeted run #16 (51609489568) failed 5/8 CTests; see the technical log.
 - DirectShow targeted run #18 (51610822346) completed with 5/8 CTests passing. Tag 674f failed segment-stop PCM; tags 6770/6771 failed Stop/Run alignment.
-- Segment-stop-only run 51612455584 passed 6/7 (legacy plus five generated tags); only 674f failed. nBlockAlign-only run 51612636862 is in progress.
+- Segment-stop-only run 51612455584 passed 6/7 (legacy plus five generated tags); only 674f failed.
+- nBlockAlign-only run 51612636862 failed all six generated tags with zero PCM and inflated durations; the next experiment preserves canonical nBlockAlign=0 in video-bearing AVI.
 - The isolated-header run 51607939242 was cancelled at build step by subsequent pushes; the targeted workflow now uses cancel-in-progress=false to protect active validation.
 
 ## Update protocol
