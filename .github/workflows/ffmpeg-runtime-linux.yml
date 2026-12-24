@@ -5,6 +5,7 @@ on:
     branches: [ffmpeg-integration]
     paths:
       - 'ffmpeg/**'
+      - '!ffmpeg/INTEGRATION-STATUS.md'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
       - 'src/libogg/**'
@@ -14,6 +15,7 @@ on:
     branches: [master]
     paths:
       - 'ffmpeg/**'
+      - '!ffmpeg/INTEGRATION-STATUS.md'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
       - 'src/libogg/**'
