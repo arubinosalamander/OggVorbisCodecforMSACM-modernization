@@ -133,16 +133,9 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        const int headers_out_of_band =
-            avctx->codec_tag == 0x6750 || avctx->codec_tag == 0x6751 ||
-            avctx->codec_tag == 0x6770 || avctx->codec_tag == 0x6771;
-        if (first_sample >= 0 && headers_out_of_band &&
+        if (packet_timestamp != AV_NOPTS_VALUE &&
             avctx->pkt_timebase.num == 1 &&
             avctx->pkt_timebase.den == avctx->sample_rate) {
-            frame->pts = first_sample;
-        } else if (packet_timestamp != AV_NOPTS_VALUE &&
-                   avctx->pkt_timebase.num == 1 &&
-                   avctx->pkt_timebase.den == avctx->sample_rate) {
             frame->pts = packet_timestamp - frame->nb_samples;
         } else if (packet_timestamp != AV_NOPTS_VALUE) {
             frame->pts = packet_timestamp;
