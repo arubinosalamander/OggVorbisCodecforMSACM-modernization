@@ -35,7 +35,8 @@ jobs:
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
       - name: Fetch FFmpeg 9.1
-        run: git init ffmpeg-src
+        run: |
+          git init ffmpeg-src
           git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
           git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           git -C ffmpeg-src checkout --detach FETCH_HEAD
