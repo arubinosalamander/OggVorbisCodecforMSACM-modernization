@@ -80,7 +80,11 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
       for all six modes on Linux and Windows x64.
 - [x] CRC-damaged middle-page recovery and truncated terminal Ogg-page
       reporting are covered for all six modes; recovery preserves later valid
-      PCM, and truncation preserves the complete PCM prefix (bridge and MFT CTests).
+      PCM. Terminal truncation is tested inside the fixed header, after the
+      header/lacing but before the body, midway through the body, and one byte
+      before page completion. Every case requires the exact error diagnostic
+      and preserves the complete PCM prefix (bridge and MFT CTests; MFT run
+      [51655986137](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51655986137)).
 - [x] Linux bridge test verifies that reconstructed/extradata headers do not
       bind decoding to the Ogg serial number used by the header template.
 - [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
