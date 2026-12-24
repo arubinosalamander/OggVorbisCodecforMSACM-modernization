@@ -148,6 +148,10 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name.wav"
+            # Seeking to zero still flushes decoder state; preserve the first audio page.
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
+            test -s "seek-zero-$name.wav"
+            python compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0
             for seek_at in 1 5 9; do
               echo "WAV seek: $tag at ${seek_at}s"
               seek_log_level=error
