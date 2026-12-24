@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <new>
 #include <cstdio>
+#include <cstdlib>
 #include <cwchar>
 
 namespace {
@@ -192,6 +193,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     hr = seek->SetTimeFormat(&TIME_FORMAT_MEDIA_TIME); if (FAILED(hr)) goto cleanup;
     {
         LONGLONG pos = 0;
+        if (!std::getenv("OVCM_SEGMENT_ONLY")) {
         hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
         if (FAILED(hr)) goto cleanup;
         hr = run_to_eos(ctl,events);
@@ -327,6 +329,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         }
         std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\n",
             static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
+        }
         // Probe both the graph's seeking interface and the AVI Splitter
         // directly. Generated AVI fixtures have correct ~12-second stream
         // headers, but their segment-stop delivery has differed from the
