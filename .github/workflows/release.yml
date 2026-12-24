@@ -273,7 +273,8 @@ jobs:
           cd "$GITHUB_WORKSPACE/package-smoke"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -f null -
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -c:a pcm_s16le legacy-decoded.wav
+          test -s legacy-decoded.wav
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-vorbis-ffmpeg-x64
