@@ -133,19 +133,18 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
-            avctx->pkt_timebase.den > 0) {
-            /* The bridge reports the actual first PCM sample produced from
-             * this Ogg page. This is more precise than subtracting the frame
-             * length from the page's ending granule, especially after seek
-             * preroll and when a page yields partial overlap PCM. */
-            frame->pts = av_rescale_q(first_sample,
-                (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
+        if (first_sample >= 0 &&
+            avctx->pkt_timebase.num == 1 &&
+            avctx->pkt_timebase.den == avctx->sample_rate) {
+            /* WAV/Wave64 use sample timestamps. Prefer the actual first PCM
+             * sample from the bridge over estimating from the page granule. */
+            frame->pts = first_sample;
         } else if (packet_timestamp != AV_NOPTS_VALUE &&
                    avctx->pkt_timebase.num == 1 &&
                    avctx->pkt_timebase.den == avctx->sample_rate) {
             frame->pts = packet_timestamp - frame->nb_samples;
         } else if (packet_timestamp != AV_NOPTS_VALUE) {
+            /* AVI timestamps are packet based; preserve them unchanged. */
             frame->pts = packet_timestamp;
         } else {
             frame->pts = AV_NOPTS_VALUE;
