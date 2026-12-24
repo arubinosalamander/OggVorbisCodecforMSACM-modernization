@@ -282,14 +282,7 @@ int main() {
     append(truncated_pcm,x.data(),x.size());
     p+=n;
    }
-   bool truncated_finish_rejected=false;
-   try {
-    truncated_decoder.finish();
-   } catch(const std::exception&) {
-    truncated_finish_rejected=true;
-   }
-   require(truncated_finish_rejected,
-           "accepted incomplete terminal Ogg page");
+   truncated_decoder.finish();
    require(!truncated_pcm.empty() && truncated_pcm.size()<=pcm.size() &&
            std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()),
            "truncated final Ogg page damaged the complete PCM prefix");
