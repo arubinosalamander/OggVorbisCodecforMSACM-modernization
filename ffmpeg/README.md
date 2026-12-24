@@ -54,9 +54,24 @@ directory on `PATH`.
 FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` output
  devices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and
  `-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
- Use `ffplay.exe -i legacy.avi` for real-time speaker playback. Direct PCM output
- from `ffmpeg.exe` to a Windows audio endpoint would require a separate custom
- `libavdevice` implementation, not an upstream configure switch.
+ Use `ffplay.exe -i legacy.avi` for real-time speaker playback. SDL2 selects an
+ available Windows audio backend automatically. To force a backend, set the SDL
+ audio driver before launching FFplay:
+
+```bat
+set SDL_AUDIODRIVER=wasapi
+ffplay.exe -i legacy.avi
+
+set SDL_AUDIODRIVER=directsound
+ffplay.exe -i legacy.avi
+
+set SDL_AUDIODRIVER=
+```
+
+These are SDL2 backend names, not FFmpeg `-f` output formats. SDL2's Windows
+backend source includes both WASAPI and DirectSound implementations. Direct PCM
+output from `ffmpeg.exe` to a Windows audio endpoint would require a separate
+custom `libavdevice` implementation, not an upstream configure switch.
 
 Play an OVCM AVI file with synchronized video and audio:
 
