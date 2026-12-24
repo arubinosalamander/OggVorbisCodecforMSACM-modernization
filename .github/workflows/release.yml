@@ -151,6 +151,8 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
+            zip
+            unzip
       - name: Build and test OVCM bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
