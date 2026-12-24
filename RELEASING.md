@@ -21,7 +21,7 @@ Develop and validate changes only on `master`. Do not create new commits on `mf-
 
 ## Publish
 
-Choose the next unused version tag. For the current alpha line, the next tag is `v0.1.0-alpha.2` (the existing `v0.1.0-alpha.1` is an older release).
+Choose the next unused version tag. `v0.1.0-alpha.2` was published on 2026-12-23 with the MFT and DirectShow ZIPs. The next candidate for this alpha line is `v0.1.0-alpha.3`; verify the tag does not already exist immediately before publishing. Do not reuse or move either published tag.
 
 From a clone with the latest `master` fetched:
 
