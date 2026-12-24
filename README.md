@@ -14,7 +14,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/ogg-acm-codec/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
+**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
 
 ### Quick CLI examples
 
