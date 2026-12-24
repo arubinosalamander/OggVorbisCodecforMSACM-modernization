@@ -100,6 +100,7 @@ jobs:
               test -s "seek-$name-$seek_at.wav"
               if ! python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"; then
                 ffmpeg-src/ffmpeg -y -debug_ts -v warning -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "trace-seek-$name-$seek_at.wav" 2> "seek-trace-$name-$seek_at.log" || true
+                tail -n 100 "seek-trace-$name-$seek_at.log"
                 exit 1
               fi
             done
