@@ -53,6 +53,7 @@ HRESULT test(const wchar_t* file) {
     hr = g->AddFilter(dec,L"Legacy Vorbis decoder");
     if (FAILED(hr)) goto cleanup;
     b = pin(dec,PINDIR_INPUT);
+    hr = E_FAIL;
     for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
         hr = connect(g,a,b);
         a->Release(); a = nullptr;
