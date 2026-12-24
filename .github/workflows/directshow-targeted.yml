@@ -135,7 +135,7 @@ jobs:
           cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
-      - name: Run full DirectShow graph matrix after stripping duplicate Mode-1 headers
+      - name: Run full DirectShow graph and A/V sync matrices
         shell: pwsh
         run: |
           $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
@@ -144,8 +144,8 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_seek_
           if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph matrix failed: $LASTEXITCODE" }
-          ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_av_sync_674f
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow audio/video sync test failed: $LASTEXITCODE" }
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_av_sync_
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow audio/video sync matrix failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
       - name: Package DirectShow preview
