@@ -6,6 +6,7 @@
 #include <new>
 #include <algorithm>
 #include <utility>
+#include <cstdio>
 
 using namespace vorbis_mf;
 DEFINE_GUID(CLSID_LegacyVorbisDirectShowDecoder,0x8c6c71a1,0x9c7b,0x4f2a,0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11);
@@ -29,6 +30,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  double segment_rate_=1.0;
  REFERENCE_TIME stream_origin_=0;
  bool stream_origin_valid_=false;
+ bool segment_origin_logged_=false;
  REFERENCE_TIME first_input_time_=0;
  bool first_input_time_valid_=false;
  bool pending_discontinuity_=true;
@@ -121,7 +123,9 @@ public:
   else format_ready_=false;
   pending_discontinuity_=true;
   first_input_time_valid_=false;
+  segment_origin_logged_=false;
   seek_preroll_=(start>0);
+  if(stop!=0x7fffffffffffffffLL) std::fprintf(stderr,"OVCM NewSegment tag=0x%04x start=%lld stop=%lld rate=%.6f preroll=%d\\n",unsigned(input_.tag),static_cast<long long>(start),static_cast<long long>(stop),rate,seek_preroll_?1:0);
   segment_start_=start;
   segment_stop_=stop;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
@@ -183,6 +187,16 @@ public:
       static_cast<long double>(first_input_time_)-sample_ticks;
     stream_origin_=static_cast<REFERENCE_TIME>(origin+0.5L);
     stream_origin_valid_=true;
+   }
+   if(segment_stop_!=0x7fffffffffffffffLL && !segment_origin_logged_) {
+    const long double stop_value=(static_cast<long double>(segment_stop_)-
+      static_cast<long double>(stream_origin_))*static_cast<long double>(input_.rate)/10000000.0L;
+    const ogg_int64_t stop_sample=static_cast<ogg_int64_t>(std::max(0.0L,std::ceil(stop_value)));
+    std::fprintf(stderr,"OVCM segment map tag=0x%04x segment_start=%lld segment_stop=%lld first_input=%lld pcm_start=%lld stream_origin=%lld stop_sample=%lld rate=%u\\n",
+      unsigned(input_.tag),static_cast<long long>(segment_start_),static_cast<long long>(segment_stop_),
+      static_cast<long long>(first_input_time_),static_cast<long long>(pcm_start_sample),
+      static_cast<long long>(stream_origin_),static_cast<long long>(stop_sample),unsigned(input_.rate));
+    segment_origin_logged_=true;
    }
    // A seek can begin on an earlier Ogg page than the requested media time.
    // Discard decoded PCM before the segment boundary using the absolute
