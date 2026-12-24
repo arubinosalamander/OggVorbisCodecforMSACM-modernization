@@ -136,8 +136,8 @@ jobs:
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
       - name: Probe 674f segment-stop with header chunks excluded from byte clock
-    env:
-      OVCM_SEGMENT_ONLY: '1'
+        env:
+          OVCM_SEGMENT_ONLY: '1'
         shell: pwsh
         run: |
           $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
