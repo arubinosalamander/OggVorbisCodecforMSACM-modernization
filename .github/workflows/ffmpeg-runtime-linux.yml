@@ -168,6 +168,7 @@ jobs:
             encoded-*.wav
             encoded-*.avi
             decoded-*.wav
+            pipe-decoded-*.wav
             decoded-*-avi.wav
             seek-*.wav
             seek-*-avi-*.wav
