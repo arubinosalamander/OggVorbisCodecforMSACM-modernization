@@ -241,3 +241,18 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 
 - Actions artifacts: 115 unexpired, 757,411,945 bytes total. `ffmpeg-integration`: 87 artifacts / 739,540,712 bytes; `master`: 28 / 17,871,233 bytes. Inventory was fetched across both API pages.
 - `ffmpeg-integration` workflow-run count: 1,335. No artifacts or workflow runs were deleted; the existing retention policy remains unchanged.
+
+
+## Security and workflow quality baseline (2026-12-25)
+
+- Added `.github/dependabot.yml` to check GitHub Actions dependencies weekly (Tuesday, 05:00 Asia/Tokyo). The repository's third-party actions currently use major-version tags rather than immutable SHAs; Dependabot is configured to keep those references current. SHA pinning remains a separate hardening option, but if adopted it must be paired with automated updates.
+- Added `.github/workflows/codeql.yml` using CodeQL Action v4 for C/C++ source-only extraction (`build-mode: none`), on pushes to `master` and `ffmpeg-integration`, pull requests to `master`, and weekly schedule. Initial scan [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) is in progress; no alert-free conclusion can be drawn until it completes and results are reviewed.
+- Added `SECURITY.md` with private vulnerability reporting guidance. Confirm in repository Settings that private vulnerability reporting is enabled; that setting could not be read through the available GitHub connector.
+- Explicit `contents: read` token permissions were added to `ffmpeg-patch-check.yml` and `ffmpeg-runtime-linux.yml`. Other workflows already had read-only permissions except the release workflow, which correctly requires `contents: write` to publish GitHub Releases.
+- Live Code Scanning, Dependabot and secret-scanning alert endpoints are not available through the current connector. Their current alert counts, enabled state and any repository Security and quality dashboard warnings remain unverified. Do not report these as clear.
+- The FFmpeg patch check after the permission change passed in [run 51641551204](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641551204). Linux runtime validation [51641556832](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641556832) is still running.
+
+## Live inventory refresh (2026-12-25)
+
+- Actions artifacts: 117 unexpired / 757,735,126 bytes total; feature branch 89 / 739,863,893 bytes; master 28 / 17,871,233 bytes.
+- Feature-branch workflow-run count: 1,338. No artifacts or workflow runs were deleted.
