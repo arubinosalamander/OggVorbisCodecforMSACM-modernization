@@ -3,6 +3,7 @@
 #include <dvdmedia.h>
 #include <vector>
 #include <algorithm>
+#include <cstdint>
 #include <new>
 #include <cstdio>
 #include <cstdlib>
@@ -61,10 +62,17 @@ const CLSID video_capture_id = {0x87994aa1,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x
 class VideoCapture final : public CBaseRenderer {
 public:
     std::vector<REFERENCE_TIME> sample_starts;
+    std::vector<uint64_t> frame_hashes;
     REFERENCE_TIME last_end = 0;
     REFERENCE_TIME frame_duration = 0;
     bool have_time = false;
-    void reset_capture() { sample_starts.clear(); last_end=0; have_time=false; }
+    void reset_capture() { sample_starts.clear(); frame_hashes.clear(); last_end=0; have_time=false; }
+    bool has_frame_variation() const {
+        if (frame_hashes.size()<2) return false;
+        const uint64_t first=frame_hashes.front();
+        return std::any_of(frame_hashes.begin()+1,frame_hashes.end(),
+                           [first](uint64_t value){ return value!=first; });
+    }
     VideoCapture(HRESULT* hr) : CBaseRenderer(video_capture_id,NAME("Video timing capture"),nullptr,hr) {}
     HRESULT CheckMediaType(const CMediaType* mt) override {
         if (!mt || *mt->Type()!=MEDIATYPE_Video ||
@@ -91,6 +99,17 @@ public:
         }
         if (discontinuity) have_time=false;
         have_time=true; last_end=end; sample_starts.push_back(start);
+        BYTE* data=nullptr;
+        hr=sample->GetPointer(&data);
+        if (FAILED(hr) || !data) return FAILED(hr)?hr:E_FAIL;
+        const LONG length=sample->GetActualDataLength();
+        if (length<=0) return E_FAIL;
+        uint64_t hash=1469598103934665603ull;
+        for (LONG i=0;i<length;++i) {
+            hash^=data[i];
+            hash*=1099511628211ull;
+        }
+        frame_hashes.push_back(hash);
         return S_OK;
     }
 };
@@ -292,6 +311,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
                 std::fprintf(stderr,"Full-playback audio/video timelines diverge\n");
                 hr=E_FAIL; goto cleanup;
             }
+            if (!video_capture->has_frame_variation()) {
+                std::fprintf(stderr,"Full-playback video samples contain no changing frame content\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            std::fprintf(stderr,"Full-playback changing video frames=%zu\n",video_capture->frame_hashes.size());
         }
         capture->reset_capture(); if (video_capture) video_capture->reset_capture();
         pos = 0;
@@ -511,6 +535,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
                 std::fprintf(stderr,"Segment-stop audio/video timelines diverge\n");
                 hr=E_FAIL; goto cleanup;
             }
+            if (!video_capture->has_frame_variation()) {
+                std::fprintf(stderr,"Segment-stop video samples contain no changing frame content\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            std::fprintf(stderr,"Segment-stop changing video frames=%zu\n",video_capture->frame_hashes.size());
         }
         {
             const size_t expected=static_cast<size_t>(capture->bytes_per_second)*5;
