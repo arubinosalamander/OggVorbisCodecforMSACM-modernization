@@ -347,7 +347,7 @@ jobs:
             "ffplay_windows_audio_drivers":["wasapi","directsound","winmm"],
             "capture_input_devices":["dshow"],
             "network_protocols":["http","https","tcp","udp","rtp","tls"],
-            "live_demuxers":["rtsp","sdp","rtp"],
+            "live_demuxers":["rtsp","sdp","rtp","ogg"],
             "native_audio_output_devices":[],
             "bundled_runtime_dlls":dlls
           }
