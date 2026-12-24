@@ -178,6 +178,10 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                         frame->pts -= origin;
                 }
             }
+            if (avctx->codec_tag == 0x6750 && first_sample == 0)
+                av_log(avctx, AV_LOG_WARNING, "OVCM metadata present=%d size=%zu origin=%s\\n",
+                       !!metadata, metadata_size, av_dict_get(dict, "ovcm_granule_origin", NULL, 0) ?
+                       av_dict_get(dict, "ovcm_granule_origin", NULL, 0)->value : "missing");
             av_dict_free(&dict);
         }
         if ((avctx->codec_tag == 0x674f || avctx->codec_tag == 0x6750) &&
