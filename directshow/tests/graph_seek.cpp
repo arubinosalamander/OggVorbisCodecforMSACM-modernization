@@ -196,6 +196,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         {
             REFERENCE_TIME current=0;
             hr=seek->GetCurrentPosition(&current);
+            std::fprintf(stderr,"Active seek GetCurrentPosition: hr=0x%08lx position=%lld\\n",static_cast<unsigned long>(hr),static_cast<long long>(current));
             if (FAILED(hr) || current<45000000 || current>60000000) {
                 std::fprintf(stderr,"Running seek position was not applied: %lld\\n",static_cast<long long>(current));
                 hr=E_FAIL; goto cleanup;
@@ -204,6 +205,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
         {
             long ev=0;
             hr=events->WaitForCompletion(30000,&ev);
+            std::fprintf(stderr,"Active seek completion: hr=0x%08lx event=0x%08lx\\n",static_cast<unsigned long>(hr),static_cast<unsigned long>(ev));
             if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
         }
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
@@ -212,7 +214,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag) {
             for (size_t i=pre_seek_samples;i<capture->sample_starts.size();++i) {
                 if (capture->sample_discontinuities[i]) { post_seek_offset=capture->sample_offsets[i]; break; }
             }
-            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment\\n"); hr=E_FAIL; goto cleanup; }
+            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment; pre=%zu total=%zu\\n",pre_seek_samples,capture->sample_starts.size()); hr=E_FAIL; goto cleanup; }
             const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
             const size_t length=(4096/frame)*frame;
             const size_t lo=(rate*5/frame)*frame, hi=std::min(baseline.size(),(rate*8/frame)*frame);
