@@ -1,6 +1,6 @@
 # FFmpeg integration status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-24 (latest CI refresh)
 Working branch: `ffmpeg-integration`
 
 This is the technical handoff log for FFmpeg integration and the related DirectShow playback/seek work. Record only technical findings, code changes, test results, and CI links. Do not add personal or account-identifying information.
@@ -61,16 +61,20 @@ Relevant commits:
 
 The first patcher attempts exposed escape regressions: run #227 failed on the Makefile continuation anchor, and runs #262/#333 failed on a generated C log newline. These were corrected in `4d653c7495bc442a067c0ed37c14dd3132128a89` and `29bbaf6fc210120bf0d77c4024e4cb068de8ffd2`. Run #222 also exposed a duplicate EndOfStream override; the EOS count log was moved into the existing override in `da539dc67640f368de91115a3a9030d7a2a3658d` and its newline fixed in `7b16e48915d84252ce26f233c76a228c5b637e50`.
 
+The next Windows attempts exposed another source-edit regression: run #229 still compiled a duplicate `EndOfStream` override, while run #231 failed with parser errors because the `BeginFlush` and `Transform` method declarations plus the Transform initialization prologue had been removed while moving the diagnostic. The implementation body and EOS method remained. This was repaired in commit `47b77e417270c3c17fa71f51e168a38779cdb60f` by restoring `BeginFlush`, the `Transform(IMediaSample*, IMediaSample*)` declaration, and the existing decoder initialization prologue from the earlier working source. The new Windows run is #232.
+
 ## Current CI
 
-- **Windows run #229** — package/runtime tests passed; all six AVI headers report `nBlockAlign=0`, 518–519 indexed pages, and ~12.03–12.05 s duration. Its DirectShow build failed on a duplicate `EndOfStream` override in that commit; this was corrected in `da539dc`/`7b16e48` and run #231 validates the corrected source.
+- **Windows run #229** — package/runtime tests passed; all six AVI headers report `nBlockAlign=0`, 518–519 indexed pages, and ~12.03–12.05 s duration. DirectShow build failed on duplicate `EndOfStream`.
   - [Actions #229](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598069)
 - **Linux run #334** — success. Patcher, FFmpeg build, six-tag runtime matrix, and all six AVI header checks passed.
   - [Actions #334](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598065)
 - **Patch check #263** — success. Patch application/idempotency, adapter compilation, codec registration and six WAVE tags passed.
   - [Actions #263](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598059)
-- **Windows run #231** — package/runtime tests passed; its dependent DirectShow job is configuring the graph/seek test build with the final EndOfStream input-count diagnostic.
+- **Windows run #231** — package/runtime tests passed; DirectShow build failed because `BeginFlush`/`Transform` declarations and the Transform initialization prologue were missing. This is fixed in `47b77e4`.
   - [Actions #231](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51592023476)
+- **Windows run #232** — triggered from the repaired source; in progress.
+  - [Actions #232](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51595389925)
 
 ## Next steps
 
