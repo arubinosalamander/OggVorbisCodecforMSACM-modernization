@@ -251,33 +251,6 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
-    // Removing the final byte leaves an incomplete terminal Ogg page.
-    // Input may be accepted incrementally, but EOS must not report a clean
-    // finish while unconsumed page bytes remain in the sync buffer.
-    if (compressed.size() < 2) {
-        std::fprintf(stderr, "mode %04x: compressed stream too short for truncation test\\n",
-            mode.tag);
-        std::exit(1);
-    }
-    ovcm_decoder *truncated_decoder = nullptr;
-    check(ovcm_decoder_create(mode.tag, rate, channels, average,
-        extra, extra_size, &truncated_decoder), "truncation decoder create");
-    uint8_t *truncated_pcm = nullptr;
-    size_t truncated_pcm_size = 0;
-    int64_t truncated_first_sample = -1;
-    check(ovcm_decoder_push(truncated_decoder, compressed.data(),
-        compressed.size() - 1, &truncated_pcm, &truncated_pcm_size,
-        &truncated_first_sample), "truncated stream push");
-    ovcm_bridge_free(truncated_pcm);
-    const int truncated_finish =
-        ovcm_decoder_finish(truncated_decoder);
-    if (truncated_finish == 0) {
-        std::fprintf(stderr, "mode %04x: accepted incomplete terminal Ogg page\\n",
-            mode.tag);
-        std::exit(1);
-    }
-    ovcm_decoder_destroy(truncated_decoder);
-
     // Initial demuxer seeks happen before any in-band Mode 1 headers have
     // reached the decoder. Verify that reconstructed headers allow a direct
     // start at a later complete audio page.
@@ -338,6 +311,29 @@ void test_mode(const Mode& mode) {
     }
     if (compressed.empty() || decoded.empty() || decoded.size() % 2) {
         std::fprintf(stderr, "mode %04x: empty or unaligned round trip\n",
+            mode.tag);
+        std::exit(1);
+    }
+
+    // A terminal page cut short by one byte is discarded at EOF. The
+    // decoder must retain all PCM from complete preceding pages unchanged.
+    check(ovcm_decoder_reset(decoder, 0), "truncation decoder reset");
+    std::vector<uint8_t> truncated;
+    for (size_t offset = 0; offset + 1 < compressed.size();
+         offset += compressed_chunk) {
+        const size_t remaining = compressed.size() - 1 - offset;
+        const size_t count = std::min(compressed_chunk, remaining);
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
+            &pcm, &pcm_size, &first_sample), "truncated stream push");
+        append(truncated, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(decoder), "truncated stream finish");
+    if (truncated.empty() || truncated.size() > decoded.size() ||
+        !std::equal(truncated.begin(), truncated.end(), decoded.begin())) {
+        std::fprintf(stderr, "mode %04x: truncated tail changed complete PCM prefix\n",
             mode.tag);
         std::exit(1);
     }
