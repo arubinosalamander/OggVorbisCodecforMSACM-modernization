@@ -11,11 +11,12 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 
 ## Preview package
 
-The GitHub Release asset `vorbis-directshow-x64.zip` contains:
+The GitHub Release asset `vorbis-directshow-x64.zip` is a standalone DirectShow package, separate from the MFT/CLI and FFmpeg ZIPs. All three packages are built from the same release-tag commit. It contains:
 
 - `vorbis_dshow.dll` — DirectShow decoder filter
 - `install.ps1` / `uninstall.ps1` — register or unregister this filter
-- This README and the libogg/libvorbis license notices
+- This README, project/libogg/libvorbis license texts, and the Microsoft DirectShow BaseClasses MIT license
+- `NOTICE.txt` and `MANIFEST.json` with runtime and source provenance
 
 Install the Microsoft Visual C++ 2015–2022 Redistributable (x64) if it is not already present. Extract the ZIP to a permanent folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
 
@@ -30,11 +31,19 @@ To uninstall, run `.\uninstall.ps1` from the extracted folder before deleting it
 
 The Windows x64 CI build, COM registration/unregistration, and COM activation test (`CoCreateInstance` plus `IBaseFilter`) pass.
 
-The shared decoder has automated tests for contiguous granule-based PCM positions, recovery after starting partway through an Ogg page, and the actual `test-data/OVCM.AVI` fixture. The AVI test decodes its 618 audio chunks, handles duplicated in-band headers and pseudo-CBR padding pages, checks loop-to-zero PCM identity, and verifies nonzero-seek recovery. These tests exercise the shared parser/decoder, not the complete DirectShow graph.
+The shared decoder has automated tests for contiguous granule-based PCM positions, recovery after starting partway through an Ogg page, and the actual `test-data/OVCM.AVI` fixture. The AVI test decodes its 618 audio chunks, handles duplicated in-band headers and pseudo-CBR padding pages, checks loop-to-zero PCM identity, and verifies nonzero-seek recovery.
 
-**Manual DirectShow playback has also been reported successful with the AVI fixture:** playback starts without an initial seek, playback reaches the end and returns to the beginning with audio continuing, and seeking during playback allows playback to continue. No obvious duration/timing offset was observed. The fixture has no moving picture, so audio/video synchronization has not been verified. Stop→Run, Pause→Run, repeated seeks, other files, and all six format modes have not yet been comprehensively verified.
+**The DirectShow graph regression** builds an AVI source/splitter → this decoder → a PCM-capture renderer graph. It verifies initial playback to EOS, bit-identical loop-to-zero playback, a nonzero seek after stopping, and a five-second seek while playback is running. The active seek checks the graph's current media position, the discontinuity marker on the first post-seek PCM, and PCM correspondence with uninterrupted playback. It also tests Stop→Run without a seek: the graph's source position remains stable and captured PCM realigns with uninterrupted playback within one 1024-sample Vorbis block (not sample-exact at the Stop boundary).
 
-This remains an **α preview**, not a stable release. The manual result confirms the reported playback and seek scenarios for this fixture; it does not establish universal compatibility or sample-accurate seeking for every player and file.
+The current Windows CI generates six video-bearing OVCM AVI fixtures and runs the real AVI Splitter → decoder → PCM/video timestamp capture graph. The diagnostic DirectShow preparation changes only downloaded test copies; canonical FFmpeg-generated artifacts are retained unchanged. Duplicate Mode-1 header chunks that consume AVI Splitter byte-clock time are excluded from the indexed diagnostic audio stream while remaining in the RIFF `movi` list.
+
+The latest complete graph matrix passed 7/7 (legacy plus six generated tags) in [run 51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812); the integrated Windows package/DirectShow run [51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675) also passed. For all seven fixtures, five-second segment-stop PCM matched the same-length prefix of the full-decode PCM baseline byte-for-byte. Active seeking completed, and Stop→Run alignment remained within the 1,024-frame bound (maximum observed delta: 1,024 frames).
+
+Audio/video timestamp synchronization with changing picture content passed 6/6 generated tags in the latest [run 51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812), and all six A/V tests also passed in integrated Windows run [51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675). CI generates an 80x60, 25-fps, 12-second uncompressed moving-picture AVI; each A/V test verifies 300 changing video frames during full playback and 126 changing frames during five-second segment-stop. All audio/video start deltas were 0; full-playback end deltas were 0; segment-stop end deltas were 0–64.31 ms against an 80 ms tolerance. Each segment-stop PCM buffer also matched the full-decode PCM prefix byte-for-byte. This verifies timestamp alignment while the video content changes, not event-level correspondence between a visual cue and an audio cue or subjective lip-sync.
+
+The latest full Windows package plus integrated DirectShow workflow passed both jobs in [run 51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675); the independent targeted DirectShow matrix also passed in [run 51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812). The coordinated three-package validation [run 51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) subsequently passed all 14 DirectShow CTests, including the six-tag seek and moving-picture A/V matrix. This remains an α preview; pause/resume, reconnect, broader real-world media and release compatibility need additional coverage. See [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3).
+
+This remains an **α preview**, not a stable release. Pause→Run, repeated rapid seeks, event-level audio/video correspondence, other real-world files, and player-specific behavior remain separate coverage items. The CI result demonstrates only the AVI paths actually exercised; it does not establish universal compatibility or sample-accurate seeking for every player and file.
 
 The filter accepts the six legacy compressed WAVE tags and outputs signed 16-bit PCM. The original fixed Mode 3+ header has been restored for the tested format tuple **mono / 22050 Hz / 21000 bytes/sec**. Other Mode 3/Mode 3+ format tuples still need their matching original header-table entries; do not assume they decode correctly. Confirm in the player's filter/graph information that this filter is actually in use when testing.
 
@@ -44,6 +53,6 @@ The detailed comparison with the original ACM source, the relevant Ogg/Vorbis ru
 
 The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`. PCM output timestamps are derived from the absolute PCM sample position in Vorbis/Ogg granule positions and mapped onto the DirectShow segment timeline; compressed-input byte lengths and VBR timestamps are not treated as PCM durations. Input chunks that have not yet produced PCM are dropped using the BaseClasses `Transform`/`S_FALSE` convention; `CTransformFilter::Receive` returns `S_OK` upstream and continues delivery. The Ogg parser resynchronizes after byte-level or page-level seek gaps.
 
-The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP.
+The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP; the package includes the upstream repository's MIT license text as `LICENSE-DirectShow-BaseClasses-MIT.txt` because the compiled filter incorporates BaseClasses code.
 
-For source-build instructions and implementation details, see this directory's CMake configuration and the repository workflow `.github/workflows/directshow.yml`.
+For source-build instructions and implementation details, see this directory's CMake configuration and the repository workflow `.github/workflows/directshow-targeted.yml`.

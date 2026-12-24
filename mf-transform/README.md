@@ -50,9 +50,13 @@ The CLI uses wide-character Windows arguments and filesystem paths, so Unicode f
 
 The process returns 0 on success and a nonzero exit code on invalid arguments, unsupported formats or I/O/codec errors. Standard error receives the error message, making it suitable for frontend subprocess integration.
 
+## Release package
+
+The MFT/CLI package is installed independently of the DirectShow filter and FFmpeg portable package. Extract the ZIP to a permanent directory, install the VC++ x64 redistributable if needed, and use the included PowerShell scripts from an elevated 64-bit PowerShell session. Keep the DLL, executables, scripts, manifest, NOTICE, and license texts together. The scripts register only the MFT CLSID.
+
 ## Build
 
-GitHub Actions: [Windows x64 build and tests](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/mf-transform.yml). Pushes to the `master` branch run the build, CTest, COM registration/unregistration smoke test and ZIP packaging. The binary ZIP contains the DLL, both CLI executable names, `install.ps1`, `uninstall.ps1`, licenses and this README. The source ZIP includes the RC3 dependency sources.
+GitHub Actions builds and tests this component as part of the coordinated three-package release pipeline. The independent release asset `vorbis-mf-transform-x64.zip` contains the DLL, both CLI executable names, `install.ps1`, `uninstall.ps1`, this README, `NOTICE.txt`, `MANIFEST.json`, and the project/libogg/libvorbis license texts. It is separate from `vorbis-directshow-x64.zip` and `vorbis-ffmpeg-x64.zip`; all three are built from the same release-tag commit. The MFT DLL requires the Microsoft Visual C++ 2015–2022 Redistributable (x64), which is not bundled. The release asset is a binary package; source remains in the tagged repository tree.
 
 ### Build from bundled RC3 source trees
 
@@ -66,7 +70,7 @@ ctest --test-dir build-mf -C Release --output-on-failure
 
 To register the MFT, open 64-bit PowerShell as Administrator and run `./install.ps1` from the extracted binary package, or `./mf-transform/install.ps1` from the source checkout. To unregister, run the corresponding `uninstall.ps1`. Both scripts automatically use the DLL beside the script when packaged, otherwise they use `build-mf/Release/vorbis_mf.dll`; you can also pass an explicit DLL path as the first argument. They check for 64-bit Windows, 64-bit PowerShell and elevation, invoke the x64 System32 `regsvr32.exe`, and report failures. Manual alternatives are `regsvr32 build-mf/Release/vorbis_mf.dll` and `regsvr32 /u build-mf/Release/vorbis_mf.dll`. The COM host smoke test exercises type negotiation, input, output and drain without installing the DLL.
 
-These scripts register only the Media Foundation Transform. They do not register a DirectShow filter. See [`directshow/`](../directshow/README.md) for the experimental MPC-HC/MPC-BE filter source and build instructions, and [`ffmpeg/`](../ffmpeg/README.md) for the planned FFmpeg source integration.
+These scripts register only the Media Foundation Transform. They do not register a DirectShow filter. See [`directshow/`](../directshow/README.md) for the experimental MPC-HC/MPC-BE filter source and build instructions, and [`ffmpeg/`](../ffmpeg/README.md) for the FFmpeg 9.1 decoder/encoder integration and its current validation status.
 
 ## Legacy interoperability validation
 

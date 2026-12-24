@@ -1,20 +1,38 @@
 # Legacy Vorbis ACM / Media Foundation Transform
 
-This repository contains the original Windows Audio Compression Manager (ACM) Vorbis codec and a separate Windows 10/11 x64 Media Foundation Transform (MFT) implementation with a command-line encoder/decoder.
+This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three separate Windows x64 modernization deliverables: Media Foundation Transform/CLI, DirectShow, and an FFmpeg 9.1 integration.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md). The experimental DirectShow player integration is under [`directshow/`](directshow/README.md), and the FFmpeg integration plan is under [`ffmpeg/`](ffmpeg/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
+
+## Repository-wide handoff
+
+- [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
+- [Release design](RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
+- [Release checklist](RELEASING.md) — operator-facing release gates.
+- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.
+- [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+
+## Current integration handoff
+
+The active FFmpeg integration and cross-component validation work is on `ffmpeg-integration`. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
+
+- [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
+- [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
+- [Draft master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — master-based reconciliation and release validation
 
 ## Media Foundation Transform and command-line tools
 
-The `mf-transform/` project provides the following Windows x64 tools. Its DLL packages require the Microsoft Visual C++ 2015–2022 Redistributable (x64):
+The `mf-transform/` project provides:
 
 - `vorbis_mf.dll` — synchronous Media Foundation Transform for the six legacy Vorbis WAVE formats.
-- `vorbis.exe` — command-line encoder/decoder for creating and inspecting verification files.
+- `vorbis.exe` — command-line encoder/decoder.
 - `interop_wav.exe` — compatibility name for the verification CLI.
 
 ### Download
 
-**Release downloads:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases). Version tags beginning with `v` trigger the release workflow, which builds and tests both the MFT/CLI and DirectShow filter, then attaches their separate ZIP packages to a prerelease GitHub Release. The DirectShow package is an α preview and is not a stable release.
+**Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
+
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. Non-publishing validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all package jobs, the FFmpeg FATE suite, and the three-ZIP assembly check passed; publication was correctly skipped because this was a branch push, not a release tag. The resulting CI artifacts are temporary validation outputs, not official GitHub Release assets. The workflow has not yet been integrated into master.
 
 ### Quick CLI examples
 
@@ -24,7 +42,15 @@ vorbis.exe -e -i input.wav -o encoded-plus.wav -m 1p -q 5
 vorbis.exe -d -i encoded.wav -o decoded.wav
 ```
 
-Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI documentation](mf-transform/README.md) for the full argument reference, supported PCM formats, build instructions, and interoperability notes.
+Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI documentation](mf-transform/README.md) for arguments, supported PCM formats, build instructions, and interoperability notes.
+
+## DirectShow
+
+The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and [seeking design](directshow/SEEKING_DESIGN.md).
+
+## FFmpeg
+
+The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 source tree. The Linux runtime integration and Windows portable-package job have passed their recorded baselines. The coordinated release validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) also passed the upstream FATE suite and all 14 DirectShow tests, including six-tag seek and A/V synchronization. See [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
 
 ## Original ACM codec
 
@@ -35,12 +61,16 @@ The original ACM driver source, installation files, and documentation remain in 
 
 ## Build and validation
 
-The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. CI builds the DLL and executables, runs codec tests, checks COM registration/unregistration, and creates development artifacts. The DirectShow CI build also compiles against pinned Microsoft BaseClasses and tests COM registration/unregistration and COM activation.
+The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. DirectShow is built against the pinned Microsoft BaseClasses revision. FFmpeg uses the pinned 9.1 integration patch and a portable Windows toolchain. CI artifacts are for development/verification and may expire; they are not release assets.
 
-A user-run DirectShow test with the supplied AVI fixture verified initial playback without seeking, end-of-file return to the beginning with audio continuing, and seeking during playback with playback continuing. No obvious playback-duration offset was observed. The fixture has a static picture, so audio/video synchronization remains unverified. Other files, all six modes, repeated seeks, and Stop/Run behavior have not been comprehensively tested. See [`directshow/README.md`](directshow/README.md) for the exact validation scope and limitations.
+The coordinated release workflow is implemented on `ffmpeg-integration`; the target remains three independent ZIPs built from the same tagged `master` commit:
 
-The MFT and DirectShow filter use the shared decoder implementation under `mf-transform/include`. The regression suite includes the AVI fixture, but the AVI is test data only and is not included in either release package. The FFmpeg directory contains a version-pinned integration plan for FFmpeg 9.1; no FFmpeg decoder patch is included.
+- `vorbis-mf-transform-x64.zip`
+- `vorbis-directshow-x64.zip`
+- `vorbis-ffmpeg-x64.zip`
+
+The release pipeline must publish only after all three package/test jobs succeed. See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
 ## License
 
-See [LICENSE](LICENSE) and [COPYING.txt](COPYING.txt). The repository declares the BSD 3-Clause license; retain the license and copyright notices when redistributing.
+See [LICENSE](LICENSE) and [COPYING.txt](COPYING.txt). Retain all applicable license and copyright notices when redistributing.

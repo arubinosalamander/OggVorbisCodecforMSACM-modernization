@@ -6,6 +6,7 @@
 #include <new>
 #include <algorithm>
 #include <utility>
+#include <cstdio>
 
 using namespace vorbis_mf;
 DEFINE_GUID(CLSID_LegacyVorbisDirectShowDecoder,0x8c6c71a1,0x9c7b,0x4f2a,0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11);
@@ -29,6 +30,10 @@ class LegacyVorbisFilter final : public CTransformFilter {
  double segment_rate_=1.0;
  REFERENCE_TIME stream_origin_=0;
  bool stream_origin_valid_=false;
+ REFERENCE_TIME last_output_end_time_=0;
+ bool last_output_end_valid_=false;
+ bool segment_origin_logged_=false;
+ uint64_t segment_input_count_=0;
  REFERENCE_TIME first_input_time_=0;
  bool first_input_time_valid_=false;
  bool pending_discontinuity_=true;
@@ -44,7 +49,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
      mt->FormatLength()<sizeof(WAVEFORMATEX)) return VFW_E_TYPE_NOT_ACCEPTED;
   const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
   if(!w || !find_mode(w->wFormatTag) || !valid_pcm(w->nSamplesPerSec,w->nChannels,16) ||
-     w->wBitsPerSample!=16 || w->nBlockAlign!=1 ||
+     w->wBitsPerSample!=16 || (w->nBlockAlign!=0 && w->nBlockAlign!=1 && w->nBlockAlign!=w->nChannels*2) ||
      size_t(mt->FormatLength())<sizeof(WAVEFORMATEX)+size_t(w->cbSize) || w->cbSize<8)
    return VFW_E_TYPE_NOT_ACCEPTED;
   f.rate=w->nSamplesPerSec; f.ch=w->nChannels; f.tag=w->wFormatTag; f.avg=w->nAvgBytesPerSec;
@@ -99,7 +104,8 @@ public:
   HRESULT hr=CTransformFilter::SetMediaType(direction,mt); if(FAILED(hr))return hr;
   if(direction==PINDIR_INPUT) {
   input_=std::move(f); decoder_.reset(); format_ready_=false; seek_preroll_=false;
-  stream_origin_valid_=false; first_input_time_valid_=false;
+  stream_origin_valid_=false; last_output_end_valid_=false;
+  first_input_time_valid_=false; segment_origin_logged_=false;
  }
   return S_OK;
  }
@@ -114,14 +120,26 @@ public:
   return CTransformFilter::StopStreaming();
  }
  HRESULT NewSegment(REFERENCE_TIME start,REFERENCE_TIME stop,double rate) override {
-  // Keep parsed codec setup. Mode 1 carries Vorbis headers in-band, so
-  // destroying the decoder here would make a post-seek non-BOS page
-  // undecodable. reset_for_seek rebuilds only transport/synthesis state.
-  if(decoder_) decoder_->reset_for_seek(start>0);
-  else format_ready_=false;
+  // AVI Splitter can send NewSegment both for a real seek and for Stop/Run
+  // resume. Preserve Vorbis overlap state when the new segment begins at the
+  // last decoded PCM boundary; resetting there drops one overlap block.
+  constexpr REFERENCE_TIME resume_tolerance=500000; // 50 ms
+  const REFERENCE_TIME delta=start>=last_output_end_time_
+    ? start-last_output_end_time_ : last_output_end_time_-start;
+  const bool resume=decoder_ && stream_origin_valid_ && last_output_end_valid_ &&
+    delta<=resume_tolerance;
+  if(decoder_) {
+   if(resume) decoder_->resume_from_segment();
+   else decoder_->reset_for_seek(start>0);
+  } else format_ready_=false;
+  if(!resume) last_output_end_valid_=false;
   pending_discontinuity_=true;
   first_input_time_valid_=false;
-  seek_preroll_=(start>0);
+  segment_origin_logged_=false;
+  segment_input_count_=0;
+  seek_preroll_=(!resume && start>0);
+  if(resume) std::fprintf(stderr,"OVCM NewSegment resume tag=0x%04x start=%lld last_end=%lld delta=%lld\n",unsigned(input_.tag),static_cast<long long>(start),static_cast<long long>(last_output_end_time_),static_cast<long long>(delta));
+  if(stop!=0x7fffffffffffffffLL) std::fprintf(stderr,"OVCM NewSegment tag=0x%04x start=%lld stop=%lld rate=%.6f preroll=%d origin_valid=%d origin=%lld\n",unsigned(input_.tag),static_cast<long long>(start),static_cast<long long>(stop),rate,seek_preroll_?1:0,stream_origin_valid_?1:0,static_cast<long long>(stream_origin_));
   segment_start_=start;
   segment_stop_=stop;
   segment_rate_=(rate>0.0 && std::isfinite(rate)) ? rate : 1.0;
@@ -129,7 +147,8 @@ public:
  }
  HRESULT BeginFlush() override {
   // BeginFlush is a transport barrier, not a codec-format reset. NewSegment
-  // (or the next discontinuity sample) performs the actual seek reset.
+  // decides whether the segment is a seek or resume; a sample discontinuity
+   // alone only marks output and must not reset Vorbis overlap state.
   pending_discontinuity_=true;
   first_input_time_valid_=false;
   return CTransformFilter::BeginFlush();
@@ -155,12 +174,10 @@ public:
    if(in->IsDiscontinuity()==S_OK) {
     pending_discontinuity_=true;
     first_input_time_valid_=false;
-    // NewSegment/flush can restart the source at an arbitrary Ogg page.
-    // Decoder::reset_for_seek preserves parsed headers, skips duplicated
-    // Mode 2/3 in-band headers, and warms Vorbis overlap state on a nonzero
-    // seek. Retain the stream-to-media-time origin established before it.
-    seek_preroll_=(segment_start_>0);
-    decoder_->reset_for_seek(seek_preroll_);
+    // A discontinuity flag alone is not a seek. NewSegment has already
+    // decided whether to reset transport/synthesis state. AVI Splitter also
+    // marks the first sample after Stop/Run discontinuous; resetting here
+    // would discard the retained Vorbis overlap block.
    }
    // Remember the first compressed sample's segment-relative timestamp even
    // if that input does not yet complete a page or produce PCM.
@@ -170,6 +187,18 @@ public:
     first_input_time_valid_=true;
    }
    Bytes pcm=decoder_->push(src,size_t(n));
+   if(segment_start_==0 && segment_stop_<=60000000) {
+    ++segment_input_count_;
+    if(segment_input_count_<=5 || segment_input_count_%32==0) {
+     REFERENCE_TIME sample_start=0,sample_stop=0;
+     HRESULT sample_time_hr=in->GetTime(&sample_start,&sample_stop);
+     std::fprintf(stderr,"OVCM segment input tag=0x%04x n=%llu time_hr=0x%08lx start=%lld stop=%lld bytes=%ld pcm_bytes=%zu pcm_start=%lld discontinuity=%d\n",
+      unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
+      static_cast<unsigned long>(sample_time_hr),static_cast<long long>(sample_start),
+      static_cast<long long>(sample_stop),static_cast<long>(n),pcm.size(),
+      static_cast<long long>(decoder_->last_pcm_start_sample()),in->IsDiscontinuity()==S_OK?1:0);
+    }
+   }
    if(pcm.empty()) return S_FALSE;
    const size_t block_align=size_t(input_.ch)*2u;
    if(pcm.size()%block_align) return VFW_E_INVALID_FILE_FORMAT;
@@ -183,6 +212,16 @@ public:
       static_cast<long double>(first_input_time_)-sample_ticks;
     stream_origin_=static_cast<REFERENCE_TIME>(origin+0.5L);
     stream_origin_valid_=true;
+   }
+   if(segment_stop_!=0x7fffffffffffffffLL && !segment_origin_logged_) {
+    const long double stop_value=(static_cast<long double>(segment_stop_)-
+      static_cast<long double>(stream_origin_))*static_cast<long double>(input_.rate)/10000000.0L;
+    const ogg_int64_t stop_sample=static_cast<ogg_int64_t>(std::max(0.0L,std::ceil(stop_value)));
+    std::fprintf(stderr,"OVCM segment map tag=0x%04x segment_start=%lld segment_stop=%lld first_input=%lld pcm_start=%lld stream_origin=%lld stop_sample=%lld rate=%u\n",
+      unsigned(input_.tag),static_cast<long long>(segment_start_),static_cast<long long>(segment_stop_),
+      static_cast<long long>(first_input_time_),static_cast<long long>(pcm_start_sample),
+      static_cast<long long>(stream_origin_),static_cast<long long>(stop_sample),unsigned(input_.rate));
+    segment_origin_logged_=true;
    }
    // A seek can begin on an earlier Ogg page than the requested media time.
    // Discard decoded PCM before the segment boundary using the absolute
@@ -218,6 +257,13 @@ public:
    REFERENCE_TIME start=sample_time(pcm_start_sample);
    REFERENCE_TIME stop=sample_time(pcm_start_sample+static_cast<ogg_int64_t>(frames));
    hr=out->SetTime(&start,&stop); if(FAILED(hr))return hr;
+   if(stream_origin_valid_) {
+    const long double source_end=static_cast<long double>(stream_origin_)+
+      static_cast<long double>(pcm_start_sample+static_cast<ogg_int64_t>(frames))*10000000.0L/
+      static_cast<long double>(input_.rate);
+    last_output_end_time_=static_cast<REFERENCE_TIME>(source_end+0.5L);
+    last_output_end_valid_=true;
+   }
    out->SetMediaTime(nullptr,nullptr);
    out->SetSyncPoint(TRUE);
    out->SetDiscontinuity(pending_discontinuity_ ? TRUE : FALSE);
@@ -226,6 +272,13 @@ public:
   } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
  }
  HRESULT EndOfStream() override {
+  if(segment_start_==0 && segment_stop_<=60000000) {
+   std::fprintf(stderr,"OVCM segment EOS tag=0x%04x inputs=%llu first_input_valid=%d first_input=%lld origin_valid=%d origin=%lld last_pcm_start=%lld\n",
+    unsigned(input_.tag),static_cast<unsigned long long>(segment_input_count_),
+    first_input_time_valid_?1:0,static_cast<long long>(first_input_time_),
+    stream_origin_valid_?1:0,static_cast<long long>(stream_origin_),
+    static_cast<long long>(decoder_?decoder_->last_pcm_start_sample():-1));
+  }
   // EOS is a graph-control event, not a decoder-validation result. Even if
   // the final compressed chunk is truncated or incomplete, suppressing EOS
   // here leaves the AVI graph running forever. Finalize best-effort, then

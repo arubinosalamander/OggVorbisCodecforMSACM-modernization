@@ -1,4 +1,5 @@
 #include "wave_format.h"
+#include <algorithm>
 #include <cstdio>
 #include <cmath>
 #include <fstream>
@@ -185,6 +186,59 @@ int main() {
    feed(e.pad_to_rate(rate*unit,avg,65536,true));
    d.finish();
    require(!pcm.empty() && pcm.size()%unit==0,"empty or unaligned PCM");
+   // Model AVI Splitter Stop/Run: it may replay the current and preceding
+   // Ogg pages. Resume after an interior audio page, then replay the previous
+   // two pages. The decoder must skip those stale page sequence numbers
+   // rather than synthesizing the same packets a second time.
+   if(rate==44100 && ch==2 && quality==5) {
+    std::vector<std::pair<size_t,size_t>> audio_pages;
+    for(size_t p=0;p+27<=compressed.size();) {
+     require(compressed[p]=='O' && compressed[p+1]=='g' &&
+             compressed[p+2]=='g' && compressed[p+3]=='S',
+             "invalid Ogg page while locating Stop/Run fixture");
+     const size_t segments=compressed[p+26];
+     require(p+27+segments<=compressed.size(),
+             "truncated Ogg lacing while locating Stop/Run fixture");
+     size_t body=0;
+     for(size_t i=0;i<segments;++i) body+=compressed[p+27+i];
+     const size_t page_size=27+segments+body;
+     require(p+page_size<=compressed.size(),
+             "truncated Ogg body while locating Stop/Run fixture");
+     const uint32_t serial=uint32_t(compressed[p+14]) |
+       (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
+       (uint32_t(compressed[p+17])<<24);
+     if(serial==uint32_t(audio_serial))
+      audio_pages.push_back({p,p+page_size});
+     p+=page_size;
+    }
+    const size_t split_index=audio_pages.size()/2;
+    require(split_index>0 && split_index+1<audio_pages.size(),
+            "Stop/Run fixture has too few interior audio pages");
+    Decoder resume_decoder(rate,ch,hdr);
+    Bytes resume_pcm;
+    ogg_int64_t resume_end=-1;
+    auto feed_resume_range=[&](size_t begin,size_t end) {
+     for(size_t p=begin;p<end;) {
+      const size_t n=std::min<size_t>(137,end-p);
+      Bytes x=resume_decoder.push(compressed.data()+p,n);
+      if(!x.empty()) {
+       const ogg_int64_t start=resume_decoder.last_pcm_start_sample();
+       require(start>=0,"Stop/Run PCM missing granule position");
+       if(resume_end>=0)
+        require(start==resume_end,"Stop/Run PCM granule positions are not contiguous");
+       resume_end=start+static_cast<ogg_int64_t>(x.size()/unit);
+      }
+      append(resume_pcm,x.data(),x.size());
+      p+=n;
+     }
+    };
+    feed_resume_range(0,audio_pages[split_index].second);
+    resume_decoder.resume_from_segment();
+    feed_resume_range(audio_pages[split_index-1].first,compressed.size());
+    resume_decoder.finish();
+    require(resume_pcm==pcm,
+            "Stop/Run replayed Ogg pages changed the continuous PCM output");
+   }
    if(m.number==3) {
     // Simulate a seek into the stream: discard the first audio page while
     // retaining the fixed headers, then begin partway through the next
@@ -251,6 +305,69 @@ int main() {
     seek_decoder.finish();
     require(loop_pcm==pcm,"duplicate in-band headers or post-EOS reset changed PCM");
    }
+   // Truncate the final audio Ogg page by one byte. The parser must discard
+   // that incomplete/corrupt tail without damaging PCM from prior complete
+   // pages. This exercises the same tail condition seen with interrupted AVI
+   // and pipe inputs without requiring a particular final-page PCM length.
+   size_t last_audio_page_start=0, last_audio_page_header_end=0;
+   size_t last_audio_page_midbody=0, last_audio_page_end=0;
+   for(size_t p=0;p+27<=compressed.size();) {
+    require(compressed[p]=='O' && compressed[p+1]=='g' &&
+            compressed[p+2]=='g' && compressed[p+3]=='S',
+            "invalid Ogg page while locating truncation boundary");
+    const size_t segments=compressed[p+26];
+    require(p+27+segments<=compressed.size(),"truncated Ogg lacing while locating tail");
+    size_t body=0;
+    for(size_t i=0;i<segments;++i) body+=compressed[p+27+i];
+    const size_t header_size=27+segments;
+    const size_t page_size=header_size+body;
+    require(p+page_size<=compressed.size(),"truncated Ogg body while locating tail");
+    const uint32_t serial=uint32_t(compressed[p+14]) |
+      (uint32_t(compressed[p+15])<<8) | (uint32_t(compressed[p+16])<<16) |
+      (uint32_t(compressed[p+17])<<24);
+    if(serial==uint32_t(audio_serial)) {
+     last_audio_page_start=p;
+     last_audio_page_header_end=p+header_size;
+     last_audio_page_midbody=p+header_size+body/2;
+     last_audio_page_end=p+page_size;
+    }
+    p+=page_size;
+   }
+   require(last_audio_page_start>0 && last_audio_page_end>last_audio_page_header_end,
+           "truncation fixture has no complete audio page body");
+   // Exercise incomplete fixed headers, missing bodies, mid-body EOF, and a
+   // one-byte-short terminal page. Each case must report the same precise
+   // error and retain PCM already decoded from preceding complete pages.
+   auto verify_truncated_tail=[&](size_t cut,const char* label) {
+    require(cut>last_audio_page_start && cut<last_audio_page_end,
+            "invalid truncation test boundary");
+    Decoder truncated_decoder(rate,ch,hdr);
+    Bytes truncated_pcm;
+    for(size_t p=0;p<cut;) {
+     const size_t n=std::min<size_t>(997,cut-p);
+     Bytes x=truncated_decoder.push(compressed.data()+p,n);
+     append(truncated_pcm,x.data(),x.size());
+     p+=n;
+    }
+    bool truncated_finish_rejected=false;
+    try {
+     truncated_decoder.finish();
+    } catch(const std::exception& e) {
+     truncated_finish_rejected=
+       std::string(e.what())=="truncated Ogg page";
+    }
+    if(!truncated_finish_rejected)
+     throw std::runtime_error(std::string(label)+
+       ": terminal Ogg truncation did not report the expected error");
+    if(truncated_pcm.empty() || truncated_pcm.size()>pcm.size() ||
+       !std::equal(truncated_pcm.begin(),truncated_pcm.end(),pcm.begin()))
+     throw std::runtime_error(std::string(label)+
+       ": truncation damaged the complete PCM prefix");
+   };
+   verify_truncated_tail(last_audio_page_start+10,"partial Ogg fixed header");
+   verify_truncated_tail(last_audio_page_header_end,"missing Ogg page body");
+   verify_truncated_tail(last_audio_page_midbody,"partial Ogg page body");
+   verify_truncated_tail(last_audio_page_end-1,"one-byte-short Ogg page");
    std::printf("tag=%04x rate=%u ch=%u quality=%u compressed=%zu pcm=%zu\\n",
                m.tag,rate,ch,quality,compressed.size(),pcm.size());
   }

@@ -1,0 +1,667 @@
+#include <windows.h>
+#include <streams.h>
+#include <dvdmedia.h>
+#include <vector>
+#include <algorithm>
+#include <cstdint>
+#include <new>
+#include <cstdio>
+#include <cstdlib>
+#include <cwchar>
+
+namespace {
+const CLSID capture_id = {0x87994aa0,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x88,0x30,0x01}};
+class Capture final : public CBaseRenderer {
+public:
+    std::vector<BYTE> pcm;
+    unsigned bytes_per_second = 0, frame_bytes = 0;
+    REFERENCE_TIME last_end = 0;
+    bool have_time = false;
+    std::vector<REFERENCE_TIME> sample_starts;
+    std::vector<size_t> sample_offsets;
+    std::vector<BYTE> sample_discontinuities;
+    void reset_capture() { pcm.clear(); sample_starts.clear(); sample_offsets.clear(); sample_discontinuities.clear(); have_time=false; last_end=0; }
+    Capture(HRESULT* hr) : CBaseRenderer(capture_id,NAME("PCM capture"),nullptr,hr) {}
+    HRESULT CheckMediaType(const CMediaType* mt) override {
+        if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
+            *mt->FormatType()!=FORMAT_WaveFormatEx || mt->FormatLength()<sizeof(WAVEFORMATEX))
+            return VFW_E_TYPE_NOT_ACCEPTED;
+        const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
+        return w && w->wFormatTag==WAVE_FORMAT_PCM && w->wBitsPerSample==16 &&
+            w->nBlockAlign && w->nAvgBytesPerSec ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+    }
+    HRESULT DoRenderSample(IMediaSample* sample) override {
+        REFERENCE_TIME start=0, end=0;
+        HRESULT hr=sample->GetTime(&start,&end);
+        const bool discontinuity=sample->IsDiscontinuity()==S_OK;
+        if (FAILED(hr) || end<start || (have_time && start<last_end && !discontinuity)) {
+            std::fprintf(stderr,"Invalid or non-monotonic PCM timestamp\n");
+            return E_FAIL;
+        }
+        if (discontinuity) have_time=false;
+        have_time=true; last_end=end;
+        BYTE* data=nullptr;
+        hr=sample->GetPointer(&data);
+        if (FAILED(hr)) return hr;
+        LONG size=sample->GetActualDataLength();
+        if (size<0 || pcm.size()+static_cast<size_t>(size)>64*1024*1024) return E_FAIL;
+        sample_starts.push_back(start); sample_offsets.push_back(pcm.size()); sample_discontinuities.push_back(discontinuity ? 1 : 0);
+        pcm.insert(pcm.end(),data,data+size);
+        return S_OK;
+    }
+    HRESULT SetMediaType(const CMediaType* mt) override {
+        HRESULT hr=CBaseRenderer::SetMediaType(mt);
+        if (SUCCEEDED(hr)) {
+            const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
+            bytes_per_second=w->nAvgBytesPerSec; frame_bytes=w->nBlockAlign;
+        }
+        return hr;
+    }
+};
+const CLSID video_capture_id = {0x87994aa1,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x88,0x30,0x02}};
+class VideoCapture final : public CBaseRenderer {
+public:
+    std::vector<REFERENCE_TIME> sample_starts;
+    std::vector<uint64_t> frame_hashes;
+    REFERENCE_TIME last_end = 0;
+    REFERENCE_TIME frame_duration = 0;
+    bool have_time = false;
+    void reset_capture() { sample_starts.clear(); frame_hashes.clear(); last_end=0; have_time=false; }
+    bool has_frame_variation() const {
+        if (frame_hashes.size()<2) return false;
+        const uint64_t first=frame_hashes.front();
+        return std::any_of(frame_hashes.begin()+1,frame_hashes.end(),
+                           [first](uint64_t value){ return value!=first; });
+    }
+    VideoCapture(HRESULT* hr) : CBaseRenderer(video_capture_id,NAME("Video timing capture"),nullptr,hr) {}
+    HRESULT CheckMediaType(const CMediaType* mt) override {
+        if (!mt || *mt->Type()!=MEDIATYPE_Video ||
+            (*mt->FormatType()!=FORMAT_VideoInfo && *mt->FormatType()!=FORMAT_VideoInfo2))
+            return VFW_E_TYPE_NOT_ACCEPTED;
+        return S_OK;
+    }
+    HRESULT SetMediaType(const CMediaType* mt) override {
+        HRESULT hr=CBaseRenderer::SetMediaType(mt);
+        if (FAILED(hr)) return hr;
+        if (*mt->FormatType()==FORMAT_VideoInfo && mt->FormatLength()>=sizeof(VIDEOINFOHEADER))
+            frame_duration=reinterpret_cast<const VIDEOINFOHEADER*>(mt->Format())->AvgTimePerFrame;
+        else if (*mt->FormatType()==FORMAT_VideoInfo2 && mt->FormatLength()>=sizeof(VIDEOINFOHEADER2))
+            frame_duration=reinterpret_cast<const VIDEOINFOHEADER2*>(mt->Format())->AvgTimePerFrame;
+        return frame_duration>0 ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+    }
+    HRESULT DoRenderSample(IMediaSample* sample) override {
+        REFERENCE_TIME start=0, end=0;
+        HRESULT hr=sample->GetTime(&start,&end);
+        const bool discontinuity=sample->IsDiscontinuity()==S_OK;
+        if (FAILED(hr) || end<start || (have_time && start<last_end && !discontinuity)) {
+            std::fprintf(stderr,"Invalid or non-monotonic video timestamp\n");
+            return E_FAIL;
+        }
+        if (discontinuity) have_time=false;
+        have_time=true; last_end=end; sample_starts.push_back(start);
+        BYTE* data=nullptr;
+        hr=sample->GetPointer(&data);
+        if (FAILED(hr) || !data) return FAILED(hr)?hr:E_FAIL;
+        const LONG length=sample->GetActualDataLength();
+        if (length<=0) return E_FAIL;
+        uint64_t hash=1469598103934665603ull;
+        for (LONG i=0;i<length;++i) {
+            hash^=data[i];
+            hash*=1099511628211ull;
+        }
+        frame_hashes.push_back(hash);
+        return S_OK;
+    }
+};
+bool pin_has_major_type(IPin* p, const GUID& major) {
+    IEnumMediaTypes* types=nullptr;
+    if (!p || FAILED(p->EnumMediaTypes(&types))) return false;
+    bool found=false;
+    AM_MEDIA_TYPE* mt=nullptr;
+    while (types->Next(1,&mt,nullptr)==S_OK) {
+        if (mt->majortype==major) found=true;
+        if (mt->pUnk) mt->pUnk->Release();
+        CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
+        if (found) break;
+    }
+    types->Release();
+    return found;
+}
+const CLSID decoder_id = {0x8c6c71a1,0x9c7b,0x4f2a,{0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11}};
+
+IPin* pin(IBaseFilter* f, PIN_DIRECTION dir, unsigned index = 0) {
+    IEnumPins* e = nullptr;
+    if (FAILED(f->EnumPins(&e))) return nullptr;
+    IPin* p = nullptr;
+    while (e->Next(1, &p, nullptr) == S_OK) {
+        PIN_DIRECTION d;
+        if (SUCCEEDED(p->QueryDirection(&d)) && d == dir && index-- == 0) {
+            e->Release(); return p;
+        }
+        p->Release(); p = nullptr;
+    }
+    e->Release(); return nullptr;
+}
+void dump_guid(const GUID& g) {
+    std::fprintf(stderr,"%08lx-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+        static_cast<unsigned long>(g.Data1),g.Data2,g.Data3,g.Data4[0],g.Data4[1],
+        g.Data4[2],g.Data4[3],g.Data4[4],g.Data4[5],g.Data4[6],g.Data4[7]);
+}
+void dump_pin(const char* label, IPin* p) {
+    if (!p) { std::fprintf(stderr,"%s: missing pin\n",label); return; }
+    IEnumMediaTypes* types=nullptr;
+    HRESULT hr=p->EnumMediaTypes(&types);
+    if (FAILED(hr)) { std::fprintf(stderr,"%s: EnumMediaTypes 0x%08lx\n",label,static_cast<unsigned long>(hr)); return; }
+    AM_MEDIA_TYPE* mt=nullptr;
+    while (types->Next(1,&mt,nullptr)==S_OK) {
+        std::fprintf(stderr,"%s: major=",label); dump_guid(mt->majortype);
+        std::fprintf(stderr," subtype="); dump_guid(mt->subtype);
+        std::fprintf(stderr," format="); dump_guid(mt->formattype);
+        std::fprintf(stderr," bytes=%lu\n",static_cast<unsigned long>(mt->cbFormat));
+        if (mt->pUnk) mt->pUnk->Release();
+        CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
+    }
+    types->Release();
+}
+HRESULT connect(IGraphBuilder* g, IPin* a, IPin* b) {
+    return a && b ? g->ConnectDirect(a,b,nullptr) : E_POINTER;
+}
+HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
+    HRESULT hr = control->Run();
+    if (FAILED(hr)) return hr;
+    long event = 0;
+    hr = events->WaitForCompletion(30000, &event);
+    if (FAILED(hr)) return hr;
+    return event == EC_COMPLETE ? S_OK : E_FAIL;
+}
+HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false) {
+    IGraphBuilder* g = nullptr;
+    IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr, *video_sink = nullptr;
+    Capture* capture = nullptr;
+    VideoCapture* video_capture = nullptr;
+    unsigned audio_output_index = ~0u;
+    std::vector<BYTE> baseline;
+    IMediaControl* ctl = nullptr;
+    IMediaSeeking* seek = nullptr;
+    IMediaEvent* events = nullptr;
+    IPin *a = nullptr, *b = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_FilterGraph,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&g));
+    if (FAILED(hr)) goto cleanup;
+    hr = g->AddSourceFilter(file,L"AVI source",&src);
+    if (FAILED(hr)) { std::fprintf(stderr,"AddSourceFilter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    hr = CoCreateInstance(CLSID_AviSplitter,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
+    if (FAILED(hr)) { std::fprintf(stderr,"Create AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    hr = g->AddFilter(split,L"AVI splitter");
+    if (FAILED(hr)) { std::fprintf(stderr,"Add AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    a = pin(src,PINDIR_OUTPUT); b = pin(split,PINDIR_INPUT);
+    dump_pin("AVI source output",a);
+    dump_pin("AVI splitter input",b);
+    hr = connect(g,a,b);
+    if (FAILED(hr)) std::fprintf(stderr,"Connect AVI source to splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr));
+    if (a) a->Release(); if (b) b->Release(); a = b = nullptr;
+    if (FAILED(hr)) goto cleanup;
+    hr = CoCreateInstance(decoder_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dec));
+    if (FAILED(hr)) { std::fprintf(stderr,"Create OVCM decoder failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    hr = g->AddFilter(dec,L"Legacy Vorbis decoder");
+    if (FAILED(hr)) { std::fprintf(stderr,"Add OVCM decoder failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    b = pin(dec,PINDIR_INPUT);
+    if (!b) std::fprintf(stderr,"Decoder input pin not found\n");
+    hr = E_FAIL;
+    for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
+        dump_pin("AVI splitter output",a);
+        dump_pin("Decoder input",b);
+        IEnumMediaTypes* types=nullptr;
+        if (SUCCEEDED(a->EnumMediaTypes(&types))) {
+            AM_MEDIA_TYPE* mt=nullptr;
+            while (types->Next(1,&mt,nullptr)==S_OK) {
+                if (mt->formattype==FORMAT_WaveFormatEx && mt->cbFormat>=sizeof(WAVEFORMATEX)) {
+                    const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->pbFormat);
+                    HRESULT accept=b->QueryAccept(mt);
+                    std::fprintf(stderr,"AVI output[%u] tag=0x%04x rate=%lu ch=%u bits=%u align=%u avg=%lu cb=%u QueryAccept=0x%08lx\n",
+                        i,w->wFormatTag,w->nSamplesPerSec,w->nChannels,w->wBitsPerSample,w->nBlockAlign,
+                        w->nAvgBytesPerSec,w->cbSize,static_cast<unsigned long>(accept));
+                }
+                if (mt->pUnk) mt->pUnk->Release();
+                CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
+            }
+            types->Release();
+        }
+        hr = connect(g,a,b);
+        if (FAILED(hr)) std::fprintf(stderr,"ConnectDirect splitter output %u failed: 0x%08lx\n",i,static_cast<unsigned long>(hr));
+        a->Release(); a = nullptr;
+        if (SUCCEEDED(hr)) { audio_output_index=i; break; }
+    }
+    if (b) b->Release(); b = nullptr;
+    if (FAILED(hr)) goto cleanup;
+    if (expected_tag) {
+        IPin* input_pin=pin(dec,PINDIR_INPUT);
+        AM_MEDIA_TYPE mt{};
+        hr=input_pin ? input_pin->ConnectionMediaType(&mt) : E_POINTER;
+        if (input_pin) input_pin->Release();
+        std::fprintf(stderr,"Connected decoder input media type: hr=0x%08lx\n",static_cast<unsigned long>(hr));
+        if (FAILED(hr)) goto cleanup;
+        if (mt.formattype!=FORMAT_WaveFormatEx || mt.cbFormat<sizeof(WAVEFORMATEX) ||
+            reinterpret_cast<const WAVEFORMATEX*>(mt.pbFormat)->wFormatTag!=expected_tag) {
+            std::fprintf(stderr,"AVI fixture tag mismatch: expected 0x%04x\n",expected_tag);
+            hr=VFW_E_TYPE_NOT_ACCEPTED;
+        }
+        if (mt.pUnk) mt.pUnk->Release();
+        CoTaskMemFree(mt.pbFormat);
+        if (FAILED(hr)) goto cleanup;
+    }
+    if (assert_av_sync) {
+        video_capture = new(std::nothrow) VideoCapture(&hr);
+        if (!video_capture) { hr=E_OUTOFMEMORY; goto cleanup; }
+        video_capture->AddRef();
+        video_sink=video_capture;
+        hr=g->AddFilter(video_sink,L"Video timing capture");
+        if (FAILED(hr)) goto cleanup;
+        for (unsigned i=0; (a=pin(split,PINDIR_OUTPUT,i))!=nullptr; ++i) {
+            if (i!=audio_output_index && pin_has_major_type(a,MEDIATYPE_Video)) break;
+            a->Release(); a=nullptr;
+        }
+        if (!a) { std::fprintf(stderr,"AVI splitter video output pin not found\n"); hr=E_FAIL; goto cleanup; }
+        b=pin(video_sink,PINDIR_INPUT);
+        hr=connect(g,a,b);
+        a->Release(); a=nullptr;
+        if (b) b->Release(); b=nullptr;
+        if (FAILED(hr)) { std::fprintf(stderr,"Connect video output to timing capture failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    }
+    capture = new(std::nothrow) Capture(&hr);
+    if (!capture) { hr=E_OUTOFMEMORY; goto cleanup; }
+    capture->AddRef();
+    sink = capture;
+    if (FAILED(hr)) goto cleanup;
+    hr = g->AddFilter(sink,L"Null renderer");
+    if (FAILED(hr)) goto cleanup;
+    a = pin(dec,PINDIR_OUTPUT); b = pin(sink,PINDIR_INPUT);
+    hr = connect(g,a,b);
+    if (a) a->Release(); if (b) b->Release(); a = b = nullptr;
+    if (FAILED(hr)) goto cleanup;
+    hr = g->QueryInterface(IID_PPV_ARGS(&ctl)); if (FAILED(hr)) goto cleanup;
+    hr = g->QueryInterface(IID_PPV_ARGS(&seek)); if (FAILED(hr)) goto cleanup;
+    hr = g->QueryInterface(IID_PPV_ARGS(&events)); if (FAILED(hr)) goto cleanup;
+    hr = seek->SetTimeFormat(&TIME_FORMAT_MEDIA_TIME); if (FAILED(hr)) goto cleanup;
+    {
+        LONGLONG pos = 0;
+        if (!std::getenv("OVCM_SEGMENT_ONLY")) {
+        hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        hr = run_to_eos(ctl,events);
+        if (FAILED(hr)) goto cleanup;
+        hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        if (capture->pcm.empty() || !capture->bytes_per_second || !capture->frame_bytes) { hr=E_FAIL; goto cleanup; }
+        baseline = capture->pcm;
+        if (assert_av_sync) {
+            if (!video_capture || video_capture->sample_starts.empty() || capture->sample_starts.empty()) {
+                std::fprintf(stderr,"A/V sync baseline has no audio or video samples\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            const REFERENCE_TIME tolerance=video_capture->frame_duration*2;
+            const REFERENCE_TIME audio_start=capture->sample_starts.front();
+            const REFERENCE_TIME video_start=video_capture->sample_starts.front();
+            const REFERENCE_TIME start_delta=audio_start>video_start?audio_start-video_start:video_start-audio_start;
+            const REFERENCE_TIME audio_end=capture->last_end;
+            const REFERENCE_TIME video_end=video_capture->last_end;
+            const REFERENCE_TIME end_delta=audio_end>video_end?audio_end-video_end:video_end-audio_end;
+            std::fprintf(stderr,"A/V full-playback samples audio=%zu video=%zu start-delta=%lld end-delta=%lld tolerance=%lld\n",
+                capture->sample_starts.size(),video_capture->sample_starts.size(),
+                static_cast<long long>(start_delta),static_cast<long long>(end_delta),static_cast<long long>(tolerance));
+            if (start_delta>tolerance || end_delta>tolerance) {
+                std::fprintf(stderr,"Full-playback audio/video timelines diverge\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            if (!video_capture->has_frame_variation()) {
+                std::fprintf(stderr,"Full-playback video samples contain no changing frame content\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            std::fprintf(stderr,"Full-playback changing video frames=%zu\n",video_capture->frame_hashes.size());
+        }
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        pos = 0;
+        hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        hr = run_to_eos(ctl,events);
+        if (FAILED(hr)) goto cleanup;
+        hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        if (capture->pcm != baseline) { std::fprintf(stderr,"Loop PCM differs from initial playback\n"); hr=E_FAIL; goto cleanup; }
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        pos = 10000000;
+        hr = seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        hr = run_to_eos(ctl,events);
+        if (FAILED(hr)) goto cleanup;
+        hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        {
+            const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
+            if (!frame || !rate) { hr=E_FAIL; goto cleanup; }
+            const size_t offset=(rate/2/frame)*frame, length=(4096/frame)*frame;
+            const size_t lo=(rate/2/frame)*frame;
+            const size_t hi=std::min(baseline.size(),(rate*3/frame)*frame);
+            if (!length || capture->pcm.size()<offset+length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
+            auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
+                                capture->pcm.begin()+offset,capture->pcm.begin()+offset+length);
+            while (it!=baseline.begin()+hi && (static_cast<size_t>(it-baseline.begin())%frame)!=0)
+                it=std::search(it+1,baseline.begin()+hi,capture->pcm.begin()+offset,capture->pcm.begin()+offset+length);
+            if (it==baseline.begin()+hi) { std::fprintf(stderr,"Seek PCM window not found in baseline\n"); hr=E_FAIL; }
+        }
+        // Restart from zero before exercising a seek during active playback.
+        pos=0;
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        Sleep(500);
+        pos=50000000;
+        const size_t pre_seek_samples=capture->sample_starts.size();
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        std::fprintf(stderr,"Active seek SetPositions: hr=0x%08lx\n",static_cast<unsigned long>(hr));
+        if (FAILED(hr)) goto cleanup;
+        {
+            REFERENCE_TIME current=0;
+            hr=seek->GetCurrentPosition(&current);
+            std::fprintf(stderr,"Active seek GetCurrentPosition: hr=0x%08lx position=%lld\n",static_cast<unsigned long>(hr),static_cast<long long>(current));
+            if (FAILED(hr) || current<48000000 || current>52000000) {
+                std::fprintf(stderr,"Running seek position was not applied: %lld\n",static_cast<long long>(current));
+                hr=E_FAIL; goto cleanup;
+            }
+        }
+        {
+            long ev=0;
+            hr=events->WaitForCompletion(30000,&ev);
+            std::fprintf(stderr,"Active seek completion: hr=0x%08lx event=0x%08lx\n",static_cast<unsigned long>(hr),static_cast<unsigned long>(ev));
+            if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        hr=ctl->Stop();
+        std::fprintf(stderr,"Active seek graph Stop: hr=0x%08lx\n",static_cast<unsigned long>(hr));
+        if (FAILED(hr)) goto cleanup;
+        {
+            size_t post_seek_offset=capture->pcm.size();
+            for (size_t i=pre_seek_samples;i<capture->sample_starts.size();++i) {
+                if (capture->sample_discontinuities[i]) { post_seek_offset=capture->sample_offsets[i]; break; }
+            }
+            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment; pre=%zu total=%zu\n",pre_seek_samples,capture->sample_starts.size()); hr=E_FAIL; goto cleanup; }
+            const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
+            const size_t length=(4096/frame)*frame;
+            // The filter trims page preroll to the requested segment boundary.
+            // Keep this PCM match window tight so a one-second periodic-fixture
+            // alias cannot make a mis-seek appear successful.
+            const size_t lo=(rate*48/10/frame)*frame;
+            const size_t hi=std::min(baseline.size(),(rate*52/10/frame)*frame);
+            if (!length || capture->pcm.size()<post_seek_offset+length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
+            auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
+                                capture->pcm.begin()+post_seek_offset,capture->pcm.begin()+post_seek_offset+length);
+            if (it==baseline.begin()+hi) { std::fprintf(stderr,"Running-seek PCM does not match baseline\n"); hr=E_FAIL; }
+        }
+        // Stop and Run without moving the source position must resume the
+        // existing decoder state: no duplicate/lost PCM and no new segment.
+        pos=0;
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        Sleep(500);
+        REFERENCE_TIME before_stop=0, after_stop=0;
+        hr=seek->GetCurrentPosition(&before_stop); if (FAILED(hr)) goto cleanup;
+        const size_t pre_stop_pcm_bytes=capture->pcm.size();
+        const REFERENCE_TIME pre_stop_last_end=capture->last_end;
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        hr=seek->GetCurrentPosition(&after_stop); if (FAILED(hr)) goto cleanup;
+        std::fprintf(stderr,"Stop/Run position: before=%lld after=%lld pre-stop PCM=%zu\n",
+            static_cast<long long>(before_stop),static_cast<long long>(after_stop),pre_stop_pcm_bytes);
+        if (before_stop<2000000 || before_stop>20000000 ||
+            after_stop<before_stop-10000000 || after_stop>before_stop+10000000) {
+            std::fprintf(stderr,"Stop changed the source position: before=%lld after=%lld\n",
+                static_cast<long long>(before_stop),static_cast<long long>(after_stop));
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        {
+            long ev=0;
+            hr=events->WaitForCompletion(30000,&ev);
+            if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        std::fprintf(stderr,"Stop/Run capture pre_stop_last_end=%lld pre_stop_bytes=%zu total_bytes=%zu samples=%zu\n",
+            static_cast<long long>(pre_stop_last_end),pre_stop_pcm_bytes,capture->pcm.size(),capture->sample_starts.size());
+        for (size_t i=0;i<capture->sample_starts.size();++i) {
+            if (capture->sample_discontinuities[i] || (i && capture->sample_offsets[i]>=pre_stop_pcm_bytes && capture->sample_offsets[i-1]<pre_stop_pcm_bytes))
+                std::fprintf(stderr,"Stop/Run sample i=%zu offset=%zu start=%lld discontinuity=%u\n",i,capture->sample_offsets[i],static_cast<long long>(capture->sample_starts[i]),unsigned(capture->sample_discontinuities[i]));
+        }
+        if (capture->pcm!=baseline) {
+            size_t common=0;
+            while (common<baseline.size() && common<capture->pcm.size() && baseline[common]==capture->pcm[common]) ++common;
+            size_t match_offset=baseline.size();
+            const size_t window=std::min<size_t>(4096,capture->pcm.size()>common?capture->pcm.size()-common:0);
+            if (window) {
+                auto it=std::search(baseline.begin(),baseline.end(),capture->pcm.begin()+common,capture->pcm.begin()+common+window);
+                if (it!=baseline.end()) match_offset=static_cast<size_t>(it-baseline.begin());
+            }
+            const size_t frame=capture->frame_bytes;
+            const size_t alignment_delta=common>match_offset?common-match_offset:match_offset-common;
+            const size_t size_delta=capture->pcm.size()>baseline.size()?capture->pcm.size()-baseline.size():baseline.size()-capture->pcm.size();
+            std::fprintf(stderr,"Stop/Run PCM alignment: common=%zu match=%zu delta=%zu frames size-delta=%zu frames\n",
+                common,match_offset,frame?alignment_delta/frame:0,frame?size_delta/frame:0);
+            // The AVI Splitter may replay part of its current VBR page on
+            // Stop/Run. Bound that overlap to one 1024-sample Vorbis block;
+            // require the resumed PCM to realign with the uninterrupted run.
+            if (common<pre_stop_pcm_bytes || match_offset==baseline.size() ||
+                alignment_delta>1024*frame || size_delta>1024*frame) {
+                hr=E_FAIL; goto cleanup;
+            }
+        }
+        std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\n",
+            static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
+        }
+        // Probe both the graph's seeking interface and the AVI Splitter
+        // directly. The six generated fixtures and supplied legacy fixture
+        // now share the same segment-stop PCM and timestamp assertions.
+        pos=0;
+        REFERENCE_TIME segment_stop=50000000;
+        REFERENCE_TIME graph_duration=0, graph_current_before=0, graph_stop_before=0;
+        HRESULT graph_duration_hr=seek->GetDuration(&graph_duration);
+        HRESULT graph_current_before_hr=seek->GetCurrentPosition(&graph_current_before);
+        HRESULT graph_stop_before_hr=seek->GetStopPosition(&graph_stop_before);
+        IMediaSeeking* splitter_seek=nullptr;
+        HRESULT splitter_qi=split->QueryInterface(IID_PPV_ARGS(&splitter_seek));
+        HRESULT splitter_time_format_hr=SUCCEEDED(splitter_qi)
+            ? splitter_seek->SetTimeFormat(&TIME_FORMAT_MEDIA_TIME) : E_NOINTERFACE;
+        REFERENCE_TIME splitter_duration=0, splitter_stop_before=0;
+        HRESULT splitter_duration_hr=E_NOINTERFACE, splitter_stop_before_hr=E_NOINTERFACE;
+        if (SUCCEEDED(splitter_time_format_hr)) {
+            splitter_duration_hr=splitter_seek->GetDuration(&splitter_duration);
+            splitter_stop_before_hr=splitter_seek->GetStopPosition(&splitter_stop_before);
+        }
+        std::fprintf(stderr,"Segment-stop preflight graph_duration_hr=0x%08lx graph_duration=%lld graph_current_hr=0x%08lx graph_current=%lld graph_stop_hr=0x%08lx graph_stop=%lld splitter_qi=0x%08lx splitter_time_format_hr=0x%08lx splitter_duration_hr=0x%08lx splitter_duration=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld\n",
+            static_cast<unsigned long>(graph_duration_hr),static_cast<long long>(graph_duration),
+            static_cast<unsigned long>(graph_current_before_hr),static_cast<long long>(graph_current_before),
+            static_cast<unsigned long>(graph_stop_before_hr),static_cast<long long>(graph_stop_before),
+            static_cast<unsigned long>(splitter_qi),static_cast<unsigned long>(splitter_time_format_hr),
+            static_cast<unsigned long>(splitter_duration_hr),static_cast<long long>(splitter_duration),
+            static_cast<unsigned long>(splitter_stop_before_hr),static_cast<long long>(splitter_stop_before));
+        hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,
+                              &segment_stop,AM_SEEKING_AbsolutePositioning);
+        {
+            REFERENCE_TIME current=0, actual_stop=0, splitter_actual_stop=0;
+            HRESULT current_hr=seek->GetCurrentPosition(&current);
+            HRESULT stop_hr=seek->GetStopPosition(&actual_stop);
+            HRESULT splitter_actual_stop_hr=SUCCEEDED(splitter_qi)
+                ? splitter_seek->GetStopPosition(&splitter_actual_stop) : E_NOINTERFACE;
+            std::fprintf(stderr,"Segment-stop SetPositions hr=0x%08lx current_hr=0x%08lx current=%lld stop_hr=0x%08lx stop=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld requested_stop=%lld\n",
+                static_cast<unsigned long>(hr),static_cast<unsigned long>(current_hr),
+                static_cast<long long>(current),static_cast<unsigned long>(stop_hr),
+                static_cast<long long>(actual_stop),static_cast<unsigned long>(splitter_actual_stop_hr),
+                static_cast<long long>(splitter_actual_stop),static_cast<long long>(segment_stop));
+        }
+        if (splitter_seek) splitter_seek->Release();
+        {
+        // Run the segment-stop path for every fixture and assert both the
+        // requested time boundary and exact PCM-prefix identity against the
+        // full-decode baseline.
+        // Apply a five-second segment stop and verify both EOS and the
+        // clamped PCM duration delivered by the transform.
+        if (FAILED(hr)) goto cleanup;
+        capture->reset_capture(); if (video_capture) video_capture->reset_capture();
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        // Exercise Pause->Run inside the bounded segment. The graph must
+        // stop delivering samples while paused and resume the same PCM/A-V
+        // timeline without a discontinuity or duplicated/lost audio.
+        Sleep(500);
+        REFERENCE_TIME pause_position_before=0, pause_position_after=0;
+        hr=seek->GetCurrentPosition(&pause_position_before);
+        if (FAILED(hr)) goto cleanup;
+        const size_t pre_pause_audio_bytes=capture->pcm.size();
+        const size_t pre_pause_video_samples=video_capture
+            ? video_capture->sample_starts.size() : 0;
+        if (!pre_pause_audio_bytes) {
+            std::fprintf(stderr,"Pause/Run test reached Pause before any PCM was captured\n");
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=ctl->Pause(); if (FAILED(hr)) goto cleanup;
+        OAFilterState pause_state=State_Stopped;
+        hr=ctl->GetState(5000,&pause_state);
+        if (FAILED(hr) || pause_state!=State_Paused) {
+            std::fprintf(stderr,"Pause/Run graph did not reach State_Paused: hr=0x%08lx state=%d\n",
+                static_cast<unsigned long>(hr),static_cast<int>(pause_state));
+            hr=E_FAIL; goto cleanup;
+        }
+        // Allow one in-flight renderer sample to drain after the state change,
+        // then require the paused graph to remain completely quiescent.
+        Sleep(100);
+        const size_t paused_audio_bytes=capture->pcm.size();
+        const size_t paused_video_samples=video_capture
+            ? video_capture->sample_starts.size() : 0;
+        Sleep(250);
+        if (capture->pcm.size()!=paused_audio_bytes ||
+            (video_capture && video_capture->sample_starts.size()!=paused_video_samples)) {
+            std::fprintf(stderr,"Pause/Run graph continued delivering samples after the pause settled\n");
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=seek->GetCurrentPosition(&pause_position_after);
+        if (FAILED(hr)) goto cleanup;
+        const REFERENCE_TIME pause_position_delta=
+            pause_position_after>pause_position_before
+                ? pause_position_after-pause_position_before
+                : pause_position_before-pause_position_after;
+        std::fprintf(stderr,"Pause/Run held graph position: before=%lld after=%lld delta=%lld audio_bytes=%zu->%zu video_samples=%zu->%zu\n",
+            static_cast<long long>(pause_position_before),
+            static_cast<long long>(pause_position_after),
+            static_cast<long long>(pause_position_delta),
+            pre_pause_audio_bytes,paused_audio_bytes,
+            pre_pause_video_samples,paused_video_samples);
+        if (pause_position_delta>1000000) {
+            std::fprintf(stderr,"Pause/Run graph position advanced by more than 100 ms while paused\n");
+            hr=E_FAIL; goto cleanup;
+        }
+        hr=ctl->Run(); if (FAILED(hr)) goto cleanup;
+        {
+            long ev=0;
+            hr=events->WaitForCompletion(30000,&ev);
+            if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
+        }
+        {
+            REFERENCE_TIME current=0;
+            HRESULT current_hr=seek->GetCurrentPosition(&current);
+            std::fprintf(stderr,"Segment-stop after completion current_hr=0x%08lx current=%lld\n",
+                static_cast<unsigned long>(current_hr),static_cast<long long>(current));
+        }
+        hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
+        if (assert_av_sync) {
+            if (!video_capture || video_capture->sample_starts.empty() || capture->sample_starts.empty()) {
+                std::fprintf(stderr,"A/V segment-stop has no audio or video samples\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            const REFERENCE_TIME tolerance=video_capture->frame_duration*2;
+            const REFERENCE_TIME audio_start=capture->sample_starts.front();
+            const REFERENCE_TIME video_start=video_capture->sample_starts.front();
+            const REFERENCE_TIME start_delta=audio_start>video_start?audio_start-video_start:video_start-audio_start;
+            const REFERENCE_TIME audio_end=capture->last_end;
+            const REFERENCE_TIME video_end=video_capture->last_end;
+            const REFERENCE_TIME end_delta=audio_end>video_end?audio_end-video_end:video_end-audio_end;
+            std::fprintf(stderr,"A/V segment-stop samples audio=%zu video=%zu start-delta=%lld end-delta=%lld tolerance=%lld audio-end=%lld video-end=%lld\n",
+                capture->sample_starts.size(),video_capture->sample_starts.size(),
+                static_cast<long long>(start_delta),static_cast<long long>(end_delta),
+                static_cast<long long>(tolerance),static_cast<long long>(audio_end),static_cast<long long>(video_end));
+            if (start_delta>tolerance || end_delta>tolerance) {
+                std::fprintf(stderr,"Segment-stop audio/video timelines diverge\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            if (!video_capture->has_frame_variation()) {
+                std::fprintf(stderr,"Segment-stop video samples contain no changing frame content\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            std::fprintf(stderr,"Segment-stop changing video frames=%zu\n",video_capture->frame_hashes.size());
+        }
+        {
+            const size_t expected=static_cast<size_t>(capture->bytes_per_second)*5;
+            const size_t tolerance=std::max(static_cast<size_t>(capture->frame_bytes)*1024,
+                                            static_cast<size_t>(capture->bytes_per_second)*15/100);
+            const size_t delta=capture->pcm.size()>expected?capture->pcm.size()-expected:expected-capture->pcm.size();
+            std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\n",
+                capture->pcm.size(),expected,static_cast<long long>(capture->last_end));
+            if (assert_segment_stop && (delta>tolerance || capture->last_end>segment_stop+10000 ||
+                capture->last_end<segment_stop-1500000)) {
+                std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\n");
+                hr=E_FAIL; goto cleanup;
+            }
+            // The full-decode capture is the reference timeline. A segment
+            // beginning at zero must reproduce its PCM prefix exactly; byte
+            // count and final timestamps alone can hide packet-content errors.
+            if (assert_segment_stop && !baseline.empty()) {
+                if (capture->pcm.size()>baseline.size()) {
+                    std::fprintf(stderr,"Segment-stop PCM exceeds full-decode baseline: %zu > %zu\n",
+                        capture->pcm.size(),baseline.size());
+                    hr=E_FAIL; goto cleanup;
+                }
+                size_t matched=0;
+                while (matched<capture->pcm.size() && capture->pcm[matched]==baseline[matched])
+                    ++matched;
+                std::fprintf(stderr,"Segment-stop PCM baseline prefix match=%zu/%zu bytes (%zu frames)\n",
+                    matched,capture->pcm.size(),capture->frame_bytes?matched/capture->frame_bytes:0);
+                if (matched!=capture->pcm.size()) {
+                    std::fprintf(stderr,"Segment-stop PCM differs from full-decode baseline at byte %zu\n",matched);
+                    hr=E_FAIL; goto cleanup;
+                }
+            }
+        }
+        }
+        if (!assert_segment_stop) std::fprintf(stderr,"Generated AVI segment-stop: diagnostic only; PCM clamp assertion skipped\n");
+    }
+cleanup:
+    if (ctl) { ctl->Stop(); ctl->Release(); }
+    if (events) events->Release();
+    if (seek) seek->Release();
+    if (a) a->Release(); if (b) b->Release();
+    if (sink) sink->Release(); if (video_sink) video_sink->Release(); if (dec) dec->Release();
+    if (split) split->Release(); if (src) src->Release(); if (g) g->Release();
+    return hr;
+}
+}
+int wmain(int argc, wchar_t** argv) {
+    if (argc < 2) return 2;
+    HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
+    if (FAILED(hr)) return 1;
+    if (argc==3 || (argc==4 && (std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0 ||
+                                      std::wcscmp(argv[3],L"--av-sync")==0))) {
+        const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
+        const bool assert_segment_stop=!(argc==4 && std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0);
+        const bool assert_av_sync=argc==4 && std::wcscmp(argv[3],L"--av-sync")==0;
+        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[1]);
+        hr=test(argv[1],expected_tag,assert_segment_stop,assert_av_sync);
+        if (FAILED(hr))
+            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[1],static_cast<unsigned long>(hr));
+    } else {
+        for (int i=1;i<argc;++i) {
+            const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
+            WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
+            std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[i]);
+            hr=test(argv[i],expected_tag,true);
+            if (FAILED(hr)) {
+                std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[i],static_cast<unsigned long>(hr));
+                break;
+            }
+        }
+    }
+    CoUninitialize();
+    return FAILED(hr) ? 1 : 0;
+}

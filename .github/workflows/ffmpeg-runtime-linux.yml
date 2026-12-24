@@ -1,0 +1,214 @@
+name: FFmpeg 9.1 runtime integration
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [master, ffmpeg-integration, integration/ffmpeg-release]
+    paths:
+      - 'ffmpeg/**'
+      - '!ffmpeg/INTEGRATION-STATUS.md'
+      - '!ffmpeg/README.md'
+      - '!ffmpeg/IMPLEMENTATION.md'
+      - '!ffmpeg/CI-OPERATIONS.md'
+      - '!ffmpeg/patches/n9.1/README.md'
+      - 'mf-transform/include/**'
+      - 'mf-transform/cmake/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/ffmpeg-runtime-linux.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'ffmpeg/**'
+      - '!ffmpeg/INTEGRATION-STATUS.md'
+      - 'mf-transform/include/**'
+      - 'mf-transform/cmake/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/ffmpeg-runtime-linux.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  linux-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build portable OVCM-M bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch FFmpeg 9.1
+        run: |
+          set -euo pipefail
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+      - name: Apply OVCM-M integration
+        run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure FFmpeg
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-ffmpeg \
+            --enable-decoder=ovcm --enable-encoder=ovcm \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi \
+            --enable-protocol=file --enable-protocol=pipe \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build FFmpeg CLI
+        run: make -C ffmpeg-src --jobs=2 ffmpeg
+      - name: Verify OVCM codec registration
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
+      - name: Generate PCM test source
+        run: |
+          python3 - <<'PY'
+          import math, struct, wave
+          rate = 44100
+          with wave.open("input.wav", "wb") as w:
+              w.setnchannels(2)
+              w.setsampwidth(2)
+              w.setframerate(rate)
+              frames = bytearray()
+              for i in range(rate * 12):
+                  sample = int(8000 * math.sin(2 * math.pi * 440 * i / rate) + 4000 * math.sin(2 * math.pi * 997 * i / rate))
+                  frames += struct.pack("<hh", sample, sample)
+              w.writeframes(frames)
+          PY
+      - name: Test legacy AVI decode
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
+          test -s fixture-decoded.wav
+      - name: Test AVI seek and decoder reset
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          for seek_at in 5 9; do
+            ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i test-data/OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
+            test -s "fixture-seek-$seek_at.wav"
+            python3 ffmpeg/tests/compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20
+          done
+      - name: Test WAV, Wave64, AVI, seek and OVCM WAVE pipe matrix
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          set -o pipefail
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
+            python3 ffmpeg/tests/check_wave_header.py "encoded-$name.wav" "$tag"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
+            test -s "decoded-$name.wav"
+            # Seeking to zero still flushes decoder state in FFmpeg. It must
+            # not discard the first audio page as nonzero-seek preroll.
+            ffmpeg-src/ffmpeg -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
+            test -s "seek-zero-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0
+            # A near-start seek must retain audio when no earlier audio page exists for preroll.
+            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
+            test -s "seek-near-zero-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-near-zero-$name.wav" 0.1
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              test -s "seek-$name-$seek_at.wav"
+              if ! python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"; then
+                ffmpeg-src/ffmpeg -y -debug_ts -v warning -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "trace-seek-$name-$seek_at.wav" 2> "seek-trace-$name-$seek_at.log" || true
+                tail -n 100 "seek-trace-$name-$seek_at.log"
+                exit 1
+              fi
+            done
+
+            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
+            test -s "decoded-$name-w64.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-near-zero-$name-w64.wav"
+            test -s "seek-near-zero-$name-w64.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-near-zero-$name-w64.wav" 0.1
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
+              test -s "seek-$name-w64-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
+            done
+
+            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f avi "encoded-$name.avi"
+            python3 ffmpeg/tests/check_avi_header.py "encoded-$name.avi" "$tag"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
+            test -s "decoded-$name-avi.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
+            test -s "seek-near-zero-$name-avi.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.06
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
+              test -s "seek-$name-avi-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
+            done
+
+            ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
+            test -s "pipe-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
+          done
+      - name: Test 22050 Hz mono legacy-rate headers and seeks
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          python3 - <<'PY'
+          import math, struct, wave
+          rate = 22050
+          with wave.open("input-22050-mono.wav", "wb") as w:
+              w.setnchannels(1)
+              w.setsampwidth(2)
+              w.setframerate(rate)
+              w.writeframes(b"".join(
+                  struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate)))
+                  for i in range(rate * 12)))
+          PY
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            ffmpeg-src/ffmpeg -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 168000 "encoded-22050-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-22050-$name.wav" -c:a pcm_s16le "decoded-22050-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0 0.0012 250
+            ffmpeg-src/ffmpeg -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-22050-high-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-22050-high-$name.wav" -c:a pcm_s16le "decoded-22050-high-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -ss 5 -i "encoded-22050-high-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-high-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-22050-high-$name.wav" "seek-22050-high-$name.wav" 5.0 0.0012 250
+          done
+      - name: Test non-seekable streaming through pipes
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          set -o pipefail
+          for name in 674f 6750 6751 676f 6770 6771; do
+            cat "encoded-$name.wav" | ffmpeg-src/ffmpeg -y -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-decoded-$name.wav"
+            test -s "pipe-decoded-$name.wav"
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-decoded-$name.wav" 0.0
+          done
+
+      - name: Upload seek diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ffmpeg-seek-diagnostics
+          path: |
+            seek-trace-*.log
+            full-trace.log
+            seek-trace.log
+            full-w64.log
+            seek-w64.log
+          if-no-files-found: ignore
+          retention-days: 3

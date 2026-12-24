@@ -1,0 +1,255 @@
+/*
+ * OVCM-M legacy ACM-WAVE encoder adapter for FFmpeg n9.1.
+ *
+ * The output is a sequence of complete Ogg pages using the historical
+ * OggVorbisCodecforMSACM packet/header rules. It is not current Vorbis.
+ */
+#include <errno.h>
+#include <limits.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "libavutil/channel_layout.h"
+#include "libavutil/common.h"
+#include "libavutil/frame.h"
+#include "libavutil/intreadwrite.h"
+#include "libavutil/mem.h"
+#include "libavutil/samplefmt.h"
+#include "libavcodec/avcodec.h"
+#include "libavcodec/codec_internal.h"
+
+#include "ovcm_ffmpeg_bridge.h"
+
+#define OVCM_PAD_BUDGET (64 * 1024)
+
+typedef struct OVCMEncoderContext {
+    ovcm_encoder *encoder;
+    uint32_t tag;
+    uint32_t average_bytes_per_second;
+    int64_t submitted_samples;
+    int64_t emitted_granule;
+    int drained;
+} OVCMEncoderContext;
+
+static int ovcm_encoder_tag_valid(uint32_t tag)
+{
+    switch (tag) {
+    case 0x674f: case 0x6750: case 0x6751:
+    case 0x676f: case 0x6770: case 0x6771:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static av_cold int ovcm_encode_init(AVCodecContext *avctx)
+{
+    OVCMEncoderContext *s = avctx->priv_data;
+    uint8_t *extra = NULL;
+    size_t extra_size = 0;
+    int ret;
+
+    /* Mode 1 is the default when the caller did not select a WAVE tag. */
+    s->tag = avctx->codec_tag ? avctx->codec_tag : 0x674f;
+    if (!ovcm_encoder_tag_valid(s->tag)) {
+        av_log(avctx, AV_LOG_ERROR,
+               "Set codec_tag to one of the six OVCM-M WAVE tags (0x674f..0x6771)\n");
+        return AVERROR(EINVAL);
+    }
+    if (avctx->sample_rate <= 0 || avctx->ch_layout.nb_channels <= 0 ||
+        avctx->ch_layout.nb_channels > 2 ||
+        avctx->sample_fmt != AV_SAMPLE_FMT_S16) {
+        av_log(avctx, AV_LOG_ERROR, "OVCM-M encoder requires packed S16 PCM\n");
+        return AVERROR(EINVAL);
+    }
+    if (avctx->bit_rate <= 0 || avctx->bit_rate / 8 > UINT32_MAX)
+        return AVERROR(EINVAL);
+
+    /* Packet PTS and durations are expressed in PCM samples. */
+    avctx->time_base = (AVRational){ 1, avctx->sample_rate };
+    s->average_bytes_per_second = avctx->bit_rate / 8;
+    ret = ovcm_encoder_create(s->tag, avctx->sample_rate,
+        avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+        &s->encoder, &extra, &extra_size);
+    if (ret < 0) {
+        av_log(avctx, AV_LOG_ERROR, "OVCM-M encoder initialization failed: %s\n",
+               ovcm_bridge_last_error());
+        return AVERROR(EINVAL);
+    }
+
+    av_freep(&avctx->extradata);
+    avctx->extradata = av_mallocz(extra_size + AV_INPUT_BUFFER_PADDING_SIZE);
+    if (!avctx->extradata) {
+        ovcm_bridge_free(extra);
+        ovcm_encoder_destroy(s->encoder);
+        s->encoder = NULL;
+        return AVERROR(ENOMEM);
+    }
+    memcpy(avctx->extradata, extra, extra_size);
+    avctx->extradata_size = extra_size;
+    ovcm_bridge_free(extra);
+
+    avctx->codec_tag = s->tag;
+    avctx->bits_per_coded_sample = 16;
+    avctx->bits_per_raw_sample = 16;
+    /*
+     * AVI indexes each variable-size Ogg page as one packet. Keep the
+     * packet-count time base at 1024 PCM samples and clear block_align;
+     * the matching AVI demuxer patch ignores WAVE block_align for OVCM.
+     */
+    avctx->block_align = 0;
+    avctx->frame_size = 1024;
+    avctx->initial_padding = 0;
+    s->submitted_samples = 0;
+    s->emitted_granule = 0;
+    s->drained = 0;
+    return 0;
+}
+
+/* Find the last non-negative Ogg granule position in the complete pages
+ * emitted by the legacy encoder. Ogg pages are byte-stream units here, not
+ * AVPackets; the parser therefore walks lacing tables instead of assuming
+ * one page per packet.
+ */
+static int64_t ovcm_last_granule(const uint8_t *data, size_t size)
+{
+    size_t pos = 0;
+    int64_t result = -1;
+
+    while (pos + 27 <= size) {
+        size_t segments, header_size, body_size = 0, i;
+        int64_t granule;
+        if (memcmp(data + pos, "OggS", 4)) {
+            pos++;
+            continue;
+        }
+        if (data[pos + 4] != 0)
+            return result;
+        segments = data[pos + 26];
+        if (pos + 27 + segments > size)
+            break;
+        header_size = 27 + segments;
+        for (i = 0; i < segments; i++)
+            body_size += data[pos + 27 + i];
+        if (body_size > size - pos - header_size)
+            break;
+        granule = (int64_t)AV_RL64(data + pos + 6);
+        if (granule >= 0)
+            result = granule;
+        pos += header_size + body_size;
+    }
+    return result;
+}
+
+static int ovcm_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
+                             const AVFrame *frame, int *got_packet_ptr)
+{
+    OVCMEncoderContext *s = avctx->priv_data;
+    uint8_t *encoded = NULL, *padding = NULL;
+    size_t encoded_size = 0, padding_size = 0, total_size;
+    int end = frame == NULL;
+    int ret;
+    int64_t pts = AV_NOPTS_VALUE, duration = 0;
+
+    *got_packet_ptr = 0;
+    if (frame) {
+        if (frame->format != AV_SAMPLE_FMT_S16 ||
+            frame->ch_layout.nb_channels != avctx->ch_layout.nb_channels ||
+            (frame->sample_rate && frame->sample_rate != avctx->sample_rate) ||
+            frame->nb_samples <= 0)
+            return AVERROR(EINVAL);
+        if (frame->nb_samples > INT_MAX / (2 * avctx->ch_layout.nb_channels))
+            return AVERROR(EINVAL);
+        ret = ovcm_encoder_push(s->encoder, frame->data[0],
+            (size_t)frame->nb_samples * avctx->ch_layout.nb_channels * 2,
+            0, &encoded, &encoded_size);
+        if (ret < 0)
+            goto bridge_error;
+        s->submitted_samples += frame->nb_samples;
+    } else {
+        /* FFmpeg may call the encoder repeatedly with NULL while draining. */
+        if (s->drained)
+            return 0;
+        ret = ovcm_encoder_push(s->encoder, NULL, 0, 1,
+            &encoded, &encoded_size);
+        if (ret < 0)
+            goto bridge_error;
+        s->drained = 1;
+    }
+
+    ret = ovcm_encoder_pad_to_rate(s->encoder,
+        avctx->sample_rate * avctx->ch_layout.nb_channels * 2,
+        s->average_bytes_per_second, OVCM_PAD_BUDGET, end,
+        &padding, &padding_size);
+    if (ret < 0)
+        goto bridge_error;
+
+    if (encoded_size > INT_MAX - padding_size) {
+        ret = AVERROR(EOVERFLOW);
+        goto done;
+    }
+    total_size = encoded_size + padding_size;
+    if (!total_size) {
+        ret = 0;
+        goto done;
+    }
+    ret = av_new_packet(avpkt, total_size);
+    if (ret < 0)
+        goto done;
+    if (encoded_size)
+        memcpy(avpkt->data, encoded, encoded_size);
+    if (padding_size)
+        memcpy(avpkt->data + encoded_size, padding, padding_size);
+
+    {
+        int64_t granule = ovcm_last_granule(avpkt->data, total_size);
+        if (granule >= 0) {
+            duration = granule - s->emitted_granule;
+            if (duration < 0)
+                duration = 0;
+            pts = granule - duration;
+            s->emitted_granule = granule;
+        } else if (frame) {
+            pts = frame->pts;
+            duration = frame->nb_samples;
+        }
+    }
+    avpkt->pts = pts;
+    avpkt->dts = pts;
+    avpkt->duration = duration;
+    avpkt->flags |= AV_PKT_FLAG_KEY;
+    *got_packet_ptr = 1;
+    ret = 0;
+    goto done;
+
+bridge_error:
+    av_log(avctx, AV_LOG_ERROR, "OVCM-M encoder failed: %s\n",
+           ovcm_bridge_last_error());
+    ret = AVERROR_INVALIDDATA;
+done:
+    ovcm_bridge_free(encoded);
+    ovcm_bridge_free(padding);
+    return ret;
+}
+
+static av_cold int ovcm_encode_close(AVCodecContext *avctx)
+{
+    OVCMEncoderContext *s = avctx->priv_data;
+    ovcm_encoder_destroy(s->encoder);
+    s->encoder = NULL;
+    return 0;
+}
+
+const FFCodec ff_ovcm_encoder = {
+    .p.name         = "ovcm",
+    CODEC_LONG_NAME("OVCM-M legacy Vorbis ACM-WAVE"),
+    .p.type         = AVMEDIA_TYPE_AUDIO,
+    .p.id           = AV_CODEC_ID_OVCM,
+    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME,
+    .priv_data_size = sizeof(OVCMEncoderContext),
+    .init           = ovcm_encode_init,
+    FF_CODEC_ENCODE_CB(ovcm_encode_frame),
+    .close          = ovcm_encode_close,
+    CODEC_SAMPLEFMTS(AV_SAMPLE_FMT_S16),
+    .caps_internal  = FF_CODEC_CAP_INIT_CLEANUP,
+};
