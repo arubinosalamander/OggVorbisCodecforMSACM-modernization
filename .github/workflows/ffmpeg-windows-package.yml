@@ -137,11 +137,21 @@ jobs:
               python ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
             done
           done
+          # Repeat the six-mode WAV path at the legacy 22050 Hz mono format
+          # used by the supplied OVCM-M fixture and common ACM configurations.
+          python -c 'import wave,math,struct; w=wave.open("input-22050-mono.wav","wb"); w.setparams((1,2,22050,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<h", int(12000*math.sin(2*math.pi*440*i/22050))) for i in range(22050*12))); w.close()'
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-22050-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-22050-$name.wav" -c:a pcm_s16le "decoded-22050-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
+            python ffmpeg/tests/compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0
+          done
           # Raw PCM over a non-seekable pipe avoids WAV's unknown-size header.
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -f s16le -acodec pcm_s16le pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f s16le -ar 44100 -ac 2 -i pipe:0 -c:a pcm_s16le pipe-decoded.wav
           test -s pipe-decoded.wav
           python ffmpeg/tests/compare_seek.py input.wav pipe-decoded.wav 0.0
-          rm -f input.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
+          rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
       - uses: actions/upload-artifact@v4
         with:
           name: ovcm-ffmpeg-windows-x64
