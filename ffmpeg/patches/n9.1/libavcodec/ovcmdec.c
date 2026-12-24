@@ -126,23 +126,22 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
     ovcm_bridge_free(pcm);
 
     /*
-     * WAV/Wave64 use a sample-based time base (1/sample_rate), so the
-     * decoder's Ogg granule-derived first_sample is the precise timestamp.
-     * AVI uses the container's byte-rate time base; preserve its packet PTS
-     * (or DTS when AVI supplies no PTS) instead of replacing it with a granule
-     * timestamp that may differ due to muxer priming or variable-rate padding.
+     * Ogg granule positions are the authoritative PCM sample timeline for
+     * this codec in every container. AVI packet timestamps are estimated
+     * from compressed byte offsets and the nominal byte rate; they drift on
+     * VBR data and can insert leading/trailing silence or misalign seeks.
+     * Use the decoder's absolute first PCM sample whenever it is available,
+     * falling back to the container timestamp only before a granule exists.
      */
     {
         const int64_t packet_timestamp = avpkt->pts != AV_NOPTS_VALUE
             ? avpkt->pts : avpkt->dts;
-        if (packet_timestamp != AV_NOPTS_VALUE &&
-            !(avctx->pkt_timebase.num == 1 &&
-              avctx->pkt_timebase.den == avctx->sample_rate)) {
-            frame->pts = packet_timestamp;
-        } else if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
-                   avctx->pkt_timebase.den > 0) {
+        if (first_sample >= 0 && avctx->pkt_timebase.num > 0 &&
+            avctx->pkt_timebase.den > 0) {
             frame->pts = av_rescale_q(first_sample,
                 (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
+        } else if (packet_timestamp != AV_NOPTS_VALUE) {
+            frame->pts = packet_timestamp;
         } else {
             frame->pts = AV_NOPTS_VALUE;
         }
