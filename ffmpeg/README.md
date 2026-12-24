@@ -38,6 +38,38 @@ preserves this instead of allowing FFmpeg's generic WAVE header writer to
 substitute a PCM-derived block alignment.
 These formats are not interchangeable with current Vorbis extradata.
 
+## Windows portable package quick start
+
+The Windows x64 ZIP contains `ffmpeg.exe`, the OVCM bridge DLL, and the runtime DLLs
+required by this build. Keep all DLLs in the same directory as `ffmpeg.exe`; do
+not separate or remove them. The package runs without an installed MSYS2
+environment or an MSYS2 runtime directory on `PATH`.
+
+Check that the legacy codec is registered:
+
+```bat
+ffmpeg.exe -codecs | findstr /i ovcm
+```
+
+Decode a legacy OVCM AVI/WAVE audio stream to ordinary PCM WAV:
+
+```bat
+ffmpeg.exe -i legacy.avi -vn -c:a pcm_s16le decoded.wav
+```
+
+Encode a WAV file as legacy Mode 1 in an AVI container:
+
+```bat
+ffmpeg.exe -i input.wav -c:a ovcm -tag:a 0x674f -b:a 450000 encoded.avi
+```
+
+The supported legacy tags are `0x674f`, `0x6750`, `0x6751`,
+`0x676f`, `0x6770`, and `0x6771`. This build targets FFmpeg 9.1 and
+the legacy OVCM-M format only; it is not a general-purpose current-Vorbis
+decoder or encoder. Keep the accompanying source attribution, patch, NOTICE,
+and license files with the package.
+
+
 ## Implementation
 
 - `bridge/`: platform-neutral C ABI bridge over the existing OVCM-M
