@@ -24,8 +24,9 @@ void check(int result, const char *operation) {
     std::exit(1);
 }
 
-void rewrite_audio_serial(std::vector<uint8_t>& data, uint32_t serial) {
+size_t rewrite_audio_serial(std::vector<uint8_t>& data, uint32_t serial) {
     size_t pos = 0;
+    size_t rewritten = 0;
     while (pos + 27 <= data.size()) {
         if (std::memcmp(data.data() + pos, "OggS", 4) != 0) {
             ++pos;
@@ -62,9 +63,11 @@ void rewrite_audio_serial(std::vector<uint8_t>& data, uint32_t serial) {
             }
             for (unsigned i = 0; i < 4; ++i)
                 data[pos + 22 + i] = uint8_t(crc >> (8 * i));
+            ++rewritten;
         }
         pos += page_size;
     }
+    return rewritten;
 }
 
 std::vector<size_t> page_offsets(const std::vector<uint8_t>& data) {
@@ -146,7 +149,11 @@ void test_mode(const Mode& mode) {
 
     // Real Ogg serial numbers are not guaranteed to match the serial used by
     // reconstructed/extradata header pages. Keep padding stream -1 unchanged.
-    rewrite_audio_serial(compressed, 0x12345678);
+    if (!rewrite_audio_serial(compressed, 0x12345678)) {
+        std::fprintf(stderr, "mode %04x: no Ogg audio pages rewritten\\n",
+            mode.tag);
+        std::exit(1);
+    }
 
     // Reject truncated mode-specific WAVEFORMATEX extra data.
     if (extra_size > 1) {
