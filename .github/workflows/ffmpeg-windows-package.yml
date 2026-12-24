@@ -1,5 +1,9 @@
 name: FFmpeg Windows test package
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ffmpeg-integration]
@@ -16,7 +20,6 @@ on:
       - '!directshow/README.md'
       - '!directshow/SEEKING_DESIGN.md'
       - 'test-data/**'
-      - '.github/workflows/directshow.yml'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
   workflow_dispatch:
@@ -239,11 +242,11 @@ jobs:
           name: ovcm-ffmpeg-windows-x64
           path: ovcm-ffmpeg-test/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
   directshow-six-tag:
     needs: windows-package
-    if: always() && needs.windows-package.result != 'cancelled'
+    if: needs.windows-package.result == 'success'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -292,10 +295,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph seek matrix failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
+      - name: Package DirectShow preview from the tested build
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package/directshow | Out-Null
+          Copy-Item build-dshow/Release/vorbis_dshow.dll package/directshow/
+          Copy-Item directshow/install.ps1 package/directshow/
+          Copy-Item directshow/uninstall.ps1 package/directshow/
+          Copy-Item directshow/README.md package/directshow/README.txt
+          Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
+          Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
+          Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
       - uses: actions/upload-artifact@v4
-        if: always()
+        with:
+          name: vorbis-directshow-x64
+          path: vorbis-directshow-x64.zip
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
           name: directshow-six-tag-ctest-logs
           path: build-dshow/Testing/Temporary/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
