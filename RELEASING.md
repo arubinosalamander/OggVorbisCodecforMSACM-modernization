@@ -37,7 +37,7 @@ Before creating a release tag:
 5. Integrate the validated work into `master`. Run the release-candidate checks against the exact resulting `master` commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
-The tag-triggered release workflow should have independent build/package jobs for MFT/CLI, DirectShow, and FFmpeg, followed by a publish job that waits for all three jobs and attaches all three ZIPs to one GitHub prerelease. A partial release must fail rather than publish only whichever component happened to build successfully.
+The feature-branch implementation has independent build/package jobs for MFT/CLI, DirectShow, and FFmpeg, a full FFmpeg FATE gate, an artifact assembly check, and a publish job that waits for every gate before attaching all three ZIPs to one GitHub prerelease. A partial release must fail rather than publish only whichever component happened to build successfully.
 
 ## Versioning decision
 
