@@ -71,7 +71,7 @@ The first patcher attempts exposed escape regressions: run #227 failed on the Ma
 
 The next Windows attempts exposed another source-edit regression: run #229 still compiled a duplicate `EndOfStream` override, while run #231 failed with parser errors because the `BeginFlush` and `Transform` method declarations plus the Transform initialization prologue had been removed while moving the diagnostic. The implementation body and EOS method remained. This was repaired in commit `47b77e417270c3c17fa71f51e168a38779cdb60f` by restoring `BeginFlush`, the `Transform(IMediaSample*, IMediaSample*)` declaration, and the existing decoder initialization prologue from the earlier working source. The new Windows run is #232.
 
-## Current CI
+## Historical CI attempts (superseded by latest verification above)
 
 - **Windows run #229** — package/runtime tests passed; all six AVI headers report `nBlockAlign=0`, 518–519 indexed pages, and ~12.03–12.05 s duration. DirectShow build failed on duplicate `EndOfStream`.
   - [Actions #229](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51591598069)
@@ -84,7 +84,7 @@ The next Windows attempts exposed another source-edit regression: run #229 still
 - **Windows run #232** — triggered from the repaired source; in progress.
   - [Actions #232](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51595389925)
 
-## Next steps
+## Next steps recorded at the time (superseded by latest verification above)
 
 1. Confirm patch application/idempotency, FFmpeg compilation, and all new WAVE/AVI header checks.
 2. Inspect Windows DirectShow diagnostics. Expected: AVI Splitter timing follows the packet timebase, graph duration is close to the ~12-second AVI duration, and all six tags emit approximately five seconds of PCM for a five-second segment-stop request.
