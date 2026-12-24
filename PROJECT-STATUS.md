@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: d2b1600cc6b4c014e26eed6ef92f014e14e629c1
+Branch HEAD at snapshot: 84da430129cb00ddc09ef77ec25bfcf60235544d
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -68,3 +68,9 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 - All external GitHub Actions references in workflows are now pinned to full commit SHAs, with version comments retained. Exact mapping and verification runs are recorded in [CI-OPERATIONS.md](ffmpeg/CI-OPERATIONS.md). Dependabot weekly Actions updates remain enabled.
 - Code Scanning: GitHub exposes alerts through Security → Code scanning and `GET /repos/{owner}/{repo}/code-scanning/alerts`. The ChatGPT GitHub connector blocks this endpoint as unsupported, so actual alert counts cannot be read from this session. Required fine-grained permission is Code scanning alerts: read. See [GitHub's API documentation](https://docs.github.com/en/rest/code-scanning/code-scanning).
 - The latest UCRT64 integrated run exposed one real DirectShow Stop/Run regression (tag 0x6770); issue [#4](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/4) tracks the overlap-preserving resume fix. MFT and Linux validation of the shared decoder change passed; the latest-code DirectShow and full Windows runs are queued.
+
+
+## Latest retention audit (2026-12-25)
+
+- Workflow-history dry-run [51650401639](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650401639): 1,359 branch runs (1,354 completed, 5 active), 71 protected references, 1,194 candidates under keep-newest-20-per-workflow. No runs deleted.
+- Artifact dry-run in the same run: 100 feature-branch artifacts (128 repository-wide), 46 unexpired / 0.84 GiB, 54 protected, 21 candidates / 0.05 GiB. No artifacts deleted.
