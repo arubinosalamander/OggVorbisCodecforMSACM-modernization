@@ -28,7 +28,7 @@ PACKAGES = {
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
-            "ffmpeg.exe", "README.txt", "MANIFEST.json", "NOTICE.txt",
+            "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "MANIFEST.json", "NOTICE.txt",
             "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-OVCM-M.patch", "MSYS2-RUNTIME-LICENSES.txt",
