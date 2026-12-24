@@ -49,8 +49,9 @@ rules. These formats are not interchangeable with current Vorbis extradata.
 
 The bridge can be built independently with
 [`bridge/CMakeLists.txt`](bridge/CMakeLists.txt), or as part of the Windows
-MFT CMake project. The Windows workflow packages the DLL, import library,
-header and FFmpeg adapter sources.
+MFT CMake project. The MFT workflow builds and tests the Windows integration;
+the FFmpeg package workflow produces a portable `ffmpeg.exe`, bridge DLL and
+required runtime DLLs.
 
 ## Validation status
 
