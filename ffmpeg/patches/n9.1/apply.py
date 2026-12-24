@@ -303,12 +303,33 @@ static int wav_read_seek(AVFormatContext *s,
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n",
-    "    case AV_CODEC_ID_XMA2:\n        /* use generic seeking with dynamically generated indexes */\n        return -1;\n    case AV_CODEC_ID_OVCM: {\n        int index, ret = wav_build_ovcm_index(s, wav);\n        const AVIndexEntry *entry;\n        if (ret < 0)\n            return ret;\n    "        /* Vorbis overlap synthesis needs preceding packets after a reset. */\n"
-    "        const int64_t preroll = FFMAX(st->codecpar->sample_rate / 4, 1);\n"
-    "        const int64_t seek_timestamp = FFMAX(timestamp - preroll, 0);\n"
-    "        index = av_index_search_timestamp(ast, seek_timestamp,\n"
-    "                                          flags | AVSEEK_FLAG_BACKWARD);\n"\n        if (index < 0)\n            index = 0;\n        entry = avformat_index_get_entry(ast, index);\n        if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)\n            return AVERROR(EIO);\n        wav->ovcm_last_granule = -1;\n        wav->audio_eof = 0;\n        return 0;\n    }\n",
+    """    case AV_CODEC_ID_XMA2:
+        /* use generic seeking with dynamically generated indexes */
+        return -1;
+""",
+    """    case AV_CODEC_ID_XMA2:
+        /* use generic seeking with dynamically generated indexes */
+        return -1;
+    case AV_CODEC_ID_OVCM: {
+        int index, ret = wav_build_ovcm_index(s, wav);
+        const AVIndexEntry *entry;
+        if (ret < 0)
+            return ret;
+        /* Vorbis overlap synthesis needs preceding packets after a reset. */
+        const int64_t preroll = FFMAX(st->codecpar->sample_rate / 4, 1);
+        const int64_t seek_timestamp = FFMAX(timestamp - preroll, 0);
+        index = av_index_search_timestamp(ast, seek_timestamp,
+                                          flags | AVSEEK_FLAG_BACKWARD);
+        if (index < 0)
+            index = 0;
+        entry = avformat_index_get_entry(ast, index);
+        if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)
+            return AVERROR(EIO);
+        wav->ovcm_last_granule = -1;
+        wav->audio_eof = 0;
+        return 0;
+    }
+""",
 )
 replace_once(
     FF / "libavformat" / "avidec.c",
