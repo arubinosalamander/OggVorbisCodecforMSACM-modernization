@@ -135,6 +135,7 @@ jobs:
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v "$seek_log_level" -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
               test -s "seek-$name-$seek_at.wav"
               if ! python compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"; then
+                python compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at" 0.20 || true
                 env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-debug-$name-$seek_at.wav" > "seek-debug-$name-$seek_at.log" 2>&1 || true
                 exit 1
               fi
