@@ -93,10 +93,15 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             bundled = manifest.get("bundled_runtime_dlls")
             if not isinstance(bundled, list) or not bundled:
                 fail("FFmpeg manifest has no bundled runtime DLL inventory")
-            if not set(bundled).issubset(names):
-                fail("FFmpeg manifest runtime DLL inventory does not match ZIP contents")
-            if not any(name.startswith("licenses/msys2/") for name in names):
-                fail("FFmpeg package is missing bundled MSYS2 runtime license files")
+            zip_dlls = {name for name in names if name.lower().endswith(".dll")}
+            if set(bundled) != zip_dlls:
+                fail("FFmpeg manifest runtime DLL inventory does not exactly match ZIP contents")
+            license_entries = [
+                item for item in infos
+                if item.filename.startswith("licenses/msys2/")
+            ]
+            if not license_entries or any(item.file_size == 0 for item in license_entries):
+                fail("FFmpeg package is missing non-empty bundled MSYS2 runtime license files")
 
         return manifest
 
