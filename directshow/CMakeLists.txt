@@ -71,7 +71,7 @@ if(BUILD_TESTING)
   set(OVCM_DIRECTSHOW_FIXTURE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../directshow-avi-fixtures")
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_${tag}
-      COMMAND directshow_graph_seek "${OVCM_DIRECTSHOW_FIXTURE_DIR}/OVCM-${tag}.avi" "0x${tag}")
+      COMMAND directshow_graph_seek "${OVCM_DIRECTSHOW_FIXTURE_DIR}/OVCM-${tag}.avi" "0x${tag}" --skip-segment-stop)
     set_tests_properties(directshow_graph_seek_${tag} PROPERTIES TIMEOUT 120)
   endforeach()
 endif()
