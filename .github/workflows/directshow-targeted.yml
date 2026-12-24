@@ -91,8 +91,8 @@ jobs:
               throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
             }
           }
-      # Diagnostic experiment: preserve the six OVCM audio streams but add the
-      # legacy fixture's video stream, matching its audio/video container layout.
+      # Encode directly into an AVI with video: stream-copying the audio through
+      # the demuxer can change the VBR timing. This is a diagnostic fixture.
       - name: Download FFmpeg for AVI layout experiment
         uses: actions/download-artifact@v4
         with:
@@ -100,19 +100,19 @@ jobs:
           path: ffmpeg-package
           run-id: ${{ steps.fixtures.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Remux six fixtures with legacy video stream
+      - name: Encode six video-bearing fixtures and probe block alignment
         shell: pwsh
         run: |
+          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
+          if ($LASTEXITCODE -ne 0) { throw "Input generation failed" }
           $ffmpeg = (Resolve-Path ffmpeg-package/ffmpeg.exe).Path
           $tags = @('674f','6750','6751','676f','6770','6771')
           foreach ($tag in $tags) {
-            $inputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
-            $outputFile = "directshow-avi-fixtures/remux-$tag.avi"
-            & $ffmpeg -y -v error -i test-data/OVCM.AVI -i $inputFile -map 0:v:0 -map 1:a:0 -c copy -t 12 $outputFile
-            if ($LASTEXITCODE -ne 0) { throw "AVI remux failed for $tag" }
+            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
+            & $ffmpeg -y -v error -i test-data/OVCM.AVI -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "AVI encoding failed for $tag" }
             python directshow/tests/avi_blockalign_experiment.py $outputFile
             if ($LASTEXITCODE -ne 0) { throw "AVI block alignment experiment failed for $tag" }
-            Move-Item -Force $outputFile $inputFile
           }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
