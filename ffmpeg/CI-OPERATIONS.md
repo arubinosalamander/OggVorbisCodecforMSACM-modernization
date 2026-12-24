@@ -7,7 +7,7 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Current cleanup status (2026-12-24)
 
-Artifact cleanup is independently verified against the live Actions artifact inventory: 71 unexpired artifacts / 486,922,257 bytes (~464.4 MiB) total; ffmpeg-integration has 43 / 469,051,024 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+Artifact cleanup is independently verified against the live Actions artifact inventory: 72 unexpired artifacts / 486,923,262 bytes (~464.4 MiB) total; ffmpeg-integration has 44 / 469,052,029 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
@@ -171,3 +171,6 @@ The initial inventory is historical. Live inventory checked 2026-12-24: 67 unexp
 - Candidate counts: FFmpeg patch check 244; FFmpeg Linux runtime 312; FFmpeg Windows package 213; MFT Windows x64 323; DirectShow Windows x64 44; legacy DirectShow workflow path 5.
 - The complete 1,141-ID selection is in the audit run log. This was read-only: no workflow runs were deleted. Deletion remains a separate, approval-gated operation because it also removes logs and remaining run artifacts.
 - The first audit's 1,000-result cap was corrected by recursive created-date windows and per-window result-count validation. Do not use the earlier 874-candidate partial selection.
+
+
+The artifact helper now protects artifacts belonging to active runs and runs referenced from repository Markdown or issues #2/#3, excludes expired artifacts, and prints every selected artifact ID. The combined hosted audit workflow runs both history and artifact retention in dry-run mode only.
