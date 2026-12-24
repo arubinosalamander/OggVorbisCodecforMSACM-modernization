@@ -12,6 +12,10 @@ on:
       - 'src/libvorbis/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   windows-package:
     runs-on: windows-latest
@@ -207,6 +211,18 @@ jobs:
           path: ovcm-ffmpeg-test/directshow-avi-fixtures/
           if-no-files-found: warn
           retention-days: 7
+      - name: Dispatch six-tag DirectShow graph regression
+        if: always()
+        shell: msys2 {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(find ovcm-ffmpeg-test/directshow-avi-fixtures -maxdepth 1 -name 'OVCM-*.avi' 2>/dev/null | wc -l)
+          if [ "$count" -ne 6 ]; then
+            echo "Expected six DirectShow AVI fixtures, found $count"
+            exit 1
+          fi
+          gh workflow run directshow.yml --ref ffmpeg-integration -f ffmpeg_run_id="$GITHUB_RUN_ID"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
