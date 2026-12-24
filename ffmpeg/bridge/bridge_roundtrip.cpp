@@ -226,9 +226,10 @@ void test_mode(const Mode& mode) {
     check(ovcm_decoder_create(mode.tag, rate, channels, average,
         extra, extra_size, &recovery_decoder), "CRC recovery decoder create");
     std::vector<uint8_t> recovered_pcm;
-    for (size_t offset = 0; offset < damaged.size(); offset += compressed_chunk) {
-        const size_t count = (offset + compressed_chunk <= damaged.size())
-            ? compressed_chunk : damaged.size() - offset;
+    constexpr size_t recovery_chunk = 137;
+    for (size_t offset = 0; offset < damaged.size(); offset += recovery_chunk) {
+        const size_t count = (offset + recovery_chunk <= damaged.size())
+            ? recovery_chunk : damaged.size() - offset;
         uint8_t *pcm = nullptr;
         size_t pcm_size = 0;
         int64_t first_sample = -1;
