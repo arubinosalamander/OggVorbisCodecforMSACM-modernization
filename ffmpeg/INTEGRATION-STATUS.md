@@ -18,7 +18,7 @@ This file is the technical progress log for FFmpeg integration and the related D
 - Earlier Windows CI passed the supplied `0x6771` AVI fixture for normal playback, return to start, seek after Stop, and active-playback seek to five seconds.
 - The first six-tag attempt exposed a DirectShow connection failure for tag `0x674f`: FFmpeg's VBR AVI output may set `nBlockAlign=0`. The DirectShow side was changed to accept `nBlockAlign=0` or `1`.
 - The current workflow generates AVI fixtures for all six tags: `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, and `0x6771`, then runs DirectShow graph and active-seek tests against them.
-- Windows SDK compatibility adjustments are part of this integration effort and remain in the verification scope.
+- Windows SDK compatibility adjustment: the DirectShow graph test now defines the standard Null Renderer CLSID locally instead of depending on an SDK-provided `CLSID_NullRenderer` symbol that is not consistently declared. The x64 Windows MFT/DirectShow CI continues to verify compilation.
 
 ## Latest CI snapshot
 
@@ -31,8 +31,10 @@ Branch: `ffmpeg-integration`
   - 22050 Hz mono legacy-rate headers and seek matrix passed for all six tags.
   - Non-seekable WAVE pipe input/output passed for all six tags.
   - Diagnostic artifact upload passed.
+- FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
+  - Triggered by a DirectShow seek-test precision change; runner setup was in progress at last inspection.
 - FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
-  - Runner setup was in progress at last inspection; bridge, FFmpeg build, portable-package tests, and DirectShow matrix remain unconfirmed.
+  - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
 - FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
   - FFmpeg compilation passed; portable package assembly was in progress at last inspection.
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
@@ -40,9 +42,18 @@ Branch: `ffmpeg-integration`
 - The separate Vorbis MFT Windows x64 workflow completed successfully for commit `45633924d2026179553dac090e1083c892647301`.
 - Workflow path filters now exclude `ffmpeg/INTEGRATION-STATUS.md` so progress-only updates do not launch full codec builds. Workflow-file changes still trigger CI as intended.
 
+## DirectShow seek assertion refinement
+
+Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback seek test:
+
+- `IMediaSeeking::GetCurrentPosition` must now be within 4.8–5.2 seconds after requesting 5 seconds (previously 4.5–6.0 seconds).
+- The PCM match is restricted to the 4.8–5.2 second baseline window rather than 5–8 seconds. This prevents a periodic test signal from allowing a one-second seek error to match elsewhere in the baseline.
+- The output timestamp is still not used as an absolute seek criterion because DirectShow may rebase sample times for a new segment. The test uses requested position, discontinuity, and PCM content.
+- The new Windows run #201 will validate this stricter assertion across the six AVI tags.
+
 ## Immediate next checks
 
-1. Poll Windows run #200 and verify FFmpeg compilation, portable package creation, runtime-isolated smoke tests, and all seek comparisons.
+1. Poll Windows run #201 for the updated DirectShow seek assertion and run #200 for FFmpeg compilation/package tests.
 2. Verify the dependent Windows 2022 DirectShow six-tag graph/active-seek job. Do not claim six-tag DirectShow success until this job passes.
 3. Inspect CTest logs and workflow artifacts for any DirectShow failure; preserve exact failing tag, seek mode/position, HRESULT/assertion, and log excerpt.
 4. If failures occur, isolate and fix the specific case, then rerun targeted and full CI.
