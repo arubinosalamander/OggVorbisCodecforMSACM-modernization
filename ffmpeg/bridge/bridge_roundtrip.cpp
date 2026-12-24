@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <vector>
 
@@ -21,6 +22,31 @@ void check(int result, const char *operation) {
         return;
     std::fprintf(stderr, "%s: %s\n", operation, ovcm_bridge_last_error());
     std::exit(1);
+}
+
+size_t middle_page_offset(const std::vector<uint8_t>& data) {
+    std::vector<size_t> pages;
+    size_t pos = 0;
+    while (pos + 27 <= data.size()) {
+        if (std::memcmp(data.data() + pos, "OggS", 4) != 0) {
+            ++pos;
+            continue;
+        }
+        const size_t segments = data[pos + 26];
+        if (pos + 27 + segments > data.size())
+            break;
+        size_t body = 0;
+        for (size_t i = 0; i < segments; ++i)
+            body += data[pos + 27 + i];
+        const size_t page_size = 27 + segments + body;
+        if (page_size > data.size() - pos)
+            break;
+        pages.push_back(pos);
+        pos += page_size;
+    }
+    if (pages.size() < 3)
+        return data.size();
+    return pages[pages.size() / 2];
 }
 
 void test_mode(const Mode& mode) {
@@ -100,10 +126,38 @@ void test_mode(const Mode& mode) {
         }
         append(decoded, pcm, pcm_size);
     }
-    check(ovcm_decoder_finish(decoder), "decoder finish");
+    if (compressed.empty() || decoded.empty() || decoded.size() % 2) {
+        std::fprintf(stderr, "mode %04x: empty or unaligned round trip\\n",
+            mode.tag);
+        std::exit(1);
+    }
+
+    // Exercise decoder reset as FFmpeg does after a seek. Start again at a
+    // complete Ogg page in the middle of the stream; the first page is
+    // preroll and subsequent pages must produce PCM.
+    const size_t seek_offset = middle_page_offset(compressed);
+    if (seek_offset >= compressed.size()) {
+        std::fprintf(stderr, "mode %04x: insufficient pages for seek test\\n",
+            mode.tag);
+        std::exit(1);
+    }
+    check(ovcm_decoder_reset(decoder, 1), "decoder seek reset");
+    decoded.clear();
+    for (size_t offset = seek_offset; offset < compressed.size();
+         offset += compressed_chunk) {
+        const size_t count = (offset + compressed_chunk <= compressed.size())
+            ? compressed_chunk : compressed.size() - offset;
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
+            &pcm, &pcm_size, &first_sample), "decoder seek push");
+        append(decoded, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(decoder), "decoder seek finish");
     ovcm_decoder_destroy(decoder);
 
-    if (compressed.empty() || decoded.empty() || decoded.size() % 2) {
+    if (decoded.empty() || decoded.size() % 2) {
         std::fprintf(stderr, "mode %04x: empty or unaligned round trip\n",
             mode.tag);
         std::exit(1);
