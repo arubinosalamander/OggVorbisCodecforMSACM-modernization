@@ -81,6 +81,31 @@ pwsh -NoProfile -File .github/scripts/prune-actions-artifacts.ps1 -KeepPerName 5
 
 The script never deletes workflow runs or releases. Artifact deletion is irreversible; the dry-run is mandatory. The apply mode also requires typing `DELETE` at the confirmation prompt.
 
+## Workflow run-history cleanup
+
+Workflow-run history is handled separately from artifacts because deleting a run also removes its logs and any artifacts still attached to it.
+
+- Scope cleanup to `ffmpeg-integration`; do not prune `master`, release-tag, or unrelated branch history.
+- Keep the newest 20 completed runs per workflow on the selected branch.
+- Keep every in-progress run.
+- Additionally pin every run ID linked from local Markdown files and issues #2/#3. Update those records before pruning if a run is an important regression baseline.
+- Review the dry-run output. Only delete older completed runs after artifact cleanup and after confirming the pinned references cover the important regression evidence.
+- The helper defaults to dry-run and requires `-Apply` plus typing `DELETE`.
+
+From the repository root:
+
+```powershell
+pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1
+```
+
+If the selection is correct:
+
+```powershell
+pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 -Apply
+```
+
+The run-history helper reads issue #2 and #3 and local Markdown to protect linked run IDs. It does not delete active runs or runs on other branches.
+
 ## Implementation sequence
 
 1. [x] Establish this policy and take a baseline inventory.
@@ -111,9 +136,9 @@ Implemented on `ffmpeg-integration`:
 - Set short retention for Windows transient fixtures (1 day), test packages and DirectShow preview (3 days), and failure-only CTest logs (3 days).
 - Added workflow concurrency cancellation for superseded pushes to patch-check, Linux runtime, Windows package and MFT workflows.
 - Excluded this operations document from FFmpeg build triggers so policy edits do not launch full builds.
-- Added `.github/scripts/prune-actions-artifacts.ps1`. It defaults to dry-run, targets only `ffmpeg-integration`, and retains the newest three artifacts per name. Current inventory: 1,010 artifacts on `ffmpeg-integration` (9.70 GiB) and 26 on `master` (~15 MiB). It leaves 24 branch artifacts and selects 986 branch artifacts (~9.33 GiB) for deletion; all `master` artifacts are untouched. Review the live dry-run output before using `-Apply` and type `DELETE` at the confirmation prompt.
+- Added `.github/scripts/prune-actions-artifacts.ps1` and `.github/scripts/prune-actions-runs.ps1` for separate dry-run-first artifact and workflow-history cleanup. It defaults to dry-run, targets only `ffmpeg-integration`, and retains the newest three artifacts per name. Current inventory: 1,010 artifacts on `ffmpeg-integration` (9.70 GiB) and 26 on `master` (~15 MiB). It leaves 24 branch artifacts and selects 986 branch artifacts (~9.33 GiB) for deletion; all `master` artifacts are untouched. Review the live dry-run output before using `-Apply` and type `DELETE` at the confirmation prompt.
 
-The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The helper does not delete workflow run history. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
+The initial inventory is historical; after running the cleanup helper, record the exact remaining artifact count and bytes here. The artifact helper does not delete workflow run history; use the separate run-history procedure below only after reviewing the protected run references. Workflow run history is not deleted by the artifact helper. Obsolete runs #232 and #233 were already active before concurrency cancellation was added; cancel them manually after confirming that run #236 is the new optimized Windows workflow validation.
 
 
 ## Validation after first consolidation pass
