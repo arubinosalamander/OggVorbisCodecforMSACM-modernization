@@ -1,8 +1,8 @@
 # Project status and handoff
 
-Snapshot: 2026-12-25 02:52 JST  
+Snapshot: 2026-12-25 02:58 JST  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: 833d568ee444045b9508ee95d079c6cce35a3e0f
+Branch HEAD at snapshot: 6c1264f1fa1a41391b79b3eb77f9c00906b281a4
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -40,8 +40,8 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 
 ## Operations
 
-- Live Actions artifact inventory: 107 unexpired artifacts / 663,961,407 bytes total; ffmpeg-integration: 79 / 646,090,174 bytes; master: 28 / 17,871,233 bytes. Queried 2026-12-24 17:03 UTC across both API pages.
-- Feature-branch workflow-run count: 1,326 at the same snapshot. Artifact/run retention policy: newest 3 artifacts per name and newest 20 completed runs per workflow; preserve active and documented references; leave master untouched.
+- Live Actions artifact inventory: 111 unexpired artifacts / 710,919,025 bytes total; ffmpeg-integration: 83 / 693,047,792 bytes; master: 28 / 17,871,233 bytes. Queried 2026-12-24 UTC across both API pages.
+- Feature-branch workflow-run count: 1,333 at the same snapshot. Artifact/run retention policy: newest 3 artifacts per name and newest 20 completed runs per workflow; preserve active and documented references; leave master untouched.
 - No artifacts or workflow runs were deleted. Do not prune history without reviewing the current candidate set and obtaining explicit user approval.
 - Use GitHub connector and hosted CI; do not assume a local checkout or ask the user to run local commands.
 
