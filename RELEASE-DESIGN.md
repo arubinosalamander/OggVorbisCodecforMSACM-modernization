@@ -66,7 +66,7 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 ### Master-only history inventory (2026-12-25)
 
-A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reported the feature branch as 897 commits ahead and 23 behind at the 2026-12-25 refresh; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
+A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reported the feature branch as 910 commits ahead and 23 behind at the 2026-12-25 refresh; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
 
 - Visual Studio per-user settings cleanup and ignore rules (3 commits).
 - Windows CI branch coverage and DirectShow BaseClasses sparse checkout (4 commits).
@@ -89,7 +89,7 @@ The intended historical progression is:
 This describes the project work sequence, not a claim that the current Git refs form a perfectly linear ancestry. The live compare checks on 2026-12-25 show:
 - `archive/master-legacy...directshow-v0.1.0-20261224`: diverged; DirectShow branch is 179 commits ahead and 4 behind its archive base (merge base `118e8289feac92f67a943eb667b29af64c94a8e2`).
 - `directshow-v0.1.0-20261224...ffmpeg-integration`: diverged; FFmpeg branch is 861 commits ahead and 2 behind DirectShow (merge base `95f790d6691ea592b4787fc70c6eef1daf6f40af`).
-- `master...ffmpeg-integration`: diverged; FFmpeg branch is 897 commits ahead and 23 behind master (merge base `430e76b82e714f5466ce65b948d04496984cebb2`).
+- `master...ffmpeg-integration`: diverged; FFmpeg branch is 910 commits ahead and 23 behind master (merge base `430e76b82e714f5466ce65b948d04496984cebb2`).
 
 Therefore preserve the named historical branches and reconcile missing ancestry/content deliberately; do not assume that branch creation order guarantees parent-child ancestry or discard the behind-side commits.
 
