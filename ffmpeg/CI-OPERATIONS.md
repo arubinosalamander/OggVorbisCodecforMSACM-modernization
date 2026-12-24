@@ -348,3 +348,8 @@ Updated all seven workflow files: `actions-history-audit.yml`, `directshow-targe
 
 - Workflow history audit [51650401639](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650401639) succeeded in dry-run mode: 1,359 branch runs found (1,354 completed, 5 active), 71 run IDs protected by documentation/issues and active references, 1,194 old completed runs selected under the keep-newest-20-per-workflow policy. **Nothing was deleted.** The full candidate list is in the job log for review.
 - Artifact dry-run in the same run: 100 artifacts on the feature branch (128 repository-wide), 46 unexpired artifacts totaling 0.84 GiB, 54 protected artifacts, and 21 eligible artifacts (0.05 GiB) selected under the keep-newest-3-per-name policy. **Nothing was deleted.**
+
+
+### Default CodeQL branch coverage
+
+GitHub Default setup runs on pushes to the default branch and protected branches, and on pull requests targeting the default/protected branches. It does not automatically scan every arbitrary feature branch on every push. The repository default branch is `master`; whether `ffmpeg-integration` is protected could not be verified through the current connector's branch-protection endpoint. Therefore, the successful master CodeQL run proves master analysis is active, but does not prove that this feature branch is scanned. To get PR coverage, open a pull request targeting master; to get push coverage, the branch must be protected or a separate supported advanced setup must be configured. Do not re-add the conflicting custom CodeQL workflow while Default setup remains enabled. [GitHub default setup coverage rules](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types).
