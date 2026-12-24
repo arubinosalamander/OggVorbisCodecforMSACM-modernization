@@ -31,8 +31,12 @@ Branch: `ffmpeg-integration`
   - 22050 Hz mono legacy-rate headers and seek matrix passed for all six tags.
   - Non-seekable WAVE pipe input/output passed for all six tags.
   - Diagnostic artifact upload passed.
+- FFmpeg Windows test package run #202: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579210655
+  - Latest workflow configuration; runner setup was in progress at last inspection.
+- FFmpeg 9.1 Linux runtime run #323: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51579220154
+  - Bridge build and FFmpeg patch/configure passed; FFmpeg CLI build was in progress.
 - FFmpeg Windows test package run #201: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578916713
-  - Triggered by a DirectShow seek-test precision change; runner setup was in progress at last inspection.
+  - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
 - FFmpeg Windows test package run #200: **in progress** — https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51578606913
   - Bridge build and FFmpeg patch passed; FFmpeg compilation was in progress at last inspection.
 - FFmpeg Windows test package run #196: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577727261
@@ -40,7 +44,7 @@ Branch: `ffmpeg-integration`
 - Earlier Windows run #195: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51577183329
   - FFmpeg build and package assembly passed; final package test had not reached a confirmed terminal result.
 - The separate Vorbis MFT Windows x64 workflow completed successfully for commit `45633924d2026179553dac090e1083c892647301`.
-- Workflow path filters now exclude `ffmpeg/INTEGRATION-STATUS.md` so progress-only updates do not launch full codec builds. Workflow-file changes still trigger CI as intended.
+- Workflow path filters now exclude progress and documentation files (`ffmpeg/INTEGRATION-STATUS.md`, FFmpeg design/readme files, and DirectShow design/readme files) so documentation-only updates do not launch full codec builds. Source and workflow changes still trigger CI.
 
 ## DirectShow seek assertion refinement
 
@@ -59,6 +63,11 @@ Commit `dd522ce064abc1f3cc3870dadc1884e770edb524` tightens the active-playback s
 4. If failures occur, isolate and fix the specific case, then rerun targeted and full CI.
 5. Review FFmpeg n9.1 patch behavior for flush, discontinuity/reconnect, malformed/truncated input, and upstream FATE/regression coverage.
 6. Recheck Windows SDK compatibility changes against the current Windows runner/toolchain.
+
+## Documentation updates
+
+- `ffmpeg/README.md` now records that Linux CI has passed non-seekable WAVE input and output through pipes for all six tags.
+- `ffmpeg/patches/n9.1/README.md` now marks the Linux FFmpeg n9.1 adapter build, WAV/Wave64/AVI round trips/seeks, and six-tag pipe matrix as verified. FATE/regression, malformed/truncated input, explicit discontinuity/reconnect, and Windows package/DirectShow validation remain open.
 
 ## Known remaining coverage
 
