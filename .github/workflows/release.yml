@@ -226,6 +226,7 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-SDL2
             zip
             unzip
       - name: Build and test OVCM bridge
@@ -248,22 +249,24 @@ jobs:
       - name: Build portable FFmpeg
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc --disable-ffplay --disable-ffprobe \
-            --enable-ffmpeg --enable-decoder=ovcm --enable-encoder=ovcm \
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
+            --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
+            --enable-indev=dshow --enable-outdev=sdl \
+            --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=s16le \
             --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
             --extra-libs="-lovcm_ffmpeg_bridge"
-          make -j2 ffmpeg.exe
+          make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
       - name: Stage clean FFmpeg package and dependency notices
         run: |
           stage="$GITHUB_WORKSPACE/stage/ffmpeg"
           mkdir -p "$stage"
-          cp ffmpeg-src/ffmpeg.exe "$stage/"
+          cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe "$stage/"
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll "$stage/"
-          for binary in ffmpeg-src/ffmpeg.exe bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe bridge-build/*ovcm_ffmpeg_bridge*.dll; do
             ldd "$binary" || true
           done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" "$stage/"
@@ -349,6 +352,10 @@ jobs:
           unzip -q "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" -d "$GITHUB_WORKSPACE/package-smoke"
           cd "$GITHUB_WORKSPACE/package-smoke"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -devices 2>&1 | grep -i dshow
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -devices 2>&1 | grep -i sdl
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -c:a pcm_s16le legacy-decoded.wav
           test -s legacy-decoded.wav
