@@ -267,13 +267,30 @@ jobs:
               throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
             }
           }
-      - name: Prepare DirectShow-only AVI fixture copies
+      - name: Download FFmpeg for DirectShow moving-picture fixture generation
+        uses: actions/download-artifact@v4
+        with:
+          name: ovcm-ffmpeg-windows-x64
+          path: ffmpeg-package
+          run-id: ${{ github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate video-bearing moving-picture DirectShow fixtures
         shell: pwsh
         run: |
+          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
+          if ($LASTEXITCODE -ne 0) { throw "Input WAV generation failed" }
+          python directshow/tests/make_moving_video_avi.py moving-video.avi
+          if ($LASTEXITCODE -ne 0) { throw "Moving-picture AVI generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/ffmpeg.exe).Path
           $tags = @('674f','6750','6751','676f','6770','6771')
           foreach ($tag in $tags) {
-            python directshow/tests/avi_blockalign_experiment.py "directshow-avi-fixtures/OVCM-$tag.avi"
-            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI preparation failed for 0x$tag" }
+            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI encoding failed for 0x$tag" }
+            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
+            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI VBR header check failed for 0x$tag" }
+            python directshow/tests/avi_blockalign_experiment.py $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI byte-clock preparation failed for 0x$tag" }
           }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
