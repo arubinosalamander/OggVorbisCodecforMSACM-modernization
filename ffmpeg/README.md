@@ -40,7 +40,10 @@ rules. These formats are not interchangeable with current Vorbis extradata.
   legacy compressed Ogg pages, drains delayed output at EOF and derives packet
   timing from audio-stream granule positions (ignoring serial -1 padding pages).
 - `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
-  descriptor, registration, Makefile and RIFF/WAVE tag table.
+  descriptor, registration, Makefile and RIFF/WAVE tag table. It also adapts
+  the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
+  timestamps and generic page indexes, allowing VBR-safe seeks without
+  changing the legacy compressed stream.
 - `IMPLEMENTATION.md`: detailed streaming, live-I/O, lifecycle and validation
   contract.
 
@@ -62,13 +65,16 @@ header and FFmpeg adapter sources.
       preservation.
 - [x] AVI encode/decode round trip.
 - [x] Non-seekable WAV input/output through pipes, including EOF drain.
+- [ ] WAV seek/preroll across all six tags and OVCM WAVE streaming through
+      non-seekable pipes (Windows CI added).
 - [ ] AVI seek/preroll and decoder reset runtime validation (CI added).
 - [ ] Explicit discontinuity/reconnect behavior and FFmpeg FATE/regression
       tests with broader compatibility fixtures.
 
-The Linux FFmpeg 9.1 runtime workflow has passed the end-to-end checks above.
-The seek/preroll test is now included in CI; this integration should remain
-draft until that and the remaining lifecycle checks pass.
+The Linux FFmpeg 9.1 runtime workflow has passed the previously listed
+round-trip and pipe checks. The new page-indexed WAV seek path and the expanded
+six-mode Windows seek/pipe matrix still require successful CI runs. Keep this
+integration in draft until those checks and the remaining lifecycle tests pass.
 
 ## Useful upstream references
 
