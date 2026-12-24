@@ -510,10 +510,10 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         REFERENCE_TIME pause_position_before=0, pause_position_after=0;
         hr=seek->GetCurrentPosition(&pause_position_before);
         if (FAILED(hr)) goto cleanup;
-        const size_t paused_audio_bytes=capture->pcm.size();
-        const size_t paused_video_samples=video_capture
+        const size_t pre_pause_audio_bytes=capture->pcm.size();
+        const size_t pre_pause_video_samples=video_capture
             ? video_capture->sample_starts.size() : 0;
-        if (!paused_audio_bytes) {
+        if (!pre_pause_audio_bytes) {
             std::fprintf(stderr,"Pause/Run test reached Pause before any PCM was captured\n");
             hr=E_FAIL; goto cleanup;
         }
@@ -525,10 +525,16 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
                 static_cast<unsigned long>(hr),static_cast<int>(pause_state));
             hr=E_FAIL; goto cleanup;
         }
+        // Allow one in-flight renderer sample to drain after the state change,
+        // then require the paused graph to remain completely quiescent.
+        Sleep(100);
+        const size_t paused_audio_bytes=capture->pcm.size();
+        const size_t paused_video_samples=video_capture
+            ? video_capture->sample_starts.size() : 0;
         Sleep(250);
         if (capture->pcm.size()!=paused_audio_bytes ||
             (video_capture && video_capture->sample_starts.size()!=paused_video_samples)) {
-            std::fprintf(stderr,"Pause/Run graph continued delivering samples while paused\n");
+            std::fprintf(stderr,"Pause/Run graph continued delivering samples after the pause settled\n");
             hr=E_FAIL; goto cleanup;
         }
         hr=seek->GetCurrentPosition(&pause_position_after);
