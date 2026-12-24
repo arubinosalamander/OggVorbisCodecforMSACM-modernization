@@ -119,6 +119,8 @@ jobs:
           done
           python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
           # OVCM WAV pages are indexed by granule position for VBR-safe seeks.
+          # Preserve six real AVI fixtures for the DirectShow graph regression.
+          mkdir -p directshow-avi-fixtures
           # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
@@ -146,6 +148,7 @@ jobs:
             test -s "pipe-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "pipe-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.avi"
+            cp "encoded-$name.avi" "directshow-avi-fixtures/OVCM-$name.avi"
             echo "AVI full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
             test -s "decoded-$name-avi.wav"
@@ -193,6 +196,13 @@ jobs:
           test -s pipe-decoded.wav
           python compare_seek.py input-22050-mono.wav pipe-decoded.wav 0.0
           rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded-22050-canonical-*.wav decoded-22050-canonical-*.wav seek-22050-canonical-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek-*.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ovcm-directshow-avi-fixtures
+          path: ovcm-ffmpeg-test/directshow-avi-fixtures/
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
