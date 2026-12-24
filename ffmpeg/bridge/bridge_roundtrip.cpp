@@ -63,7 +63,7 @@ void test_mode(const Mode& mode) {
 
     std::vector<uint8_t> compressed;
     std::vector<uint8_t> input;
-    constexpr unsigned total_frames = 16384;
+    constexpr unsigned total_frames = 88200;
     input.reserve(total_frames * channels * 2);
     for (unsigned i = 0; i < total_frames; ++i) {
         const int16_t sample = static_cast<int16_t>(
