@@ -24,6 +24,49 @@ void check(int result, const char *operation) {
     std::exit(1);
 }
 
+void rewrite_audio_serial(std::vector<uint8_t>& data, uint32_t serial) {
+    size_t pos = 0;
+    while (pos + 27 <= data.size()) {
+        if (std::memcmp(data.data() + pos, "OggS", 4) != 0) {
+            ++pos;
+            continue;
+        }
+        const size_t segments = data[pos + 26];
+        if (pos + 27 + segments > data.size())
+            break;
+        size_t body = 0;
+        for (size_t i = 0; i < segments; ++i)
+            body += data[pos + 27 + i];
+        const size_t header_size = 27 + segments;
+        const size_t page_size = header_size + body;
+        if (page_size > data.size() - pos)
+            break;
+
+        const uint32_t old_serial =
+            uint32_t(data[pos + 14]) |
+            (uint32_t(data[pos + 15]) << 8) |
+            (uint32_t(data[pos + 16]) << 16) |
+            (uint32_t(data[pos + 17]) << 24);
+        if (old_serial != UINT32_MAX) {
+            for (unsigned i = 0; i < 4; ++i)
+                data[pos + 14 + i] = uint8_t(serial >> (8 * i));
+
+            uint32_t crc = 0;
+            for (size_t i = 0; i < page_size; ++i) {
+                const uint8_t byte = (i >= 22 && i < 26)
+                    ? 0 : data[pos + i];
+                crc ^= uint32_t(byte) << 24;
+                for (unsigned bit = 0; bit < 8; ++bit)
+                    crc = (crc & 0x80000000u)
+                        ? (crc << 1) ^ 0x04c11db7u : crc << 1;
+            }
+            for (unsigned i = 0; i < 4; ++i)
+                data[pos + 22 + i] = uint8_t(crc >> (8 * i));
+        }
+        pos += page_size;
+    }
+}
+
 std::vector<size_t> page_offsets(const std::vector<uint8_t>& data) {
     std::vector<size_t> pages;
     size_t pos = 0;
@@ -100,6 +143,10 @@ void test_mode(const Mode& mode) {
         average, 65536, 1, &out, &out_size), "encoder final padding");
     append(compressed, out, out_size);
     ovcm_encoder_destroy(encoder);
+
+    // Real Ogg serial numbers are not guaranteed to match the serial used by
+    // reconstructed/extradata header pages. Keep padding stream -1 unchanged.
+    rewrite_audio_serial(compressed, 0x12345678);
 
     // Reject truncated mode-specific WAVEFORMATEX extra data.
     if (extra_size > 1) {
