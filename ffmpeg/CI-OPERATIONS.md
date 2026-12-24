@@ -223,3 +223,9 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 
 - Current live inventory: 105 unexpired artifacts / 663,638,777 bytes total; feature branch 77 / 645,767,544 bytes; master 28 / 17,871,233 bytes.
 - Branch run count: 1,326. No workflow runs or artifacts were deleted. Re-run the hosted dry-run before any future retention decision.
+
+
+## Live inventory refresh (2026-12-24 17:03 UTC)
+
+- Actions artifacts: 107 unexpired, 663,961,407 bytes total. `ffmpeg-integration`: 79 artifacts / 646,090,174 bytes; `master`: 28 / 17,871,233 bytes. Inventory was fetched across both API pages. No artifacts or workflow runs were deleted.
+- `ffmpeg-integration` workflow-run count: 1,326. The run-history policy and artifact-retention rules remain unchanged; no history pruning was performed.
