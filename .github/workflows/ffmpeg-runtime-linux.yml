@@ -132,6 +132,7 @@ jobs:
             done
 
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f avi "encoded-$name.avi"
+            python3 ffmpeg/tests/check_avi_header.py "encoded-$name.avi" "$tag"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
             test -s "decoded-$name-avi.wav"
             ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
