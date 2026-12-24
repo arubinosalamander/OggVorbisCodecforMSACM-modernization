@@ -276,6 +276,7 @@ jobs:
             cp "$dll" "$stage/"
           done
           cp ffmpeg/README.md "$stage/README.txt"
+          cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
           cp LICENSE "$stage/LICENSE-project.txt"
           cp src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           cp src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
