@@ -31,7 +31,7 @@ The `mf-transform/` project provides:
 
 **Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. It has not yet been exercised by a release tag or integrated into master. The current FFmpeg Windows ZIP remains a short-retention CI test artifact, not an official release package. Do not treat CI artifacts as published releases.
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. It has not yet been exercised by a release tag or integrated into master; the non-publishing branch validation run is now in progress. The current FFmpeg Windows ZIP remains a short-retention CI test artifact, not an official release package. Do not treat CI artifacts as published releases.
 
 ### Quick CLI examples
 
