@@ -101,6 +101,10 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
 
 The Linux runtime matrix passes codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags (including WAVE seek-to-zero and 0.1-second near-start seeks for all three containers), 22050 Hz mono, and non-seekable WAVE input/output through pipes for all six tags. The 0.1-second AVI near-start seek is bounded to 60 ms; longer AVI seeks allow up to 0.20s preroll while requiring exact PCM content. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. Linux run #334 also verifies all six generated AVI headers advertise `nBlockAlign=0` and have approximately 12-second stream durations. Windows x64 package runtime tests and DirectShow active-seek/Stop→Run tests pass. The generated-AVI segment-stop issue is now traced to FFmpeg's generic RIFF/WAVE header writer substituting `nBlockAlign=4`; the OVCM-specific zero-alignment fix is being validated on Windows. See [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization). Keep this integration in draft until the Windows VBR header and six-tag segment-stop matrix pass and broader discontinuity/reconnect and FATE/regression coverage is added.
 
+## CI operations
+
+See [CI-OPERATIONS.md](CI-OPERATIONS.md) for workflow tiers, trigger rules, artifact retention, and dry-run-first cleanup procedures. See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for current technical progress and test results.
+
 ## Useful upstream references
 
 - [FFmpeg 9.1 source tag](https://github.com/FFmpeg/FFmpeg/tree/n9.1)
