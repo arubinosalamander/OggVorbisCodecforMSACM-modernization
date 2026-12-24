@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-25 (latest Actions inventory checked)  
 Working branch: ffmpeg-integration  
-Branch HEAD at snapshot: f042a485e274c5218dc43448b25bdb4cf49d0ee2
+Branch HEAD at snapshot: a82996674cde68e0730055bb4b8c124d85cc053b
 
 Start here for current cross-component work. Verify branch HEAD, issue state and Actions results at the start of each session.
 
@@ -20,7 +20,7 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 | Full Windows package | Passed; fixture generation and integrated DirectShow matrix validated | [Run 51638261681](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51638261681): both Windows package and DirectShow jobs succeeded; all 14 CTests passed. |
 | FFmpeg | Six-tag round-trip/runtime and portable Windows package baselines pass; stable-release qualification remains open | [Technical log](ffmpeg/INTEGRATION-STATUS.md); [Linux baseline 51581097672](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51581097672). |
 | CI / operations | Least-privilege permissions added to FFmpeg patch/runtime workflows; retention policy documented | [CI operations](ffmpeg/CI-OPERATIONS.md). No workflow runs or artifacts deleted in this work. |
-| Security / quality | Default CodeQL setup is already enabled; custom workflow removed after detecting a configuration conflict. Dependabot and private reporting guidance added. | The initial advanced CodeQL run [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) failed because GitHub reports that default setup is enabled. The conflicting custom workflow was removed; one old-commit run [51641898061](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641898061) is still draining. `.github/dependabot.yml` configures weekly GitHub Actions updates and `SECURITY.md` documents private reporting; both are on ffmpeg-integration and become active/public after merge to master. Security alert counts and private reporting settings remain unverified because the connector cannot read those endpoints/settings. Repository rulesets API returned none; branch-protection reads for master and ffmpeg-integration returned 403, so required reviews/status checks are unknown. |
+| Security / quality | Default CodeQL setup is already enabled; custom workflow removed after detecting a configuration conflict. Dependabot and private reporting guidance added. | The two advanced CodeQL runs [51641575951](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641575951) and [51641898061](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51641898061) failed because GitHub reports that default setup is enabled. The conflicting custom workflow was removed. Logs also recorded a CodeQL internal diagnostic in cpp/redundant-null-check-simple; review the existing default CodeQL tool status when available. `.github/dependabot.yml` configures weekly GitHub Actions updates and `SECURITY.md` documents private reporting; both are on ffmpeg-integration and become active/public after merge to master. Security alert counts and private reporting settings remain unverified because the connector cannot read those endpoints/settings. Repository rulesets API returned none; branch-protection reads for master and ffmpeg-integration returned 403, so required reviews/status checks are unknown. |
 
 ## Current verified technical results
 
@@ -33,7 +33,7 @@ Preserve the original ACM codec while developing Windows x64 MFT/CLI, DirectShow
 
 ## Open work, in priority order
 
-1. Review the repository's existing default CodeQL results in GitHub Security → Code scanning; the custom advanced workflow was removed because it conflicted with default setup, and alert access is unavailable through the connector.
+1. Review the repository's existing default CodeQL results and CodeQL tool status in GitHub Security → Code scanning, including the cpp/redundant-null-check-simple diagnostic. The custom advanced workflow was removed because it conflicted with default setup; alert access is unavailable through the connector.
 2. Verify the remaining Node 24-upgraded workflow matrix: patch check [51642063641](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642063641), Linux runtime [51642072548](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642072548), Windows package [51642081482](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642081482), MFT [51642089227](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642089227), and DirectShow [51642056248](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642056248).
 3. Targeted DirectShow run [51639423907](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51639423907) also passed; no outstanding DirectShow run remains.
 4. Expand pause/resume, reconnect/discontinuity, malformed/truncated AVI and Ogg, original-codec fixture, FFmpeg FATE and real-world media coverage.
