@@ -101,6 +101,32 @@ void test_mode(const Mode& mode) {
     append(compressed, out, out_size);
     ovcm_encoder_destroy(encoder);
 
+    // Reject truncated mode-specific WAVEFORMATEX extra data.
+    if (extra_size > 0) {
+        ovcm_decoder *invalid_extra_decoder = nullptr;
+        const int status = ovcm_decoder_create(mode.tag, rate, channels, average,
+            extra, extra_size - 1, &invalid_extra_decoder);
+        if (status == 0) {
+            ovcm_decoder_destroy(invalid_extra_decoder);
+            std::fprintf(stderr, "mode %04x: accepted truncated extra data\n",
+                mode.tag);
+            std::exit(1);
+        }
+        if (invalid_extra_decoder)
+            ovcm_decoder_destroy(invalid_extra_decoder);
+    }
+
+    ovcm_decoder *invalid_tag_decoder = nullptr;
+    if (ovcm_decoder_create(0x1234, rate, channels, average,
+        extra, extra_size, &invalid_tag_decoder) == 0) {
+        ovcm_decoder_destroy(invalid_tag_decoder);
+        std::fprintf(stderr, "mode %04x: accepted unknown WAVE tag\n",
+            mode.tag);
+        std::exit(1);
+    }
+    if (invalid_tag_decoder)
+        ovcm_decoder_destroy(invalid_tag_decoder);
+
     ovcm_decoder *decoder = nullptr;
     check(ovcm_decoder_create(mode.tag, rate, channels, average,
         extra, extra_size, &decoder), "decoder create");
