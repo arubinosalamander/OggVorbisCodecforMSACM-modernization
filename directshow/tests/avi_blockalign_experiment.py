@@ -49,9 +49,6 @@ for name, p, size in chunks(12, min(len(data), 8+struct.unpack_from("<I", data, 
         print(f"{path}: tag={tag:04x} channels={channels} rate={rate} align={align} bits={bits} cb={cb} scale={scale} stream_rate={stream_rate} length={length} sample_size={sample_size}", flush=True)
         assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
         struct.pack_into("<H", data, f+12, 1)
-        struct.pack_into("<II", data, h+20, 1, avg)
-        struct.pack_into("<I", data, h+32, audio_bytes)
-        struct.pack_into("<I", data, h+44, 1)
         found += 1
 assert found == 1, f"Expected one audio stream, found {found}"
 path.write_bytes(data)
