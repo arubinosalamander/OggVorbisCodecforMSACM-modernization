@@ -263,3 +263,10 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 
 - The first CodeQL job emitted a Node.js 20 deprecation warning for actions/checkout@v4. All workflow references have now been upgraded to Node 24-compatible releases: checkout@v7, setup-python@v7, upload-artifact@v7, download-artifact@v8, github-script@v8, and softprops/action-gh-release@v3. The existing msys2/setup-msys2@v2 action already declared node24.
 - The migration triggers fresh Actions validation: patch check [51642063641](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642063641) passed with no Node.js 20 deprecation warning in its log; Linux runtime [51642072548], Windows package [51642081482], MFT [51642089227], DirectShow [51642056248], and retention audit [51642048252] were still running at the latest check.
+
+
+## Retention dry-run refresh after recent CI uploads (2026-12-25)
+
+- Hosted audit [51642048252](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642048252) succeeded in dry-run mode. It enumerated 1,343 feature-branch workflow runs across 33 date windows: 1,340 completed, 3 active, 56 pinned from documentation/issues, and 1,186 older completed candidates under the keep-newest-20-per-workflow rule.
+- Artifact inventory in that audit: 90 feature-branch artifacts / 118 across the repository; 45 protected by active or pinned runs; 20 candidates (~0.05 GiB). No artifacts or workflow runs were deleted.
+- The candidate list is an audit artifact only. Re-run the dry-run immediately before any cleanup and review every selected ID. Do not delete without explicit approval.
