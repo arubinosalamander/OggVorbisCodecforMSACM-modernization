@@ -181,3 +181,6 @@ The release assembly and publish jobs both run `.github/scripts/verify_release_p
 The FFmpeg staging step resolves each copied DLL against its original `/ucrt64/bin/<name>` path to find the owning MSYS2 package before collecting license metadata and license files. Looking up ownership using the staging-directory path is incorrect because pacman does not own that copied path.
 
 This stricter validator is a new CI gate and remains pending until the follow-up workflow run succeeds. A successful previous three-package build is not evidence that this new content/provenance gate has passed.
+
+
+The DirectShow package also includes the Microsoft DirectShow BaseClasses MIT license text because BaseClasses code is incorporated into the compiled filter.
