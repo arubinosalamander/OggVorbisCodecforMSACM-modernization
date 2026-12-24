@@ -86,3 +86,9 @@ Update this snapshot after meaningful changes. Record exact run IDs and verified
 ## Validation retry (2026-12-25)
 
 - Requested rerun of the cancelled DirectShow job 159655551475 in [run 51650610056](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650610056) and the cancelled Windows package job 159654023046 in [run 51650140720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51650140720). GitHub accepted both requests. Results are pending; issue #4 remains open and the 1,024-frame bound is unchanged.
+
+
+## Additional continuation work (2026-12-25)
+
+- Updated [DirectShow seeking design](directshow/SEEKING_DESIGN.md) to document the actual overlap-preserving Stop/Run resume path, distinguish it from real seek resets, and record issue #4's acceptance gate. Documentation-only; no build required.
+- Replaced the Linux FFmpeg runtime workflow's abbreviated inline WAVE header assertion with the shared [check_wave_header.py](ffmpeg/tests/check_wave_header.py) regression check. This adds the same strict checks used by the Windows package workflow, including `nBlockAlign=0`, exact extra-data length, and mode-specific header expectations. Commit [f8fa29f](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/f8fa29fc856fe916f51def32cb903aaf9aa726f0); Linux runtime CI result pending.
