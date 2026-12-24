@@ -2,7 +2,7 @@
 
 Status: implementation design; no release tag is authorized by this document.
 Target source branch: `master`.
-Working integration branch: `ffmpeg-integration`.
+Working integration branch: `ffmpeg-integration` (after promotion, retain it under `ffmpeg-9.1-YYYYMMDD`).
 Provisional version: `v0.1.0-alpha.3` (re-check tag/release inventory immediately before use).
 
 ## 1. Release objective
@@ -64,7 +64,7 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 ### Master-only history inventory (2026-12-25)
 
-A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reports the feature branch as 856 commits ahead and 23 behind at this snapshot; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
+A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reachable only from `master` (the compare reported the feature branch as 859 commits ahead and 23 behind at the 2026-12-25 refresh; merge base `430e76b82e714f5466ce65b948d04496984cebb2`). The 23 commits are not disposable noise. They cover:
 
 - Visual Studio per-user settings cleanup and ignore rules (3 commits).
 - Windows CI branch coverage and DirectShow BaseClasses sparse checkout (4 commits).
@@ -77,6 +77,28 @@ A direct compare of `ffmpeg-integration...master` enumerated all 23 commits reac
 The exact master-only commit subjects were enumerated from the compare API and are preserved in the branch history. Several touch files also changed on the feature branch, so a merge must reconcile content, not merely retain commit ancestry. In particular, keep the master-side MFT installer/package fixes and CI trigger intent unless the feature-side equivalent is demonstrably newer and retains the same behavior. Preserve the master-side FATE workflow registration/NASM changes, then apply the new bridge-link correction on top. Retain the removal of the duplicate DirectShow workflow and the integration-branch-only cleanup scope.
 
 **Preferred reconciliation shape:** create a temporary integration branch from the refreshed current `master`; merge the refreshed `ffmpeg-integration` branch into that branch; resolve the overlapping workflow, installer, README, and release-doc files with an explicit side-by-side review; run CI on the combined tree; then open a review PR from that integration branch to `master`. This retains both histories and makes the final tree diff reviewable. Do not rebase/force-push the long-running feature branch, and do not update `master` until the combined tree has passed its checks.
+
+### Branch lineage and post-integration retention (authoritative sequence)
+
+The intended historical progression is:
+
+`archive/master-legacy` → `directshow-v0.1.0-20261224` → `ffmpeg-integration` → canonical `master`.
+
+This describes the project work sequence, not a claim that the current Git refs form a perfectly linear ancestry. The live compare checks on 2026-12-25 show:
+- `archive/master-legacy...directshow-v0.1.0-20261224`: diverged; DirectShow branch is 179 commits ahead and 4 behind its archive base (merge base `118e8289feac92f67a943eb667b29af64c94a8e2`).
+- `directshow-v0.1.0-20261224...ffmpeg-integration`: diverged; FFmpeg branch is 861 commits ahead and 2 behind DirectShow (merge base `95f790d6691ea592b4787fc70c6eef1daf6f40af`).
+- `master...ffmpeg-integration`: diverged; FFmpeg branch is 859 commits ahead and 23 behind master (merge base `430e76b82e714f5466ce65b948d04496984cebb2`).
+
+Therefore preserve the named historical branches and reconcile missing ancestry/content deliberately; do not assume that branch creation order guarantees parent-child ancestry or discard the behind-side commits.
+
+The operational sequence after FFmpeg qualification is:
+1. Refresh and record the exact heads of `master`, `ffmpeg-integration`, and the historical branches.
+2. Prepare the reviewable integration/reconciliation branch from current `master`; merge the completed `ffmpeg-integration` work into it, preserving all 23 master-only commits and resolving overlaps explicitly.
+3. Run the full combined release-candidate matrix on that tree and merge the reviewed PR into `master`. The resulting `master` commit is the sole release source.
+4. After successful integration, rename the completed `ffmpeg-integration` ref to `ffmpeg-9.1-YYYYMMDD` (use the actual pinned FFmpeg version and integration date), preserving its tip as the named historical development snapshot. Verify the new ref points to the original feature-branch tip before deleting the old ref. Do not rename it before integration is complete.
+5. Build and validate all three packages from the resulting `master` commit, then create the annotated release tag only after all qualification gates pass.
+
+The rename is a retention/recordkeeping operation, not a merge mechanism. The release branch remains `master`; the versioned FFmpeg branch is retained as a historical snapshot and is never tagged as the release source.
 
 ## 6. Version and publication rules
 
