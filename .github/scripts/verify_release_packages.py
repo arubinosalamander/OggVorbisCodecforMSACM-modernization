@@ -138,6 +138,21 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg package is missing non-empty bundled MSYS2 runtime license files")
             if info_by_name["MSYS2-RUNTIME-LICENSES.txt"].file_size == 0:
                 fail("FFmpeg package runtime license inventory is empty")
+            runtime_inventory = archive.read("MSYS2-RUNTIME-LICENSES.txt").decode("utf-8")
+            runtime_dlls = {
+                name for name in dlls
+                if "ovcm_ffmpeg_bridge" not in name.lower()
+            }
+            if not runtime_dlls:
+                fail("FFmpeg package contains no redistributable runtime DLLs")
+            missing_inventory = sorted(
+                name for name in runtime_dlls if f"DLL: {name}" not in runtime_inventory
+            )
+            if missing_inventory:
+                fail(
+                    "FFmpeg runtime DLLs are missing package/license inventory entries: "
+                    + ", ".join(missing_inventory)
+                )
 
         return manifest
 
