@@ -1,0 +1,60 @@
+param(
+    [string]$Repository = "",
+    [int]$KeepPerName = 3,
+    [switch]$Apply
+)
+
+$ErrorActionPreference = "Stop"
+if (-not $Repository) {
+    $Repository = (gh repo view --json nameWithOwner --jq .nameWithOwner).Trim()
+}
+if ($KeepPerName -lt 1) { throw "KeepPerName must be at least 1." }
+
+Write-Host "Repository: $Repository"
+Write-Host "Policy: keep newest $KeepPerName artifacts per artifact name."
+Write-Host ("Mode: " + $(if ($Apply) { "DELETE" } else { "DRY RUN (no changes)" }))
+
+# --slurp combines all paginated API responses into one JSON array.
+$pagesJson = gh api --paginate --slurp "repos/$Repository/actions/artifacts?per_page=100"
+if ($LASTEXITCODE -ne 0) { throw "Unable to list Actions artifacts." }
+$pages = $pagesJson | ConvertFrom-Json
+$artifacts = @($pages | ForEach-Object { $_.artifacts })
+if ($artifacts.Count -eq 0) {
+    Write-Host "No artifacts found."
+    exit 0
+}
+
+$delete = @()
+foreach ($group in ($artifacts | Group-Object -Property name)) {
+    $ordered = @($group.Group | Sort-Object -Property created_at -Descending)
+    if ($ordered.Count -gt $KeepPerName) {
+        $delete += $ordered | Select-Object -Skip $KeepPerName
+    }
+}
+
+$totalBytes = ($artifacts | Measure-Object -Property size_in_bytes -Sum).Sum
+$deleteBytes = ($delete | Measure-Object -Property size_in_bytes -Sum).Sum
+Write-Host ("Found: {0} artifacts across {1} names ({2:N2} GiB)." -f $artifacts.Count, (($artifacts | Select-Object -ExpandProperty name -Unique).Count), ($totalBytes / 1GB))
+Write-Host ("Selected: {0} artifacts ({1:N2} GiB) for deletion." -f $delete.Count, ($deleteBytes / 1GB))
+
+$delete | Group-Object -Property name | Sort-Object Name | ForEach-Object {
+    $bytes = ($_.Group | Measure-Object -Property size_in_bytes -Sum).Sum
+    Write-Host ("  {0}: {1} artifacts, {2:N2} MiB" -f $_.Name, $_.Count, ($bytes / 1MB))
+}
+
+if (-not $Apply) {
+    Write-Host "Nothing was deleted. Review the selection, then rerun with -Apply."
+    exit 0
+}
+
+$done = 0
+foreach ($artifact in $delete) {
+    gh api --method DELETE "repos/$Repository/actions/artifacts/$($artifact.id)" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Deletion failed for artifact $($artifact.id) ($($artifact.name)); continuing."
+        continue
+    }
+    $done++
+    if (($done % 25) -eq 0) { Write-Host ("Deleted {0}/{1}" -f $done, $delete.Count) }
+}
+Write-Host ("Deletion requests completed: {0}/{1}" -f $done, $delete.Count)
