@@ -269,3 +269,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph seek matrix failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directshow-six-tag-ctest-logs
+          path: build-dshow/Testing/Temporary/
+          if-no-files-found: warn
+          retention-days: 14
