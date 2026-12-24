@@ -3,6 +3,7 @@
 #include <cstdio>
 
 namespace {
+const CLSID null_renderer_id = {0xc1f400a4,0x3f08,0x11d3,{0x9f,0x0b,0x00,0x60,0x08,0x03,0x9e,0x37}};
 const CLSID decoder_id = {0x8c6c71a1,0x9c7b,0x4f2a,{0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11}};
 
 IPin* pin(IBaseFilter* f, PIN_DIRECTION dir, unsigned index = 0) {
@@ -61,7 +62,7 @@ HRESULT test(const wchar_t* file) {
     }
     if (b) b->Release(); b = nullptr;
     if (FAILED(hr)) goto cleanup;
-    hr = CoCreateInstance(CLSID_NullRenderer,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&sink));
+    hr = CoCreateInstance(null_renderer_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&sink));
     if (FAILED(hr)) goto cleanup;
     hr = g->AddFilter(sink,L"Null renderer");
     if (FAILED(hr)) goto cleanup;
