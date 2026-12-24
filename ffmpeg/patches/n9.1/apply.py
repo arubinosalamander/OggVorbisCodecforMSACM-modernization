@@ -83,6 +83,11 @@ replace_once(
     "    { AV_CODEC_ID_OVCM,            0x6771 },\n"
     "    { AV_CODEC_ID_VORBIS,          ('V' << 8) + 'o' },\n",
 )
+replace_once(
+    FF / "libavformat" / "wavdec.c",
+    "    case AV_CODEC_ID_XMA2:\\n        /* use generic seeking with dynamically generated indexes */\\n",
+    "    case AV_CODEC_ID_XMA2:\\n    case AV_CODEC_ID_OVCM:\\n        /* use generic seeking with dynamically generated indexes */\\n",
+)
 print("OVCM-M adapters and codec/tag registrations applied.")
 print("Next: build the ovcm_ffmpeg_bridge DLL with the same MSVC toolchain,")
 print("then configure FFmpeg with its import-library path and enable ovcm.")
