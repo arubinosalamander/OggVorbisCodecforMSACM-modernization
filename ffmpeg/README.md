@@ -64,6 +64,32 @@ Play an OVCM AVI file with synchronized video and audio:
 ffplay.exe -i legacy.avi
 ```
 
+For network live streams, the portable build enables HTTP/HTTPS, TCP/UDP, RTP,
+and RTSP input support:
+
+```bat
+ffplay.exe https://example.invalid/live.avi
+ffplay.exe -rtsp_transport tcp rtsp://camera.example.invalid/live
+```
+
+Replace these example URLs with an actual stream URL. The stream must carry a
+container and codec supported by this FFmpeg build; enabling a transport does
+not add decoders for arbitrary codecs. The OVCM decoder is available for OVCM
+streams. Network access is enabled in the build, but no external network
+endpoint is assumed by CI.
+
+For live audio capture from a Windows DirectShow device, list devices first:
+
+```bat
+ffmpeg.exe -list_devices true -f dshow -i dummy
+```
+
+Then play the selected capture device through FFplay's SDL audio output:
+
+```bat
+ffplay.exe -f dshow -i audio="Microphone (device name)" -vn
+```
+
 Inspect streams and codec tags:
 
 ```bat
