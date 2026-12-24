@@ -175,7 +175,9 @@ replace_once(
                 if (wav->ovcm_last_granule >= 0 &&
                     granule >= wav->ovcm_last_granule)
                     pkt->duration = granule - wav->ovcm_last_granule;
-                pkt->flags |= AV_PKT_FLAG_KEY;
+                /* A continued packet is not a safe random-access point. */
+                if (!(header[5] & 0x01))
+                    pkt->flags |= AV_PKT_FLAG_KEY;
                 wav->ovcm_last_granule = granule;
             }
         }
