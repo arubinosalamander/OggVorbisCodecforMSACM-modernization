@@ -14,7 +14,8 @@ public:
     REFERENCE_TIME last_end = 0;
     bool have_time = false;
     std::vector<REFERENCE_TIME> sample_starts;
-    void reset_capture() { pcm.clear(); sample_starts.clear(); have_time=false; last_end=0; }
+    std::vector<size_t> sample_offsets;
+    void reset_capture() { pcm.clear(); sample_starts.clear(); sample_offsets.clear(); have_time=false; last_end=0; }
     Capture(HRESULT* hr) : CBaseRenderer(capture_id,NAME("PCM capture"),nullptr,hr) {}
     HRESULT CheckMediaType(const CMediaType* mt) override {
         if (!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->Subtype()!=MEDIASUBTYPE_PCM ||
@@ -31,12 +32,13 @@ public:
             std::fprintf(stderr,"Invalid or non-monotonic PCM timestamp\n");
             return E_FAIL;
         }
-        have_time=true; last_end=end; sample_starts.push_back(start);
+        have_time=true; last_end=end;
         BYTE* data=nullptr;
         hr=sample->GetPointer(&data);
         if (FAILED(hr)) return hr;
         LONG size=sample->GetActualDataLength();
         if (size<0 || pcm.size()+static_cast<size_t>(size)>64*1024*1024) return E_FAIL;
+        sample_starts.push_back(start); sample_offsets.push_back(pcm.size());
         pcm.insert(pcm.end(),data,data+size);
         return S_OK;
     }
@@ -175,16 +177,19 @@ HRESULT test(const wchar_t* file) {
         }
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         {
-            bool jumped=false;
-            for (size_t i=1;i<capture->sample_starts.size();++i)
-                if (capture->sample_starts[i-1]<20000000 && capture->sample_starts[i]>=50000000) { jumped=true; break; }
-            if (!jumped) { std::fprintf(stderr,"Running seek did not produce expected timestamp jump\\n"); hr=E_FAIL; goto cleanup; }
+            size_t post_seek_offset=capture->pcm.size();
+            for (size_t i=1;i<capture->sample_starts.size();++i) {
+                if (capture->sample_starts[i-1]<20000000 && capture->sample_starts[i]>=50000000) {
+                    post_seek_offset=capture->sample_offsets[i]; break;
+                }
+            }
+            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not produce expected timestamp jump\\n"); hr=E_FAIL; goto cleanup; }
             const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
             const size_t length=(4096/frame)*frame;
             const size_t lo=(rate*5/frame)*frame, hi=std::min(baseline.size(),(rate*8/frame)*frame);
-            if (!length || capture->pcm.size()<length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
+            if (!length || capture->pcm.size()<post_seek_offset+length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
             auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
-                                capture->pcm.begin(),capture->pcm.begin()+length);
+                                capture->pcm.begin()+post_seek_offset,capture->pcm.begin()+post_seek_offset+length);
             if (it==baseline.begin()+hi) { std::fprintf(stderr,"Running-seek PCM does not match baseline\\n"); hr=E_FAIL; }
         }
     }
