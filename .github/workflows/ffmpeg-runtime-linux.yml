@@ -37,7 +37,7 @@ jobs:
   linux-runtime:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build portable OVCM-M bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build \
@@ -195,7 +195,7 @@ jobs:
 
       - name: Upload seek diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ffmpeg-seek-diagnostics
           path: |
