@@ -81,7 +81,7 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
-HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=true) {
+HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr;
     Capture* capture = nullptr;
@@ -342,7 +342,9 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
                 static_cast<long long>(splitter_actual_stop),static_cast<long long>(segment_stop));
         }
         if (splitter_seek) splitter_seek->Release();
-        if (verify_segment_stop) {
+        {
+        // Always run the segment-stop path to collect diagnostics. Only the
+        // supplied legacy fixture currently has a passing PCM clamp assertion.
         // Apply a five-second segment stop and verify both EOS and the
         // clamped PCM duration delivered by the transform.
         if (FAILED(hr)) goto cleanup;
@@ -367,13 +369,14 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             const size_t delta=capture->pcm.size()>expected?capture->pcm.size()-expected:expected-capture->pcm.size();
             std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\n",
                 capture->pcm.size(),expected,static_cast<long long>(capture->last_end));
-            if (delta>tolerance || capture->last_end>segment_stop+10000 ||
-                capture->last_end<segment_stop-1500000) {
+            if (assert_segment_stop && (delta>tolerance || capture->last_end>segment_stop+10000 ||
+                capture->last_end<segment_stop-1500000)) {
                 std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\n");
                 hr=E_FAIL; goto cleanup;
             }
         }
         }
+        if (!assert_segment_stop) std::fprintf(stderr,"Generated AVI segment-stop: diagnostic only; PCM clamp assertion skipped\n");
     }
 cleanup:
     if (ctl) { ctl->Stop(); ctl->Release(); }
@@ -389,11 +392,11 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return 2;
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    if (argc==3 || (argc==4 && std::wcscmp(argv[3],L"--skip-segment-stop")==0)) {
+    if (argc==3 || (argc==4 && std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0)) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
-        const bool verify_segment_stop=(argc==3);
+        const bool assert_segment_stop=(argc==3);
         std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[1]);
-        hr=test(argv[1],expected_tag,verify_segment_stop);
+        hr=test(argv[1],expected_tag,assert_segment_stop);
         if (FAILED(hr))
             std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[1],static_cast<unsigned long>(hr));
     } else {
