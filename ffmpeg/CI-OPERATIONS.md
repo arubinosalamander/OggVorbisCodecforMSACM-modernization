@@ -303,7 +303,7 @@ The artifact helper now protects artifacts belonging to active runs and runs ref
 ## Post-migration validation progress (2026-12-25)
 
 - Node 24-upgraded targeted DirectShow run [51642056248](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51642056248) passed all seven graph seek/Stop-Run/segment-stop tests and all six moving-picture A/V sync tests. Every segment-stop PCM capture matched the full-decode baseline prefix; A/V start deltas were zero, end deltas remained within 80 ms, and no Node.js 20 deprecation warning appeared.
-- UCRT64 Windows integration run [51644067149](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51644067149) passed MSYS2 setup and bridge build/tests, fetched and patched FFmpeg, and was building FFmpeg at the latest check. The MINGW64 deprecation warning should be eliminated by the UCRT64 environment; final confirmation awaits this run.
+- UCRT64 Windows integration run [51644067149](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51644067149) passed MSYS2 setup, bridge build/tests, FFmpeg fetch/patch/build, and portable package assembly; the portable runtime test is still running. The MINGW64 deprecation warning should be eliminated by UCRT64; confirm from the completed job log before closing this warning.
 
 
 ## Default CodeQL scan verified on master (2026-12-25)
