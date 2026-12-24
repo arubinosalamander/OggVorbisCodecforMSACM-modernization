@@ -168,8 +168,11 @@ Streaming is a first-class requirement, not a later optimization.
   before accepting unbounded additional input.
 - If an input packet produces no PCM, the codec must report that it needs more
   input rather than fabricate an empty audio frame.
-- At EOF, all remaining input is submitted before drain. Truncated pages,
-  incomplete headers and malformed packets must produce deterministic errors.
+- At EOF, all remaining input is submitted before drain. An Ogg page with an
+  invalid checksum is discarded and the parser must resynchronize at a later
+  valid page; packet holes caused by that loss are recoverable. Truncated
+  terminal pages, incomplete headers and unrecoverable malformed packets
+  must produce deterministic errors.
 - Frame timestamps and durations are based on absolute PCM sample positions
   and sample rate. Compressed byte counts and nominal byte rate are not audio
   timestamps.
