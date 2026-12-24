@@ -27,7 +27,8 @@ reconstructs the deterministic mode-specific headers from supported WAVE
 parameters so an initial random seek can start at a later audio page, skipping
 duplicate in-band headers during normal playback. Mode 2 carries Ogg header
 pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
-rules.
+rules. WAV/Wave64 timestamps use Ogg granule positions; AVI preserves packet
+timestamps from the container index/time base.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Implementation
