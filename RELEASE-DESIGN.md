@@ -154,3 +154,8 @@ The 23 commits reachable from `master` but not from `ffmpeg-integration` were re
 No wholesale cherry-pick of the 23-commit set is appropriate: several changes are already represented by newer feature-branch implementations, some are operational history/status updates rather than source changes, and security-related changes are deliberately outside this review. The final integration branch must be based on current `master`, preserving its complete ancestry; the table above identifies forward-equivalent behavior, not permission to discard master history.
 
 Historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are snapshots and must remain untouched. New fixes belong on the active `ffmpeg-integration` branch (then on the master-based integration PR), not retroactively on historical refs.
+
+
+### Forward-applied shared CI trigger correction (2026-12-25)
+
+The reusable master-side requirement to run Windows/component CI on active branches is now applied to the FFmpeg integration line: push triggers for `directshow-targeted.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-patch-check.yml`, `ffmpeg-windows-package.yml`, and `mf-transform.yml` include canonical `master` (and the relevant active development branches). This keeps the same checks available after the release tree is promoted to master. The changes are on `ffmpeg-integration`; historical refs are not modified.
