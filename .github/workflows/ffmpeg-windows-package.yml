@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/ffmpeg-windows-package.yml'
       - 'ffmpeg/**'
+      - '!ffmpeg/INTEGRATION-STATUS.md'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
       - 'directshow/**'
@@ -70,8 +71,6 @@ jobs:
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ovcm-ffmpeg-test/
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
-          # Bundle every MinGW runtime DLL reported by the executable and bridge.
-          # ldd includes transitive dependencies (for example libiconv and zlib).
           for binary in ffmpeg-src/ffmpeg.exe bridge-build/*ovcm_ffmpeg_bridge*.dll; do
             ldd "$binary" || true
           done | grep -oE '/mingw64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
@@ -79,12 +78,10 @@ jobs:
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
           cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
-          # Preserve all licenses required by the bundled project, codec libraries, and FFmpeg.
           cp LICENSE ovcm-ffmpeg-test/OVCM-M-LICENSE.txt
           cp src/libogg/COPYING ovcm-ffmpeg-test/libogg-COPYING.txt
           cp src/libvorbis/COPYING ovcm-ffmpeg-test/libvorbis-COPYING.txt
           cp ffmpeg-src/COPYING.LGPLv2.1 ovcm-ffmpeg-test/FFmpeg-COPYING.LGPLv2.1.txt
-          # Include license texts and package metadata for every bundled MinGW runtime DLL.
           : > ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
           for dll in ovcm-ffmpeg-test/*.dll; do
             [ -f "$dll" ] || continue
@@ -98,7 +95,6 @@ jobs:
             done < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
           done
           printf "FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n9.1\nFFmpeg commit: %s\n" "$(git -C ffmpeg-src rev-parse HEAD)" > ovcm-ffmpeg-test/FFmpeg-SOURCE.txt
-          # Ship the exact patched FFmpeg source and diff with the test executable.
           git -C ffmpeg-src add -N libavcodec/ovcmdec.c libavcodec/ovcmenc.c libavcodec/ovcm_ffmpeg_bridge.h
           git -C ffmpeg-src diff --binary > ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch
           config_log=$(find ffmpeg-src -maxdepth 3 -name config.log -print -quit)
@@ -114,36 +110,27 @@ jobs:
           set -o pipefail
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
           ./ffmpeg.exe -codecs | grep -i ovcm
-          echo "Decode supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
-          # Verify random access against the supplied legacy AVI fixture too.
-          echo "Seek supplied legacy OVCM.AVI fixture"
           for seek_at in 5 9; do
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
             test -s "fixture-seek-$seek_at.wav"
             python compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20
           done
           python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
-          # OVCM WAV pages are indexed by granule position for VBR-safe seeks.
-          # Generate all six DirectShow fixtures before unrelated FFmpeg seek assertions,
-          # so the DirectShow matrix still runs even if a later FFmpeg check fails.
           mkdir -p directshow-avi-fixtures
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "directshow-avi-fixtures/OVCM-$name.avi"
           done
-          # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
             python ../ffmpeg/tests/check_wave_header.py "encoded-$name.wav" "$tag"
-            echo "WAV full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name.wav"
             for seek_at in 1 5 9; do
-              echo "WAV seek: $tag at ${seek_at}s"
               seek_log_level=error
               if [[ "$tag" == "0x674f" || "$tag" == "0x6750" ]]; then seek_log_level=warning; fi
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v "$seek_log_level" -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
@@ -154,37 +141,28 @@ jobs:
                 exit 1
               fi
             done
-            # Exercise OVCM WAVE demuxing from a non-seekable pipe for every tag.
-            echo "OVCM WAVE pipe round trip: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
             test -s "pipe-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "pipe-$name.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.avi"
-            echo "AVI full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
             test -s "decoded-$name-avi.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name-avi.wav"
             for seek_at in 1 5 9; do
-              echo "AVI seek: $tag at ${seek_at}s"
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
               test -s "seek-$name-avi-$seek_at.wav"
-              python compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
+              python compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$tag-$seek_at.wav" "$seek_at" 0.20
             done
-            # Wave64 shares the page-aware WAV demuxer and must retain VBR seek support.
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
-            echo "Wave64 full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
             test -s "decoded-$name-w64.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name-w64.wav"
             for seek_at in 1 5 9; do
-              echo "Wave64 seek: $tag at ${seek_at}s"
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
               test -s "seek-$name-w64-$seek_at.wav"
               python compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
             done
           done
-          # Repeat the six-mode WAV path at the legacy 22050 Hz mono format
-          # used by the supplied OVCM-M fixture and common ACM configurations.
           python -c 'import wave,math,struct; w=wave.open("input-22050-mono.wav","wb"); w.setparams((1,2,22050,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<h", int(12000*math.sin(2*math.pi*440*i/22050))) for i in range(22050*12))); w.close()'
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
@@ -193,8 +171,6 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-$name.wav"
             python compare_seek.py "decoded-22050-$name.wav" "seek-22050-$name.wav" 5.0 0.0012 250
           done
-          # Exercise the canonical 22050 Hz mono / 21000 bytes-per-second
-          # legacy header case (including the Mode 3+ compatibility fixture).
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input-22050-mono.wav -c:a ovcm -tag:a "$tag" -b:a 168000 "encoded-22050-canonical-$name.wav"
@@ -202,7 +178,6 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 5 -i "encoded-22050-canonical-$name.wav" -t 2 -c:a pcm_s16le "seek-22050-canonical-$name.wav"
             python compare_seek.py "decoded-22050-canonical-$name.wav" "seek-22050-canonical-$name.wav" 5.0 0.0012 250
           done
-          # Non-seekable transport is covered by the six-tag WAVE pipe round trips.
           rm -f input.wav input-22050-mono.wav encoded-22050-*.wav decoded-22050-*.wav seek-22050-*.wav encoded-22050-canonical-*.wav decoded-22050-canonical-*.wav seek-22050-canonical-*.wav encoded.wav decoded.wav pipe-decoded.wav fixture-decoded.wav fixture-seek-*.wav encoded-*.wav decoded-*.wav seek-*.wav pipe-*.wav encoded-*.avi decoded-*-avi.wav seek-*-avi.wav encoded-*.w64 decoded-*-w64.wav seek-*-w64.wav
       - uses: actions/upload-artifact@v4
         if: always()
