@@ -83,6 +83,23 @@ replace_once(
     "    { AV_CODEC_ID_OVCM,            0x6771 },\n"
     "    { AV_CODEC_ID_VORBIS,          ('V' << 8) + 'o' },\n",
 )
+
+replace_once(
+    FF / "libavformat" / "riffenc.c",
+    "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
+    "        blkalign = par->block_align;\\n"
+    "    } else\\n"
+    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\\n",
+    "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\\n"
+    "        /* OVCM packets are variable-size Ogg pages, not PCM blocks.\\n"
+    "         * Preserve zero nBlockAlign so DirectShow AVI Splitter uses the\\n"
+    "         * AVI packet timebase instead of deriving time from byte count. */\\n"
+    "        blkalign = 0;\\n"
+    "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
+    "        blkalign = par->block_align;\\n"
+    "    } else\\n"
+    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\\n",
+)
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
