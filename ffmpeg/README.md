@@ -25,9 +25,9 @@ The integration uses a distinct `AV_CODEC_ID_OVCM` and maps all six legacy
 WAVE tags to it. Mode 1 carries headers in-band in the file; the decoder also
 reconstructs the deterministic mode-specific headers from supported WAVE
 parameters so an initial random seek can start at a later audio page, skipping
-duplicate in-band headers during normal playback. If the sample-rate/channel pair is outside the legacy mode table, it falls
-back to parsing the in-band headers. Mode 2 carries Ogg header pages in
-WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation rules.
+duplicate in-band headers during normal playback. Mode 2 carries Ogg header
+pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
+rules.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Implementation
