@@ -430,9 +430,8 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
         }
         // Probe both the graph's seeking interface and the AVI Splitter
-        // directly. Generated AVI fixtures have correct ~12-second stream
-        // headers, but their segment-stop delivery has differed from the
-        // supplied legacy fixture.
+        // directly. The six generated fixtures and supplied legacy fixture
+        // now share the same segment-stop PCM and timestamp assertions.
         pos=0;
         REFERENCE_TIME segment_stop=50000000;
         REFERENCE_TIME graph_duration=0, graph_current_before=0, graph_stop_before=0;
@@ -472,8 +471,9 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         }
         if (splitter_seek) splitter_seek->Release();
         {
-        // Always run the segment-stop path to collect diagnostics. Only the
-        // supplied legacy fixture currently has a passing PCM clamp assertion.
+        // Run the segment-stop path for every fixture and assert both the
+        // requested time boundary and exact PCM-prefix identity against the
+        // full-decode baseline.
         // Apply a five-second segment stop and verify both EOS and the
         // clamped PCM duration delivered by the transform.
         if (FAILED(hr)) goto cleanup;
