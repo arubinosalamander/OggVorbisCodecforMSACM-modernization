@@ -116,7 +116,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
                 if (mt->formattype==FORMAT_WaveFormatEx && mt->cbFormat>=sizeof(WAVEFORMATEX)) {
                     const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->pbFormat);
                     HRESULT accept=b->QueryAccept(mt);
-                    std::fprintf(stderr,"AVI output[%u] tag=0x%04x rate=%lu ch=%u bits=%u align=%u avg=%lu cb=%u QueryAccept=0x%08lx\\n",
+                    std::fprintf(stderr,"AVI output[%u] tag=0x%04x rate=%lu ch=%u bits=%u align=%u avg=%lu cb=%u QueryAccept=0x%08lx\n",
                         i,w->wFormatTag,w->nSamplesPerSec,w->nChannels,w->wBitsPerSample,w->nBlockAlign,
                         w->nAvgBytesPerSec,w->cbSize,static_cast<unsigned long>(accept));
                 }
@@ -126,7 +126,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             types->Release();
         }
         hr = connect(g,a,b);
-        if (FAILED(hr)) std::fprintf(stderr,"ConnectDirect splitter output %u failed: 0x%08lx\\n",i,static_cast<unsigned long>(hr));
+        if (FAILED(hr)) std::fprintf(stderr,"ConnectDirect splitter output %u failed: 0x%08lx\n",i,static_cast<unsigned long>(hr));
         a->Release(); a = nullptr;
         if (SUCCEEDED(hr)) break;
     }
@@ -137,11 +137,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
         AM_MEDIA_TYPE mt{};
         hr=input_pin ? input_pin->ConnectionMediaType(&mt) : E_POINTER;
         if (input_pin) input_pin->Release();
-        std::fprintf(stderr,"Connected decoder input media type: hr=0x%08lx\\n",static_cast<unsigned long>(hr));
+        std::fprintf(stderr,"Connected decoder input media type: hr=0x%08lx\n",static_cast<unsigned long>(hr));
         if (FAILED(hr)) goto cleanup;
         if (mt.formattype!=FORMAT_WaveFormatEx || mt.cbFormat<sizeof(WAVEFORMATEX) ||
             reinterpret_cast<const WAVEFORMATEX*>(mt.pbFormat)->wFormatTag!=expected_tag) {
-            std::fprintf(stderr,"AVI fixture tag mismatch: expected 0x%04x\\n",expected_tag);
+            std::fprintf(stderr,"AVI fixture tag mismatch: expected 0x%04x\n",expected_tag);
             hr=VFW_E_TYPE_NOT_ACCEPTED;
         }
         if (mt.pUnk) mt.pUnk->Release();
@@ -210,32 +210,32 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
         pos=50000000;
         const size_t pre_seek_samples=capture->sample_starts.size();
         hr=seek->SetPositions(&pos,AM_SEEKING_AbsolutePositioning,nullptr,AM_SEEKING_NoPositioning);
-        std::fprintf(stderr,"Active seek SetPositions: hr=0x%08lx\\n",static_cast<unsigned long>(hr));
+        std::fprintf(stderr,"Active seek SetPositions: hr=0x%08lx\n",static_cast<unsigned long>(hr));
         if (FAILED(hr)) goto cleanup;
         {
             REFERENCE_TIME current=0;
             hr=seek->GetCurrentPosition(&current);
-            std::fprintf(stderr,"Active seek GetCurrentPosition: hr=0x%08lx position=%lld\\n",static_cast<unsigned long>(hr),static_cast<long long>(current));
+            std::fprintf(stderr,"Active seek GetCurrentPosition: hr=0x%08lx position=%lld\n",static_cast<unsigned long>(hr),static_cast<long long>(current));
             if (FAILED(hr) || current<48000000 || current>52000000) {
-                std::fprintf(stderr,"Running seek position was not applied: %lld\\n",static_cast<long long>(current));
+                std::fprintf(stderr,"Running seek position was not applied: %lld\n",static_cast<long long>(current));
                 hr=E_FAIL; goto cleanup;
             }
         }
         {
             long ev=0;
             hr=events->WaitForCompletion(30000,&ev);
-            std::fprintf(stderr,"Active seek completion: hr=0x%08lx event=0x%08lx\\n",static_cast<unsigned long>(hr),static_cast<unsigned long>(ev));
+            std::fprintf(stderr,"Active seek completion: hr=0x%08lx event=0x%08lx\n",static_cast<unsigned long>(hr),static_cast<unsigned long>(ev));
             if (FAILED(hr) || ev!=EC_COMPLETE) { if (SUCCEEDED(hr)) hr=E_FAIL; goto cleanup; }
         }
         hr=ctl->Stop();
-        std::fprintf(stderr,"Active seek graph Stop: hr=0x%08lx\\n",static_cast<unsigned long>(hr));
+        std::fprintf(stderr,"Active seek graph Stop: hr=0x%08lx\n",static_cast<unsigned long>(hr));
         if (FAILED(hr)) goto cleanup;
         {
             size_t post_seek_offset=capture->pcm.size();
             for (size_t i=pre_seek_samples;i<capture->sample_starts.size();++i) {
                 if (capture->sample_discontinuities[i]) { post_seek_offset=capture->sample_offsets[i]; break; }
             }
-            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment; pre=%zu total=%zu\\n",pre_seek_samples,capture->sample_starts.size()); hr=E_FAIL; goto cleanup; }
+            if (post_seek_offset==capture->pcm.size()) { std::fprintf(stderr,"Running seek did not deliver a discontinuous PCM segment; pre=%zu total=%zu\n",pre_seek_samples,capture->sample_starts.size()); hr=E_FAIL; goto cleanup; }
             const size_t frame=capture->frame_bytes, rate=capture->bytes_per_second;
             const size_t length=(4096/frame)*frame;
             // The filter trims page preroll to the requested segment boundary.
@@ -246,7 +246,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             if (!length || capture->pcm.size()<post_seek_offset+length || hi<lo+length) { hr=E_FAIL; goto cleanup; }
             auto it=std::search(baseline.begin()+lo,baseline.begin()+hi,
                                 capture->pcm.begin()+post_seek_offset,capture->pcm.begin()+post_seek_offset+length);
-            if (it==baseline.begin()+hi) { std::fprintf(stderr,"Running-seek PCM does not match baseline\\n"); hr=E_FAIL; }
+            if (it==baseline.begin()+hi) { std::fprintf(stderr,"Running-seek PCM does not match baseline\n"); hr=E_FAIL; }
         }
         // Stop and Run without moving the source position must resume the
         // existing decoder state: no duplicate/lost PCM and no new segment.
@@ -261,11 +261,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
         const size_t pre_stop_pcm_bytes=capture->pcm.size();
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
         hr=seek->GetCurrentPosition(&after_stop); if (FAILED(hr)) goto cleanup;
-        std::fprintf(stderr,"Stop/Run position: before=%lld after=%lld pre-stop PCM=%zu\\n",
+        std::fprintf(stderr,"Stop/Run position: before=%lld after=%lld pre-stop PCM=%zu\n",
             static_cast<long long>(before_stop),static_cast<long long>(after_stop),pre_stop_pcm_bytes);
         if (before_stop<2000000 || before_stop>20000000 ||
             after_stop<before_stop-10000000 || after_stop>before_stop+10000000) {
-            std::fprintf(stderr,"Stop changed the source position: before=%lld after=%lld\\n",
+            std::fprintf(stderr,"Stop changed the source position: before=%lld after=%lld\n",
                 static_cast<long long>(before_stop),static_cast<long long>(after_stop));
             hr=E_FAIL; goto cleanup;
         }
@@ -288,7 +288,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             const size_t frame=capture->frame_bytes;
             const size_t alignment_delta=common>match_offset?common-match_offset:match_offset-common;
             const size_t size_delta=capture->pcm.size()>baseline.size()?capture->pcm.size()-baseline.size():baseline.size()-capture->pcm.size();
-            std::fprintf(stderr,"Stop/Run PCM alignment: common=%zu match=%zu delta=%zu frames size-delta=%zu frames\\n",
+            std::fprintf(stderr,"Stop/Run PCM alignment: common=%zu match=%zu delta=%zu frames size-delta=%zu frames\n",
                 common,match_offset,frame?alignment_delta/frame:0,frame?size_delta/frame:0);
             // The AVI Splitter may replay part of its current VBR page on
             // Stop/Run. Bound that overlap to one 1024-sample Vorbis block;
@@ -298,7 +298,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
                 hr=E_FAIL; goto cleanup;
             }
         }
-        std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\\n",
+        std::fprintf(stderr,"Stop/Run without seek discontinuity samples=%zu\n",
             static_cast<size_t>(std::count(capture->sample_discontinuities.begin(),capture->sample_discontinuities.end(),BYTE(1))));
         // Probe both the graph's seeking interface and the AVI Splitter
         // directly. Generated AVI fixtures have correct ~12-second stream
@@ -320,7 +320,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             splitter_duration_hr=splitter_seek->GetDuration(&splitter_duration);
             splitter_stop_before_hr=splitter_seek->GetStopPosition(&splitter_stop_before);
         }
-        std::fprintf(stderr,"Segment-stop preflight graph_duration_hr=0x%08lx graph_duration=%lld graph_current_hr=0x%08lx graph_current=%lld graph_stop_hr=0x%08lx graph_stop=%lld splitter_qi=0x%08lx splitter_time_format_hr=0x%08lx splitter_duration_hr=0x%08lx splitter_duration=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld\\n",
+        std::fprintf(stderr,"Segment-stop preflight graph_duration_hr=0x%08lx graph_duration=%lld graph_current_hr=0x%08lx graph_current=%lld graph_stop_hr=0x%08lx graph_stop=%lld splitter_qi=0x%08lx splitter_time_format_hr=0x%08lx splitter_duration_hr=0x%08lx splitter_duration=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld\n",
             static_cast<unsigned long>(graph_duration_hr),static_cast<long long>(graph_duration),
             static_cast<unsigned long>(graph_current_before_hr),static_cast<long long>(graph_current_before),
             static_cast<unsigned long>(graph_stop_before_hr),static_cast<long long>(graph_stop_before),
@@ -335,7 +335,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             HRESULT stop_hr=seek->GetStopPosition(&actual_stop);
             HRESULT splitter_actual_stop_hr=SUCCEEDED(splitter_qi)
                 ? splitter_seek->GetStopPosition(&splitter_actual_stop) : E_NOINTERFACE;
-            std::fprintf(stderr,"Segment-stop SetPositions hr=0x%08lx current_hr=0x%08lx current=%lld stop_hr=0x%08lx stop=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld requested_stop=%lld\\n",
+            std::fprintf(stderr,"Segment-stop SetPositions hr=0x%08lx current_hr=0x%08lx current=%lld stop_hr=0x%08lx stop=%lld splitter_stop_hr=0x%08lx splitter_stop=%lld requested_stop=%lld\n",
                 static_cast<unsigned long>(hr),static_cast<unsigned long>(current_hr),
                 static_cast<long long>(current),static_cast<unsigned long>(stop_hr),
                 static_cast<long long>(actual_stop),static_cast<unsigned long>(splitter_actual_stop_hr),
@@ -356,7 +356,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
         {
             REFERENCE_TIME current=0;
             HRESULT current_hr=seek->GetCurrentPosition(&current);
-            std::fprintf(stderr,"Segment-stop after completion current_hr=0x%08lx current=%lld\\n",
+            std::fprintf(stderr,"Segment-stop after completion current_hr=0x%08lx current=%lld\n",
                 static_cast<unsigned long>(current_hr),static_cast<long long>(current));
         }
         hr=ctl->Stop(); if (FAILED(hr)) goto cleanup;
@@ -365,11 +365,11 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool verify_segment_stop=tr
             const size_t tolerance=std::max(static_cast<size_t>(capture->frame_bytes)*1024,
                                             static_cast<size_t>(capture->bytes_per_second)*15/100);
             const size_t delta=capture->pcm.size()>expected?capture->pcm.size()-expected:expected-capture->pcm.size();
-            std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\\n",
+            std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\n",
                 capture->pcm.size(),expected,static_cast<long long>(capture->last_end));
             if (delta>tolerance || capture->last_end>segment_stop+10000 ||
                 capture->last_end<segment_stop-1500000) {
-                std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\\n");
+                std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\n");
                 hr=E_FAIL; goto cleanup;
             }
         }
@@ -392,18 +392,18 @@ int wmain(int argc, wchar_t** argv) {
     if (argc==3 || (argc==4 && std::wcscmp(argv[3],L"--skip-segment-stop")==0)) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
         const bool verify_segment_stop=(argc==3);
-        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[1]);
+        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[1]);
         hr=test(argv[1],expected_tag,verify_segment_stop);
         if (FAILED(hr))
-            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[1],static_cast<unsigned long>(hr));
+            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[1],static_cast<unsigned long>(hr));
     } else {
         for (int i=1;i<argc;++i) {
             const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
             WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
-            std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
+            std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[i]);
             hr=test(argv[i],expected_tag,true);
             if (FAILED(hr)) {
-                std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
+                std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[i],static_cast<unsigned long>(hr));
                 break;
             }
         }
