@@ -13,3 +13,4 @@ src/vorbisacm/Debug_exe/
 src/vorbisacm/Release/
 src/vorbisacm/Release_exe/
 src/vorbisacm/vorbis.exe
+*.suo
