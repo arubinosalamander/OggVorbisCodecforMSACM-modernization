@@ -387,7 +387,7 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -c:a pcm_s16le legacy-decoded.wav
           test -s legacy-decoded.wav
-          SDL_AUDIODRIVER=dummy env PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -nodisp -autoexit -v error "$GITHUB_WORKSPACE/test-data/OVCM.AVI"
+          SDL_AUDIODRIVER=dummy env PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -nodisp -autoexit -t 2 -v error "$GITHUB_WORKSPACE/test-data/OVCM.AVI"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-vorbis-ffmpeg-x64
