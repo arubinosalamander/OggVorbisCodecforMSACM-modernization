@@ -67,8 +67,8 @@ replace_once(
 )
 replace_once(
     FF / "libavcodec" / "Makefile",
-    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\\n                                          vorbis_data.o\n",
-    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\\n                                          vorbis_data.o\n"
+    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\n                                          vorbis_data.o\n",
+    "OBJS-$(CONFIG_VORBIS_ENCODER)          += vorbisenc.o vorbis.o \\n                                          vorbis_data.o\n"
     "OBJS-$(CONFIG_OVCM_DECODER)            += ovcmdec.o\n"
     "OBJS-$(CONFIG_OVCM_ENCODER)            += ovcmenc.o\n",
 )
@@ -86,19 +86,19 @@ replace_once(
 
 replace_once(
     FF / "libavformat" / "riffenc.c",
-    "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
-    "        blkalign = par->block_align;\\n"
-    "    } else\\n"
-    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\\n",
-    "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\\n"
-    "        /* OVCM packets are variable-size Ogg pages, not PCM blocks.\\n"
-    "         * Preserve zero nBlockAlign so DirectShow AVI Splitter uses the\\n"
-    "         * AVI packet timebase instead of deriving time from byte count. */\\n"
-    "        blkalign = 0;\\n"
-    "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
-    "        blkalign = par->block_align;\\n"
-    "    } else\\n"
-    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\\n",
+    "    } else if (par->block_align != 0) { /* specified by the codec */\n"
+    "        blkalign = par->block_align;\n"
+    "    } else\n"
+    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\n",
+    "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\n"
+    "        /* OVCM packets are variable-size Ogg pages, not PCM blocks.\n"
+    "         * Preserve zero nBlockAlign so DirectShow AVI Splitter uses the\n"
+    "         * AVI packet timebase instead of deriving time from byte count. */\n"
+    "        blkalign = 0;\n"
+    "    } else if (par->block_align != 0) { /* specified by the codec */\n"
+    "        blkalign = par->block_align;\n"
+    "    } else\n"
+    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -337,7 +337,7 @@ replace_once(
     if (!avformat_index_get_entries_count(st))
         return AVERROR_INVALIDDATA;
     av_log(s, AV_LOG_DEBUG,
-           "indexed %d OVCM Ogg pages for serial %d seeking\\n",
+           "indexed %d OVCM Ogg pages for serial %d seeking\n",
            avformat_index_get_entries_count(st), audio_serial);
     wav->ovcm_index_built = 1;
     return 0;
