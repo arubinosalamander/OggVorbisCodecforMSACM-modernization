@@ -110,6 +110,8 @@ jobs:
             $outputFile = "directshow-avi-fixtures/remux-$tag.avi"
             & $ffmpeg -y -v error -i test-data/OVCM.AVI -i $inputFile -map 0:v:0 -map 1:a:0 -c copy -t 12 $outputFile
             if ($LASTEXITCODE -ne 0) { throw "AVI remux failed for $tag" }
+            python directshow/tests/avi_blockalign_experiment.py $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "AVI block alignment experiment failed for $tag" }
             Move-Item -Force $outputFile $inputFile
           }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
