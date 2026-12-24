@@ -84,6 +84,18 @@ jobs:
             test -s "fixture-seek-$seek_at.wav"
             python3 ffmpeg/tests/compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20
           done
+      - name: Diagnose Mode 2 full decode versus seek timestamps
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a 0x6750 -b:a 450000 diagnostic-mode2.wav
+          ffmpeg-src/ffmpeg -y -v warning -i diagnostic-mode2.wav -c:a pcm_s16le diagnostic-full.wav 2> full-trace.log
+          ffmpeg-src/ffmpeg -y -debug_ts -v warning -ss 1 -i diagnostic-mode2.wav -t 2 -c:a pcm_s16le diagnostic-seek.wav 2> seek-trace.log
+          echo "Full decode first frames"
+          grep 'OVCM 44100 trace' full-trace.log | head -n 12 || true
+          echo "Seek decode first frames"
+          grep 'OVCM 44100 trace' seek-trace.log | head -n 12 || true
+          python3 ffmpeg/tests/compare_seek.py diagnostic-full.wav diagnostic-seek.wav 1 || true
       - name: Test WAV, Wave64, AVI, seek and OVCM WAVE pipe matrix
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
