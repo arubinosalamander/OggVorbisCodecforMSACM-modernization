@@ -22,6 +22,13 @@
   - [Coordinated full-default validation 51763867009](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867009)
 - Patch-check [51763867043](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867043) passed on commit 3ae3a38: apply, idempotency, configure, adapter compile, codec registration and all six WAVE tags. Runtime and copy tests are still running.
 - The seek-to-zero data-origin patch passes full patch validation in [51764270322](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270322): apply, idempotency, configure, adapter compilation, registrations, and all six tags.
+- Commit [46ec55da010cf8b3b4250489583a8ebde88941ce](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/46ec55da010cf8b3b4250489583a8ebde88941ce) also arms `ovcm_seek_preroll=0` for the first audio granule page on WAV/Wave64 open, not just explicit seek-to-zero. This handles FFmpeg's `-ss 0` path when it flushes the decoder without calling the demuxer seek callback. Nonzero seeks clear the marker. New validation:
+  - [Patch check 51764611361](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611361)
+  - [Linux WAV/Wave64 seek matrix 51764611352](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611352)
+  - [Linux + Windows copy regression 51764611387](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611387)
+  - [Windows package 51764611356](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611356)
+  - [Upstream FATE 51764611347](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611347)
+  - [Coordinated full-default validation 51764611365](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611365)
 - Issues #12 and #13 remain open until the new seek and Windows copy matrices pass.
 
 ## Latest continuation update — copy tests green, WAV seek refinement (2026-12-25)
