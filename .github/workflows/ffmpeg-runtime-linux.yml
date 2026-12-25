@@ -57,7 +57,9 @@ jobs:
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
       - name: Apply OVCM-M integration
         run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
-      - name: Configure FFmpeg
+      # This is intentionally a minimal CI-only OVCM regression build.
+      # The distributable Windows package uses upstream FFmpeg defaults (see release.yml).
+      - name: Configure minimal FFmpeg test CLI
         working-directory: ffmpeg-src
         run: |
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-ffmpeg \

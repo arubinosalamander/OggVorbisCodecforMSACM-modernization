@@ -46,6 +46,14 @@ in the same directory as the executables; do not separate or remove them. The
 package runs without an installed MSYS2 environment or an MSYS2 runtime
 directory on `PATH`.
 
+The distributable Windows build uses FFmpeg's normal upstream configure defaults rather than
+`--disable-everything`. OVCM encoder/decoder support is added on top of the standard
+component set. GPL and nonfree components remain disabled for the package's LGPL
+distribution policy; optional external-library integrations are enabled when
+their dependencies are present in the build environment. The Linux minimal
+runtime workflow is a test-only profile and does not define the product feature
+set.
+
 The FFmpeg libraries are dynamically linked as replaceable DLLs. The
 `avcodec`, `avformat`, `avutil`, `avdevice`, `avfilter`, `swresample`,
 and `swscale` DLLs may be replaced with modified builds that retain the same

@@ -32,6 +32,7 @@ PACKAGES = {
             "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
+            "FFmpeg-FEATURES.txt",
             "FFmpeg-n9.1-source.tar.gz", "FFmpeg-OVCM-M.patch",
             "MSYS2-RUNTIME-LICENSES.txt",
         },
@@ -114,6 +115,10 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg package is not pinned to version 9.1")
             if manifest.get("ffmpeg_linkage") != "shared":
                 fail("FFmpeg package must use replaceable shared-library linking")
+            if manifest.get("feature_profile") != "upstream-default-without-gpl-or-nonfree":
+                fail("FFmpeg package must retain upstream default features (excluding GPL/nonfree components)")
+            if manifest.get("feature_policy") != "FFmpeg configure defaults; optional components enabled when detected":
+                fail("FFmpeg package feature policy is missing or unexpected")
             if manifest.get("executables") != ["ffmpeg.exe", "ffplay.exe", "ffprobe.exe"]:
                 fail("FFmpeg package executable inventory must include ffmpeg, ffplay, and ffprobe")
             if manifest.get("ffplay_audio_backend") != "SDL2":
@@ -148,9 +153,19 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             configure_recipe = archive.read("FFmpeg-CONFIGURE.txt").decode("utf-8")
             if not configure_recipe.startswith("./configure ") or "--enable-shared" not in configure_recipe or "--disable-static" not in configure_recipe:
                 fail("FFmpeg configure recipe is missing or does not specify shared-only linking")
+            if "--disable-everything" in configure_recipe:
+                fail("FFmpeg product configure recipe disables upstream default components")
+            if "--enable-decoder=ovcm" not in configure_recipe or "--enable-encoder=ovcm" not in configure_recipe:
+                fail("FFmpeg product configure recipe does not enable both OVCM directions")
             configure_log = archive.read("FFmpeg-CONFIGURE.log")
             if b"--enable-shared" not in configure_log or b"--disable-static" not in configure_log:
                 fail("FFmpeg configure output does not confirm shared-only linking")
+            if b"--disable-everything" in configure_log:
+                fail("FFmpeg configure log shows that upstream default components were disabled")
+            feature_inventory = archive.read("FFmpeg-FEATURES.txt").decode("utf-8", errors="replace")
+            for feature in ("h264", "aac", "matroska", "mp4", "scale", "aresample", "http", "https", "ovcm"):
+                if feature.lower() not in feature_inventory.lower():
+                    fail(f"FFmpeg feature inventory is missing expected upstream capability: {feature}")
             if info_by_name["FFmpeg-n9.1-source.tar.gz"].file_size < 1_000_000:
                 fail("FFmpeg corresponding-source archive is unexpectedly small")
             notice = archive.read("NOTICE.txt").decode("utf-8")
