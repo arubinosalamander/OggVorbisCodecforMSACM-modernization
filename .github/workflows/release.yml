@@ -278,11 +278,11 @@ jobs:
           stage="$GITHUB_WORKSPACE/stage/ffmpeg"
           mkdir -p "$stage"
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe "$stage/"
-          cp /ucrt64/bin/SDL2.dll "$stage/"
+          cp /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll "$stage/"
           ldd ffmpeg-src/ffplay.exe
           objdump -p ffmpeg-src/ffplay.exe | grep 'DLL Name'
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll "$stage/"
-          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
             ldd "$binary" || true
           done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" "$stage/"
