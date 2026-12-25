@@ -32,7 +32,9 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: RIFF length mismatch ({riff_end} != {len(data)})")
     audio = None
     video = False
-    movi_audio = movi_video = idx_audio = idx_video = 0
+    movi_audio_sizes = []
+    movi_video = movi_junk = idx_audio = idx_video = 0
+    junk_payloads = []
     for name, body, size in iter_chunks(data, 12, riff_end):
         if name == b"LIST":
             kind = data[body:body+4]
@@ -50,8 +52,13 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
                 for cn, cb, cs in iter_chunks(data, body+4, body+size):
                     nested = iter_chunks(data, cb+4, cb+cs) if cn == b"LIST" and data[cb:cb+4] == b"rec " else ((cn, cb, cs),)
                     for nn, nb, ns in nested:
-                        if nn[2:4] == b"wb": movi_audio += 1
-                        elif nn[2:4] in (b"db", b"dc"): movi_video += 1
+                        if nn[2:4] == b"wb":
+                            movi_audio_sizes.append(ns)
+                        elif nn[2:4] in (b"db", b"dc"):
+                            movi_video += 1
+                        elif nn == b"JUNK":
+                            movi_junk += 1
+                            junk_payloads.append(data[nb:nb+min(ns, 4)])
         elif name == b"idx1":
             if size % 16: raise ValueError(f"{path}: malformed idx1")
             for off in range(body, body+size, 16):
@@ -62,21 +69,34 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: expected both audio and video streams")
     sh, sf = audio
     if len(sf) < 18: raise ValueError(f"{path}: short WAVEFORMATEX")
-    tag, channels, rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", sf)
-    if tag != expected_tag or channels not in (1,2) or not rate or bits != 16:
-        raise ValueError(f"{path}: invalid audio format tag={tag:#06x}, channels={channels}, rate={rate}, bits={bits}")
-    if align != 0 or cb != len(sf)-18:
-        raise ValueError(f"{path}: invalid AVI VBR WAVEFORMATEX block-align/cbSize")
-    scale, rate_time, start, length, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", sh, 20)
-    if not scale or not rate_time or not length or sample_size != 0:
-        raise ValueError(f"{path}: invalid AVI VBR stream header")
-    duration = length * scale / rate_time
+    tag, channels, sample_rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", sf)
+    if tag != expected_tag or channels not in (1,2) or not sample_rate or bits != 16:
+        raise ValueError(f"{path}: invalid audio format tag={tag:#06x}, channels={channels}, rate={sample_rate}, bits={bits}")
+    if align != 1 or cb != len(sf)-18 or avg <= 0:
+        raise ValueError(f"{path}: expected prepared VBR WAVEFORMATEX with nBlockAlign=1 and valid cbSize")
+    scale, byte_rate, start, timed_bytes, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", sh, 20)
+    if scale != 1 or byte_rate != avg or not timed_bytes or sample_size != 0:
+        raise ValueError(f"{path}: invalid prepared AVI VBR stream header")
+    duration = timed_bytes * scale / byte_rate
     if not 10 <= duration <= 13:
         raise ValueError(f"{path}: unexpected duration {duration}")
-    if not movi_audio or movi_audio != length or idx_audio != length or not movi_video or idx_video != movi_video:
-        raise ValueError(f"{path}: movi/index counts disagree (audio {movi_audio}/{idx_audio}/{length}, video {movi_video}/{idx_video})")
+    if not movi_audio_sizes or idx_audio != len(movi_audio_sizes) or not movi_video or idx_video != movi_video:
+        raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
+    audio_bytes = sum(movi_audio_sizes)
+    if tag == 0x674f:
+        if movi_junk != 2 or junk_payloads != [b"OggS", b"OggS"]:
+            raise ValueError(f"{path}: expected two preserved-but-unindexed Ogg header chunks as JUNK")
+        if audio_bytes != timed_bytes:
+            raise ValueError(f"{path}: Mode 1 indexed audio bytes do not match stream duration")
+    else:
+        if movi_junk != 0 or len(movi_audio_sizes) < 3:
+            raise ValueError(f"{path}: unexpected JUNK/header layout")
+        header_bytes = sum(movi_audio_sizes[:2])
+        if audio_bytes - header_bytes != timed_bytes:
+            raise ValueError(f"{path}: prepared audio byte clock does not exclude two header pages")
     return {"tag": f"0x{tag:04x}", "duration_seconds": round(duration, 3),
-            "audio_pages": movi_audio, "video_frames": movi_video, "bytes": len(data)}
+            "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
+            "unindexed_header_chunks": movi_junk, "bytes": len(data)}
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
