@@ -9,6 +9,8 @@ the same committed files; ordinary CI must not synthesize replacement inputs. Th
 - `input.wav`: deterministic 12-second, stereo, signed PCM16, 44.1 kHz source
   with distinct left/right tones. The MFT host test consumes a fixed slice;
   the CLI and FFmpeg matrices use the full recording.
+- `ovcm-674f.wav`, `ovcm-6750.wav`, `ovcm-6751.wav`,
+  `ovcm-676f.wav`, `ovcm-6770.wav`, `ovcm-6771.wav`: six compressed RIFF/WAVE decoder inputs, one for each supported legacy tag.
 - `ovcm-674f.avi`, `ovcm-6750.avi`, `ovcm-6751.avi`,
   `ovcm-676f.avi`, `ovcm-6770.avi`, `ovcm-6771.avi`: six AVIs containing
   the same changing video track and one of the six supported OVCM audio tags. The validator requires identical video payloads, audio format, and aligned duration across all six files.
@@ -42,15 +44,17 @@ Only run this procedure when intentionally creating/replacing canonical data:
    `python test-data/tools/generate_test_data.py test-data/input.wav`
 2. Generate the video-only AVI source:
    `python directshow/tests/make_moving_video_avi.py moving-video.avi`
-3. With the repository's pinned FFmpeg 9.1 build, encode the six AVIs using the
-   OVCM encoder and tags `674f`, `6750`, `6751`, `676f`, `6770`, `6771`.
+3. With the repository's pinned FFmpeg 9.1 build, encode six compressed WAVE
+   decoder fixtures from `input.wav` using tags `674f`, `6750`, `6751`, `676f`,
+   `6770`, `6771`; validate each with `ffmpeg/tests/check_wave_header.py`.
+4. Encode the six AVIs using the OVCM encoder and the same six tags.
    After encoding each AVI, run `python directshow/tests/avi_blockalign_experiment.py test-data/ovcm-<tag>.avi`. This prepares the shared AVI byte clock and handles the two redundant Mode-1 setup chunks in a way that the DirectShow AVI Splitter can time correctly; the same prepared files are then consumed unchanged by FFmpeg and the other tests. The exact PowerShell commands are documented in the generation workflow.
-4. Validate media structure and write the manifest:
+5. Validate media structure and write the manifest:
    `python test-data/tools/validate_test_data.py test-data --write-manifest`
-5. Independently read all six AVIs and the WAV through FFmpeg, MF/CLI, and
-   DirectShow; review stream tags, duration, frame/page counts, and checksum
+6. Independently decode all six compressed WAVE files and six AVIs through
+   FFmpeg and MF/CLI; read the AVIs through DirectShow; review stream tags, duration, frame/page counts, and checksum
    changes.
-6. Run the validator again without `--write-manifest` and commit all media
+7. Run the validator again without `--write-manifest` and commit all media
    files and the manifest together.
 
 The supported automated maintenance path is the release workflow's
