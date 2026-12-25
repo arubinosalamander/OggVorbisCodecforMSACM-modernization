@@ -255,8 +255,8 @@ replace_once(
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "    set_max_size(st, wav);\n\n    return 0;\n",
-    "    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the RIFF reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the W64 reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
