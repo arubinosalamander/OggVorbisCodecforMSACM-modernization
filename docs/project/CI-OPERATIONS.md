@@ -109,7 +109,7 @@ If the selection is correct:
 pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 -Apply
 ```
 
-The run-history helper reads issues #2 and #3 and all repository Markdown (including root PROJECT-STATUS.md and AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
+The run-history helper reads issues #2 and #3 and all repository Markdown (including docs/project/docs/project/PROJECT-STATUS.md and root AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
 
 ## Upstream FFmpeg FATE validation
 

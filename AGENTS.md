@@ -1,7 +1,7 @@
 # Repository working agreement
 
 ## Start of session
-1. Read `README.md`, then `docs/project/docs/project/PROJECT-STATUS.md` (especially its top-level “Current handoff / next actions” section), then `AGENTS.md` and `docs/project/docs/project/BRANCH-REGISTER.md`.
+1. Read `README.md`, then `docs/project/PROJECT-STATUS.md` (especially its top-level “Current handoff / next actions” section), then `AGENTS.md` and `docs/project/BRANCH-REGISTER.md`.
 2. Confirm the actual GitHub refs and HEAD SHAs. The expected work branch is `development`; switch all repository reads and writes to that branch before starting work. Never begin routine work on `master` or the legacy `ffmpeg-integration` branch.
 3. Check open GitHub Issues/PRs and the latest Actions runs for `development`; treat the status document as a handoff, not as a substitute for live verification.
 4. Read the relevant component design, implementation, and validation documents before changing code.
@@ -16,14 +16,14 @@
 - For video-bearing AVI fixtures, verify audio/video start and end timestamps during full playback and segment-stop within two video frames; do not infer graph synchronization from container metadata alone.
 - Use the GitHub connector and hosted CI when working remotely. Do not assume a local checkout or ask the user to run local Git/PowerShell commands.
 - Do not delete workflow runs, artifacts, releases, branches or issues without explicit approval and a reviewed selection. Preserve linked evidence and active runs.
-- Follow docs/project/docs/project/CI-OPERATIONS.md for CI scope, artifact retention and run-history policy. Documentation-only changes should not trigger full builds.
+- Follow docs/project/CI-OPERATIONS.md for CI scope, artifact retention and run-history policy. Documentation-only changes should not trigger full builds.
 - Keep personal information, credentials, machine paths and account identifiers out of committed records.
 
 ## Branch lifecycle and handoff
 
 - `development` is the only routine development branch. `master` is the default/entry-point and release branch; it must carry the current startup instructions, project handoff, branch policy, release policy, and CI branch-management configuration. Synchronize these operating files from `development` through reviewed PRs. Versioned snapshot branches are immutable records, not work branches.
 
-- Maintain `docs/project/docs/project/BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger; promote its current copy to `master` with the rest of the operating documentation.
+- Maintain `docs/project/BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger; promote its current copy to `master` with the rest of the operating documentation.
 - Before creating a branch, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
 - Before deleting a branch, record its exact HEAD SHA, why its purpose is complete, where its work was handed off (successor commit or merged PR), and the evidence that no unique commits, open PRs, active CI dependencies, or required artifacts remain. Obtain explicit user approval for the specific ref before deletion.
 - After deletion, verify the ref is absent and record the date and evidence. If a ref disappears outside this process, mark it `absent-unverified`; never infer who deleted it or when.
@@ -35,7 +35,7 @@
 - GitHub Issues: individual tasks, acceptance criteria, discussion and evidence; #2 is the integration tracker, #3 the DirectShow segment-stop investigation.
 - Component READMEs/design documents: stable specifications and build/use instructions.
 - ffmpeg/INTEGRATION-STATUS.md: detailed technical evidence and historical experiments.
-- docs/project/docs/project/CI-OPERATIONS.md: CI policy and operational procedures, not the global project tracker.
+- docs/project/CI-OPERATIONS.md: CI policy and operational procedures, not the global project tracker.
 
 ## End of session / handoff
 Update docs/project/PROJECT-STATUS.md with branch, verified commit/run IDs, current blockers, next action and outstanding user decisions. Update affected issues with evidence and link to the status file; do not duplicate the entire log. Mark stale results as historical. Record any unverified result as unverified. Keep the README entry points current. Never rely on chat memory alone.

@@ -8,7 +8,7 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 When opening this repository, read [Project status and next actions](docs/project/PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Documentation index](docs/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
 
-- [Documentation index](docs/README.md) — document ownership, dependencies, and release-package inclusion policy.\n\n- [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.\n- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal.\n\n## Repository-wide handoff
+- [Documentation index](docs/README.md) — document ownership, dependencies, and release-package inclusion policy.\n\n- [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.\n- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal.\n\n- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.\n\n## Repository-wide handoff
 
 - [Project status and next actions](docs/project/PROJECT-STATUS.md) — current cross-component status and validation evidence.
 - [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
@@ -59,7 +59,7 @@ The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 so
 
 - [FFmpeg usage and build instructions](ffmpeg/README.md)
 - [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md)
-- [Current cross-component validation and next actions](PROJECT-STATUS.md)
+- [Current cross-component validation and next actions](docs/project/PROJECT-STATUS.md)
 - [FFmpeg seek regression #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12), [stream copy #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13), [feature preservation #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)
 
 The independent six-tag CLI seek matrix and DirectShow regression passed in [run 51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241). The same-process FFmpeg API test passed on Linux [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173): all six WAVE tags passed 9→1→5→1 second seeks with mean absolute PCM error 0.00. The coordinated release pipeline [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140) passed source verification, all three packages, upstream FATE, DirectShow 14/14 CTests, and final assembly. The publish job was skipped on this feature-branch push; no release was published. Issues #12 and #14 are closed. The independent external review request in #10 was declined; this is not represented as a legal opinion. See the status file for the latest results. CI artifacts are not published release assets.
