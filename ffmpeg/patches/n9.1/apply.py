@@ -107,7 +107,7 @@ replace_once(
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
-    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_origin;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n    int ovcm_seek_to_start;\n} WAVDemuxContext;\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_origin;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n    int ovcm_seek_to_start;\n    int ovcm_debug_page_count;\n} WAVDemuxContext;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -199,6 +199,13 @@ replace_once(
             ? wav->ovcm_last_granule : 0;
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
             const int64_t granule = (int64_t)AV_RL64(pkt->data + 6);
+            if (wav->ovcm_debug_page_count < 8) {
+                av_log(s, AV_LOG_WARNING,
+                       "OVCM page tag=%04x serial=%d granule=%lld seek=%d\\n",
+                       s->streams[0]->codecpar->codec_tag, serial,
+                       (long long)granule, wav->ovcm_seek_to_start);
+                wav->ovcm_debug_page_count++;
+            }
             if (granule >= 0) {
                 const uint32_t tag = s->streams[0]->codecpar->codec_tag;
                 const int out_of_band = tag == 0x6750 || tag == 0x6751 ||
@@ -264,12 +271,12 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
-    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* The file header keeps the legacy CLI's nBlockAlign=1, but OVCM\n         * packets are variable-size Ogg pages. Normalize the demuxer's\n         * internal codec parameters before generic packet sizing. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        /* First audio granule page at stream start has no preceding overlap page. */\n        wav->ovcm_seek_to_start = 1;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    av_log(s, AV_LOG_WARNING,\n           "OVCM WAV header codec=%d tag=%04x align=%d\\n",\n           st->codecpar->codec_id, st->codecpar->codec_tag,\n           st->codecpar->block_align);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* The file header keeps the legacy CLI's nBlockAlign=1, but OVCM\n         * packets are variable-size Ogg pages. Normalize the demuxer's\n         * internal codec parameters before generic packet sizing. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        /* First audio granule page at stream start has no preceding overlap page. */\n        wav->ovcm_seek_to_start = 1;\n        wav->ovcm_debug_page_count = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
-    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the W64 reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        /* First audio granule page at stream start has no preceding overlap page. */\n        wav->ovcm_seek_to_start = 1;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    av_log(s, AV_LOG_WARNING,\n           "OVCM WAV header codec=%d tag=%04x align=%d\\n",\n           st->codecpar->codec_id, st->codecpar->codec_tag,\n           st->codecpar->block_align);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the W64 reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        /* First audio granule page at stream start has no preceding overlap page. */\n        wav->ovcm_seek_to_start = 1;\n        wav->ovcm_debug_page_count = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
