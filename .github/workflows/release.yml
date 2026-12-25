@@ -389,7 +389,7 @@ jobs:
           test -s legacy-decoded.wav
           # Exercise the ffplay decode/render path with SDL's headless audio backend.
           # Physical speaker playback remains a manual Windows-host acceptance test.
-          env SDL_AUDIODRIVER=dummy PATH="/c/Windows/System32:/c/Windows" python -c 'import subprocess; subprocess.run(["./ffplay.exe","-nodisp","-autoexit","-t","2","-v","info","legacy-decoded.wav"], timeout=30, check=True)'
+          python -c 'import os, subprocess; env=os.environ.copy(); env["SDL_AUDIODRIVER"]="dummy"; env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-nodisp","-autoexit","-t","2","-v","info","legacy-decoded.wav"], timeout=30, check=True, env=env)'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-vorbis-ffmpeg-x64
