@@ -230,18 +230,6 @@ replace_once(
                 if (out_of_band && granule > 0 && wav->ovcm_origin <= 0)
                     wav->ovcm_origin = granule;
                 pkt->pts = pkt->dts = granule;
-                if (out_of_band && wav->ovcm_origin >= 0) {
-                    /* Wave64's generic packet timestamp normalization has the
-                     * opposite initial-granule offset to RIFF/WAVE. */
-                    const int64_t origin = !strcmp(s->iformat->name, "w64")
-                        ? -wav->ovcm_origin : wav->ovcm_origin;
-                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
-                    if (ret < 0) {
-                        av_dict_free(&metadata);
-                        av_packet_unref(pkt);
-                        return ret;
-                    }
-                }
                 if (wav->ovcm_last_granule >= 0 &&
                     granule >= wav->ovcm_last_granule)
                     pkt->duration = granule - wav->ovcm_last_granule;
