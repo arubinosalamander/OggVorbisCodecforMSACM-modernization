@@ -148,7 +148,7 @@ jobs:
           cd ovcm-ffmpeg-test
           set -o pipefail
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
-          python -c 'import os, sys, subprocess, ctypes; ctypes.windll.kernel32.SetErrorMode(0x8003); env=os.environ.copy(); env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; env["FFREPORT"]="file=ffplay-report.log:level=48"; p=subprocess.Popen(["./ffplay.exe","-report","-version"], env=env); exec("try:\n p.wait(timeout=15)\nexcept subprocess.TimeoutExpired:\n subprocess.run([os.path.join(os.environ[\"SystemRoot\"],\"System32\",\"tasklist.exe\"),\"/v\",\"/fi\",\"PID eq \"+str(p.pid)])\n import pathlib\n print(pathlib.Path(\"ffplay-report.log\").read_text(errors=\"replace\") if pathlib.Path(\"ffplay-report.log\").exists() else \"No FFplay report created\")\n p.kill()\n p.wait()\n raise\n"); print("ffplay exit",p.returncode); p.returncode == 0 or sys.exit(p.returncode)'
+          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" version
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
@@ -165,7 +165,7 @@ jobs:
           echo "Decode supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
-          python -c 'import os, subprocess, ctypes; ctypes.windll.kernel32.SetErrorMode(0x8003); env=os.environ.copy(); env["SDL_AUDIODRIVER"]="dummy"; env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-nodisp","-autoexit","-t","2","-v","info","fixture-decoded.wav"], timeout=30, check=True, env=env)'
+          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback fixture-decoded.wav
           # Verify random access against the supplied legacy AVI fixture too.
           echo "Seek supplied legacy OVCM.AVI fixture"
           for seek_at in 5 9; do
