@@ -158,7 +158,7 @@ void expect_truncated_page_tail(ovcm_decoder *decoder, const Mode& mode,
     const std::vector<uint8_t>& reference_pcm, size_t cut,
     const char *description) {
     if (cut == 0 || cut >= compressed.size()) {
-        std::fprintf(stderr, "mode %04x: invalid %s cut offset %zu\\n",
+        std::fprintf(stderr, "mode %04x: invalid %s cut offset %zu\n",
             mode.tag, description, cut);
         std::exit(1);
     }
@@ -175,13 +175,13 @@ void expect_truncated_page_tail(ovcm_decoder *decoder, const Mode& mode,
         append(truncated, pcm, pcm_size);
     }
     if (ovcm_decoder_finish(decoder) == 0) {
-        std::fprintf(stderr, "mode %04x: accepted %s\\n",
+        std::fprintf(stderr, "mode %04x: accepted %s\n",
             mode.tag, description);
         std::exit(1);
     }
     if (truncated.empty() || truncated.size() > reference_pcm.size() ||
         !std::equal(truncated.begin(), truncated.end(), reference_pcm.begin())) {
-        std::fprintf(stderr, "mode %04x: %s changed complete PCM prefix\\n",
+        std::fprintf(stderr, "mode %04x: %s changed complete PCM prefix\n",
             mode.tag, description);
         std::exit(1);
     }
@@ -305,7 +305,7 @@ void test_mode(const Mode& mode) {
         check(ovcm_decoder_push(recovery_decoder, damaged.data() + offset,
             count, &pcm, &pcm_size, &first_sample), "CRC recovery push");
         if (pcm_size && first_sample < 0) {
-            std::fprintf(stderr, "mode %04x: recovered PCM has no granule position\\n",
+            std::fprintf(stderr, "mode %04x: recovered PCM has no granule position\n",
                 mode.tag);
             std::exit(1);
         }
@@ -328,7 +328,7 @@ void test_mode(const Mode& mode) {
     std::vector<uint8_t> bad_capture = compressed;
     size_t bad_capture_page_end = 0;
     if (!corrupt_middle_audio_page_capture(bad_capture, bad_capture_page_end)) {
-        std::fprintf(stderr, "mode %04x: unable to select page for capture-pattern test\\n",
+        std::fprintf(stderr, "mode %04x: unable to select page for capture-pattern test\n",
             mode.tag);
         std::exit(1);
     }
@@ -352,7 +352,7 @@ void test_mode(const Mode& mode) {
     check(ovcm_decoder_finish(capture_decoder), "capture recovery finish");
     ovcm_decoder_destroy(capture_decoder);
     if (capture_pcm.empty() || !capture_recovered) {
-        std::fprintf(stderr, "mode %04x: decoder did not recover after malformed capture pattern\\n",
+        std::fprintf(stderr, "mode %04x: decoder did not recover after malformed capture pattern\n",
             mode.tag);
         std::exit(1);
     }
@@ -436,7 +436,7 @@ void test_mode(const Mode& mode) {
             terminal_audio_pos = pos;
     }
     if (terminal_audio_pos == SIZE_MAX) {
-        std::fprintf(stderr, "mode %04x: no terminal audio page for truncation tests\\n",
+        std::fprintf(stderr, "mode %04x: no terminal audio page for truncation tests\n",
             mode.tag);
         std::exit(1);
     }
@@ -445,7 +445,7 @@ void test_mode(const Mode& mode) {
     for (size_t i = 0; i < terminal_segments; ++i)
         terminal_body += compressed[terminal_audio_pos + 27 + i];
     if (terminal_segments < 1 || terminal_body < 1) {
-        std::fprintf(stderr, "mode %04x: terminal audio page has no lacing/body data\\n",
+        std::fprintf(stderr, "mode %04x: terminal audio page has no lacing/body data\n",
             mode.tag);
         std::exit(1);
     }
