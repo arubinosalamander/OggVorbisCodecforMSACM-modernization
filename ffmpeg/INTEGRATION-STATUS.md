@@ -18,7 +18,7 @@ This is the technical handoff log for FFmpeg integration and the related DirectS
 
 - Integrate OVCM encode/decode with FFmpeg 9.1.
 - Validate WAV, Wave64, AVI, seeking, PCM alignment, and non-seekable pipe behavior.
-- Validate the DirectShow decoder against FFmpeg-generated AVI fixtures for all six legacy tags.
+- Validate FFmpeg and DirectShow against the same committed six-tag AVI corpus under `test-data/`; no component test should generate its own substitute inputs.
 - Track Windows SDK/toolchain compatibility.
 
 ## Confirmed results
