@@ -6,7 +6,7 @@
 3. Read component design/validation documents before changing code.
 
 ## Scope and changes
-- Preserve the original ACM codec and its documentation. Keep modern MFT/CLI, DirectShow and FFmpeg integration changes scoped to their components.
+- Retain the original ACM codec source and documentation as historical/reference material only; do not maintain it as a release product or add ACM-path release tests. The products being modernized are standalone MFT/CLI, DirectShow, and FFmpeg integration.
 - Prefer small, reviewable changes and regression tests. Do not claim a fix until the relevant tests pass on the affected platform.
 - Keep canonical FFmpeg-generated AVI fixture artifacts immutable. DirectShow-specific compatibility transforms must operate only on downloaded test copies after artifact upload.
 - For segment-stop validation, check PCM byte count and final media time, and compare the emitted PCM byte-for-byte with the corresponding prefix of the full-decode baseline.
@@ -45,3 +45,9 @@ Update PROJECT-STATUS.md with branch, verified commit/run IDs, current blockers,
 - Next actions in priority order:
 - Operational constraints / pending decisions:
 - Evidence and design links:
+
+## Release continuity rule
+- Treat the top Alpha 5 release decision and live handoff section in PROJECT-STATUS.md as the authoritative current decision record; older dated sections are historical evidence and may be superseded.
+- Do not re-open user-deferred acceptance items (physical FFplay audio, live network input, DirectShow capture) or demand exhaustive player-specific seeking tests for Alpha 5.
+- Do not ask the user to repeat host tests already recorded as completed. Clearly separate automated CI, user-confirmed manual tests, deferred scope, and genuine release blockers.
+- Every continuation must begin by reading the repository handoff documents and checking the actual branch head, open issues, and latest Actions runs. Every session must end by committing updated progress/decisions/blockers to PROJECT-STATUS.md and the relevant issue. Chat history is not the project ledger.
