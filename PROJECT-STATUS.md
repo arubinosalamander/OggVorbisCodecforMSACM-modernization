@@ -2,14 +2,35 @@
 
 ## Current work directive (2026-12-25)
 
-This section supersedes stale branch, PR and next-step statements below.
+This section is authoritative; older historical statements below are retained only as chronology and must not override it.
 
-- Active FFmpeg work remains on `ffmpeg-integration`. Commit fixes directly here; do not create additional fix branches or PRs without user approval.
-- PRs #8 and #9 were closed unmerged as redundant; the full-fixture decode fix is committed directly to `ffmpeg-integration` in `ce03e99322a3e506ade8b1889c4bf33fac338ee7`. Their branches remain pending explicit deletion approval. Do not reopen or create replacement fix PRs.
-- PR #6 is merged into master (merge commit `0b477e03ceb5d6e000172b4ded9e1c564f374a99`); no further master integration or release is authorized at this time. Do not delete historical branches.
-- Windows fixture seek baseline corrected in `ce03e99322a3e506ade8b1889c4bf33fac338ee7`: decode the full legacy AVI instead of two seconds before comparing seeks at 5 and 9 seconds. CI result not yet verified.
-- Next: verify Windows CI on the feature branch, review remaining FFmpeg requirements and physical playback/capture acceptance; keep unverified results open. No new PR, tag or release.
+- Active FFmpeg work branch: `ffmpeg-integration`. Make ongoing FFmpeg changes directly here. Do not create fix branches or replacement PRs.
+- Canonical `master` already contains PR #6 at merge commit `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. Do not make another master merge, tag, or release without explicit user approval.
+- PRs #8 and #9 are closed unmerged. Their redundant branches are user deletion candidates. The full-duration reference correction has now been applied directly on `ffmpeg-integration` in commit `d9ae3cb1c9275eccf8db43d5018a1d84c2eaffe9` by decoding the supplied legacy AVI for up to 15 seconds before comparing seeks at 5 and 9 seconds.
+- The Dependabot github-script v9 change is applied directly on `ffmpeg-integration` in commit `15b1a046eb21b3bc9cd912337581f34330733f0d`, pinned to immutable commit `3a2844b7e9c422d3c10d287c895573f7108da1b3`. Existing PR #7 remains open against master; do not merge it without approval.
+- CI for the two direct commits is running: Windows package [51736896227](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736896227), coordinated release [51736911496](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911496), and DirectShow targeted [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843). The DirectShow targeted job has already passed the v9 github-script fixture-discovery step and is running the full graph/A/V matrix. Do not mark these runs complete until all jobs finish.
+- Master CI evidence: coordinated release [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all package jobs, FATE and assembly. Separate Windows package [51727479233](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479233) failed because the seek reference was only 1.894 seconds; separate DirectShow targeted run [51727479255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479255) then lacked the fixture artifact. The direct 15-second correction is intended to fix this; CI confirmation is pending.
+- Manual ZIP inspection of artifacts from run 51727479305 confirms all three archives are present, their manifests agree on source commit `0b477e03ceb5d6e000172b4ded9e1c564f374a99` and Windows x64, and project/codec/BaseClasses/runtime license files are present. Release blocker: FFmpeg executables appear statically linked to FFmpeg libraries (no libav*.dll is packaged and configure does not enable shared libraries). The ZIP includes the LGPL text, upstream source commit and patch, but not relinkable object files or a clearly documented source offer. Resolve the LGPL relinking/source-distribution obligation before any public release; consider a shared-library build or ship the required relink materials and source offer.
+- No release tag, publication, branch deletion, workflow-run deletion, or artifact deletion was performed.
 
+### Branch disposition
+- Keep: `master` (canonical), `ffmpeg-integration` (active), `ffmpeg-v0.1.0-20261225` (frozen feature snapshot), `archive/master-legacy`, and `directshow-v0.1.0-20261224` (historical snapshots).
+- User may delete: `fix/ffmpeg-fixture-reference` and `fix/ffmpeg-windows-fixture-reference` (closed PRs #9/#8; superseded by the direct fix on active branch).
+- User may delete: `integration/ffmpeg-release` (PR #6 is merged; comparison shows no net file diff against master and only a trivial case-only `SystemRoot`/ `SYSTEMROOT` spelling difference in the historical branch).
+- Keep pending: `dependabot/github_actions/actions/github-script-9.0.0` while PR #7 is open.
+- `ffmpeg-v0.1.0-20261225` is seven commits behind active `ffmpeg-integration`; keep it as a frozen pre-follow-up snapshot, not as the active code line.
+
+### Active task queue
+1. Verify the three current CI runs above, inspect failed job logs, and confirm the 15-second seek reference and v9 action.
+2. Confirm the DirectShow targeted job completes all six-tag graph and moving-picture A/V tests.
+3. Resolve FFmpeg LGPL static-link compliance by deciding between shared FFmpeg DLL packaging or complete relink/source materials and a compliant written source offer.
+4. Inspect the three ZIPs for exact contents, manifest consistency, runtime dependencies, and all third-party notices. Basic contents and manifests were checked; legal relinking remains open.
+5. Review existing Dependabot PR #7 CI and compatibility; keep it open until explicit approval to merge to master.
+6. Complete physical Windows speaker, network-input, and DirectShow capture acceptance; SDL dummy audio is not hardware acceptance.
+7. Expand malformed/truncated decoder coverage beyond the current CRC-invalid middle-page and terminal-page truncation tests.
+8. Update this snapshot and issue #2 with exact results after each meaningful validation.
+
+The maintained task system is this file plus GitHub issue #2; there is no root `TODO.md` on this branch. Do not create a duplicate TODO list.
 
 Snapshot: 2026-12-25
 Active work branch: `ffmpeg-integration`
@@ -26,7 +47,7 @@ Preserve the original ACM codec and complete three independent Windows x64 deliv
 2. DirectShow filter
 3. FFmpeg 9.1 integration
 
-Complete and validate FFmpeg on `ffmpeg-integration`, reconcile that work with all master-only history through a reviewable master-based integration branch/PR, merge the validated result into `master`, and build all three packages from the resulting `master` commit. Do not release from the feature branch.
+Maintain and validate post-integration FFmpeg work on `ffmpeg-integration`; preserve canonical `master` as already integrated by PR #6. Do not make further master merges or publish a release without explicit user approval. Any future release must use the coordinated three-package pipeline and satisfy all package, FATE, licensing, and hardware acceptance gates.
 
 ## Windows FFmpeg live playback correction (2026-12-25)
 
