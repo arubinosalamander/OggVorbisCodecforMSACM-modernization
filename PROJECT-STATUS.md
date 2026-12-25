@@ -1,5 +1,20 @@
 # Project status and handoff
 
+## Latest continuation update — WAV seek and stream-copy fixes committed (2026-12-25)
+
+- Commit [fc95f0f5db35a03de9f85454322dae67ff4919b0](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/fc95f0f5db35a03de9f85454322dae67ff4919b0) updates the FFmpeg 9.1 patcher:
+  - WAV/Wave64 OVCM `nBlockAlign=1` to match the standalone CLI; AVI retains `nBlockAlign=0` for DirectShow AVI Splitter.
+  - Every Ogg page receives a valid timestamp. Pseudo-CBR serial -1 pages and granule-less continuation pages inherit the latest audio granule (or zero before audio), so stream copy does not discard them as `AV_NOPTS_VALUE`.
+  - Updated the six-tag WAV header validator, FFmpeg integration documentation, and stream-copy regression checks.
+- Commit [a86b22b41b3e79c3c441e476feebdbf4dc00719d](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/a86b22b41b3e79c3c441e476feebdbf4dc00719d) corrects escaping in the patcher's generated RIFF source line. The fc95f0f run group is being superseded; use the a86b22b run group for validation:
+  - [WAV copy regression 51762340563](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340563)
+  - [Linux runtime matrix 51762340571](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340571)
+  - [Patch/idempotency check 51762340567](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340567)
+  - [Windows package 51762340677](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340677)
+  - [Upstream FATE 51762340581](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340581)
+  - [Coordinated release validation 51762340570](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340570)
+- Do not close Issues #12 or #13 until their respective WAV seek and six-tag copy regressions pass. Do not mark Issue #14 complete until the upstream-default Windows package, feature smoke checks, dependency/license staging, FATE, DirectShow, and assembly pass.
+
 ## Latest continuation update — OVCM WAV format and stream copy (2026-12-25)
 
 - Stream-copy workflow [51761587273](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51761587273) built FFmpeg and passed the Mode 1 (0x674f) copy tests: both `-c copy` and `-c:a copy` retained the format/extradata and compressed Ogg bytes exactly, and decoded PCM was byte-identical. The test failed at Mode 2 (0x6750) because its output data chunk differed. Diagnostic rerun [51761825775](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51761825775) adds per-page serial/sequence/granule/size comparisons and uploads generated WAV diagnostics; it is still running.
