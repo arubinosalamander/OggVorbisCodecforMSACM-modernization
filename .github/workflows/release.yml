@@ -105,19 +105,19 @@ jobs:
                   .github/scripts/verify_release_packages.py)
                     validator_changed=true
                     ;;
-                  .github/workflows/release.yml|.github/workflows/directshow-targeted.yml|.github/workflows/mf-transform.yml|.github/scripts/*|LICENSE|ORIGINAL-VORBIS-ACM-ATTRIBUTION.md|README.md)
+                  .github/workflows/release.yml|.github/scripts/*|LICENSE|ORIGINAL-VORBIS-ACM-ATTRIBUTION.md|README.md)
                     full_pipeline=true
                     ;;
                   src/libogg/*|src/libvorbis/*|mf-transform/include/*)
                     shared_changed=true
                     ;;
-                  mf-transform/*)
+                  .github/workflows/mf-transform.yml|mf-transform/*)
                     run_mft=true
                     ;;
-                  directshow/*)
+                  .github/workflows/directshow-targeted.yml|directshow/*)
                     run_directshow=true
                     ;;
-                  ffmpeg/*|test-data/*|.github/workflows/ffmpeg-*)
+                  .github/workflows/ffmpeg-*|ffmpeg/*|test-data/*)
                     run_ffmpeg=true
                     ;;
                 esac
