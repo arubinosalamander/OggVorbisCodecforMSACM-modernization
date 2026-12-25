@@ -102,6 +102,37 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
             "video_sha256": video_digest.hexdigest(),
             "unindexed_header_chunks": movi_junk, "bytes": len(data)}
 
+def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
+    data = path.read_bytes()
+    if len(data) < 64 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ValueError(f"{path}: not a RIFF/WAVE file")
+    riff_end = 8 + struct.unpack_from("<I", data, 4)[0]
+    if riff_end != len(data):
+        raise ValueError(f"{path}: RIFF length mismatch ({riff_end} != {len(data)})")
+    chunks = {}
+    for name, body, size in iter_chunks(data, 12, riff_end):
+        if name in chunks:
+            raise ValueError(f"{path}: duplicate top-level {name!r} chunk")
+        chunks[name] = data[body:body+size]
+    fmt = chunks.get(b"fmt ")
+    payload = chunks.get(b"data")
+    if fmt is None or payload is None or len(fmt) < 18:
+        raise ValueError(f"{path}: missing/short fmt or data chunk")
+    tag, channels, sample_rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", fmt)
+    if tag != expected_tag or channels != 2 or sample_rate != 44100 or bits != 16:
+        raise ValueError(f"{path}: unexpected WAVE format tag={tag:#06x}, channels={channels}, rate={sample_rate}, bits={bits}")
+    if align != 1 or avg <= 0 or cb != len(fmt)-18:
+        raise ValueError(f"{path}: invalid legacy compressed WAVEFORMATEX")
+    if tag in (0x6750, 0x6770):
+        if cb <= 8 or fmt[26:30] != b"OggS":
+            raise ValueError(f"{path}: expected embedded Mode-2 Ogg extra data")
+    elif cb != 8:
+        raise ValueError(f"{path}: unexpected WAVEFORMATEX extra data size {cb}")
+    if len(payload) < 64 or payload[:4] != b"OggS":
+        raise ValueError(f"{path}: compressed WAVE data does not begin with an Ogg page")
+    return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
+            "bits_per_sample": bits, "compressed_bytes": len(payload), "bytes": len(data)}
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", nargs="?", default="test-data")
@@ -117,9 +148,11 @@ def main() -> int:
         pcm = wav.readframes(wav.getnframes())
         if not pcm or not any(pcm):
             raise ValueError("canonical WAV is empty or silent")
-    report = {"schema": 1, "wav": {**info, "bytes": wav_path.stat().st_size},
-              "avi": {}, "sha256": {}}
+    report = {"schema": 2, "wav": {**info, "bytes": wav_path.stat().st_size},
+              "compressed_wav": {}, "avi": {}, "sha256": {}}
     for tag in TAGS:
+        wave_path = root / f"ovcm-{tag}.wav"
+        report["compressed_wav"][tag] = inspect_compressed_wave(wave_path, int(tag, 16))
         path = root / f"ovcm-{tag}.avi"
         report["avi"][tag] = inspect_avi(path, int(tag, 16))
     video_hashes = {item["video_sha256"] for item in report["avi"].values()}
@@ -131,7 +164,7 @@ def main() -> int:
         raise ValueError(f"six AVI audio formats are not consistent: {audio_formats}")
     if max(durations) - min(durations) > 0.05:
         raise ValueError(f"six AVI durations are not aligned: {durations}")
-    for path in [wav_path, *(root / f"ovcm-{tag}.avi" for tag in TAGS)]:
+    for path in [wav_path, *(root / f"ovcm-{tag}.wav" for tag in TAGS), *(root / f"ovcm-{tag}.avi" for tag in TAGS)]:
         report["sha256"][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest = root / "manifest.json"
     if args.write_manifest:
