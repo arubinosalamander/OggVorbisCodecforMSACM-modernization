@@ -29,7 +29,8 @@
   - [Windows package 51764611356](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611356)
   - [Upstream FATE 51764611347](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611347)
   - [Coordinated full-default validation 51764611365](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611365)
-- Issues #12 and #13 remain open until the new seek and Windows copy matrices pass.
+- Stream-copy Issue [#13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13) is now closed. Dual-platform run [51764611387](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764611387) passed on Linux and Windows x64 for all six tags, both `-c copy` and explicit `-c:a copy -tag:a`, byte-identical compressed Ogg page data, unchanged WAVEFORMATEX/extradata with `nBlockAlign=1`, and byte-identical decoded PCM (2,116,800 bytes per fixture).
+- Issue [#12 WAV/Wave64 seeking](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12) remains open; the latest seek-to-zero marker attempt is still under investigation.
 
 ## Latest continuation update — copy tests green, WAV seek refinement (2026-12-25)
 
