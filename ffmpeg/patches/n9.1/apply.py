@@ -200,6 +200,15 @@ replace_once(
          */
         pkt->pts = pkt->dts = wav->ovcm_last_granule >= 0
             ? wav->ovcm_last_granule : 0;
+        if (wav->ovcm_debug_page_count < 12) {
+            av_log(s, AV_LOG_WARNING,
+                   "OVCM all-page tag=%04x serial=%d granule=%lld flags=%u seq=%u start=%d\\n",
+                   s->streams[0]->codecpar->codec_tag,
+                   (int32_t)AV_RL32(pkt->data + 14),
+                   (long long)AV_RL64(pkt->data + 6), pkt->data[5],
+                   AV_RL32(pkt->data + 18), wav->ovcm_seek_to_start);
+            wav->ovcm_debug_page_count++;
+        }
         if (wav->ovcm_seek_to_start) {
             ret = av_dict_set(&metadata, "ovcm_seek_preroll", "0", 0);
             if (ret < 0) {
@@ -214,14 +223,6 @@ replace_once(
         }
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
             const int64_t granule = (int64_t)AV_RL64(pkt->data + 6);
-            if (wav->ovcm_debug_page_count < 8) {
-                av_log(s, AV_LOG_WARNING,
-                       "OVCM page tag=%04x serial=%d granule=%lld seek=%d\\n",
-                       s->streams[0]->codecpar->codec_tag,
-                       (int32_t)AV_RL32(pkt->data + 14),
-                       (long long)granule, wav->ovcm_seek_to_start);
-                wav->ovcm_debug_page_count++;
-            }
             if (granule >= 0) {
                 const uint32_t tag = s->streams[0]->codecpar->codec_tag;
                 const int out_of_band = tag == 0x6750 || tag == 0x6751 ||
