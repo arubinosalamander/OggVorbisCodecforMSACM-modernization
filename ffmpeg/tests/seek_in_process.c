@@ -174,7 +174,7 @@ static int compare_seek_window(const PcmBuffer *reference,
     const size_t guard = (size_t)sample_rate / 10;
     const size_t compare_frames = (size_t)sample_rate / 2;
     const size_t target = (size_t)target_seconds * (size_t)sample_rate + guard;
-    const size_t max_actual_start = (size_t)sample_rate;
+    const size_t max_actual_start = (size_t)sample_rate / 4;
     size_t candidate, best = 0, refine_start, refine_end;
     double best_error = 1.0e9;
 
@@ -186,7 +186,7 @@ static int compare_seek_window(const PcmBuffer *reference,
     }
 
     /* The demuxer may return an earlier indexed page as decoder preroll.
-     * Locate the exact requested reference window within the first second
+     * Locate the exact requested reference window within the first quarter-second
      * of output from this seek. The ordinary CLI tests separately enforce
      * exact output-side trimming and timestamp landing. */
     for (candidate = 0;
