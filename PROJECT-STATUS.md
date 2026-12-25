@@ -189,15 +189,15 @@ A package-license audit found that the DirectShow filter statically incorporates
 - Keep pending: `dependabot/github_actions/actions/github-script-9.0.0` while PR #7 remains open. It is not a disposable fix branch.
 - No branch was deleted.
 
-### Active task queue
-1. Verify runs `51736896227` and `51736896342`; inspect Windows package and assembly job results, not just overall run state.
-2. Verify that the v9 action-pin change triggers and passes the DirectShow targeted workflow on `ffmpeg-integration`; if no run was created, determine why and trigger an appropriate validation without creating a branch or PR.
-3. After the Windows package passes, verify the DirectShow targeted job can locate the six-tag fixture artifact and complete its full matrix.
-4. Inspect the three ZIP artifacts from the successful coordinated pipeline for exact contents, matching manifests/source commit/architecture, runtime DLLs, and complete notices/licenses. No release tag or publication until manual review and all gates are complete.
-5. Process Dependabot PR #7 only after checking its CI and v9 compatibility. Do not merge to master without explicit approval.
-6. Complete physical Windows speaker, network-input, and DirectShow capture acceptance; CI dummy audio is not hardware acceptance.
-7. Keep malformed/truncated decoder coverage expansion open; retain existing CRC-invalid middle-page and terminal truncation checks.
-8. Update this snapshot and issue #2 with exact run IDs after each meaningful validation result.
+### Active task queue (refreshed 2026-12-25)
+1. Finish coordinated validation [51750675674](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51750675674): FFmpeg package staging, clean-PATH smoke, FATE, DirectShow package, and release assembly. Source verification and MFT/CLI package have passed; FFmpeg package and FATE builds are still running.
+2. If the source archive staging succeeds, inspect the generated FFmpeg ZIP: corresponding-source archive integrity and contents, exact pinned upstream source plus OVCM patch, configure recipe/log, executable and DLL import closure, manifest inventory, and license text for every bundled runtime DLL. Inspect all three release ZIPs and compare source commit/version/architecture metadata.
+3. If the assembly validator or manual inspection exposes gaps, strengthen the validator and packaging workflow, then rerun the coordinated pipeline. Do not close Issue #10 until all package evidence is checked.
+4. Complete appropriate LGPL 2.1 compliance/legal review before any public distribution; engineering CI is not a legal opinion.
+5. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance using real hardware. Procedure: [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md). Hosted CI dummy audio is not hardware acceptance.
+6. Retain the passing six-tag DirectShow graph/A/V evidence from run [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843) and Windows package evidence from [51738671143](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671143); confirm the coordinated DirectShow package job on 51750675674 separately.
+7. Issue #11 malformed/truncated decoder regression coverage is complete and closed.
+8. No further branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval. Update this snapshot and issue #2 after each meaningful validation result.
 
 The repository uses `PROJECT-STATUS.md` and issue #2 as its maintained task/handoff system; there is no root `TODO.md` on this branch. Do not create a duplicate task list.
 
