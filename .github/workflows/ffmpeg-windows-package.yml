@@ -138,14 +138,43 @@ jobs:
           : > ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
           for dll in ovcm-ffmpeg-test/*.dll; do
             [ -f "$dll" ] || continue
-            package=$(pacman -Qoq "$(cygpath -u "$dll")" 2>/dev/null || true)
-            [ -n "$package" ] || continue
-            pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p' >> ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
-            while IFS= read -r license_file; do
-              [ -f "$license_file" ] || continue
+            basename=$(basename "$dll")
+            case "$basename" in
+              avcodec*.dll|avdevice*.dll|avfilter*.dll|avformat*.dll|avutil*.dll|swresample*.dll|swscale*.dll|libovcm_ffmpeg_bridge*.dll)
+                continue
+                ;;
+            esac
+            package=$(pacman -Qoq "/ucrt64/bin/$basename" 2>/dev/null || true)
+            if [ -z "$package" ]; then
+              echo "No MSYS2 package owns runtime DLL $basename" >&2
+              exit 1
+            fi
+            mapfile -t license_files < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+            if [ "${#license_files[@]}" -eq 0 ]; then
+              if [ "$package" = "mingw-w64-ucrt-x86_64-libidn2" ]; then
+                license_files=(ffmpeg-src/COPYING.LGPLv3 ffmpeg-src/COPYING.GPLv3)
+                printf "Note: libidn2 LGPL-3.0 option selected; GPL-3.0 alternative also included.\n" >> ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
+              else
+                echo "No license files found for runtime package $package ($basename)" >&2
+                exit 1
+              fi
+            fi
+            {
+              printf "DLL: %s\nPackage: %s\n" "$basename" "$package"
+              pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p'
+              printf "\n"
+            } >> ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
+            copied=0
+            for license_file in "${license_files[@]}"; do
+              [ -s "$license_file" ] || continue
               mkdir -p "ovcm-ffmpeg-test/licenses/msys2/$package"
               cp "$license_file" "ovcm-ffmpeg-test/licenses/msys2/$package/"
-            done < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+              copied=$((copied + 1))
+            done
+            if [ "$copied" -eq 0 ]; then
+              echo "No non-empty license text found for runtime package $package ($basename)" >&2
+              exit 1
+            fi
           done
           printf "FFmpeg source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595cf2b5857f0da925c4e0dd74ea306e5\nFFmpeg version: 9.1\nFFmpeg commit: %s\n" "$(git -C ffmpeg-src rev-parse HEAD)" > ovcm-ffmpeg-test/FFmpeg-SOURCE.txt
           # Ship the exact patched FFmpeg source and diff with the test executable.
@@ -154,7 +183,19 @@ jobs:
           config_log=$(find ffmpeg-src -maxdepth 3 -name config.log -print -quit)
           test -n "$config_log"
           cp "$config_log" ovcm-ffmpeg-test/FFmpeg-CONFIGURE.log
-          tar -czf ovcm-ffmpeg-test/FFmpeg-n9.1-source.tar.gz --exclude=.git -C ffmpeg-src .
+          # Archive a clean patched source tree, not post-build executables/objects from ffmpeg-src.
+          source_tree=$(mktemp -d)
+          git -C ffmpeg-src archive HEAD | tar -x -C "$source_tree"
+          workspace=$(cygpath -u "$GITHUB_WORKSPACE")
+          (
+            cd "$source_tree"
+            git apply --check "$workspace/ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch"
+            git apply "$workspace/ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch"
+          )
+          test -s "$source_tree/libavcodec/ovcmdec.c"
+          test -s "$source_tree/libavcodec/ovcmenc.c"
+          tar -czf ovcm-ffmpeg-test/FFmpeg-n9.1-source.tar.gz --exclude=.git -C "$source_tree" .
+          rm -rf "$source_tree"
           cp ffmpeg/tests/compare_seek.py ovcm-ffmpeg-test/compare_seek.py
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
           ls -lah ovcm-ffmpeg-test
