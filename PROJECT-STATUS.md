@@ -1,5 +1,17 @@
 # Project status and handoff
 
+## Latest continuation update — preserve initial audio block on seek-to-zero (2026-12-25)
+
+- Linux runtime [51763309087](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763309087) confirmed that the remaining Mode 2 seek-to-zero loss is exactly one 576-frame PCM block. The cause is now identified in the decoder: every FFmpeg flush calls `reset_for_seek(true)`, which deliberately discards the first PCM block as overlap preroll. With Mode 2/3 headers installed out-of-band, the first page after a seek-to-zero is already the first audio page, so there is no earlier audio block to discard.
+- Commit [3ae3a38f085e4c29f95520cb139963ebf3a4bcd1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/3ae3a38f085e4c29f95520cb139963ebf3a4bcd1) adds a demuxer marker `ovcm_seek_preroll=0` to the first granule page after a zero seek. The decoder adapter consumes this marker and resets with preroll disabled before decoding that first page. Nonzero seeks retain normal preroll. This applies to WAV and Wave64; AVI behavior is unchanged.
+- Validation for the zero-seek marker:
+  - [Patch check 51763867043](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867043)
+  - [Linux six-tag WAV/Wave64 seek matrix 51763867060](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867060)
+  - [Linux + Windows copy regression 51763866997](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763866997)
+  - [Windows package 51763867031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867031)
+  - [Coordinated full-default validation 51763867009](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867009)
+- Issues #12 and #13 remain open until the new seek and Windows copy matrices pass.
+
 ## Latest continuation update — copy tests green, WAV seek refinement (2026-12-25)
 
 - The dedicated Linux copy matrix [51762439834](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439834) passed all six OVCM tags for both `-c copy` and `-c:a copy -tag:a`: compressed Ogg data and WAVEFORMATEX/extradata are byte-identical; decoded PCM is byte-identical. This verifies the serial -1 pseudo-CBR page timestamp fix.
