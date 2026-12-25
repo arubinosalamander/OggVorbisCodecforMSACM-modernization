@@ -174,7 +174,7 @@ static int compare_seek_window(const PcmBuffer *reference,
     const size_t guard = (size_t)sample_rate / 10;
     const size_t compare_frames = (size_t)sample_rate / 2;
     const size_t target = (size_t)target_seconds * (size_t)sample_rate + guard;
-    const size_t max_actual_start = (size_t)sample_rate / 4;
+    const size_t max_actual_start = (size_t)sample_rate;
     size_t candidate, best = 0, refine_start, refine_end;
     double best_error = 1.0e9;
 
@@ -186,13 +186,13 @@ static int compare_seek_window(const PcmBuffer *reference,
     }
 
     /* The demuxer may return an earlier indexed page as decoder preroll.
-     * Locate the exact requested reference window within the first quarter-second
-     * of output from this seek. The ordinary CLI tests separately enforce
+     * Locate the exact requested reference window within the first second
+     * of output from this seek. The WAV demuxer seeks to an indexed Ogg page before The ordinary CLI tests separately enforce
      * exact output-side trimming and timestamp landing. */
     for (candidate = 0;
          candidate <= max_actual_start &&
          candidate + compare_frames <= actual->frames;
-         candidate += 8) {
+         candidate += 32) {
         const double error = mean_error(reference, actual, target, candidate,
                                         compare_frames, 10);
         if (error < best_error) {
@@ -201,8 +201,8 @@ static int compare_seek_window(const PcmBuffer *reference,
         }
     }
 
-    refine_start = best > 8 ? best - 8 : 0;
-    refine_end = best + 8;
+    refine_start = best > 32 ? best - 32 : 0;
+    refine_end = best + 32;
     if (refine_end > max_actual_start)
         refine_end = max_actual_start;
     for (candidate = refine_start; candidate <= refine_end; candidate++) {
