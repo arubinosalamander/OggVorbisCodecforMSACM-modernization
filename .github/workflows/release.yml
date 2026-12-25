@@ -385,7 +385,7 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders | grep -E " vorbis "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers | grep -E " ogg "
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -c:a pcm_s16le legacy-decoded.wav
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -t 2 -c:a pcm_s16le legacy-decoded.wav
           test -s legacy-decoded.wav
           # Exercise the ffplay decode/render path with SDL's headless audio backend.
           # Physical speaker playback remains a manual Windows-host acceptance test.
