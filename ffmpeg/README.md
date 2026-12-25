@@ -32,10 +32,11 @@ out-of-band-mode audio granule to account for FFmpeg's container-specific
 packet timestamp origin. AVI preserves packet
 PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's FFmpeg demuxer VBR byte-rate index
 can return bounded preroll; the general seek tests allow up to 0.20s, while the
-0.1-second near-start regression is tightened to 0.06s. The AVI WAVEFORMATEX
-must advertise `nBlockAlign=0` for OVCM's variable-size pages; the patcher
-preserves this instead of allowing FFmpeg's generic WAVE header writer to
-substitute a PCM-derived block alignment.
+0.1-second near-start regression is tightened to 0.06s. The container-specific WAVEFORMATEX alignment is intentional: AVI must
+advertise `nBlockAlign=0` so DirectShow's AVI Splitter indexes variable-size
+pages by packet; ordinary WAV/Wave64 must advertise `nBlockAlign=1`, matching
+the standalone legacy CLI. The patcher now applies zero only to AVI instead of
+leaking that AVI-specific requirement into WAV files.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Windows portable package quick start
@@ -200,8 +201,10 @@ Retain the entire package directory and all notice/license files when redistribu
   timing from audio-stream granule positions (ignoring serial -1 padding pages).
 - `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
   descriptor, registration, Makefile, RIFF/WAVE tag table and `riffenc.c`.
-  It preserves `WAVEFORMATEX.nBlockAlign=0` for OVCM VBR pages so Windows
-  AVI Splitter does not derive timestamps from compressed byte counts. It also adapts
+  It preserves `WAVEFORMATEX.nBlockAlign=0` for AVI only; WAV/Wave64 use
+  `nBlockAlign=1` to match the standalone CLI. It also assigns timestamps to
+  zero-duration pseudo-CBR and continuation pages so FFmpeg stream-copy does
+  not drop them. It adapts
   the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
   timestamps and to build a one-time page-position index for accurate VBR-safe
   seeks, without changing the legacy compressed stream. For out-of-band

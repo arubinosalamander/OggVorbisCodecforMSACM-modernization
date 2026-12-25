@@ -86,19 +86,23 @@ replace_once(
 
 replace_once(
     FF / "libavformat" / "riffenc.c",
-    "    } else if (par->block_align != 0) { /* specified by the codec */\n"
-    "        blkalign = par->block_align;\n"
-    "    } else\n"
-    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\n",
-    "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\n"
-    "        /* OVCM packets are variable-size Ogg pages, not PCM blocks.\n"
-    "         * Preserve zero nBlockAlign so DirectShow AVI Splitter uses the\n"
-    "         * AVI packet timebase instead of deriving time from byte count. */\n"
-    "        blkalign = 0;\n"
-    "    } else if (par->block_align != 0) { /* specified by the codec */\n"
-    "        blkalign = par->block_align;\n"
-    "    } else\n"
-    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\n",
+    '#include "libavutil/channel_layout.h"\n',
+    '#include "libavutil/avstring.h"\n#include "libavutil/channel_layout.h"\n',
+)
+replace_once(
+    FF / "libavformat" / "riffenc.c",
+    "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
+    "        blkalign = par->block_align;\\n"
+    "    } else\\n"
+    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\\n",
+    "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\\n"
+    "        /* Match the legacy CLI's WAV nBlockAlign=1. AVI needs zero so\\n"
+    "         * DirectShow indexes variable-size Ogg pages by packet, not bytes. */\\n"
+    "        blkalign = s->oformat && av_match_name(s->oformat->name, \\"avi\\") ? 0 : 1;\\n"
+    "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
+    "        blkalign = par->block_align;\\n"
+    "    } else\\n"
+    "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -184,7 +188,15 @@ replace_once(
         pkt->duration = 0;
         pkt->flags = 0;
 
-        /* Ignore the separate serial -1 pseudo-CBR padding pages. */
+        /*
+         * Every page must have a timestamp for FFmpeg's stream-copy path.
+         * The legacy pseudo-CBR stream (serial -1) and Ogg continuation
+         * pages have no audio granule; timestamp them at the latest known
+         * audio granule (or zero before the first audio page). Otherwise
+         * FFmpeg drops these AV_NOPTS_VALUE packets during -c copy.
+         */
+        pkt->pts = pkt->dts = wav->ovcm_last_granule >= 0
+            ? wav->ovcm_last_granule : 0;
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
             const int64_t granule = (int64_t)AV_RL64(pkt->data + 6);
             if (granule >= 0) {
@@ -223,6 +235,10 @@ replace_once(
                     pkt->flags |= AV_PKT_FLAG_KEY;
                 wav->ovcm_last_granule = granule;
             }
+        } else {
+            /* Pseudo-CBR padding pages are zero-duration, but still part of
+             * the compressed WAVE data and must survive stream-copy remux. */
+            pkt->flags |= AV_PKT_FLAG_KEY;
         }
         return page_size;
     }

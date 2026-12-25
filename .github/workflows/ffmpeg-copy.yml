@@ -95,7 +95,9 @@ jobs:
                   pos = start + size + (size & 1)
               fmt, data = chunks[b"fmt "], chunks[b"data"]
               tag = struct.unpack_from("<H", fmt)[0]
+              block_align = struct.unpack_from("<H", fmt, 12)[0]
               assert tag == expected, (path, hex(tag), hex(expected))
+              assert block_align == 1, (path, "expected legacy WAV nBlockAlign=1", block_align)
               assert data.startswith(b"OggS"), (path, data[:4])
               return fmt, data
           
