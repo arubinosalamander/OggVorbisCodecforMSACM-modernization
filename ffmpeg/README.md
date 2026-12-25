@@ -46,6 +46,16 @@ in the same directory as the executables; do not separate or remove them. The
 package runs without an installed MSYS2 environment or an MSYS2 runtime
 directory on `PATH`.
 
+The FFmpeg libraries are dynamically linked as replaceable DLLs. The
+`avcodec`, `avformat`, `avutil`, `avdevice`, `avfilter`, `swresample`,
+and `swscale` DLLs may be replaced with modified builds that retain the same
+DLL names and an interface-compatible ABI. Keep the replacement DLLs beside
+the executables and retain the OVCM bridge and required runtime dependencies.
+The package includes the exact FFmpeg 9.1 corresponding source archive with
+the OVCM changes applied, the standalone patch, the configure recipe and
+configuration log, and the LGPL v2.1 license. See `NOTICE.txt`,
+`FFmpeg-SOURCE.txt`, and `FFmpeg-CONFIGURE.txt` in the ZIP.
+
 `ffplay.exe` uses SDL2 directly for real-time audio/video playback, including
 audio decoded by the OVCM codec. `ffprobe.exe` inspects container and stream
 metadata. The FFmpeg build enables the Windows DirectShow (`dshow`) input
@@ -159,7 +169,7 @@ and license files with the package.
 The portable package keeps the applicable notices alongside the binaries:
 
 - OVCM project code: BSD 3-Clause (`LICENSE-project.txt`).
-- FFmpeg 9.1: LGPL v2.1 (`LICENSE-FFmpeg-LGPLv2.1.txt`); the exact upstream source revision and applied OVCM patch are recorded in `FFmpeg-SOURCE.txt` and `FFmpeg-OVCM-M.patch`.
+- FFmpeg 9.1: LGPL v2.1 (`LICENSE-FFmpeg-LGPLv2.1.txt`); the exact patched corresponding source archive, upstream revision, configure recipe/log, and OVCM patch are included.
 - libogg and libvorbis: their upstream license texts are included.
 - Bundled UCRT64 runtime DLLs: package-owner and license inventory in `MSYS2-RUNTIME-LICENSES.txt`, with the corresponding license texts under `licenses/msys2/`.
 
