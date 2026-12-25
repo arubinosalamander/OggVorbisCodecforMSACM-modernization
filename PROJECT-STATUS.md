@@ -17,19 +17,18 @@ This section is authoritative; older historical statements below are retained on
 
 ### Branch disposition (see [BRANCH-REGISTER.md](BRANCH-REGISTER.md) for lifecycle evidence and deletion criteria)
 - Keep: `master` (canonical), `ffmpeg-integration` (active), `ffmpeg-v0.1.0-20261225` (frozen feature snapshot), `archive/master-legacy`, and `directshow-v0.1.0-20261224` (historical snapshots).
-- User may delete: `fix/ffmpeg-fixture-reference` and `fix/ffmpeg-windows-fixture-reference` (closed PRs #9/#8; superseded by the direct fix on active branch).
-- User may delete: `integration/ffmpeg-release` (PR #6 is merged; comparison shows no net file diff against master and only a trivial case-only `SystemRoot`/ `SYSTEMROOT` spelling difference in the historical branch).
+- Previously tracked cleanup candidates `fix/ffmpeg-fixture-reference`, `fix/ffmpeg-windows-fixture-reference`, and `integration/ffmpeg-release` are absent from the complete branch listing; their deletion time/actor is unverified. Their original purpose and handoff are preserved as `absent-unverified` in [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
 - `dependabot/github_actions/actions/github-script-9.0.0`: PR #7 is merged at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the branch ref is now absent from the complete branch listing. The actor/mechanism is not attributed. See [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
 - `ffmpeg-v0.1.0-20261225` is 19 commits behind active `ffmpeg-integration`; keep it as a frozen pre-follow-up snapshot, not as the active code line.
 
 ### Active task queue
 1. Verify the six-tag DirectShow job in Windows rerun [51738671143](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671143) and confirm AVI/WAV/Wave64 seek matrix completes.
 2. Confirm coordinated DirectShow package and upstream FATE in [51738671089](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671089), plus post-merge master validation [51740016246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51740016246).
-3. Resolve FFmpeg LGPL static-link compliance under [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10): confirm link mode and decide between shared FFmpeg DLL packaging or complete relink/source materials and a compliant written source offer.
+3. Validate the shared-FFmpeg-DLL prototype in [run 51740651387](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51740651387); if successful, apply the same package/DLL closure and §6 notices to the release workflow under [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). If it fails, implement the complete §6(a) source/relink bundle.
 4. Inspect the three ZIPs for exact contents, manifest consistency, runtime dependencies, and all third-party notices. Basic contents and manifests were checked; legal relinking remains open.
-5. Review existing Dependabot PR #7 CI and compatibility; keep it open until explicit approval to merge to master.
+5. [x] Finish Dependabot PR #7; merged to master at `19cf891aacf5a7e7738c40f4c314fdefbad493cf` after all coordinated PR checks passed.
 6. Complete physical Windows speaker, network-input, and DirectShow capture acceptance; SDL dummy audio is not hardware acceptance.
-7. Expand malformed/truncated decoder coverage under [Issue #11](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/11): partial fixed header, incomplete lacing table, incomplete page body, and capture-pattern/version resynchronization.
+7. Validate the expanded malformed/truncated decoder tests under [Issue #11](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/11), implemented in `c0d3a4c6e15738a6dcbb129f4828c4feaa85a80a`: partial fixed header, incomplete lacing table, incomplete page body, and capture-pattern resynchronization across all six tags.
 8. Update this snapshot and issue #2 with exact results after each meaningful validation.
 
 The maintained task system is this file plus GitHub issue #2; there is no root `TODO.md` on this branch. Do not create a duplicate TODO list.
