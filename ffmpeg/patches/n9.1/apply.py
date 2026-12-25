@@ -223,6 +223,7 @@ replace_once(
                         }
                     }
                     if (wav->ovcm_seek_to_start) {
+                        av_log(s, AV_LOG_WARNING, "OVCM demuxer: tagging first granule page at %lld\\n", (long long)granule);
                         ret = av_dict_set(&metadata, "ovcm_seek_preroll", "0", 0);
                         if (ret < 0) {
                             av_dict_free(&metadata);
@@ -394,6 +395,7 @@ replace_once(
          * the initial PCM block.
          */
         if (timestamp <= 0) {
+            av_log(s, AV_LOG_WARNING, "OVCM demuxer: seek-to-zero data start=%lld\\n", (long long)wav->ovcm_data_start);
             if (avio_seek(s->pb, wav->ovcm_data_start, SEEK_SET) < 0)
                 return AVERROR(EIO);
             wav->ovcm_last_granule = -1;

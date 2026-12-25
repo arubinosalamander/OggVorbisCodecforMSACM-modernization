@@ -112,6 +112,7 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             const AVDictionaryEntry *entry = av_dict_get(dict,
                 "ovcm_seek_preroll", NULL, 0);
             if (entry && !strcmp(entry->value, "0")) {
+                av_log(avctx, AV_LOG_WARNING, "OVCM decoder: consuming no-preroll marker\\n");
                 ret = ovcm_decoder_reset(s->decoder, 0);
                 if (ret < 0) {
                     av_dict_free(&dict);
@@ -226,6 +227,7 @@ static av_cold int ovcm_decode_close(AVCodecContext *avctx)
 static av_cold void ovcm_decode_flush(AVCodecContext *avctx)
 {
     OVCMDecoderContext *s = avctx->priv_data;
+    av_log(avctx, AV_LOG_WARNING, "OVCM decoder: flush reset with preroll\\n");
     if (s->decoder && ovcm_decoder_reset(s->decoder, 1) < 0)
         av_log(avctx, AV_LOG_WARNING, "OVCM-M decoder reset failed: %s\n",
                ovcm_bridge_last_error());
