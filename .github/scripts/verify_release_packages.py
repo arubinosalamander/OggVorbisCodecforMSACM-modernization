@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Validate the three coordinated release ZIPs before publication."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path, PurePosixPath
+
+PACKAGES = {
+    "vorbis-mf-transform-x64.zip": {
+        "required": {
+            "vorbis_mf.dll", "vorbis.exe", "interop_wav.exe", "README.txt",
+            "install.ps1", "uninstall.ps1", "MANIFEST.json", "NOTICE.txt",
+            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+        },
+        "product": "OVCM Media Foundation Transform and CLI",
+    },
+    "vorbis-directshow-x64.zip": {
+        "required": {
+            "vorbis_dshow.dll", "README.txt", "install.ps1", "uninstall.ps1",
+            "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
+            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
+        },
+        "product": "OVCM DirectShow filter",
+    },
+    "vorbis-ffmpeg-x64.zip": {
+        "required": {
+            "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
+            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+            "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
+            "FFmpeg-OVCM-M.patch", "MSYS2-RUNTIME-LICENSES.txt",
+        },
+        "product": "OVCM FFmpeg 9.1 integration",
+    },
+}
+FORBIDDEN_SUFFIXES = {
+    ".avi", ".wav", ".ogg", ".log", ".obj", ".pdb", ".mp4", ".mkv",
+    ".flac", ".mp3", ".yuv", ".h264", ".ivf", ".nut", ".m4a", ".raw",
+}
+FORBIDDEN_PARTS = {
+    "test", "tests", "test-data", "fixtures", "diagnostics", "logs",
+    "ffmpeg-src", "build", "build-mf", "build-dshow",
+}
+
+
+def fail(message: str) -> None:
+    raise SystemExit(f"release package validation failed: {message}")
+
+
+def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: str) -> dict:
+    if not path.is_file() or path.stat().st_size == 0:
+        fail(f"missing or empty archive: {path.name}")
+    try:
+        archive = zipfile.ZipFile(path)
+    except zipfile.BadZipFile as exc:
+        fail(f"{path.name} is not a valid ZIP: {exc}")
+
+    with archive:
+        infos = [item for item in archive.infolist() if not item.is_dir()]
+        names = {item.filename for item in infos}
+        if len(names) != len(infos):
+            fail(f"{path.name} contains duplicate paths")
+        info_by_name = {item.filename: item for item in infos}
+
+        for name in names:
+            pure = PurePosixPath(name)
+            if pure.is_absolute() or ".." in pure.parts or "\\" in name:
+                fail(f"{path.name} contains unsafe path: {name}")
+            if pure.suffix.lower() in FORBIDDEN_SUFFIXES or FORBIDDEN_PARTS.intersection(pure.parts):
+                fail(f"{path.name} contains test/build payload: {name}")
+
+        missing = spec["required"] - names
+        if missing:
+            fail(f"{path.name} is missing required files: {', '.join(sorted(missing))}")
+        empty_required = sorted(name for name in spec["required"] if info_by_name[name].file_size == 0)
+        if empty_required:
+            fail(f"{path.name} contains empty required files: {', '.join(empty_required)}")
+
+        try:
+            manifest = json.loads(archive.read("MANIFEST.json"))
+        except (KeyError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            fail(f"{path.name} has invalid MANIFEST.json: {exc}")
+
+        if manifest.get("product") != spec["product"]:
+            fail(f"{path.name} has unexpected product identity: {manifest.get('product')!r}")
+        if manifest.get("source_commit") != expected_commit:
+            fail(f"{path.name} source_commit does not match {expected_commit}")
+        if manifest.get("version") != expected_version:
+            fail(f"{path.name} version does not match {expected_version}")
+        if manifest.get("architecture") != "Windows x64":
+            fail(f"{path.name} is not marked Windows x64")
+
+        if path.name == "vorbis-mf-transform-x64.zip":
+            if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
+                fail("MFT manifest does not identify the required VC++ x64 runtime")
+            if names != spec["required"]:
+                fail(f"MFT package has unexpected files: {', '.join(sorted(names - spec['required']))}")
+
+        elif path.name == "vorbis-directshow-x64.zip":
+            if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
+                fail("DirectShow manifest does not identify the required VC++ x64 runtime")
+            if manifest.get("baseclasses_commit") != "434f6002bdf9cf9829406c3ff2b33387982d6168":
+                fail("DirectShow manifest does not identify the pinned BaseClasses revision")
+            if names != spec["required"]:
+                fail(f"DirectShow package has unexpected files: {', '.join(sorted(names - spec['required']))}")
+
+        else:
+            if manifest.get("ffmpeg_version") != "9.1":
+                fail("FFmpeg package is not pinned to version 9.1")
+            if manifest.get("executables") != ["ffmpeg.exe", "ffplay.exe", "ffprobe.exe"]:
+                fail("FFmpeg package executable inventory must include ffmpeg, ffplay, and ffprobe")
+            if manifest.get("ffplay_audio_backend") != "SDL2":
+                fail("FFplay package does not identify its SDL2 audio backend")
+            if manifest.get("ffplay_windows_audio_drivers") != ["wasapi", "directsound"]:
+                fail("FFplay package does not declare the required Windows SDL2 audio drivers")
+            if manifest.get("capture_input_devices") != ["dshow"]:
+                fail("FFmpeg package does not identify its DirectShow capture input")
+            if manifest.get("network_protocols") != ["http", "https", "tcp", "udp", "rtp", "tls"]:
+                fail("FFmpeg package does not declare the required live network protocols")
+            if manifest.get("live_demuxers") != ["rtsp", "sdp", "rtp", "ogg"]:
+                fail("FFmpeg package does not declare the required live stream demuxers")
+            if manifest.get("native_audio_output_devices") != []:
+                fail("FFmpeg package must accurately report that upstream FFmpeg 9.1 has no Windows native audio outdev")
+            expected_ffmpeg_commit = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+            if manifest.get("ffmpeg_commit") != expected_ffmpeg_commit:
+                fail("FFmpeg manifest does not match the approved immutable 9.1 source commit")
+            source_info = archive.read("FFmpeg-SOURCE.txt").decode("utf-8")
+            if "FFmpeg version: 9.1" not in source_info:
+                fail("FFmpeg source attribution does not identify version 9.1")
+            if f"Immutable upstream commit: {expected_ffmpeg_commit}" not in source_info:
+                fail("FFmpeg source attribution does not match the approved immutable commit")
+
+            dlls = {name for name in names if name.lower().endswith(".dll")}
+            if not any("ovcm_ffmpeg_bridge" in name.lower() for name in dlls):
+                fail("FFmpeg package is missing the OVCM bridge DLL")
+            bundled = manifest.get("bundled_runtime_dlls")
+            if not isinstance(bundled, list) or not bundled:
+                fail("FFmpeg manifest has no bundled runtime DLL inventory")
+            if set(bundled) != dlls:
+                fail("FFmpeg manifest runtime DLL inventory does not exactly match ZIP contents")
+
+            root_files = {name for name in names if "/" not in name}
+            if root_files != spec["required"] | dlls:
+                unexpected = sorted(root_files - spec["required"] - dlls)
+                fail(f"FFmpeg package has unexpected root files: {', '.join(unexpected)}")
+            nested = names - root_files
+            if any(not name.startswith("licenses/msys2/") for name in nested):
+                fail("FFmpeg package contains an unexpected nested directory")
+
+            license_entries = [
+                item for item in infos
+                if item.filename.startswith("licenses/msys2/")
+            ]
+            if not license_entries or any(item.file_size == 0 for item in license_entries):
+                fail("FFmpeg package is missing non-empty bundled MSYS2 runtime license files")
+            if info_by_name["MSYS2-RUNTIME-LICENSES.txt"].file_size == 0:
+                fail("FFmpeg package runtime license inventory is empty")
+            runtime_inventory = archive.read("MSYS2-RUNTIME-LICENSES.txt").decode("utf-8")
+            runtime_dlls = {
+                name for name in dlls
+                if "ovcm_ffmpeg_bridge" not in name.lower()
+            }
+            if not runtime_dlls:
+                fail("FFmpeg package contains no redistributable runtime DLLs")
+            missing_inventory = sorted(
+                name for name in runtime_dlls if f"DLL: {name}" not in runtime_inventory
+            )
+            if missing_inventory:
+                fail(
+                    "FFmpeg runtime DLLs are missing package/license inventory entries: "
+                    + ", ".join(missing_inventory)
+                )
+
+        return manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--version", required=True)
+    args = parser.parse_args()
+
+    if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
+        fail("source commit must be a full 40-character SHA")
+
+    actual = {item.name for item in args.directory.glob("*.zip")}
+    expected = set(PACKAGES)
+    if actual != expected:
+        fail(f"expected exactly {sorted(expected)}, found {sorted(actual)}")
+
+    for filename, spec in PACKAGES.items():
+        manifest = inspect_zip(args.directory / filename, spec, args.source_commit, args.version)
+        print(
+            f"OK {filename}: {manifest['product']} | "
+            f"{manifest['architecture']} | {manifest['source_commit']}"
+        )
+    print("All three release packages have matching source/version metadata and required contents.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

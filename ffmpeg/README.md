@@ -1,60 +1,263 @@
-# FFmpeg integration (planned)
+# FFmpeg integration
 
-This directory tracks an in-tree FFmpeg decoder integration for the six legacy
-Vorbis WAVE format tags (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771).
+This directory contains an **in-tree FFmpeg integration** for OVCM-M's six
+legacy ACM-WAVE codec modes. The target is both decoding and encoding, with
+incremental streaming and non-seekable live-I/O behavior. It is not a generic
+external FFmpeg plugin.
 
-## Initial target
+| Mode | WAVE tag |
+| --- | ---: |
+| 1 | 0x674f |
+| 2 | 0x6750 |
+| 3 | 0x6751 |
+| 1+ | 0x676f |
+| 2+ | 0x6770 |
+| 3+ | 0x6771 |
 
-The first patch target is **FFmpeg 9.1**, upstream tag
-[`n9.1`](https://github.com/FFmpeg/FFmpeg/tree/n9.1). Keep the patch scoped to
-that revision initially; do not describe it as a generic FFmpeg plugin. FFmpeg
-releases do not provide a general third-party decoder DLL/plugin ABI for
-registering arbitrary new codecs with an unmodified build.
+## Compatibility boundary
 
-The upstream WAV demuxer maps WAVE format tags through
-`libavformat/riff.c` and `ff_codec_wav_tags`. It currently does not map these
-six legacy tags. The ordinary Vorbis codec is already present, but simply
-mapping the tags to `AV_CODEC_ID_VORBIS` is not sufficient: the legacy modes
-have distinct WAVEFORMATEX extra-data rules, including mode 1 without initial
-headers, mode 2 with Ogg header pages in extra data, and mode 3 with headers
-derived from the legacy mode/bitrate parameters.
+The target is upstream FFmpeg **9.1** ([`n9.1`](https://github.com/FFmpeg/FFmpeg/tree/n9.1)).
+OVCM-M retains the legacy RC3-era codec behavior inherited from
+OggVorbisCodecforMSACM. It is not current Ogg Vorbis and must never be mapped
+to `AV_CODEC_ID_VORBIS` or sent through FFmpeg's native Vorbis decoder.
 
-## Required patch components
+The integration uses a distinct `AV_CODEC_ID_OVCM` and maps all six legacy
+WAVE tags to it. Mode 1 carries headers in-band in the file; the decoder also
+reconstructs the deterministic mode-specific headers from supported WAVE
+parameters so an initial random seek can start at a later audio page, skipping
+duplicate in-band headers during normal playback. Mode 2 carries Ogg header
+pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
+rules. WAV/Wave64 timestamps use Ogg granule positions and normalize the initial
+out-of-band-mode audio granule to account for FFmpeg's container-specific
+packet timestamp origin. AVI preserves packet
+PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's FFmpeg demuxer VBR byte-rate index
+can return bounded preroll; the general seek tests allow up to 0.20s, while the
+0.1-second near-start regression is tightened to 0.06s. The AVI WAVEFORMATEX
+must advertise `nBlockAlign=0` for OVCM's variable-size pages; the patcher
+preserves this instead of allowing FFmpeg's generic WAVE header writer to
+substitute a PCM-derived block alignment.
+These formats are not interchangeable with current Vorbis extradata.
 
-1. Add a distinct codec ID and descriptor for the legacy ACM-WAVE variant.
-2. Add all six tag mappings in `libavformat/riff.c`; preserve the complete
-   WAVEFORMATEX extra data in `AVCodecParameters.extradata`.
-3. Implement a decoder adapter that validates rate, channel count, bit depth,
-   format tag, average byte rate and extra data before initializing the
-   decoder. Do not silently route these streams through the ordinary Ogg
-   Vorbis decoder.
-4. Preserve packet boundaries and support the mode-specific initial-header
-   behavior. Mode 2 must parse complete Ogg pages from the format extra data;
-   mode 3 must reproduce the legacy header-generation rules rather than
-   guessing from the average byte rate.
-5. Add FATE/regression samples for all six tags, malformed/truncated extra
-   data, mono/stereo and all supported sample rates. Include files produced by
-   the original `vorbis.acm`, not only files produced by this repository.
+## Windows portable package quick start
 
-## Shared implementation boundary
+The Windows x64 ZIP contains `ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe`, the OVCM
+bridge DLL, SDL2, and the runtime DLLs required by these tools. Keep all DLLs
+in the same directory as the executables; do not separate or remove them. The
+package runs without an installed MSYS2 environment or an MSYS2 runtime
+directory on `PATH`.
 
-The reference implementation is in `../mf-transform/include` and uses the
-bundled Xiph RC3 libogg/libvorbis code. It is C++ and Windows-oriented. FFmpeg's
-upstream codec build is C-oriented, so the MFT/CLI C++ headers must not simply
-be included in an FFmpeg C translation unit. A production patch must either
-provide a narrow C ABI bridge with a supported build integration, or port the
-small format/decoder adapter into FFmpeg's native codec conventions. Avoid
-maintaining two subtly different interpretations of the legacy WAVE headers.
+`ffplay.exe` uses SDL2 directly for real-time audio/video playback, including
+audio decoded by the OVCM codec. `ffprobe.exe` inspects container and stream
+metadata. The FFmpeg build enables the Windows DirectShow (`dshow`) input
+device for capture from supported devices.
 
-## Status
+FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` output
+ devices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and
+ `-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
+Use `ffplay.exe -i legacy.avi` for real-time speaker playback. SDL2 selects an
+available Windows audio backend automatically. To force a backend, set the SDL
+audio driver before launching FFplay:
 
-Planning and source investigation only. No FFmpeg patch, decoder registration,
-FATE test, or standalone FFmpeg plugin is included yet. This directory is not
-loaded by mpv/mpv.net and does not alter an installed FFmpeg build.
+```bat
+set SDL_AUDIODRIVER=wasapi
+ffplay.exe -i legacy.avi
 
-Useful upstream references:
+set SDL_AUDIODRIVER=directsound
+ffplay.exe -i legacy.avi
+
+set SDL_AUDIODRIVER=
+```
+
+These are SDL2 backend names, not FFmpeg `-f` output formats. SDL2's Windows
+backend source includes both WASAPI and DirectSound implementations. Direct PCM
+output from `ffmpeg.exe` to a Windows audio endpoint would require a separate
+custom `libavdevice` implementation, not an upstream configure switch.
+
+For network live streams, the portable build enables HTTP/HTTPS, TCP/UDP, RTP,
+RTSP/SDP input, and native Ogg/Vorbis decoding:
+
+```bat
+ffplay.exe https://example.invalid/live.avi
+ffplay.exe -rtsp_transport tcp rtsp://camera.example.invalid/live
+```
+
+For a lower-buffering live playback attempt, add FFplay's low-latency flags
+(the source stream and network still determine achievable latency):
+
+```bat
+ffplay.exe -fflags nobuffer -flags low_delay -framedrop -rtsp_transport tcp rtsp://camera.example.invalid/live
+```
+
+Replace these example URLs with an actual stream URL. The stream must carry a
+container and codec supported by this FFmpeg build; enabling a transport does
+not add decoders for arbitrary codecs. The OVCM decoder is available for OVCM AVI streams, and the native Vorbis
+decoder handles standard Ogg/Vorbis streams. Network access is enabled in the build, but no external network
+endpoint is assumed by CI.
+
+For live audio capture from a Windows DirectShow device, list devices first:
+
+```bat
+ffmpeg.exe -list_devices true -f dshow -i dummy
+```
+
+Then play the selected capture device through FFplay's SDL audio output:
+
+```bat
+ffplay.exe -f dshow -i audio="Microphone (device name)" -vn
+```
+
+For the full Windows speaker/backend, live-stream, and DirectShow capture
+acceptance procedure, see [WINDOWS-LIVE-PLAYBACK-TEST.md](WINDOWS-LIVE-PLAYBACK-TEST.md).
+
+Inspect streams and codec tags:
+
+```bat
+ffprobe.exe -v error -show_streams -show_format legacy.avi
+```
+
+List DirectShow capture devices:
+
+```bat
+ffmpeg.exe -list_devices true -f dshow -i dummy
+```
+
+Capture from a DirectShow audio device (replace the device name with one
+shown by the preceding command):
+
+```bat
+ffmpeg.exe -f dshow -i audio="Microphone (device name)" -c:a ovcm -tag:a 0x674f -b:a 450000 capture.avi
+```
+
+Physical speaker playback and capture-device operation require a Windows host
+with available devices; CI uses a headless SDL audio backend.
+
+Check that the legacy codec is registered:
+
+```bat
+ffmpeg.exe -codecs | findstr /i ovcm
+```
+
+Decode a legacy OVCM AVI/WAVE audio stream to ordinary PCM WAV:
+
+```bat
+ffmpeg.exe -i legacy.avi -vn -c:a pcm_s16le decoded.wav
+```
+
+Encode a WAV file as legacy Mode 1 in an AVI container:
+
+```bat
+ffmpeg.exe -i input.wav -c:a ovcm -tag:a 0x674f -b:a 450000 encoded.avi
+```
+
+The supported legacy tags are `0x674f`, `0x6750`, `0x6751`,
+`0x676f`, `0x6770`, and `0x6771`. This build targets FFmpeg 9.1 and
+the legacy OVCM-M format only; it is not a general-purpose current-Vorbis
+decoder or encoder. Keep the accompanying source attribution, patch, NOTICE,
+and license files with the package.
+
+
+## License and attribution
+
+The portable package keeps the applicable notices alongside the binaries:
+
+- OVCM project code: BSD 3-Clause (`LICENSE-project.txt`).
+- FFmpeg 9.1: LGPL v2.1 (`LICENSE-FFmpeg-LGPLv2.1.txt`); the exact upstream source revision and applied OVCM patch are recorded in `FFmpeg-SOURCE.txt` and `FFmpeg-OVCM-M.patch`.
+- libogg and libvorbis: their upstream license texts are included.
+- Bundled UCRT64 runtime DLLs: package-owner and license inventory in `MSYS2-RUNTIME-LICENSES.txt`, with the corresponding license texts under `licenses/msys2/`.
+
+Retain the entire package directory and all notice/license files when redistributing.
+
+## Implementation
+
+- `bridge/`: platform-neutral C ABI bridge over the existing OVCM-M
+  `Encoder` and `Decoder`. The bridge reuses the RC3 codec implementation
+  without importing Windows Media Foundation headers. It exposes incremental
+  push, encoder EOF drain, plus-mode padding, decoder reset/preroll and
+  mode-specific WAVEFORMATEX extra data.
+- `patches/n9.1/libavcodec/ovcmdec.c`: FFmpeg decoder adapter. It accepts arbitrary
+  compressed packet fragments and returns interleaved S16 PCM. WAV/Wave64
+  frame timestamps use Ogg granule-derived PCM positions; AVI preserves packet
+  PTS/DTS so FFmpeg can apply the container's input-seek offset.
+- `patches/n9.1/ovcmenc.c`: FFmpeg encoder adapter. It converts S16 frames to
+  legacy compressed Ogg pages, drains delayed output at EOF and derives packet
+  timing from audio-stream granule positions (ignoring serial -1 padding pages).
+- `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
+  descriptor, registration, Makefile, RIFF/WAVE tag table and `riffenc.c`.
+  It preserves `WAVEFORMATEX.nBlockAlign=0` for OVCM VBR pages so Windows
+  AVI Splitter does not derive timestamps from compressed byte counts. It also adapts
+  the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
+  timestamps and to build a one-time page-position index for accurate VBR-safe
+  seeks, without changing the legacy compressed stream. For out-of-band
+  modes it passes the first positive audio granule to the decoder as packet
+  metadata, including after seeking. The adapter applies the RIFF/WAVE or
+  Wave64 timestamp-origin correction separately.
+- `IMPLEMENTATION.md`: detailed streaming, live-I/O, lifecycle and validation
+  contract.
+
+The bridge can be built independently with
+[`bridge/CMakeLists.txt`](bridge/CMakeLists.txt), or as part of the Windows
+MFT CMake project. The MFT workflow builds and tests the Windows integration;
+the FFmpeg package workflow produces a portable `ffmpeg.exe`, bridge DLL and
+required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-seekable stdin pipes and OVCM WAVE output through stdout pipes.
+
+## Validation status
+
+- [x] C ABI bridge built and tested on Windows x64.
+- [x] Portable bridge built and its six-mode irregular-fragment round-trip
+      test passed on Linux.
+- [x] Initial random-seek and repeated decoder-reset bridge tests passed
+      for all six modes on Linux and Windows x64.
+- [x] CRC-damaged middle-page recovery and truncated terminal Ogg-page
+      reporting are covered for all six modes; recovery preserves later valid
+      PCM. Terminal truncation is tested inside the fixed header, after the
+      header/lacing but before the body, midway through the body, and one byte
+      before page completion. Every case requires the exact error diagnostic
+      and preserves the complete PCM prefix (bridge and MFT CTests; MFT run
+      [51655986137](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51655986137)).
+- [x] Linux bridge test verifies that reconstructed/extradata headers do not
+      bind decoding to the Ogg serial number used by the header template.
+- [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
+- [x] FFmpeg 9.1 decoder and encoder adapter translation units compile.
+- [x] Full FFmpeg 9.1 executable linked with the bridge.
+- [x] Existing OVCM-M AVI fixture decoded through FFmpeg.
+- [x] WAV encode/decode round trips for all six legacy tags, including tag
+      preservation.
+- [x] AVI encode/decode round trip.
+- [x] Non-seekable OVCM WAVE input through stdin pipes and output through
+      stdout pipes for all six tags, including EOF drain (Linux runtime CI).
+- [x] WAV/Wave64/AVI seek and preroll at multiple timestamps across all six
+      tags, comparing seeked PCM against the corresponding full-decode segment.
+- [x] Legacy AVI fixture decoding and repeated seek/reset behavior.
+- [x] 22050 Hz mono legacy-rate WAVE headers and seek comparison for all six tags;
+      the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
+- [x] AVI seek/preroll at multiple timestamps with bounded VBR-index alignment.
+- [x] Linux CI verifies all six AVI tags have `nBlockAlign=0`, `dwSampleSize=0`, plausible duration, and matching chunk/index counts.
+- [x] Windows x64 portable package builds and runs without the MSYS2 runtime PATH.
+- [x] DirectShow seven-fixture graph matrix: legacy fixture plus all six generated tags pass active seek, Stop→Run, and five-second segment-stop PCM-duration/prefix checks ([run 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759)).
+- [x] DirectShow six-tag audio/video timestamp matrix with changing video content ([run 51636671547](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51636671547)).
+- [x] MFT Stop/Run replay regression for all six modes; replayed Ogg pages are
+      skipped by sequence number while live Ogg packet state is preserved
+      ([run 51657296154](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657296154)).
+- [x] Latest DirectShow Stop/Run replay-page graph matrix: coordinated release run
+      [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379)
+      passed all 14 CTests, including six-tag seek and moving-picture A/V tests.
+- [x] Upstream FFmpeg FATE suite completed successfully in coordinated release run
+      [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379).
+- [ ] Broader explicit discontinuity/reconnect fixtures and real-player compatibility
+      testing remain separate follow-up coverage.
+
+The Linux runtime matrix passes codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags (including WAVE seek-to-zero and 0.1-second near-start seeks for all three containers), 22050 Hz mono, and non-seekable WAVE input/output through pipes for all six tags. The 0.1-second AVI near-start seek is bounded to 60 ms; longer AVI seeks allow up to 0.20s preroll while requiring exact PCM content. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. Latest Linux run [51657054718](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054718) passed the six-tag runtime matrix after the Stop/Run page-sequence change. MFT run [51657296154](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657296154) passed all four CTests and the new replay-page regression. Windows package run [51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675) passed the portable package and runtime checks; its downstream integrated DirectShow graph is running. Independent DirectShow targeted run [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) passed all 13 tests (7 graph plus 6 moving-picture A/V). Stop/Run alignment was 1,024 frames for each tag, segment-stop PCM prefixes were byte-identical, A/V starts had zero delta, and maximum A/V end delta was 64.31 ms within the 80 ms tolerance. Earlier DirectShow segment-stop and A/V matrices passed in runs 51626111759 and 51636671547, but do not treat those as evidence that the new Stop/Run replay regression is fixed. See [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) for the historical VBR header investigation. Keep this integration in draft until broader discontinuity/reconnect fixtures and real-player compatibility have been evaluated; the current FATE and six-tag DirectShow CI matrices have passed.
+
+## CI operations
+
+See [CI-OPERATIONS.md](CI-OPERATIONS.md) for workflow tiers, trigger rules, artifact retention, and dry-run-first cleanup procedures. See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for current technical progress and test results.
+
+## Useful upstream references
+
 - [FFmpeg 9.1 source tag](https://github.com/FFmpeg/FFmpeg/tree/n9.1)
 - [WAV demuxer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/wavdec.c)
+- [WAV muxer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/wavenc.c)
 - [RIFF/WAVE codec-tag table](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riff.c)
+- [WAVEFORMATEX reader](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riffdec.c)
+- [WAVEFORMATEX writer](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavformat/riffenc.c)
 - [Codec ID definitions](https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavcodec/codec_id.h)
-- [Official FFmpeg releases](https://ffmpeg.org/download.html)

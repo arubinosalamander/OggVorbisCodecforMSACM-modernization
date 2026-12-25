@@ -1,15 +1,124 @@
-name: Release Windows x64 binaries
+# Pull requests run the same three-package and FATE gates as release tags.
+name: Coordinated Windows x64 release and validation
+
 on:
   push:
+    branches:
+      - master
+      - ffmpeg-integration
     tags:
       - "v*"
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/workflows/ffmpeg-fate.yml"
+      - ".github/workflows/ffmpeg-runtime-linux.yml"
+      - ".github/workflows/ffmpeg-patch-check.yml"
+      - ".github/workflows/ffmpeg-windows-package.yml"
+      - ".github/workflows/mf-transform.yml"
+      - ".github/workflows/directshow-targeted.yml"
+      - ".github/scripts/**"
+      - "mf-transform/**"
+      - "directshow/**"
+      - "ffmpeg/**"
+      - "src/libogg/**"
+      - "src/libvorbis/**"
+      - "LICENSE"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/workflows/ffmpeg-fate.yml"
+      - ".github/workflows/ffmpeg-runtime-linux.yml"
+      - ".github/workflows/ffmpeg-patch-check.yml"
+      - ".github/workflows/ffmpeg-windows-package.yml"
+      - ".github/workflows/mf-transform.yml"
+      - ".github/workflows/directshow-targeted.yml"
+      - ".github/scripts/**"
+      - "mf-transform/**"
+      - "directshow/**"
+      - "ffmpeg/**"
+      - "src/libogg/**"
+      - "src/libvorbis/**"
+      - "LICENSE"
+  workflow_call:
+
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  # Superseded branch/PR validation can be cancelled; published tag runs are never cancelled.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
-  release:
+  verify-release-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Require release tag to point to master history
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            git fetch --no-tags origin master
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          else
+            echo "Non-tag push: exercising package jobs without publishing."
+          fi
+
+  mft-cli-package:
+    needs: verify-release-source
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure MFT/CLI
+        shell: pwsh
+        run: cmake -S mf-transform -B build-mf -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis"
+      - name: Build MFT/CLI
+        run: cmake --build build-mf --config Release
+      - name: Test MFT/CLI
+        run: ctest --test-dir build-mf -C Release --output-on-failure
+      - name: Stage clean MFT/CLI package
+        shell: pwsh
+        run: |
+          $stage = "stage/mft"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item build-mf/Release/vorbis_mf.dll $stage/
+          Copy-Item build-mf/Release/vorbis.exe $stage/
+          Copy-Item build-mf/Release/interop_wav.exe $stage/
+          Copy-Item mf-transform/README.md "$stage/README.txt"
+          Copy-Item mf-transform/install.ps1 $stage/
+          Copy-Item mf-transform/uninstall.ps1 $stage/
+          Copy-Item LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item src/libogg/COPYING "$stage/LICENSE-libogg.txt"
+          Copy-Item src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
+          @'
+          OVCM project code is distributed under the BSD 3-Clause license (LICENSE-project.txt).
+          Bundled libogg and libvorbis components retain their upstream license texts.
+          The Media Foundation Transform package requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
+          '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
+          @{
+            product = "OVCM Media Foundation Transform and CLI"
+            version = "${{ github.ref_name }}"
+            source_commit = "${{ github.sha }}"
+            architecture = "Windows x64"
+            runtime = "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+          } | ConvertTo-Json | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
+          Compress-Archive -Path "$stage/*" -DestinationPath vorbis-mf-transform-x64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-vorbis-mf-transform-x64
+          path: vorbis-mf-transform-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  directshow-package:
+    needs: [verify-release-source, ffmpeg-package]
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
@@ -18,13 +127,31 @@ jobs:
           git -C external/Windows-classic-samples sparse-checkout init --cone
           git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
           git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
-      - name: Configure MFT/CLI
+      - name: Download and extract the tested FFmpeg package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: ffmpeg-package
+      - name: Generate six-tag DirectShow AVI fixtures
         shell: pwsh
-        run: cmake -S mf-transform -B build-mf -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis"
-      - name: Build MFT/CLI
-        run: cmake --build build-mf --config Release
-      - name: Test MFT/CLI
-        run: ctest --test-dir build-mf -C Release --output-on-failure
+        run: |
+          Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
+          New-Item -ItemType Directory -Force directshow-avi-fixtures | Out-Null
+          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
+          if ($LASTEXITCODE -ne 0) { throw "Input WAV generation failed" }
+          python directshow/tests/make_moving_video_avi.py moving-video.avi
+          if ($LASTEXITCODE -ne 0) { throw "Moving-picture AVI generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI encoding failed for 0x$tag" }
+            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
+            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI header check failed for 0x$tag" }
+            python directshow/tests/avi_blockalign_experiment.py $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI byte-clock preparation failed for 0x$tag" }
+          }
       - name: Configure DirectShow
         shell: pwsh
         run: |
@@ -32,7 +159,7 @@ jobs:
           cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build DirectShow
         run: cmake --build build-dshow --config Release
-      - name: Test DirectShow COM activation
+      - name: Register, test, and unregister DirectShow
         shell: pwsh
         run: |
           $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
@@ -40,39 +167,356 @@ jobs:
           $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
           ctest --test-dir build-dshow -C Release --output-on-failure
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow COM activation test failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow CTest failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
-      - name: Package MFT/CLI
+      - name: Stage clean DirectShow package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force package/mft | Out-Null
-          Copy-Item build-mf/Release/vorbis_mf.dll package/mft/
-          Copy-Item build-mf/Release/vorbis.exe package/mft/
-          Copy-Item build-mf/Release/interop_wav.exe package/mft/
-          Copy-Item mf-transform/README.md package/mft/README.txt
-          Copy-Item mf-transform/install.ps1 package/mft/
-          Copy-Item mf-transform/uninstall.ps1 package/mft/
-          Copy-Item src/libogg/COPYING package/mft/LICENSE-libogg.txt
-          Copy-Item src/libvorbis/COPYING package/mft/LICENSE-libvorbis.txt
-          Compress-Archive -Path package/mft/* -DestinationPath vorbis-mf-transform-x64.zip
-      - name: Package DirectShow α preview
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force package/directshow | Out-Null
-          Copy-Item build-dshow/Release/vorbis_dshow.dll package/directshow/
-          Copy-Item directshow/install.ps1 package/directshow/
-          Copy-Item directshow/uninstall.ps1 package/directshow/
-          Copy-Item directshow/README.md package/directshow/README.txt
-          Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
-          Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
-          Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+          $stage = "stage/directshow"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item build-dshow/Release/vorbis_dshow.dll $stage/
+          Copy-Item directshow/install.ps1 $stage/
+          Copy-Item directshow/uninstall.ps1 $stage/
+          Copy-Item directshow/README.md "$stage/README.txt"
+          Copy-Item LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item src/libogg/COPYING "$stage/LICENSE-libogg.txt"
+          Copy-Item src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
+          Copy-Item external/Windows-classic-samples/LICENSE "$stage/LICENSE-DirectShow-BaseClasses-MIT.txt"
+          @'
+          OVCM project code is distributed under the BSD 3-Clause license (LICENSE-project.txt).
+          Bundled libogg and libvorbis components retain their upstream license texts.
+          Microsoft DirectShow BaseClasses sample code is under the MIT license (LICENSE-DirectShow-BaseClasses-MIT.txt).
+          The DirectShow filter requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
+          '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
+          @{
+            product = "OVCM DirectShow filter"
+            version = "${{ github.ref_name }}"
+            source_commit = "${{ github.sha }}"
+            architecture = "Windows x64"
+            runtime = "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+            baseclasses_commit = "434f6002bdf9cf9829406c3ff2b33387982d6168"
+          } | ConvertTo-Json | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
+          Compress-Archive -Path "$stage/*" -DestinationPath vorbis-directshow-x64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{ github.ref_name }} — DirectShow α preview
+          name: release-vorbis-directshow-x64
+          path: vorbis-directshow-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  ffmpeg-package:
+    needs: verify-release-source
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            make
+            diffutils
+            pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-SDL2
+            zip
+            unzip
+      - name: Build and test OVCM bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
+            -DOGG_SOURCE_DIR="$(cygpath -m "$PWD/src/libogg")" \
+            -DVORBIS_SOURCE_DIR="$(cygpath -m "$PWD/src/libvorbis")" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch immutable FFmpeg 9.1 source and apply OVCM patch
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+          python ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Verify FFmpeg configure component names against pinned n9.1 source
+        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src
+      - name: Verify SDL2 Windows audio backends
+        run: |
+          config=/ucrt64/include/SDL2/SDL_config_windows.h
+          test -s "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_WASAPI[[:space:]]+1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_DSOUND[[:space:]]+1' "$config"
+          grep -Eq '^#define SDL_AUDIO_DRIVER_DUMMY[[:space:]]+1' "$config"
+      - name: Build portable FFmpeg
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
+            --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
+            --enable-indev=dshow \
+            --enable-decoder=ovcm --enable-encoder=ovcm --enable-decoder=vorbis \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=rawvideo \
+            --enable-filter=abuffer --enable-filter=buffer \
+            --enable-filter=anull --enable-filter=null --enable-filter=aresample --enable-filter=scale --enable-filter=format \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=pcm_s16le --enable-demuxer=ogg \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=pcm_s16le \
+            --enable-protocol=file --enable-protocol=pipe --enable-protocol=http --enable-protocol=https \
+            --enable-protocol=tcp --enable-protocol=udp --enable-protocol=rtp --enable-protocol=tls \
+            --enable-demuxer=rtsp --enable-demuxer=sdp --enable-demuxer=rtp \
+            --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+          make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
+      - name: Stage clean FFmpeg package and dependency notices
+        run: |
+          stage="$GITHUB_WORKSPACE/stage/ffmpeg"
+          mkdir -p "$stage"
+          cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe "$stage/"
+          cp /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll "$stage/"
+          ldd ffmpeg-src/ffplay.exe
+          objdump -p ffmpeg-src/ffplay.exe | grep 'DLL Name'
+          cp bridge-build/*ovcm_ffmpeg_bridge*.dll "$stage/"
+          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+            ldd "$binary" || true
+          done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
+            cp "$dll" "$stage/"
+          done
+          cp ffmpeg/README.md "$stage/README.txt"
+          cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
+          cp LICENSE "$stage/LICENSE-project.txt"
+          cp src/libogg/COPYING "$stage/LICENSE-libogg.txt"
+          cp src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
+          cp ffmpeg-src/COPYING.LGPLv2.1 "$stage/LICENSE-FFmpeg-LGPLv2.1.txt"
+          cat > "$stage/NOTICE.txt" <<'EOF'
+          OVCM project code is distributed under the BSD 3-Clause license.
+          FFmpeg 9.1 is built with GPL and nonfree components disabled and is distributed under LGPL v2.1.
+          Bundled libogg and libvorbis components retain their upstream license texts.
+          Bundled UCRT64 runtime DLL providers and license texts are listed in MSYS2-RUNTIME-LICENSES.txt and licenses/msys2/.
+          The exact upstream FFmpeg commit and applied OVCM patch are identified in FFmpeg-SOURCE.txt and FFmpeg-OVCM-M.patch.
+          EOF
+          git -C ffmpeg-src add -N libavcodec/ovcmdec.c libavcodec/ovcmenc.c libavcodec/ovcm_ffmpeg_bridge.h
+          git -C ffmpeg-src diff --binary > "$stage/FFmpeg-OVCM-M.patch"
+          cat > "$stage/FFmpeg-SOURCE.txt" <<'EOF'
+          FFmpeg version: 9.1 (n9.1)
+          Upstream repository: https://github.com/FFmpeg/FFmpeg
+          Immutable upstream commit: 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          OVCM patch source: this repository, ffmpeg/patches/n9.1/
+          The included patch is the exact local source modification applied to the upstream tree.
+          EOF
+          : > "$stage/MSYS2-RUNTIME-LICENSES.txt"
+          for dll in "$stage"/*.dll; do
+            [ -f "$dll" ] || continue
+            basename=$(basename "$dll")
+            case "$basename" in
+              *ovcm_ffmpeg_bridge*.dll) continue ;;
+            esac
+            package=$(pacman -Qoq "/ucrt64/bin/$basename" 2>/dev/null || true)
+            if [ -z "$package" ]; then
+              echo "No MSYS2 package owns runtime DLL: $basename" >&2
+              exit 1
+            fi
+            mapfile -t license_files < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+            if [ "${#license_files[@]}" -eq 0 ]; then
+              echo "No license files found for runtime package: $package ($basename)" >&2
+              exit 1
+            fi
+            {
+              echo "DLL: $basename"
+              echo "Package: $package"
+              pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p'
+            } >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
+            copied=0
+            for license_file in "${license_files[@]}"; do
+              [ -s "$license_file" ] || continue
+              mkdir -p "$stage/licenses/msys2/$package"
+              cp "$license_file" "$stage/licenses/msys2/$package/"
+              copied=$((copied + 1))
+            done
+            if [ "$copied" -eq 0 ]; then
+              echo "No non-empty license text copied for runtime package: $package ($basename)" >&2
+              exit 1
+            fi
+          done
+          python - <<'PY'
+          import json, os, subprocess
+          stage=os.path.join(os.environ["GITHUB_WORKSPACE"],"stage","ffmpeg")
+          dlls=sorted(x for x in os.listdir(stage) if x.lower().endswith(".dll"))
+          manifest={
+            "product":"OVCM FFmpeg 9.1 integration",
+            "version":os.environ["GITHUB_REF_NAME"],
+            "source_commit":os.environ["GITHUB_SHA"],
+            "architecture":"Windows x64",
+            "ffmpeg_version":"9.1",
+            "ffmpeg_commit":"74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+            "bridge_runtime":"OVCM FFmpeg bridge",
+            "executables":["ffmpeg.exe","ffplay.exe","ffprobe.exe"],
+            "ffplay_audio_backend":"SDL2",
+            "ffplay_windows_audio_drivers":["wasapi","directsound"],
+            "capture_input_devices":["dshow"],
+            "network_protocols":["http","https","tcp","udp","rtp","tls"],
+            "live_demuxers":["rtsp","sdp","rtp","ogg"],
+            "native_audio_output_devices":[],
+            "bundled_runtime_dlls":dlls
+          }
+          with open(os.path.join(stage,"MANIFEST.json"),"w",encoding="utf-8") as f:
+            json.dump(manifest,f,indent=2)
+            f.write("\n")
+          PY
+          cd "$GITHUB_WORKSPACE/stage/ffmpeg"
+          zip -qr "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" .
+      - name: Test extracted FFmpeg package without MSYS2 runtime PATH
+        timeout-minutes: 3
+        run: |
+          set -x
+          mkdir -p "$GITHUB_WORKSPACE/package-smoke"
+          unzip -q "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" -d "$GITHUB_WORKSPACE/package-smoke"
+          cd "$GITHUB_WORKSPACE/package-smoke"
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
+          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -devices 2>&1 | grep -i dshow
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -Eq '^[[:space:]]*http[[:space:]]*$'
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -Eq '^[[:space:]]*https[[:space:]]*$'
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -Eq '^[[:space:]]*tcp[[:space:]]*$'
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -Eq '^[[:space:]]*udp[[:space:]]*$'
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers 2>&1 | grep -E ' rtsp '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders | grep -E " vorbis "
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers | grep -E " ogg "
+          env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -t 2 -c:a pcm_s16le legacy-decoded.wav
+          test -s legacy-decoded.wav
+          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback legacy-decoded.wav
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: vorbis-ffmpeg-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  ffmpeg-fate:
+    needs: verify-release-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install FATE sample synchronization dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes nasm rsync
+      - name: Build and test OVCM bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch immutable FFmpeg 9.1 source and apply OVCM patch
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+          python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure FFmpeg with assertion checks and bridge linkage
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --assert-level=2 \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build complete FFmpeg tree
+        run: make -C ffmpeg-src --jobs=2
+      - name: List available FATE tests
+        run: make -C ffmpeg-src fate-list | tee fate-list.txt
+      - name: Synchronize upstream FATE sample corpus
+        run: make -C ffmpeg-src fate-rsync SAMPLES="$RUNNER_TEMP/fate-suite"
+      - name: Run upstream FATE suite
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          set -o pipefail
+          make -C ffmpeg-src --jobs=2 fate SAMPLES="$RUNNER_TEMP/fate-suite" 2>&1 | tee fate.log
+      - name: Upload FATE diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-ffmpeg-fate-diagnostics
+          path: |
+            fate-list.txt
+            fate.log
+            ffmpeg-src/tests/data/fate/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release-assembly-check:
+    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-mf-transform-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-directshow-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: release-assets
+      # Enforce exact ZIP contents and runtime DLL/license provenance before assembly or publication.
+      - name: Verify exact release asset set
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/verify_release_packages.py release-assets \
+            --source-commit "$GITHUB_SHA" \
+            --version "$GITHUB_REF_NAME"
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-mf-transform-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-directshow-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: release-assets
+      - name: Verify exact release asset set
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/verify_release_packages.py release-assets \
+            --source-commit "$GITHUB_SHA" \
+            --version "$GITHUB_REF_NAME"
+      - name: Publish one coordinated prerelease
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        with:
+          name: ${{ github.ref_name }} — three-product preview
           prerelease: true
           generate_release_notes: true
           files: |
-            vorbis-mf-transform-x64.zip
-            vorbis-directshow-x64.zip
+            release-assets/vorbis-mf-transform-x64.zip
+            release-assets/vorbis-directshow-x64.zip
+            release-assets/vorbis-ffmpeg-x64.zip

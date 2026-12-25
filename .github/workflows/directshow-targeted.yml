@@ -1,0 +1,176 @@
+name: DirectShow targeted Windows x64
+
+on:
+  push:
+    branches: [master, ffmpeg-integration, integration/ffmpeg-release, 'directshow-v*']
+    paths:
+      - 'directshow/**'
+      - 'mf-transform/include/decoder.h'
+      - '.github/workflows/directshow-targeted.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      covered_by_full_windows: ${{ steps.changes.outputs.covered_by_full_windows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - id: changes
+        name: Detect changes already covered by full Windows integration
+        shell: bash
+        run: |
+          changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}")"
+          if printf '%s\n' "$changed" | grep -Eq '^(directshow/|mf-transform/include/decoder\.h$)'; then
+            echo "covered_by_full_windows=false" >> "$GITHUB_OUTPUT"
+            echo "DirectShow code changes require the targeted DirectShow matrix, even when shared headers also changed."
+          elif printf '%s\n' "$changed" | grep -Eq '^(ffmpeg/|src/libogg/|src/libvorbis/|mf-transform/include/|mf-transform/cmake/|test-data/|\.github/workflows/ffmpeg-windows-package\.yml$)'; then
+            echo "covered_by_full_windows=true" >> "$GITHUB_OUTPUT"
+            echo "A full Windows package run covers this shared-code commit; skipping the duplicate targeted build."
+          else
+            echo "covered_by_full_windows=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  directshow:
+    needs: detect
+    if: needs.detect.outputs.covered_by_full_windows != 'true'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Find latest Windows package run with AVI fixtures
+        id: fixtures
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: "ffmpeg-windows-package.yml",
+              branch: "ffmpeg-integration",
+              per_page: 30
+            });
+            for (const run of runs.data.workflow_runs) {
+              const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+                owner,
+                repo,
+                run_id: run.id,
+                per_page: 100
+              });
+              const fixture = artifacts.data.artifacts.find(
+                a => a.name === "ovcm-directshow-avi-fixtures" && !a.expired
+              );
+              if (fixture) {
+                core.setOutput("run_id", String(run.id));
+                core.info(`Using AVI fixtures from Windows package run ${run.run_number} (${run.id}).`);
+                return;
+              }
+            }
+            core.setFailed("No recent Windows package run has an unexpired six-tag AVI fixture artifact. Run ffmpeg-windows-package.yml once first.");
+      - name: Download six-tag OVCM AVI fixtures
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ovcm-directshow-avi-fixtures
+          path: directshow-avi-fixtures
+          run-id: ${{ steps.fixtures.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify complete six-tag fixture set
+        shell: pwsh
+        run: |
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $file = "directshow-avi-fixtures/OVCM-$tag.avi"
+            if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
+              throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
+            }
+          }
+      # Encode directly into an AVI with video: stream-copying the audio through
+      # the demuxer can change the VBR timing. This is a diagnostic fixture.
+      - name: Download FFmpeg for AVI layout experiment
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ovcm-ffmpeg-windows-x64
+          path: ffmpeg-package
+          run-id: ${{ steps.fixtures.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify canonical VBR headers and apply diagnostic byte clock
+        shell: pwsh
+        run: |
+          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
+          python directshow/tests/make_moving_video_avi.py moving-video.avi
+          if ($LASTEXITCODE -ne 0) { throw "Moving-picture AVI generation failed" }
+          if ($LASTEXITCODE -ne 0) { throw "Input generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/ffmpeg.exe).Path
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          foreach ($tag in $tags) {
+            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "AVI encoding failed for $tag" }
+            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
+            if ($LASTEXITCODE -ne 0) { throw "AVI VBR header check failed for $tag" }
+            python directshow/tests/avi_blockalign_experiment.py $outputFile
+            if ($LASTEXITCODE -ne 0) { throw "AVI byte-clock experiment failed for $tag" }
+          }
+      - name: Fetch pinned Microsoft DirectShow BaseClasses
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+          git -C external/Windows-classic-samples config core.longpaths true
+          git -C external/Windows-classic-samples sparse-checkout init --cone
+          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
+          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Configure DirectShow six-tag graph tests
+        shell: pwsh
+        run: |
+          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+          cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
+      - name: Build DirectShow decoder and graph tests
+        run: cmake --build build-dshow --config Release
+      - name: Run full DirectShow graph and A/V sync matrices
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
+          $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
+          $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_seek_
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph matrix failed: $LASTEXITCODE" }
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_av_sync_
+          if ($LASTEXITCODE -ne 0) { throw "DirectShow audio/video sync matrix failed: $LASTEXITCODE" }
+          $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
+      - name: Package DirectShow preview
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package/directshow | Out-Null
+          Copy-Item build-dshow/Release/vorbis_dshow.dll package/directshow/
+          Copy-Item directshow/install.ps1 package/directshow/
+          Copy-Item directshow/uninstall.ps1 package/directshow/
+          Copy-Item directshow/README.md package/directshow/README.txt
+          Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
+          Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
+          Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vorbis-directshow-x64
+          path: vorbis-directshow-x64.zip
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: directshow-targeted-logs
+          path: build-dshow/Testing/Temporary/
+          if-no-files-found: warn
+          retention-days: 3

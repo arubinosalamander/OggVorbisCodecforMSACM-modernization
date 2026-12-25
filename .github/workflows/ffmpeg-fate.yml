@@ -2,10 +2,17 @@ name: FFmpeg 9.1 upstream FATE
 
 on:
   push:
-    branches: [ffmpeg-integration]
+    branches: [master, ffmpeg-integration]
     paths:
       - '.github/workflows/ffmpeg-fate.yml'
       - 'ffmpeg/patches/n9.1/**'
+      - 'ffmpeg/bridge/**'
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/ffmpeg-fate.yml'
+      - 'ffmpeg/patches/n9.1/**'
+      - 'ffmpeg/bridge/**'
   workflow_dispatch:
 
 permissions:
@@ -13,11 +20,12 @@ permissions:
 
 concurrency:
   group: ffmpeg-fate-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   fate:
     runs-on: ubuntu-24.04
+    # Full upstream suite downloads the external sample corpus; allow a long hosted run.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -25,13 +33,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes nasm rsync
+      - name: Build OVCM bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
       - name: Fetch FFmpeg 9.1
-        run: git clone --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
+        run: |
+          set -euo pipefail
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
       - name: Apply OVCM-M integration
         run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Configure FFmpeg with assertion checks
         working-directory: ffmpeg-src
-        run: ./configure --assert-level=2
+        run: |
+          ./configure --assert-level=2 \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg
         run: make -C ffmpeg-src --jobs=2
       - name: List available FATE tests
@@ -39,6 +64,8 @@ jobs:
       - name: Synchronize upstream FATE sample corpus
         run: make -C ffmpeg-src fate-rsync SAMPLES="$RUNNER_TEMP/fate-suite"
       - name: Run upstream FATE suite
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
         run: |
           set -o pipefail
           make -C ffmpeg-src --jobs=2 fate SAMPLES="$RUNNER_TEMP/fate-suite" 2>&1 | tee fate.log
