@@ -187,7 +187,7 @@ static int compare_seek_window(const PcmBuffer *reference,
 
     /* The demuxer may return an earlier indexed page as decoder preroll.
      * Locate the exact requested reference window within the first second
-     * of output from this seek. The WAV demuxer seeks to an indexed Ogg page before The ordinary CLI tests separately enforce
+     * of output from this seek. The ordinary CLI tests separately enforce
      * exact output-side trimming and timestamp landing. */
     for (candidate = 0;
          candidate <= max_actual_start &&
