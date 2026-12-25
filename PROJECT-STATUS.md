@@ -145,7 +145,7 @@
 - PE import-table inspection of all 24 packaged EXE/DLL files found no missing third-party imports: FFmpeg shared DLLs, SDL2/SDL3, libgcc, libiconv, libwinpthread, and zlib are present. Remaining imports are Windows system DLLs/API sets. License texts/inventory for bundled runtime libraries are present.
 - This is successful engineering/package validation and substantial LGPL source/relink evidence, not a legal opinion. Still pending: qualified LGPL 2.1 compliance review; physical Windows speaker/backend, live network input, and DirectShow capture acceptance. Do not merge, tag, or publish without explicit approval.
 
-### Active task queue (refreshed 2026-12-25)
+### Historical task queue (earlier 2026-12-25 snapshot)
 0. Investigate FFmpeg-generated OVCM WAV seek regression ([issue #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12)). Added repeated non-monotonic input seeks and output-side `-ss` PCM comparisons for all six tags in commit `822a17322a94b28cc582540bfa9f0b1fe218e26d`. Removed the unrelated AVI-specific test expansion in commit `71fb648da5f5cee1fe772ae576592da957239d7f`. CI is running on the latest branch commit; do not claim tests pass until it completes.
 1. Restore and validate the full upstream FFmpeg default feature profile in the distributable Windows package ([issue #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)); latest implementation commit 95d90fd, CI pending.
 2. Diagnose and support OVCM WAV stream copy with `-c:a copy` ([issue #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13)).
