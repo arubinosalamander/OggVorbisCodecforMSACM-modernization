@@ -17,6 +17,15 @@
 - Follow ffmpeg/CI-OPERATIONS.md for CI scope, artifact retention and run-history policy. Documentation-only changes should not trigger full builds.
 - Keep personal information, credentials, machine paths and account identifiers out of committed records.
 
+## Branch lifecycle and handoff
+
+- Maintain `BRANCH-REGISTER.md` on `ffmpeg-integration` as the canonical branch inventory and lifecycle ledger.
+- Before creating a branch, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
+- Before deleting a branch, record its exact HEAD SHA, why its purpose is complete, where its work was handed off (successor commit or merged PR), and the evidence that no unique commits, open PRs, active CI dependencies, or required artifacts remain. Obtain explicit user approval for the specific ref before deletion.
+- After deletion, verify the ref is absent and record the date and evidence. If a ref disappears outside this process, mark it `absent-unverified`; never infer who deleted it or when.
+- Disposition must be explicit: `long-lived`, `archive`, `temporary-delete`, `pending-delete`, or `absent-unverified`. Never delete an archive solely because it is old or behind.
+- Do not create ad hoc fix branches for FFmpeg work; use `ffmpeg-integration`.
+
 ## Documentation ownership
 - PROJECT-STATUS.md: current cross-repository snapshot, priorities, blockers and next actions.
 - GitHub Issues: individual tasks, acceptance criteria, discussion and evidence; #2 is the integration tracker, #3 the DirectShow segment-stop investigation.
