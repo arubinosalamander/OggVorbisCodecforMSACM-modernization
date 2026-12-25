@@ -103,7 +103,29 @@ jobs:
           for output in sys.argv[3:]:
               out_fmt, out_data = read_wave(output)
               assert out_fmt == source_fmt, f"WAVE format/extradata changed during copy: {output}"
-              assert out_data == source_data, f"compressed Ogg page payload changed during copy: {output}"
+              if out_data != source_data:
+                  mismatch = next((i for i, (a, b) in enumerate(zip(source_data, out_data)) if a != b),
+                                  min(len(source_data), len(out_data)))
+                  def page_summary(blob):
+                      pages, pos = [], 0
+                      while pos + 27 <= len(blob) and blob[pos:pos+4] == b"OggS":
+                          segs = blob[pos+26]
+                          if pos + 27 + segs > len(blob): break
+                          body = sum(blob[pos+27:pos+27+segs])
+                          total = 27 + segs + body
+                          if pos + total > len(blob): break
+                          pages.append({
+                              "serial": struct.unpack_from("<I", blob, pos+14)[0],
+                              "sequence": struct.unpack_from("<I", blob, pos+18)[0],
+                              "granule": struct.unpack_from("<q", blob, pos+6)[0],
+                              "flags": blob[pos+5], "size": total,
+                          })
+                          pos += total
+                      return pages
+                  print(f"COPY DIFF {output}: source={len(source_data)} bytes output={len(out_data)} bytes first_difference={mismatch}")
+                  print("SOURCE PAGES:", page_summary(source_data))
+                  print("OUTPUT PAGES:", page_summary(out_data))
+                  raise AssertionError(f"compressed Ogg page payload changed during copy: {output}")
               print(f"PASS {output}: tag {expected:#06x}, {len(out_data)} compressed bytes identical")
           PY
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "baseline-$name.wav"
@@ -117,3 +139,15 @@ jobs:
               print(f"PASS decoded PCM: {len(left)} bytes identical")
           PY
           done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ovcm-wav-copy-diagnostics
+          path: |
+            encoded-*.wav
+            copied-*.wav
+            baseline-*.wav
+            decoded-copy-*.wav
+          if-no-files-found: ignore
+          retention-days: 3
