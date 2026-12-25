@@ -280,9 +280,9 @@ jobs:
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe "$stage/"
           # FFmpeg is dynamically linked; include the exact shared libraries used by these executables.
           grep -q '^CONFIG_SHARED=yes' ffmpeg-src/ffbuild/config.mak
-          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} "$stage/" \\;
+          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} "$stage/" \;
           for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe; do
-            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\\.dll'
+            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\.dll'
           done
           test -n "$(find "$stage" -maxdepth 1 -type f -iname 'avcodec-*.dll' -print -quit)"
           test -n "$(find "$stage" -maxdepth 1 -type f -iname 'avformat-*.dll' -print -quit)"
@@ -296,7 +296,7 @@ jobs:
               ldd "$binary" || true
             done
             while IFS= read -r -d '' dll; do ldd "$dll" || true; done < <(find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -print0)
-          } | grep -oE '/ucrt64/bin/[^[:space:]]+\\.dll' | sort -u | while IFS= read -r dll; do
+          } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" "$stage/"
           done
           cp ffmpeg/README.md "$stage/README.txt"
@@ -390,6 +390,7 @@ jobs:
             "source_commit":os.environ["GITHUB_SHA"],
             "architecture":"Windows x64",
             "ffmpeg_version":"9.1",
+            "ffmpeg_linkage":"shared",
             "ffmpeg_commit":"74e4393595cf2b5857f0da925c4e0dd74ea306e5",
             "bridge_runtime":"OVCM FFmpeg bridge",
             "executables":["ffmpeg.exe","ffplay.exe","ffprobe.exe"],
