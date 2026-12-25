@@ -202,7 +202,8 @@ replace_once(
             if (wav->ovcm_debug_page_count < 8) {
                 av_log(s, AV_LOG_WARNING,
                        "OVCM page tag=%04x serial=%d granule=%lld seek=%d\\n",
-                       s->streams[0]->codecpar->codec_tag, serial,
+                       s->streams[0]->codecpar->codec_tag,
+                       (int32_t)AV_RL32(pkt->data + 14),
                        (long long)granule, wav->ovcm_seek_to_start);
                 wav->ovcm_debug_page_count++;
             }
