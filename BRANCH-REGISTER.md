@@ -46,7 +46,7 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 | `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `ffmpeg-integration` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
 | `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison. | No successor; read-only reference. | `archive`; retain. |
 | `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `ffmpeg-integration`. | `archive`; retain as historical evidence. |
-| `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `ffmpeg-integration`. | `pending-delete`. Delete only after verifying its head is contained in the merged PR and no open PR or workflow depends on the ref; user approval still required. Not deleted by this operation. |
+| `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `ffmpeg-integration`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
 
 ## Previously tracked cleanup candidates
 
@@ -61,5 +61,7 @@ The following refs were previously reported as cleanup candidates, but were abse
 ## Current handoff
 
 - PR #7: merged; merge commit `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
-- No branch was created or deleted while establishing this policy.
-- Next branch operation: none currently authorized. If the Dependabot ref is to be removed, obtain approval for that exact ref after the deletion checks above.
+- The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
+- No new branch was created to finish PR #7 or establish this policy.
+- Current extant refs verified: `archive/master-legacy`, `directshow-v0.1.0-20261224`, `ffmpeg-integration`, `ffmpeg-v0.1.0-20261225`, `master`.
+- Next branch operation: none currently authorized.
