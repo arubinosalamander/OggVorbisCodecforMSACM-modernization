@@ -5,6 +5,7 @@
 This section supersedes stale branch, PR and next-step statements below.
 
 - Active FFmpeg work remains on `ffmpeg-integration`. Commit fixes directly here; do not create additional fix branches or PRs without user approval.
+- PRs #8 and #9 were closed unmerged as redundant; the full-fixture decode fix is committed directly to `ffmpeg-integration` in `ce03e99322a3e506ade8b1889c4bf33fac338ee7`. Their branches remain pending explicit deletion approval. Do not reopen or create replacement fix PRs.
 - PR #6 is merged into master (merge commit `0b477e03ceb5d6e000172b4ded9e1c564f374a99`); no further master integration or release is authorized at this time. Do not delete historical branches.
 - Windows fixture seek baseline corrected in `ce03e99322a3e506ade8b1889c4bf33fac338ee7`: decode the full legacy AVI instead of two seconds before comparing seeks at 5 and 9 seconds. CI result not yet verified.
 - Next: verify Windows CI on the feature branch, review remaining FFmpeg requirements and physical playback/capture acceptance; keep unverified results open. No new PR, tag or release.
