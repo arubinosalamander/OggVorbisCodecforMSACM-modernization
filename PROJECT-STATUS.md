@@ -200,3 +200,12 @@ A package-license audit found that the DirectShow filter statically incorporates
 8. Update this snapshot and issue #2 with exact run IDs after each meaningful validation result.
 
 The repository uses `PROJECT-STATUS.md` and issue #2 as its maintained task/handoff system; there is no root `TODO.md` on this branch. Do not create a duplicate task list.
+
+
+## FFmpeg LGPL package repair update (2026-12-25)
+
+- Coordinated run [51748471198](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51748471198) failed in FFmpeg package staging: GNU tar interpreted the Windows `RUNNER_TEMP` path as an MSYS path incorrectly. The FFmpeg build itself completed; package smoke and artifact upload did not run.
+- Commit `b5908b7bd3bedf161036eabd24cd19d6543308e5` changed the source-tree extraction location to a relative MSYS path. Its rerun [51749816009](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51749816009) exposed a second path-conversion issue: tar treated the Windows absolute output archive path as a remote host (`Cannot connect to D`).
+- Fixed the output archive argument by converting it with `cygpath -u` in commit `6dd9186b3d7dc2566250ae9a50e46a27a6f44b0f`. This commit should trigger a fresh coordinated run; its result is not yet available.
+- Run 51749816009: source verification and MFT/CLI passed; FFmpeg bridge build, pinned source fetch/patch, configure checks, and FFmpeg build passed; FFmpeg package staging failed at source archive creation. FATE remained in progress at last poll. DirectShow was skipped because the FFmpeg package dependency failed.
+- Do not treat FATE as passed, do not claim the package ZIP exists, and do not close Issue #10. After the new run, inspect the FFmpeg package staging, clean-PATH smoke, FATE, DirectShow, and release assembly gates, then download and inspect the actual ZIP.
