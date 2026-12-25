@@ -79,7 +79,7 @@ jobs:
       - name: Build FFmpeg
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc --enable-shared --disable-static \
                       --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
                       --enable-indev=dshow \
                       --enable-decoder=ovcm --enable-encoder=ovcm --enable-decoder=vorbis \
@@ -98,15 +98,25 @@ jobs:
         run: |
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe ovcm-ffmpeg-test/
+          # FFmpeg is dynamically linked: ship its shared libraries beside the executables.
+          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} ovcm-ffmpeg-test/ \\;
           cp /ucrt64/bin/SDL2.dll ovcm-ffmpeg-test/
-          ldd ffmpeg-src/ffplay.exe
-          objdump -p ffmpeg-src/ffplay.exe | grep 'DLL Name'
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
-          # Bundle every MinGW runtime DLL reported by the executable and bridge.
-          # ldd includes transitive dependencies (for example libiconv and zlib).
-          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
-            ldd "$binary" || true
-          done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
+          grep -q '^CONFIG_SHARED=yes' ffmpeg-src/config.mak
+          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe; do
+            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\\.dll'
+          done
+          test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avcodec-*.dll' -print -quit)"
+          test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avformat-*.dll' -print -quit)"
+          test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avutil-*.dll' -print -quit)"
+          # Resolve every FFmpeg/bridge DLL in the build tree and collect transitive UCRT64 dependencies.
+          export PATH="$PWD/bridge-build:$PWD/ffmpeg-src/libavcodec:$PWD/ffmpeg-src/libavformat:$PWD/ffmpeg-src/libavutil:$PWD/ffmpeg-src/libavdevice:$PWD/ffmpeg-src/libavfilter:$PWD/ffmpeg-src/libswscale:$PWD/ffmpeg-src/libswresample:$PATH"
+          {
+            for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+              ldd "$binary" || true
+            done
+            while IFS= read -r -d '' dll; do ldd "$dll" || true; done < <(find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -print0)
+          } | grep -oE '/ucrt64/bin/[^[:space:]]+\\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
