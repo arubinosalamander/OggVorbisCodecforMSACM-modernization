@@ -10,6 +10,7 @@
 - This is successful engineering/package validation and substantial LGPL source/relink evidence, not a legal opinion. Still pending: qualified LGPL 2.1 compliance review; physical Windows speaker/backend, live network input, and DirectShow capture acceptance. Do not merge, tag, or publish without explicit approval.
 
 ### Active task queue (refreshed 2026-12-25)
+0. Investigate FFmpeg-generated AVI seek regression ([issue #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12)). Added repeated non-monotonic random-access seeks and output-side `-ss` comparisons for all six tags in commit `b32a7ef4ece92fd59409f3029b2884db44f9c82e`; Linux runtime CI run [51760673761](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51760673761) is running. Do not claim the new tests pass until the job completes.
 1. Obtain qualified LGPL 2.1 compliance/legal review before public distribution. Issue #10 remains open pending this review.
 2. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
 3. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval.
