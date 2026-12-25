@@ -1,13 +1,15 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. No further master merge, tag, or publication without explicit user approval.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
 ## Branch and source policy
 
 - `development` is the active development branch for implementation, maintenance, documentation, and CI fixes.
-- `master` is release-only. Promote a validated release candidate from `development` to `master` using a reviewable merge that preserves history; do not use force-push or reset.
+- `master` is the default/entry-point and release branch. It carries current startup instructions and task handoff so fresh repository loads lead contributors to `development`.
+- Keep operational documentation, branch policy, and CI branch-management changes synchronized to `master` through small, reviewed, history-preserving PRs. Routine engineering work remains on `development`.
+- Promote product/release changes from `development` to `master` only after applicable validation gates and explicit release approval; do not use force-push or reset.
 - `ffmpeg-v0.1.1-20261226` is the release snapshot for the current candidate. `ffmpeg-v0.1.0-20261225` and older snapshots are immutable historical references.
 - `ffmpeg-integration` is a legacy branch name. Do not commit new work there; the active successor is `development`.
 - Never tag the development branch or a component-only snapshot for a coordinated release. Create the coordinated release tag on the approved `master` commit only.
