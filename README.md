@@ -9,7 +9,8 @@ The original ACM implementation and its documentation are retained. The MFT and 
 - [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
 - [Release design](RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
-- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.
+- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.\n- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
+- [Branch register](BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
 - [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 
 ## Current integration handoff
@@ -18,7 +19,7 @@ The active FFmpeg integration and cross-component validation work is on `ffmpeg-
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
-- [Draft master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — master-based reconciliation and release validation
+- [Merged master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — merged at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. Post-merge FFmpeg fixes continue only on `ffmpeg-integration`; no further master merge is authorized.
 
 ## Media Foundation Transform and command-line tools
 
@@ -30,9 +31,10 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
+**Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).  
+**Prepared next prerelease:** [Alpha 5 release notes](RELEASE-NOTES-alpha.5.md) — draft notes for the coordinated three-package release; Alpha 5 has not been published.
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. Non-publishing validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all package jobs, the FFmpeg FATE suite, and the three-ZIP assembly check passed; publication was correctly skipped because this was a branch push, not a release tag. The resulting CI artifacts are temporary validation outputs, not official GitHub Release assets. The workflow has not yet been integrated into master.
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The three-package tag-triggered workflow was integrated into master by PR #6; subsequent fixes are on `ffmpeg-integration`. Master validation run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, the upstream FFmpeg FATE gate, and the three-ZIP assembly check; publication was correctly skipped because this was a branch push, not a release tag. The generated ZIPs are temporary CI artifacts, not official GitHub Release assets. The published `v0.1.0-alpha.2` release remains unchanged.
 
 ### Quick CLI examples
 
@@ -50,7 +52,14 @@ The DirectShow filter is an independent Windows x64 package. CI covers the six l
 
 ## FFmpeg
 
-The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 source tree. The Linux runtime integration and Windows portable-package job have passed their recorded baselines. The coordinated release validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) also passed the upstream FATE suite and all 14 DirectShow tests, including six-tag seek and A/V synchronization. See [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
+The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 source tree. The product build retains upstream configure defaults, adds OVCM, and excludes GPL/nonfree components for the distribution policy. Minimal FFmpeg configurations are used only for targeted tests.
+
+- [FFmpeg usage and build instructions](ffmpeg/README.md)
+- [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md)
+- [Current cross-component validation and next actions](PROJECT-STATUS.md)
+- [FFmpeg seek regression #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12), [stream copy #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13), [feature preservation #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)
+
+The independent six-tag CLI seek matrix and DirectShow regression passed in [run 51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241). The same-process FFmpeg API test passed on Linux [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173): all six WAVE tags passed 9→1→5→1 second seeks with mean absolute PCM error 0.00. The coordinated release pipeline [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140) passed source verification, all three packages, upstream FATE, DirectShow 14/14 CTests, and final assembly. The publish job was skipped on this feature-branch push; no release was published. Issues #12 and #14 are closed; independent LGPL review remains open in #10. See the status file for the latest results. CI artifacts are not published release assets.
 
 ## Original ACM codec
 

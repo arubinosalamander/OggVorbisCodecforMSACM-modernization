@@ -27,15 +27,17 @@ reconstructs the deterministic mode-specific headers from supported WAVE
 parameters so an initial random seek can start at a later audio page, skipping
 duplicate in-band headers during normal playback. Mode 2 carries Ogg header
 pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
-rules. WAV/Wave64 timestamps use Ogg granule positions and normalize the initial
-out-of-band-mode audio granule to account for FFmpeg's container-specific
-packet timestamp origin. AVI preserves packet
+rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
+subtract the initial Ogg granule origin again: doing so can shift Mode 2
+timestamps negative and trim the first samples on seek to zero. AVI preserves packet
 PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's FFmpeg demuxer VBR byte-rate index
 can return bounded preroll; the general seek tests allow up to 0.20s, while the
-0.1-second near-start regression is tightened to 0.06s. The AVI WAVEFORMATEX
-must advertise `nBlockAlign=0` for OVCM's variable-size pages; the patcher
-preserves this instead of allowing FFmpeg's generic WAVE header writer to
-substitute a PCM-derived block alignment.
+0.1-second near-start regression is tightened to 0.06s. The container-specific WAVEFORMATEX alignment is intentional: AVI must
+advertise `nBlockAlign=0` so DirectShow's AVI Splitter indexes variable-size
+pages by packet; ordinary WAV/Wave64 must advertise `nBlockAlign=1`, matching
+the standalone legacy CLI. On WAV/Wave64 input, the demuxer normalizes that
+on-disk value back to internal `codecpar->block_align=0` before packet sizing,
+because OVCM packets are variable-size Ogg pages.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Windows portable package quick start
@@ -46,14 +48,31 @@ in the same directory as the executables; do not separate or remove them. The
 package runs without an installed MSYS2 environment or an MSYS2 runtime
 directory on `PATH`.
 
+The distributable Windows build uses FFmpeg's normal upstream configure defaults rather than
+`--disable-everything`. OVCM encoder/decoder support is added on top of the standard
+component set. GPL and nonfree components remain disabled for the package's LGPL
+distribution policy; optional external-library integrations are enabled when
+their dependencies are present in the build environment. The Linux minimal
+runtime workflow is a test-only profile and does not define the product feature
+set.
+
+The FFmpeg libraries are dynamically linked as replaceable DLLs. The
+`avcodec`, `avformat`, `avutil`, `avdevice`, `avfilter`, `swresample`,
+and `swscale` DLLs may be replaced with modified builds that retain the same
+DLL names and an interface-compatible ABI. Keep the replacement DLLs beside
+the executables and retain the OVCM bridge and required runtime dependencies.
+The package includes the exact FFmpeg 9.1 corresponding source archive with
+the OVCM changes applied, the standalone patch, the configure recipe and
+configuration log, the LGPL v2.1 license, and FFmpeg's per-file licensing
+summary. See `NOTICE.txt`,
+`FFmpeg-SOURCE.txt`, and `FFmpeg-CONFIGURE.txt` in the ZIP.
+
 `ffplay.exe` uses SDL2 directly for real-time audio/video playback, including
 audio decoded by the OVCM codec. `ffprobe.exe` inspects container and stream
 metadata. The FFmpeg build enables the Windows DirectShow (`dshow`) input
 device for capture from supported devices.
 
-FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` output
- devices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and
- `-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
+FFmpeg 9.1's `libavdevice` does not include Windows `dsound` or `wasapi` output devices, nor an SDL output muxer. Therefore `ffmpeg.exe -f dsound default` and `-f wasapi default` are not valid commands in an upstream FFmpeg 9.1 build.
 Use `ffplay.exe -i legacy.avi` for real-time speaker playback. SDL2 selects an
 available Windows audio backend automatically. To force a backend, set the SDL
 audio driver before launching FFplay:
@@ -115,21 +134,21 @@ Inspect streams and codec tags:
 ffprobe.exe -v error -show_streams -show_format legacy.avi
 ```
 
-List DirectShow capture devices:
+List DirectShow capture devices (run in an interactive Windows session):
 
 ```bat
 ffmpeg.exe -list_devices true -f dshow -i dummy
 ```
 
-Capture from a DirectShow audio device (replace the device name with one
-shown by the preceding command):
+Capture from a DirectShow audio device and encode it as OVCM (replace the
+device name with one shown by the preceding command):
 
 ```bat
 ffmpeg.exe -f dshow -i audio="Microphone (device name)" -c:a ovcm -tag:a 0x674f -b:a 450000 capture.avi
 ```
 
-Physical speaker playback and capture-device operation require a Windows host
-with available devices; CI uses a headless SDL audio backend.
+The capture command is a live-input path; actual device availability and
+permissions depend on the Windows host.
 
 Check that the legacy codec is registered:
 
@@ -161,7 +180,7 @@ and license files with the package.
 The portable package keeps the applicable notices alongside the binaries:
 
 - OVCM project code: BSD 3-Clause (`LICENSE-project.txt`).
-- FFmpeg 9.1: LGPL v2.1 (`LICENSE-FFmpeg-LGPLv2.1.txt`); the exact upstream source revision and applied OVCM patch are recorded in `FFmpeg-SOURCE.txt` and `FFmpeg-OVCM-M.patch`.
+- FFmpeg 9.1: LGPL v2.1 (`LICENSE-FFmpeg-LGPLv2.1.txt`); the exact patched corresponding source archive, upstream revision, configure recipe/log, per-file licensing summary, and OVCM patch are included.
 - libogg and libvorbis: their upstream license texts are included.
 - Bundled UCRT64 runtime DLLs: package-owner and license inventory in `MSYS2-RUNTIME-LICENSES.txt`, with the corresponding license texts under `licenses/msys2/`.
 
@@ -183,8 +202,11 @@ Retain the entire package directory and all notice/license files when redistribu
   timing from audio-stream granule positions (ignoring serial -1 padding pages).
 - `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
   descriptor, registration, Makefile, RIFF/WAVE tag table and `riffenc.c`.
-  It preserves `WAVEFORMATEX.nBlockAlign=0` for OVCM VBR pages so Windows
-  AVI Splitter does not derive timestamps from compressed byte counts. It also adapts
+  It preserves `WAVEFORMATEX.nBlockAlign=0` for AVI only; WAV/Wave64 use
+  `nBlockAlign=1` on disk to match the standalone CLI, then normalize the
+  internal demuxer block alignment to zero. It also assigns timestamps to
+  zero-duration pseudo-CBR and continuation pages so FFmpeg stream-copy does
+  not drop them. It adapts
   the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
   timestamps and to build a one-time page-position index for accurate VBR-safe
   seeks, without changing the legacy compressed stream. For out-of-band
@@ -227,6 +249,7 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
       stdout pipes for all six tags, including EOF drain (Linux runtime CI).
 - [x] WAV/Wave64/AVI seek and preroll at multiple timestamps across all six
       tags, comparing seeked PCM against the corresponding full-decode segment.
+- [x] Persistent-context FFmpeg API regression reuses one `AVFormatContext` and one `AVCodecContext` for 9→1→5→1 second seeks. All six WAVE tags passed on Linux [run 51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [run 51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173); all 24 comparisons on each platform had mean absolute PCM error 0.00. The earlier apparent mismatch was a comparator defect: a 32-frame candidate increment skipped an exact match. Commit [adf205d](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/adf205d609da527e797f32b5f8bbb7eaa6f41f8b) now checks every candidate frame without changing the tolerance.
 - [x] Legacy AVI fixture decoding and repeated seek/reset behavior.
 - [x] 22050 Hz mono legacy-rate WAVE headers and seek comparison for all six tags;
       the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
@@ -246,7 +269,7 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
 - [ ] Broader explicit discontinuity/reconnect fixtures and real-player compatibility
       testing remain separate follow-up coverage.
 
-The Linux runtime matrix passes codec registration, the supplied legacy AVI fixture, WAV/Wave64/AVI seeks across all six tags (including WAVE seek-to-zero and 0.1-second near-start seeks for all three containers), 22050 Hz mono, and non-seekable WAVE input/output through pipes for all six tags. The 0.1-second AVI near-start seek is bounded to 60 ms; longer AVI seeks allow up to 0.20s preroll while requiring exact PCM content. The 22050 Hz mono comparison uses a bounded 1.2 ms alignment window because the periodic 440 Hz fixture aliases at the prior 10-sample search stride. Latest Linux run [51657054718](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054718) passed the six-tag runtime matrix after the Stop/Run page-sequence change. MFT run [51657296154](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657296154) passed all four CTests and the new replay-page regression. Windows package run [51657054675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054675) passed the portable package and runtime checks; its downstream integrated DirectShow graph is running. Independent DirectShow targeted run [51657054812](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657054812) passed all 13 tests (7 graph plus 6 moving-picture A/V). Stop/Run alignment was 1,024 frames for each tag, segment-stop PCM prefixes were byte-identical, A/V starts had zero delta, and maximum A/V end delta was 64.31 ms within the 80 ms tolerance. Earlier DirectShow segment-stop and A/V matrices passed in runs 51626111759 and 51636671547, but do not treat those as evidence that the new Stop/Run replay regression is fixed. See [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3) for the historical VBR header investigation. Keep this integration in draft until broader discontinuity/reconnect fixtures and real-player compatibility have been evaluated; the current FATE and six-tag DirectShow CI matrices have passed.
+The latest Linux runtime matrix [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 package matrix [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173) passed all six tags across WAV/Wave64/AVI, including input-side, output-side, repeated/backward and near-start seeks, 22.05 kHz mono, high-rate headers, and non-seekable pipes. The same-context 9→1→5→1 sequence matched the sequential PCM reference with MAE 0.00 for all 24 seeks on each platform. The Windows DirectShow graph suite passed 14/14 CTests in [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173) and coordinated [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140). Coordinated run 51792013140 also passed upstream FFmpeg FATE, all three package builds, and the final three-package assembly validator. Issues [#12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12) and [#14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14) are closed. Broader reconnect/discontinuity fixtures and real-player compatibility remain separate follow-up coverage; see [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3).
 
 ## CI operations
 

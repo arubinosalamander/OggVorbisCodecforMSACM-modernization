@@ -43,7 +43,6 @@ jobs:
           ctest --test-dir bridge-build --output-on-failure
       - name: Fetch FFmpeg 9.1
         run: |
-          set -euo pipefail
           git init ffmpeg-src
           git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
           git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5

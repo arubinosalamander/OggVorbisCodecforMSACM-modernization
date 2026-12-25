@@ -1,0 +1,67 @@
+# Branch register and lifecycle handoff
+
+Snapshot: 2026-12-25  
+Canonical registry: this file on `ffmpeg-integration`. Update it before creating or deleting any branch.
+
+## Operating rule
+
+A branch must never appear without a recorded purpose and handoff. Branch creation and deletion are repository changes with lifecycle records, not informal cleanup.
+
+### Before creating a branch
+
+1. Add a `planned` entry here **before** creating the ref. Record:
+   - exact branch name and intended base ref/commit;
+   - purpose, scope, and why an existing branch cannot be used;
+   - expected deliverable and acceptance criteria;
+   - accountable workstream and intended successor/recipient;
+   - disposition: `temporary-delete`, `archive`, or `long-lived`;
+   - deletion trigger and evidence required if temporary.
+2. Commit the registry entry on the canonical work branch.
+3. Create the branch from the recorded base, then immediately update the entry with its actual starting SHA and creation date.
+4. If the branch is created by an external automation (e.g. Dependabot), record it as soon as it is observed and before doing branch work.
+
+### Before deleting a branch
+
+1. Change its entry to `pending-delete` and record the exact branch HEAD SHA, reason, successor branch/commit or merged PR, and evidence that its work is preserved.
+2. Verify there is no open PR, unique unmerged commit, active workflow dependency, required artifact/evidence, or release/tag dependency.
+3. State the deletion criterion explicitly (for example: “PR #N merged into master at SHA …; branch HEAD … is contained in master; no remaining consumer”).
+4. Obtain explicit user approval for the specific branch selection. Do not delete a branch merely because it looks stale.
+5. After deletion, verify the ref is absent and update the entry to `deleted` with date and verification evidence.
+
+### Disposition meanings
+
+- `long-lived`: canonical or active work line; retain until the user changes the repository strategy.
+- `archive`: immutable historical baseline/evidence; retain even when behind.
+- `temporary-delete`: work branch whose changes are expected to land in a named successor; delete only after the recorded criterion is met and approval is given.
+- `pending-delete`: criterion appears met, but deletion/approval/verification is still outstanding.
+
+Do not rewrite a branch's purpose after the fact to justify deletion. Preserve the original intent and append the actual outcome. If a branch disappears outside this process, record it as `absent-unverified`; do not claim who deleted it or when.
+
+## Current branch inventory
+
+| Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
+|---|---|---|---|
+| `master` | Canonical integration baseline. Contains PR #6 and PR #7. | Receives only explicitly approved integrations from `ffmpeg-integration`. | `long-lived`; never delete. |
+| `ffmpeg-integration` | Active work line for FFmpeg and coordinated cross-component validation. All ongoing implementation and CI fixes stay here; do not spawn ad hoc fix branches. | Candidate changes may be proposed to `master` only with explicit approval. | `long-lived`; current work branch. |
+| `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `ffmpeg-integration` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
+| `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison. | No successor; read-only reference. | `archive`; retain. |
+| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `ffmpeg-integration`. | `archive`; retain as historical evidence. |
+| `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `ffmpeg-integration`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
+
+## Previously tracked cleanup candidates
+
+The following refs were previously reported as cleanup candidates, but were absent from the complete branch search on 2026-12-25. Their disappearance time and actor are not verified. Keep this history rather than silently erasing their purpose.
+
+| Branch | Original purpose | Handoff / reason it became disposable | Current record |
+|---|---|---|---|
+| `fix/ffmpeg-fixture-reference` | Redundant follow-up for the legacy fixture reference duration. | Its PR #9 was closed unmerged; the 15-second reference fix was applied directly to `ffmpeg-integration` in `d9ae3cb1c9275eccf8db43d5018a1d84c2eaffe9`. | `absent-unverified`; ref not found in branch inventory. |
+| `fix/ffmpeg-windows-fixture-reference` | Redundant Windows fixture-reference correction. | Its PR #8 was closed unmerged; the correction was consolidated directly into `ffmpeg-integration`. | `absent-unverified`; ref not found in branch inventory. |
+| `integration/ffmpeg-release` | Earlier coordinated release/integration work line. | PR #6 merged to master; previous comparison showed no net file difference except a case-only `SystemRoot` spelling change. | `absent-unverified`; ref not found in branch inventory. |
+
+## Current handoff
+
+- PR #7: merged; merge commit `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
+- The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
+- No new branch was created to finish PR #7 or establish this policy.
+- Current extant refs verified: `archive/master-legacy`, `directshow-v0.1.0-20261224`, `ffmpeg-integration`, `ffmpeg-v0.1.0-20261225`, `master`.
+- Next branch operation: none currently authorized.

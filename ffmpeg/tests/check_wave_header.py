@@ -20,7 +20,7 @@ assert len(fmt) >= 18
 actual = struct.unpack_from("<H", fmt)[0]
 block_align = struct.unpack_from("<H", fmt, 12)[0]
 cb = struct.unpack_from("<H", fmt, 16)[0]
-assert block_align == 0, ("OVCM VBR WAVE must advertise nBlockAlign=0", block_align)
+assert block_align == 1, ("legacy OVCM WAV must match the CLI nBlockAlign=1", block_align)
 assert actual == tag, (hex(actual), hex(tag))
 assert len(fmt) == 18 + cb and cb >= 8, (len(fmt), cb)
 if tag in (0x6750, 0x6770):

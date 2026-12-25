@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import re
 import sys
+import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -31,13 +33,16 @@ PACKAGES = {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
             "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
-            "FFmpeg-OVCM-M.patch", "MSYS2-RUNTIME-LICENSES.txt",
+            "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
+            "FFmpeg-FEATURES.txt",
+            "FFmpeg-n9.1-source.tar.gz", "FFmpeg-OVCM-M.patch",
+            "MSYS2-RUNTIME-LICENSES.txt",
         },
         "product": "OVCM FFmpeg 9.1 integration",
     },
 }
 FORBIDDEN_SUFFIXES = {
-    ".avi", ".wav", ".ogg", ".log", ".obj", ".pdb", ".mp4", ".mkv",
+    ".avi", ".wav", ".ogg", ".obj", ".pdb", ".mp4", ".mkv",
     ".flac", ".mp3", ".yuv", ".h264", ".ivf", ".nut", ".m4a", ".raw",
 }
 FORBIDDEN_PARTS = {
@@ -110,6 +115,12 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         else:
             if manifest.get("ffmpeg_version") != "9.1":
                 fail("FFmpeg package is not pinned to version 9.1")
+            if manifest.get("ffmpeg_linkage") != "shared":
+                fail("FFmpeg package must use replaceable shared-library linking")
+            if manifest.get("feature_profile") != "upstream-default-without-gpl-or-nonfree":
+                fail("FFmpeg package must retain upstream default features (excluding GPL/nonfree components)")
+            if manifest.get("feature_policy") != "FFmpeg configure defaults; optional components enabled when detected":
+                fail("FFmpeg package feature policy is missing or unexpected")
             if manifest.get("executables") != ["ffmpeg.exe", "ffplay.exe", "ffprobe.exe"]:
                 fail("FFmpeg package executable inventory must include ffmpeg, ffplay, and ffprobe")
             if manifest.get("ffplay_audio_backend") != "SDL2":
@@ -136,6 +147,58 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             dlls = {name for name in names if name.lower().endswith(".dll")}
             if not any("ovcm_ffmpeg_bridge" in name.lower() for name in dlls):
                 fail("FFmpeg package is missing the OVCM bridge DLL")
+            for library in ("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll",
+                            "avdevice-63.dll", "avfilter-12.dll", "swresample-7.dll",
+                            "swscale-10.dll"):
+                if library not in dlls:
+                    fail(f"FFmpeg package is missing required shared library: {library}")
+            configure_recipe = archive.read("FFmpeg-CONFIGURE.txt").decode("utf-8")
+            if not configure_recipe.startswith("./configure ") or "--enable-shared" not in configure_recipe or "--disable-static" not in configure_recipe:
+                fail("FFmpeg configure recipe is missing or does not specify shared-only linking")
+            if "--disable-everything" in configure_recipe:
+                fail("FFmpeg product configure recipe disables upstream default components")
+            if "--enable-decoder=ovcm" not in configure_recipe or "--enable-encoder=ovcm" not in configure_recipe:
+                fail("FFmpeg product configure recipe does not enable both OVCM directions")
+            configure_log = archive.read("FFmpeg-CONFIGURE.log")
+            if b"--enable-shared" not in configure_log or b"--disable-static" not in configure_log:
+                fail("FFmpeg configure output does not confirm shared-only linking")
+            if b"--disable-everything" in configure_log:
+                fail("FFmpeg configure log shows that upstream default components were disabled")
+            feature_inventory = archive.read("FFmpeg-FEATURES.txt").decode("utf-8", errors="replace")
+            for feature in ("h264", "aac", "matroska", "mp4", "scale", "aresample", "http", "https", "ovcm"):
+                if feature.lower() not in feature_inventory.lower():
+                    fail(f"FFmpeg feature inventory is missing expected upstream capability: {feature}")
+            if info_by_name["FFmpeg-n9.1-source.tar.gz"].file_size < 1_000_000:
+                fail("FFmpeg corresponding-source archive is unexpectedly small")
+            # Check gzip integrity and the source inventory without extracting.
+            try:
+                with archive.open("FFmpeg-n9.1-source.tar.gz") as source:
+                    with gzip.GzipFile(fileobj=source) as compressed:
+                        while compressed.read(1024 * 1024):
+                            pass
+                with archive.open("FFmpeg-n9.1-source.tar.gz") as source:
+                    with tarfile.open(fileobj=source, mode="r|gz") as source_tar:
+                        source_files = set()
+                        for member in source_tar:
+                            name = member.name.removeprefix("./")
+                            if name.startswith("/") or ".." in PurePosixPath(name).parts:
+                                fail(f"unsafe corresponding-source path: {member.name}")
+                            if member.isfile():
+                                source_files.add(name)
+                        required_source = {
+                            "configure", "COPYING.LGPLv2.1", "libavcodec/avcodec.h",
+                            "libavformat/avformat.h", "libavutil/avutil.h",
+                        }
+                        if not required_source <= source_files:
+                            fail("FFmpeg corresponding-source archive lacks: "
+                                 + ", ".join(sorted(required_source - source_files)))
+            except (OSError, EOFError, tarfile.TarError) as exc:
+                fail(f"invalid FFmpeg corresponding-source archive: {exc}")
+            notice = archive.read("NOTICE.txt").decode("utf-8")
+            if "GNU Lesser General Public License (LGPL) v2.1" not in notice:
+                fail("FFmpeg package NOTICE lacks a prominent LGPL v2.1 notice")
+            if "replaceable DLLs" not in notice:
+                fail("FFmpeg package NOTICE does not identify shared-library linking")
             bundled = manifest.get("bundled_runtime_dlls")
             if not isinstance(bundled, list) or not bundled:
                 fail("FFmpeg manifest has no bundled runtime DLL inventory")
@@ -159,9 +222,14 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             if info_by_name["MSYS2-RUNTIME-LICENSES.txt"].file_size == 0:
                 fail("FFmpeg package runtime license inventory is empty")
             runtime_inventory = archive.read("MSYS2-RUNTIME-LICENSES.txt").decode("utf-8")
+            ffmpeg_library_prefixes = (
+                "avcodec", "avdevice", "avfilter", "avformat", "avutil",
+                "swresample", "swscale",
+            )
             runtime_dlls = {
                 name for name in dlls
                 if "ovcm_ffmpeg_bridge" not in name.lower()
+                and not name.lower().startswith(ffmpeg_library_prefixes)
             }
             if not runtime_dlls:
                 fail("FFmpeg package contains no redistributable runtime DLLs")
@@ -173,6 +241,25 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                     "FFmpeg runtime DLLs are missing package/license inventory entries: "
                     + ", ".join(missing_inventory)
                 )
+            # Match every runtime DLL to a package with bundled license text.
+            records = re.split(r"(?m)^DLL: ", runtime_inventory)
+            package_by_dll = {}
+            for record in records[1:]:
+                lines = record.splitlines()
+                if not lines:
+                    continue
+                package = next((line.removeprefix("Package: ").strip()
+                                for line in lines[1:] if line.startswith("Package: ")), None)
+                if not package or not re.fullmatch(r"[A-Za-z0-9@._+-]+", package):
+                    fail(f"invalid runtime package inventory for {lines[0]}")
+                if lines[0] in package_by_dll:
+                    fail(f"duplicate runtime inventory entry: {lines[0]}")
+                package_by_dll[lines[0]] = package
+            for dll in runtime_dlls:
+                package = package_by_dll.get(dll)
+                prefix = f"licenses/msys2/{package}/"
+                if not package or not any(item.filename.startswith(prefix) for item in license_entries):
+                    fail(f"no bundled license text for runtime DLL: {dll}")
 
         return manifest
 

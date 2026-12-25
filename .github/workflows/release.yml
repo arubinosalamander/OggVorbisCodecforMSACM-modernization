@@ -41,6 +41,8 @@ on:
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "LICENSE"
+  workflow_dispatch:
+
   workflow_call:
 
 permissions:
@@ -226,6 +228,7 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
+            nasm
             mingw-w64-ucrt-x86_64-SDL2
             zip
             unzip
@@ -258,18 +261,11 @@ jobs:
       - name: Build portable FFmpeg
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
+          # Product build: retain FFmpeg's normal upstream component defaults.
+          # Only licensing policy, shared linkage, Windows device/backend, and OVCM bridge are explicit.
+          ./configure --disable-gpl --disable-nonfree --disable-doc --enable-shared --disable-static \
             --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
-            --enable-indev=dshow \
-            --enable-decoder=ovcm --enable-encoder=ovcm --enable-decoder=vorbis \
-            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=rawvideo \
-            --enable-filter=abuffer --enable-filter=buffer \
-            --enable-filter=anull --enable-filter=null --enable-filter=aresample --enable-filter=scale --enable-filter=format \
-            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=pcm_s16le --enable-demuxer=ogg \
-            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=pcm_s16le \
-            --enable-protocol=file --enable-protocol=pipe --enable-protocol=http --enable-protocol=https \
-            --enable-protocol=tcp --enable-protocol=udp --enable-protocol=rtp --enable-protocol=tls \
-            --enable-demuxer=rtsp --enable-demuxer=sdp --enable-demuxer=rtp \
+            --enable-indev=dshow --enable-decoder=ovcm --enable-encoder=ovcm \
             --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
             --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
@@ -278,13 +274,25 @@ jobs:
           stage="$GITHUB_WORKSPACE/stage/ffmpeg"
           mkdir -p "$stage"
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe "$stage/"
+          # FFmpeg is dynamically linked; include the exact shared libraries used by these executables.
+          grep -q '^CONFIG_SHARED=yes' ffmpeg-src/ffbuild/config.mak
+          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} "$stage/" \;
+          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe; do
+            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\.dll'
+          done
+          test -n "$(find "$stage" -maxdepth 1 -type f -iname 'avcodec-*.dll' -print -quit)"
+          test -n "$(find "$stage" -maxdepth 1 -type f -iname 'avformat-*.dll' -print -quit)"
+          test -n "$(find "$stage" -maxdepth 1 -type f -iname 'avutil-*.dll' -print -quit)"
           cp /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll "$stage/"
-          ldd ffmpeg-src/ffplay.exe
-          objdump -p ffmpeg-src/ffplay.exe | grep 'DLL Name'
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll "$stage/"
-          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
-            ldd "$binary" || true
-          done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
+          # Resolve dependencies of executables, the bridge, and every FFmpeg DLL, then bundle transitive UCRT64 DLLs.
+          export PATH="$PWD/bridge-build:$PWD/ffmpeg-src/libavcodec:$PWD/ffmpeg-src/libavformat:$PWD/ffmpeg-src/libavutil:$PWD/ffmpeg-src/libavdevice:$PWD/ffmpeg-src/libavfilter:$PWD/ffmpeg-src/libswscale:$PWD/ffmpeg-src/libswresample:$PATH"
+          {
+            for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+              ldd "$binary" || true
+            done
+            while IFS= read -r -d '' dll; do ldd "$dll" || true; done < <(find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -print0)
+          } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" "$stage/"
           done
           cp ffmpeg/README.md "$stage/README.txt"
@@ -293,9 +301,14 @@ jobs:
           cp src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           cp src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
           cp ffmpeg-src/COPYING.LGPLv2.1 "$stage/LICENSE-FFmpeg-LGPLv2.1.txt"
+          cp ffmpeg-src/README.md "$stage/FFmpeg-README.md"
+          cp ffmpeg-src/LICENSE.md "$stage/FFmpeg-LICENSE.md"
           cat > "$stage/NOTICE.txt" <<'EOF'
           OVCM project code is distributed under the BSD 3-Clause license.
-          FFmpeg 9.1 is built with GPL and nonfree components disabled and is distributed under LGPL v2.1.
+          This software uses FFmpeg 9.1 libraries licensed under the GNU Lesser General Public License (LGPL) v2.1.
+          FFmpeg libraries are dynamically linked from replaceable DLLs. The complete corresponding FFmpeg source,
+          exact OVCM modifications, configure recipe, and build configuration log are included in this package.
+          FFmpeg is built with GPL and nonfree components disabled.
           Bundled libogg and libvorbis components retain their upstream license texts.
           Bundled UCRT64 runtime DLL providers and license texts are listed in MSYS2-RUNTIME-LICENSES.txt and licenses/msys2/.
           The exact upstream FFmpeg commit and applied OVCM patch are identified in FFmpeg-SOURCE.txt and FFmpeg-OVCM-M.patch.
@@ -306,15 +319,50 @@ jobs:
           FFmpeg version: 9.1 (n9.1)
           Upstream repository: https://github.com/FFmpeg/FFmpeg
           Immutable upstream commit: 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          Complete corresponding source: FFmpeg-n9.1-source.tar.gz (the exact patched source tree, excluding only .git metadata)
+          OVCM patch: FFmpeg-OVCM-M.patch
           OVCM patch source: this repository, ffmpeg/patches/n9.1/
-          The included patch is the exact local source modification applied to the upstream tree.
+          Configure recipe: FFmpeg-CONFIGURE.txt
+          Configure log: FFmpeg-CONFIGURE.log
+          The source archive is the exact source tree used to build the included DLLs and executables.
           EOF
+          cat > "$stage/FFmpeg-CONFIGURE.txt" <<'EOF'
+          ./configure --disable-gpl --disable-nonfree --disable-doc --enable-shared --disable-static \
+            --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
+            --enable-indev=dshow --enable-decoder=ovcm --enable-encoder=ovcm \
+            --extra-ldflags="-L<absolute-path-to-ovcm-bridge-build>" --extra-libs="-lovcm_ffmpeg_bridge"
+          EOF
+          # Preserve an inspectable feature inventory from the exact packaged executables.
+          {
+            echo "FFmpeg 9.1 product feature inventory"
+            echo "Profile: upstream configure defaults; GPL and nonfree components disabled"
+            echo
+            for section in codecs encoders decoders filters formats protocols devices buildconf; do
+              echo "===== $section ====="
+              ./ffmpeg-src/ffmpeg.exe "-$section" 2>&1 || true
+              echo
+            done
+          } > "$stage/FFmpeg-FEATURES.txt"
+          config_log=$(find ffmpeg-src -maxdepth 3 -name config.log -print -quit)
+          test -n "$config_log"
+          cp "$config_log" "$stage/FFmpeg-CONFIGURE.log"
+          # Use a relative MSYS path: RUNNER_TEMP is a Windows drive path and
+          # GNU tar cannot reliably consume it in this MSYS shell.
+          source_tree="../ffmpeg-n9.1-corresponding-source"
+          rm -rf "$source_tree"
+          mkdir -p "$source_tree"
+          git -C ffmpeg-src archive HEAD | tar -x -C "$source_tree"
+          git -C "$source_tree" apply "$stage/FFmpeg-OVCM-M.patch"
+          source_archive="$(cygpath -u "$stage/FFmpeg-n9.1-source.tar.gz")"
+          tar -czf "$source_archive" -C "$source_tree" .
           : > "$stage/MSYS2-RUNTIME-LICENSES.txt"
           for dll in "$stage"/*.dll; do
             [ -f "$dll" ] || continue
             basename=$(basename "$dll")
             case "$basename" in
-              *ovcm_ffmpeg_bridge*.dll) continue ;;
+              *ovcm_ffmpeg_bridge*.dll|avcodec*.dll|avdevice*.dll|avfilter*.dll|avformat*.dll|avutil*.dll|swresample*.dll|swscale*.dll)
+                # OVCM bridge is project code; FFmpeg DLLs are covered by FFmpeg's LGPL notice/license.
+                continue ;;
             esac
             package=$(pacman -Qoq "/ucrt64/bin/$basename" 2>/dev/null || true)
             if [ -z "$package" ]; then
@@ -323,8 +371,18 @@ jobs:
             fi
             mapfile -t license_files < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
             if [ "${#license_files[@]}" -eq 0 ]; then
-              echo "No license files found for runtime package: $package ($basename)" >&2
-              exit 1
+              # Some MSYS2 packages omit license files from the binary package.
+              # libidn2 is offered under GPL-2.0-or-later OR LGPL-3.0-or-later;
+              # select LGPL-3.0 and include its incorporated GPL-3.0 text.
+              # Keep this exception narrow: unknown packages must still fail.
+              if [ "$package" = "mingw-w64-ucrt-x86_64-libidn2" ]; then
+                license_files=(ffmpeg-src/COPYING.LGPLv3 ffmpeg-src/COPYING.GPLv3)
+                echo "libidn2: LGPL-3.0-or-later selected; license texts from FFmpeg source." >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
+                echo "libidn2 upstream: https://gitlab.com/libidn/libidn2" >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
+              else
+                echo "No license files found for runtime package: $package ($basename)" >&2
+                exit 1
+              fi
             fi
             {
               echo "DLL: $basename"
@@ -353,6 +411,9 @@ jobs:
             "source_commit":os.environ["GITHUB_SHA"],
             "architecture":"Windows x64",
             "ffmpeg_version":"9.1",
+            "ffmpeg_linkage":"shared",
+            "feature_profile":"upstream-default-without-gpl-or-nonfree",
+            "feature_policy":"FFmpeg configure defaults; optional components enabled when detected",
             "ffmpeg_commit":"74e4393595cf2b5857f0da925c4e0dd74ea306e5",
             "bridge_runtime":"OVCM FFmpeg bridge",
             "executables":["ffmpeg.exe","ffplay.exe","ffprobe.exe"],
@@ -380,8 +441,15 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
           python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" version
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
+          # Confirm ordinary upstream FFmpeg capabilities survived OVCM integration.
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders 2>&1 | grep -E ' h264 '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -encoders 2>&1 | grep -E ' aac '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -muxers 2>&1 | grep -E ' mp4 '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers 2>&1 | grep -E 'matroska'
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' scale '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' aresample '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' abuffersink '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' buffersink '
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -devices 2>&1 | grep -i dshow
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -Eq '^[[:space:]]*http[[:space:]]*$'
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -Eq '^[[:space:]]*https[[:space:]]*$'
@@ -394,6 +462,8 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -t 2 -c:a pcm_s16le legacy-decoded.wav
           test -s legacy-decoded.wav
+          # Exercise the ffplay decode/render path with SDL's headless audio backend.
+          # Physical speaker playback remains a manual Windows-host acceptance test.
           python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback legacy-decoded.wav
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

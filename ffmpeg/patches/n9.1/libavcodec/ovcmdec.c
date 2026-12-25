@@ -98,6 +98,37 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         return 0;
     }
 
+    /*
+     * A seek to the beginning has no preceding audio packet to use as
+     * Vorbis overlap preroll. The WAV demuxer marks its first granule page
+     * so the first audio block is not discarded by reset_for_seek(true).
+     */
+    {
+        size_t metadata_size = 0;
+        const uint8_t *metadata = av_packet_get_side_data(avpkt,
+            AV_PKT_DATA_STRINGS_METADATA, &metadata_size);
+        AVDictionary *dict = NULL;
+        if (metadata && av_packet_unpack_dictionary(metadata, metadata_size, &dict) >= 0) {
+            const AVDictionaryEntry *entry = av_dict_get(dict,
+                "ovcm_seek_preroll", NULL, 0);
+            if (entry && !strcmp(entry->value, "0")) {
+                ovcm_decoder_destroy(s->decoder);
+                s->decoder = NULL;
+                ret = ovcm_decoder_create(s->tag, avctx->sample_rate,
+                    avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+                    avctx->extradata, avctx->extradata_size, &s->decoder);
+                if (ret < 0) {
+                    av_dict_free(&dict);
+                    av_log(avctx, AV_LOG_ERROR,
+                           "OVCM-M start-seek decoder recreation failed: %s\n",
+                           ovcm_bridge_last_error());
+                    return AVERROR_INVALIDDATA;
+                }
+            }
+        }
+        av_dict_free(&dict);
+    }
+
     ret = ovcm_decoder_push(s->decoder, avpkt->data, avpkt->size,
                             &pcm, &pcm_size, &first_sample);
     if (ret < 0) {
@@ -143,12 +174,13 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         const int headers_out_of_band =
             avctx->codec_tag == 0x6750 || avctx->codec_tag == 0x6751 ||
             avctx->codec_tag == 0x6770 || avctx->codec_tag == 0x6771;
+        int64_t timestamp_offset = 0;
         if (first_sample >= 0 && headers_out_of_band &&
             avctx->pkt_timebase.num == 1 &&
             avctx->pkt_timebase.den == avctx->sample_rate &&
             avpkt->size >= 14 && !memcmp(avpkt->data, "OggS", 4)) {
             const int64_t page_granule = (int64_t)AV_RL64(avpkt->data + 6);
-            const int64_t timestamp_offset =
+            timestamp_offset =
                 page_granule >= 0 && packet_timestamp != AV_NOPTS_VALUE
                     ? page_granule - packet_timestamp : 0;
             frame->pts = first_sample - timestamp_offset;
@@ -164,22 +196,6 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                 (AVRational){ 1, avctx->sample_rate }, avctx->pkt_timebase);
         } else {
             frame->pts = AV_NOPTS_VALUE;
-        }
-        {
-            size_t metadata_size = 0;
-            const uint8_t *metadata = av_packet_get_side_data(avpkt,
-                AV_PKT_DATA_STRINGS_METADATA, &metadata_size);
-            AVDictionary *dict = NULL;
-            if (metadata && av_packet_unpack_dictionary(metadata, metadata_size, &dict) >= 0) {
-                const AVDictionaryEntry *entry = av_dict_get(dict, "ovcm_granule_origin", NULL, 0);
-                if (entry && frame->pts != AV_NOPTS_VALUE) {
-                    const int64_t origin = strtoll(entry->value, NULL, 10);
-                    if ((origin >= 0 && frame->pts >= INT64_MIN + origin) ||
-                        (origin < 0 && frame->pts <= INT64_MAX + origin))
-                        frame->pts -= origin;
-                }
-            }
-            av_dict_free(&dict);
         }
 
     }

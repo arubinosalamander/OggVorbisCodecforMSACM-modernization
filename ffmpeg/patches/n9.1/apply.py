@@ -86,15 +86,19 @@ replace_once(
 
 replace_once(
     FF / "libavformat" / "riffenc.c",
+    '#include "libavutil/channel_layout.h"\n',
+    '#include "libavutil/avstring.h"\n#include "libavutil/channel_layout.h"\n',
+)
+replace_once(
+    FF / "libavformat" / "riffenc.c",
     "    } else if (par->block_align != 0) { /* specified by the codec */\n"
     "        blkalign = par->block_align;\n"
     "    } else\n"
     "        blkalign = bps * par->ch_layout.nb_channels / av_gcd(8, bps);\n",
     "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\n"
-    "        /* OVCM packets are variable-size Ogg pages, not PCM blocks.\n"
-    "         * Preserve zero nBlockAlign so DirectShow AVI Splitter uses the\n"
-    "         * AVI packet timebase instead of deriving time from byte count. */\n"
-    "        blkalign = 0;\n"
+    "        /* Match the legacy CLI's WAV nBlockAlign=1. AVI needs zero so\n"
+    "         * DirectShow indexes variable-size Ogg pages by packet, not bytes. */\n"
+    "        blkalign = s->oformat && av_match_name(s->oformat->name, \"avi\") ? 0 : 1;\n"
     "    } else if (par->block_align != 0) { /* specified by the codec */\n"
     "        blkalign = par->block_align;\n"
     "    } else\n"
@@ -103,7 +107,7 @@ replace_once(
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
-    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_origin;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n} WAVDemuxContext;\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_origin;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n    int ovcm_seek_to_start;\n} WAVDemuxContext;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -183,8 +187,28 @@ replace_once(
         pkt->pts = pkt->dts = AV_NOPTS_VALUE;
         pkt->duration = 0;
         pkt->flags = 0;
+        AVDictionary *metadata = NULL;
+        size_t metadata_size = 0;
+        uint8_t *metadata_data;
 
-        /* Ignore the separate serial -1 pseudo-CBR padding pages. */
+        /*
+         * Every page must have a timestamp for FFmpeg's stream-copy path.
+         * The legacy pseudo-CBR stream (serial -1) and Ogg continuation
+         * pages have no audio granule; timestamp them at the latest known
+         * audio granule (or zero before the first audio page). Otherwise
+         * FFmpeg drops these AV_NOPTS_VALUE packets during -c copy.
+         */
+        pkt->pts = pkt->dts = wav->ovcm_last_granule >= 0
+            ? wav->ovcm_last_granule : 0;
+        if (wav->ovcm_seek_to_start) {
+            ret = av_dict_set(&metadata, "ovcm_seek_preroll", "0", 0);
+            if (ret < 0) {
+                av_dict_free(&metadata);
+                av_packet_unref(pkt);
+                return ret;
+            }
+            wav->ovcm_seek_to_start = 0;
+        }
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
             const int64_t granule = (int64_t)AV_RL64(pkt->data + 6);
             if (granule >= 0) {
@@ -194,27 +218,6 @@ replace_once(
                 if (out_of_band && granule > 0 && wav->ovcm_origin <= 0)
                     wav->ovcm_origin = granule;
                 pkt->pts = pkt->dts = granule;
-                if (out_of_band && wav->ovcm_origin >= 0) {
-                    AVDictionary *metadata = NULL;
-                    size_t size = 0;
-                    uint8_t *data;
-                    /* Wave64's generic packet timestamp normalization has the
-                     * opposite initial-granule offset to RIFF/WAVE. */
-                    const int64_t origin = !strcmp(s->iformat->name, "w64")
-                        ? -wav->ovcm_origin : wav->ovcm_origin;
-                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
-                    if (ret < 0) {
-                        av_packet_unref(pkt);
-                        return ret;
-                    }
-                    data = av_packet_pack_dictionary(metadata, &size);
-                    av_dict_free(&metadata);
-                    if (!data || av_packet_add_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA, data, size) < 0) {
-                        av_free(data);
-                        av_packet_unref(pkt);
-                        return AVERROR(ENOMEM);
-                    }
-                }
                 if (wav->ovcm_last_granule >= 0 &&
                     granule >= wav->ovcm_last_granule)
                     pkt->duration = granule - wav->ovcm_last_granule;
@@ -222,6 +225,21 @@ replace_once(
                 if (!(header[5] & 0x01))
                     pkt->flags |= AV_PKT_FLAG_KEY;
                 wav->ovcm_last_granule = granule;
+            }
+        } else {
+            /* Pseudo-CBR padding pages are zero-duration, but still part of
+             * the compressed WAVE data and must survive stream-copy remux. */
+            pkt->flags |= AV_PKT_FLAG_KEY;
+        }
+        if (metadata) {
+            metadata_data = av_packet_pack_dictionary(metadata, &metadata_size);
+            av_dict_free(&metadata);
+            if (!metadata_data ||
+                av_packet_add_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA,
+                                        metadata_data, metadata_size) < 0) {
+                av_free(metadata_data);
+                av_packet_unref(pkt);
+                return AVERROR(ENOMEM);
             }
         }
         return page_size;
@@ -235,12 +253,12 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
-    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n\n    return 0;\n",
+    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* The file header keeps the legacy CLI's nBlockAlign=1, but OVCM\n         * packets are variable-size Ogg pages. Normalize the demuxer's\n         * internal codec parameters before generic packet sizing. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        /* First audio granule page at stream start has no preceding overlap page. */\n        wav->ovcm_seek_to_start = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
-    "    set_max_size(st, wav);\n\n    return 0;\n",
-    "    set_max_size(st, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n\n    return 0;\n",
+    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the W64 reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        /* First audio granule page at stream start has no preceding overlap page. */\n        wav->ovcm_seek_to_start = 0;\n        \n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -356,13 +374,28 @@ replace_once(
         /* use generic seeking with dynamically generated indexes */
         return -1;
     case AV_CODEC_ID_OVCM: {
-        int index, ret = wav_build_ovcm_index(s, wav);
+        int index, ret;
         const AVIndexEntry *entry;
+        int64_t preroll, seek_timestamp;
+        ret = wav_build_ovcm_index(s, wav);
         if (ret < 0)
             return ret;
+        /*
+         * Out-of-band OVCM headers can make the first audio granule nonzero.
+         * Treat a request at or before that origin as a start seek and replay
+         * the entire data chunk, including any continued first Ogg page.
+         */
+        if (timestamp <= FFMAX(wav->ovcm_origin, 0)) {
+            if (avio_seek(s->pb, wav->ovcm_data_start, SEEK_SET) < 0)
+                return AVERROR(EIO);
+            wav->ovcm_last_granule = -1;
+            wav->ovcm_seek_to_start = 1;
+            wav->audio_eof = 0;
+            return 0;
+        }
         /* Vorbis overlap synthesis needs preceding packets after a reset. */
-        const int64_t preroll = FFMAX(ast->codecpar->sample_rate / 2, 8192);
-        const int64_t seek_timestamp = FFMAX(timestamp - preroll, 0);
+        preroll = FFMAX(ast->codecpar->sample_rate / 2, 8192);
+        seek_timestamp = FFMAX(timestamp - preroll, 0);
         index = av_index_search_timestamp(ast, seek_timestamp,
                                           flags | AVSEEK_FLAG_BACKWARD);
         if (index < 0)
@@ -371,6 +404,7 @@ replace_once(
         if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)
             return AVERROR(EIO);
         wav->ovcm_last_granule = -1;
+        wav->ovcm_seek_to_start = 0;
         wav->audio_eof = 0;
         return 0;
     }

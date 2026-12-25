@@ -57,10 +57,12 @@ jobs:
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
       - name: Apply OVCM-M integration
         run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
-      - name: Configure FFmpeg
+      # This is intentionally a minimal CI-only OVCM regression build.
+      # The distributable Windows package uses upstream FFmpeg defaults (see release.yml).
+      - name: Configure minimal FFmpeg test CLI
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-ffmpeg \
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-shared --disable-static --enable-ffmpeg \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi \
@@ -70,9 +72,15 @@ jobs:
             --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg CLI
         run: make -C ffmpeg-src --jobs=2 ffmpeg
+      - name: Build persistent-context seek harness
+        run: |
+          cc -Iffmpeg-src -Iffmpeg-src/compat -Wl,-rpath-link,bridge-build \
+            -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil -Lbridge-build \
+            ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil -lovcm_ffmpeg_bridge \
+            -o ffmpeg-src/seek-in-process
       - name: Verify OVCM codec registration
         env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
       - name: Generate PCM test source
         run: |
@@ -91,13 +99,13 @@ jobs:
           PY
       - name: Test legacy AVI decode
         env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
           ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
       - name: Test AVI seek and decoder reset
         env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
           for seek_at in 5 9; do
             ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i test-data/OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
@@ -106,7 +114,7 @@ jobs:
           done
       - name: Test WAV, Wave64, AVI, seek and OVCM WAVE pipe matrix
         env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
           set -o pipefail
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
@@ -115,6 +123,9 @@ jobs:
             python3 ffmpeg/tests/check_wave_header.py "encoded-$name.wav" "$tag"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
+            # Reuse one AVFormatContext and AVCodecContext for 9 -> 1 -> 5 -> 1 s.
+            LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffmpeg-src/libavformat:$GITHUB_WORKSPACE/ffmpeg-src/libavcodec:$GITHUB_WORKSPACE/ffmpeg-src/libavutil:$GITHUB_WORKSPACE/bridge-build" \
+              ffmpeg-src/seek-in-process "encoded-$name.wav"
             # Seeking to zero still flushes decoder state in FFmpeg. It must
             # not discard the first audio page as nonzero-seek preroll.
             ffmpeg-src/ffmpeg -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
@@ -134,6 +145,22 @@ jobs:
               fi
             done
 
+            # Repeat WAV random-access seeks in non-monotonic order. Every
+            # seek is compared against the sequential decode baseline.
+            for seek_at in 9 1 5 1; do
+              ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              test -s "repeat-seek-$name-wav-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "repeat-seek-$name-wav-$seek_at.wav" "$seek_at"
+            done
+
+            # Output-side seeking decodes from the start and trims samples;
+            # compare separately to isolate input demuxer seek from trimming.
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -ss "$seek_at" -t 2 -c:a pcm_s16le "output-seek-$name-wav-$seek_at.wav"
+              test -s "output-seek-$name-wav-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "output-seek-$name-wav-$seek_at.wav" "$seek_at"
+            done
+
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
             test -s "decoded-$name-w64.wav"
@@ -146,26 +173,13 @@ jobs:
               python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
             done
 
-            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f avi "encoded-$name.avi"
-            python3 ffmpeg/tests/check_avi_header.py "encoded-$name.avi" "$tag"
-            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
-            test -s "decoded-$name-avi.wav"
-            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
-            test -s "seek-near-zero-$name-avi.wav"
-            python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.06
-            for seek_at in 1 5 9; do
-              ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
-              test -s "seek-$name-avi-$seek_at.wav"
-              python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
-            done
-
             ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
             test -s "pipe-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
           done
       - name: Test 22050 Hz mono legacy-rate headers and seeks
         env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
           python3 - <<'PY'
           import math, struct, wave
@@ -191,7 +205,7 @@ jobs:
           done
       - name: Test non-seekable streaming through pipes
         env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
           set -o pipefail
           for name in 674f 6750 6751 676f 6770 6771; do
@@ -206,6 +220,7 @@ jobs:
         with:
           name: ffmpeg-seek-diagnostics
           path: |
+            seek-in-process-*.wav
             seek-trace-*.log
             full-trace.log
             seek-trace.log

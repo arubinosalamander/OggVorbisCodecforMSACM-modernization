@@ -68,7 +68,7 @@ jobs:
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
           python ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Verify FFmpeg configure component names
-        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src --workflow .github/workflows/ffmpeg-windows-package.yml
+        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src --workflow .github/workflows/ffmpeg-windows-package.yml --profile test
       - name: Verify SDL2 Windows audio backends
         run: |
           config=/ucrt64/include/SDL2/SDL_config_windows.h
@@ -79,7 +79,7 @@ jobs:
       - name: Build FFmpeg
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc \
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc --enable-shared --disable-static \
                       --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
                       --enable-indev=dshow \
                       --enable-decoder=ovcm --enable-encoder=ovcm --enable-decoder=vorbis \
@@ -94,19 +94,36 @@ jobs:
                       --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
                       --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
+      - name: Build persistent-context seek harness
+        run: |
+          gcc -Iffmpeg-src -Iffmpeg-src/compat \
+            -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil \
+            ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil \
+            -Lbridge-build -lovcm_ffmpeg_bridge \
+            -o seek-in-process.exe
       - name: Assemble portable package
         run: |
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe ovcm-ffmpeg-test/
+          # FFmpeg is dynamically linked: ship its shared libraries beside the executables.
+          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} ovcm-ffmpeg-test/ \;
           cp /ucrt64/bin/SDL2.dll ovcm-ffmpeg-test/
-          ldd ffmpeg-src/ffplay.exe
-          objdump -p ffmpeg-src/ffplay.exe | grep 'DLL Name'
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
-          # Bundle every MinGW runtime DLL reported by the executable and bridge.
-          # ldd includes transitive dependencies (for example libiconv and zlib).
-          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll /ucrt64/bin/SDL3.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
-            ldd "$binary" || true
-          done | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
+          grep -q '^CONFIG_SHARED=yes' ffmpeg-src/ffbuild/config.mak
+          for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe; do
+            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\.dll'
+          done
+          test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avcodec-*.dll' -print -quit)"
+          test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avformat-*.dll' -print -quit)"
+          test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avutil-*.dll' -print -quit)"
+          # Resolve every FFmpeg/bridge DLL in the build tree and collect transitive UCRT64 dependencies.
+          export PATH="$PWD/bridge-build:$PWD/ffmpeg-src/libavcodec:$PWD/ffmpeg-src/libavformat:$PWD/ffmpeg-src/libavutil:$PWD/ffmpeg-src/libavdevice:$PWD/ffmpeg-src/libavfilter:$PWD/ffmpeg-src/libswscale:$PWD/ffmpeg-src/libswresample:$PATH"
+          {
+            for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe /ucrt64/bin/SDL2.dll bridge-build/*ovcm_ffmpeg_bridge*.dll; do
+              ldd "$binary" || true
+            done
+            while IFS= read -r -d '' dll; do ldd "$dll" || true; done < <(find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -print0)
+          } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
@@ -121,14 +138,43 @@ jobs:
           : > ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
           for dll in ovcm-ffmpeg-test/*.dll; do
             [ -f "$dll" ] || continue
-            package=$(pacman -Qoq "$(cygpath -u "$dll")" 2>/dev/null || true)
-            [ -n "$package" ] || continue
-            pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p' >> ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
-            while IFS= read -r license_file; do
-              [ -f "$license_file" ] || continue
+            basename=$(basename "$dll")
+            case "$basename" in
+              avcodec*.dll|avdevice*.dll|avfilter*.dll|avformat*.dll|avutil*.dll|swresample*.dll|swscale*.dll|libovcm_ffmpeg_bridge*.dll)
+                continue
+                ;;
+            esac
+            package=$(pacman -Qoq "/ucrt64/bin/$basename" 2>/dev/null || true)
+            if [ -z "$package" ]; then
+              echo "No MSYS2 package owns runtime DLL $basename" >&2
+              exit 1
+            fi
+            mapfile -t license_files < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+            if [ "${#license_files[@]}" -eq 0 ]; then
+              if [ "$package" = "mingw-w64-ucrt-x86_64-libidn2" ]; then
+                license_files=(ffmpeg-src/COPYING.LGPLv3 ffmpeg-src/COPYING.GPLv3)
+                printf "Note: libidn2 LGPL-3.0 option selected; GPL-3.0 alternative also included.\n" >> ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
+              else
+                echo "No license files found for runtime package $package ($basename)" >&2
+                exit 1
+              fi
+            fi
+            {
+              printf "DLL: %s\nPackage: %s\n" "$basename" "$package"
+              pacman -Qi "$package" | sed -n '/^Name[[:space:]]*:/p; /^Version[[:space:]]*:/p; /^Licenses[[:space:]]*:/p'
+              printf "\n"
+            } >> ovcm-ffmpeg-test/MSYS2-RUNTIME-LICENSES.txt
+            copied=0
+            for license_file in "${license_files[@]}"; do
+              [ -s "$license_file" ] || continue
               mkdir -p "ovcm-ffmpeg-test/licenses/msys2/$package"
               cp "$license_file" "ovcm-ffmpeg-test/licenses/msys2/$package/"
-            done < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
+              copied=$((copied + 1))
+            done
+            if [ "$copied" -eq 0 ]; then
+              echo "No non-empty license text found for runtime package $package ($basename)" >&2
+              exit 1
+            fi
           done
           printf "FFmpeg source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595cf2b5857f0da925c4e0dd74ea306e5\nFFmpeg version: 9.1\nFFmpeg commit: %s\n" "$(git -C ffmpeg-src rev-parse HEAD)" > ovcm-ffmpeg-test/FFmpeg-SOURCE.txt
           # Ship the exact patched FFmpeg source and diff with the test executable.
@@ -137,12 +183,24 @@ jobs:
           config_log=$(find ffmpeg-src -maxdepth 3 -name config.log -print -quit)
           test -n "$config_log"
           cp "$config_log" ovcm-ffmpeg-test/FFmpeg-CONFIGURE.log
-          tar -czf ovcm-ffmpeg-test/FFmpeg-n9.1-source.tar.gz --exclude=.git -C ffmpeg-src .
+          # Archive a clean patched source tree, not post-build executables/objects from ffmpeg-src.
+          source_tree=$(mktemp -d)
+          git -C ffmpeg-src archive HEAD | tar -x -C "$source_tree"
+          workspace=$(cygpath -u "$GITHUB_WORKSPACE")
+          (
+            cd "$source_tree"
+            git apply --check "$workspace/ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch"
+            git apply "$workspace/ovcm-ffmpeg-test/FFmpeg-OVCM-M.patch"
+          )
+          test -s "$source_tree/libavcodec/ovcmdec.c"
+          test -s "$source_tree/libavcodec/ovcmenc.c"
+          tar -czf ovcm-ffmpeg-test/FFmpeg-n9.1-source.tar.gz --exclude=.git -C "$source_tree" .
+          rm -rf "$source_tree"
           cp ffmpeg/tests/compare_seek.py ovcm-ffmpeg-test/compare_seek.py
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
           ls -lah ovcm-ffmpeg-test
       - name: Test portable package without MSYS2 runtime PATH
-        timeout-minutes: 3
+        timeout-minutes: 10
         run: |
           set -x
           cd ovcm-ffmpeg-test
@@ -163,7 +221,7 @@ jobs:
           ./ffmpeg.exe -devices | grep -i dshow
           ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 OVCM.AVI | grep -i ovcm
           echo "Decode supplied legacy OVCM.AVI fixture"
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-decoded.wav
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 15 -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
           python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback fixture-decoded.wav
           # Verify random access against the supplied legacy AVI fixture too.
@@ -191,6 +249,9 @@ jobs:
             echo "WAV full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
+            # Reuse one AVFormatContext and AVCodecContext for 9 -> 1 -> 5 -> 1 s.
+            PATH="$PWD/../bridge-build:$PWD/../ffmpeg-src/libavformat:$PWD/../ffmpeg-src/libavcodec:$PWD/../ffmpeg-src/libavutil:/ucrt64/bin:/c/Windows/System32:/c/Windows" \
+              ../seek-in-process.exe "encoded-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name.wav"
             # Seeking to zero still flushes decoder state; preserve the first audio page.
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
@@ -211,6 +272,21 @@ jobs:
                 env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-debug-$name-$seek_at.wav" > "seek-debug-$name-$seek_at.log" 2>&1 || true
                 exit 1
               fi
+            done
+            # Repeat input-side random-access seeks in non-monotonic order to
+            # exercise repeated/backward demuxer seeks, not just fresh processes.
+            for seek_at in 9 1 5 1; do
+              echo "WAV repeated seek: $tag at ${seek_at}s"
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              test -s "repeat-seek-$name-wav-$seek_at.wav"
+              python compare_seek.py "decoded-$name.wav" "repeat-seek-$name-wav-$seek_at.wav" "$seek_at"
+            done
+            # Output-side seeking isolates decoder trimming from input demuxer seeking.
+            for seek_at in 1 5 9; do
+              echo "WAV output-side seek: $tag at ${seek_at}s"
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -ss "$seek_at" -t 2 -c:a pcm_s16le "output-seek-$name-wav-$seek_at.wav"
+              test -s "output-seek-$name-wav-$seek_at.wav"
+              python compare_seek.py "decoded-$name.wav" "output-seek-$name-wav-$seek_at.wav" "$seek_at"
             done
             # Exercise OVCM WAVE demuxing from a non-seekable pipe for every tag.
             echo "OVCM WAVE pipe round trip: $tag"

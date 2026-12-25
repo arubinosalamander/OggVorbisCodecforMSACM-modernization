@@ -6,7 +6,7 @@
 3. Read component design/validation documents before changing code.
 
 ## Scope and changes
-- Preserve the original ACM codec and its documentation. Keep modern MFT/CLI, DirectShow and FFmpeg integration changes scoped to their components.
+- Retain the original ACM codec source and documentation as historical/reference material only; do not maintain it as a release product or add ACM-path release tests. The products being modernized are standalone MFT/CLI, DirectShow, and FFmpeg integration.
 - Prefer small, reviewable changes and regression tests. Do not claim a fix until the relevant tests pass on the affected platform.
 - Keep canonical FFmpeg-generated AVI fixture artifacts immutable. DirectShow-specific compatibility transforms must operate only on downloaded test copies after artifact upload.
 - For segment-stop validation, check PCM byte count and final media time, and compare the emitted PCM byte-for-byte with the corresponding prefix of the full-decode baseline.
@@ -16,6 +16,15 @@
 - Do not delete workflow runs, artifacts, releases, branches or issues without explicit approval and a reviewed selection. Preserve linked evidence and active runs.
 - Follow ffmpeg/CI-OPERATIONS.md for CI scope, artifact retention and run-history policy. Documentation-only changes should not trigger full builds.
 - Keep personal information, credentials, machine paths and account identifiers out of committed records.
+
+## Branch lifecycle and handoff
+
+- Maintain `BRANCH-REGISTER.md` on `ffmpeg-integration` as the canonical branch inventory and lifecycle ledger.
+- Before creating a branch, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
+- Before deleting a branch, record its exact HEAD SHA, why its purpose is complete, where its work was handed off (successor commit or merged PR), and the evidence that no unique commits, open PRs, active CI dependencies, or required artifacts remain. Obtain explicit user approval for the specific ref before deletion.
+- After deletion, verify the ref is absent and record the date and evidence. If a ref disappears outside this process, mark it `absent-unverified`; never infer who deleted it or when.
+- Disposition must be explicit: `long-lived`, `archive`, `temporary-delete`, `pending-delete`, or `absent-unverified`. Never delete an archive solely because it is old or behind.
+- Do not create ad hoc fix branches for FFmpeg work; use `ffmpeg-integration`.
 
 ## Documentation ownership
 - PROJECT-STATUS.md: current cross-repository snapshot, priorities, blockers and next actions.
@@ -36,3 +45,9 @@ Update PROJECT-STATUS.md with branch, verified commit/run IDs, current blockers,
 - Next actions in priority order:
 - Operational constraints / pending decisions:
 - Evidence and design links:
+
+## Release continuity rule
+- Treat the top Alpha 5 release decision and live handoff section in PROJECT-STATUS.md as the authoritative current decision record; older dated sections are historical evidence and may be superseded.
+- Do not re-open user-deferred acceptance items (physical FFplay audio, live network input, DirectShow capture) or demand exhaustive player-specific seeking tests for Alpha 5.
+- Do not ask the user to repeat host tests already recorded as completed. Clearly separate automated CI, user-confirmed manual tests, deferred scope, and genuine release blockers.
+- Every continuation must begin by reading the repository handoff documents and checking the actual branch head, open issues, and latest Actions runs. Every session must end by committing updated progress/decisions/blockers to PROJECT-STATUS.md and the relevant issue. Chat history is not the project ledger.

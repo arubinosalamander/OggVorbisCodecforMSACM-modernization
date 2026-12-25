@@ -1,9 +1,9 @@
 # Coordinated three-product release design
 
-Status: implementation design; no release tag is authorized by this document.
-Target source branch: `master`.
-Working integration branch: `ffmpeg-integration` (after promotion, retain it under `ffmpeg-v0.1.0-YYYYMMDD`).
-Provisional version: `v0.1.0-alpha.3` (re-check tag/release inventory immediately before use).
+Status: Alpha 5 release candidate; qualification and release preparation are active on `ffmpeg-integration`. No tag or publication has been created. The exact current branch heads must be reconciled before a release candidate can be produced.
+Release source branch: `master` (canonical).
+Active work branch: `ffmpeg-integration`; frozen snapshot: `ffmpeg-v0.1.0-20261225`.
+Target version: `v0.1.0-alpha.5` (the tag was not found at the 2026-12-26 check; verify again immediately before release).
 
 ## 1. Release objective
 
@@ -15,7 +15,7 @@ Publish one GitHub prerelease containing three independent Windows x64 ZIP downl
 | `vorbis-directshow-x64.zip` | DirectShow filter | `vorbis_dshow.dll`, install/uninstall scripts, usage documentation, Ogg/Vorbis and project license texts |
 | `vorbis-ffmpeg-x64.zip` | FFmpeg 9.1 integration | portable `ffmpeg.exe`, OVCM bridge DLL, only the runtime DLL dependencies required on a clean Windows PATH, usage/compatibility documentation, FFmpeg/Ogg/Vorbis/project and bundled-runtime license notices, pinned source/patch attribution |
 
-These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, configure logs, comparison scripts, or a full FFmpeg source archive to the end-user ZIP. The patch and source attribution required for compliance should be supplied as a concise source/notice bundle or stable source references, not as CI diagnostics.
+These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, comparison scripts, or build-only diagnostics to the end-user ZIP. The FFmpeg package must include `FFmpeg-n9.1-source.tar.gz`: the complete corresponding FFmpeg 9.1 source tree with the exact OVCM patch applied (excluding only `.git` metadata), matching the binaries in that ZIP. Also include the exact patch, immutable upstream commit attribution, and configure recipe. This is the corresponding-source delivery path for the dynamically linked LGPL build; retain the independent legal review gate.
 
 ## 2. Workflow architecture
 
@@ -34,8 +34,9 @@ Use pinned third-party actions consistently with the repository's supply-chain p
 
 - Each package is staged into a dedicated, initially empty directory. The ZIP is created only from that directory; never archive a build tree or test working directory.
 - Generate a manifest containing product version/tag, source commit, architecture, toolchain identity, FFmpeg commit where applicable, and the names/versions/licenses of bundled runtime DLL providers.
-- Derive FFmpeg runtime DLL dependencies from the built executable and bridge, copy only required DLLs, then validate on a Windows runner with MSYS2 runtime directories removed from PATH. The current CI package step is a useful starting point, but its test fixture, test outputs, diagnostics, and source archive must be excluded from release staging.
+- Derive FFmpeg runtime DLL dependencies from the built executables and bridge, copy only required runtime DLLs, then validate on a Windows runner with MSYS2 runtime directories removed from PATH. Keep test fixtures, test outputs, debug diagnostics, and the build tree outside release staging. Include the exact corresponding-source archive as a separately named, explicitly required release file.
 - Include all applicable license texts and notices for every distributed binary. Confirm the exact license obligations for the FFmpeg configuration and each bundled runtime dependency before publishing.
+- The active FFmpeg package design uses `--enable-shared --disable-static` and ships the required FFmpeg 9.1 DLLs (`avcodec`, `avdevice`, `avfilter`, `avformat`, `avutil`, `swresample`, and `swscale`) alongside the OVCM bridge and other required runtime dependencies. The package includes the exact patched corresponding-source archive, OVCM patch, configure recipe/log, LGPL notice, and per-runtime-DLL license inventory. Recheck the actual PE import tables, source archive, and notices in the release candidate, and obtain independent LGPL 2.1 review (tracked in [issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)); do not carry forward the historical static-link conclusion.
 - Do not bundle `test-data/OVCM.AVI` or any other test fixture.
 - Install/uninstall scripts and README files must match the actual files and registration behavior in each ZIP.
 
@@ -50,11 +51,14 @@ A tag is permitted only after all of the following are true on the release-candi
 - MFT/CLI build, tests, COM activation/registration checks, and package checks pass.
 - Upstream FFmpeg FATE result is reviewed. Any exclusions or failures are documented; a workflow merely starting or compiling is not a passing FATE result.
 - All three release ZIPs are built from the same candidate commit, inspected for contents, and tested from extracted clean directories.
+- FFmpeg LGPL 2.1 compliance is documented and independently reviewed for the actual link mode; static-link relinking/source obligations are satisfied.
 - Release notes state the FFmpeg version/configuration limits and preserve DirectShow's alpha-preview status where appropriate.
 
 A green CI run that only uploads a test artifact is not equivalent to a release package qualification. Record run URLs, commit SHAs, artifact names, and test outcomes in the release-candidate checklist.
 
 ## 5. Branch integration policy
+
+**Current state:** PR #6 has already integrated the three-product pipeline into canonical `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. The historical reconciliation procedure below records how that integration was performed; it is not an instruction to create another integration PR. Continue implementation on `ffmpeg-integration`. Do not merge further changes into `master`, create a release tag, or publish without explicit user approval.
 
 - `master` remains the canonical release source. Never tag `ffmpeg-integration`.
 - The observed branch graph is diverged: the feature branch contains substantial integration work while `master` also contains master-only commits. Do not force-push either branch, reset `master`, or discard the master-only history.
@@ -93,7 +97,9 @@ This describes the project work sequence, not a claim that the current Git refs 
 
 Therefore preserve the named historical branches and reconcile missing ancestry/content deliberately; do not assume that branch creation order guarantees parent-child ancestry or discard the behind-side commits.
 
-The operational sequence after FFmpeg qualification is:
+The following was the pre-merge operational sequence and is retained as historical context; PR #6 has since been merged. Any additional promotion now requires explicit user approval.
+
+The operational sequence before the PR #6 merge was:
 1. Refresh and record the exact heads of `master`, `ffmpeg-integration`, and the historical branches.
 2. Prepare the reviewable integration/reconciliation branch from current `master`; merge the completed `ffmpeg-integration` work into it, preserving all 23 master-only commits and resolving overlaps explicitly.
 3. Run the full combined release-candidate matrix on that tree and merge the reviewed PR into `master`. The resulting `master` commit is the sole release source.
@@ -188,3 +194,11 @@ The DirectShow package also includes the Microsoft DirectShow BaseClasses MIT li
 ## FFmpeg live playback scope correction
 
 The Windows FFmpeg package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for speaker playback; the bundled SDL2 Windows configuration includes WASAPI and DirectSound audio drivers, selectable with `SDL_AUDIODRIVER`. FFmpeg enables DirectShow capture, HTTP/HTTPS/TCP/UDP/RTP/RTSP/SDP input, and native Ogg/Vorbis decoding. CI checks the SDL2 backend build flags and protocol/demuxer/decoder registration, then exercises FFplay with SDL's dummy audio backend. Physical speaker playback and actual capture-device operation remain Windows hardware acceptance tests documented in `ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md`. Upstream n9.1 `libavdevice` has no Windows `dsound`/`wasapi` output muxer and no SDL output muxer; these are not standard configure switches. The correct stock live playback command is `ffplay.exe -i ...`, with SDL audio backend selection through `SDL_AUDIODRIVER`, not `ffmpeg.exe -f dsound/wasapi`.
+
+## Alpha 5 release scope amendment — 2026-12-26
+
+The active release target is **Alpha 5 (v0.1.0-alpha.5)**, as explicitly identified by the user after multiple withdrawn near-release attempts. This supersedes the provisional Alpha 3 note at the top of this document. The three-package release architecture remains unchanged.
+
+For this Alpha 5 candidate, physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance are deferred and are **not qualification gates**. The user's confirmed MPC-HC, MPC-BE, and WMP 32/64-bit DirectShow playback is accepted as the manual host evidence. Do not require exhaustive player compatibility or player-specific seek equivalence; document those as known limitations. Do not add tests of the historical ACM driver: it is not a maintained product.
+
+The release still requires the automated three-package/FATE/assembly pipeline and exact ZIP inspection on the final release candidate, plus the independent LGPL 2.1 and bundled-dependency compliance review tracked in issue #10. The active work branch is ffmpeg-integration; reconcile its current state with canonical master under the branch policy before creating the release tag. The intended tag is v0.1.0-alpha.5, subject to confirming it is unused. No merge, tag, or publication is authorized merely by this scope amendment.

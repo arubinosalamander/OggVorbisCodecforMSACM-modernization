@@ -1,6 +1,6 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes remain on `ffmpeg-integration`. No further master merge, tag, or publication without explicit user approval.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
@@ -8,8 +8,8 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 
 - `master` is the canonical branch for release commits and tags.
 - Historical work sequence: `archive/master-legacy` → `directshow-v0.1.0-20261224` → `ffmpeg-integration` → `master`. This is the intended progression; current refs have diverged and their behind-side commits must be reconciled, not discarded.
-- Complete FFmpeg qualification on `ffmpeg-integration`; reconcile it with current `master` through a reviewable integration branch/PR while preserving all 23 master-only commits; merge the validated result into `master` and release only from that resulting `master` commit.
-- After successful integration, rename `ffmpeg-integration` to `ffmpeg-v0.1.0-YYYYMMDD` (use the project version and integration date, not the upstream FFmpeg release number), verify the renamed ref retains the exact old tip, and keep it as a historical snapshot. Do not rename it before integration succeeds.
+- PR #6 has already reconciled and merged the feature into `master`. Continue post-merge fixes on `ffmpeg-integration`; any future master promotion requires explicit user approval.
+- After successful integration, review whether to archive the work line under a versioned snapshot name. `ffmpeg-v0.1.0-20261225` already exists as a frozen snapshot; do not overwrite it. Any rename or deletion requires explicit approval.
 - Never tag `ffmpeg-integration` or a component-only snapshot for a coordinated release.
 - `directshow-v0.1.0-20261224` and the older alpha tags are historical; do not move or reuse them.
 - The original ACM driver is retained in the repository but is not one of the three modernization packages in this release set.
@@ -22,28 +22,28 @@ Every coordinated release must attach all three assets, built from the exact sam
 |---|---|---|
 | `vorbis-mf-transform-x64.zip` | `vorbis_mf.dll`, `vorbis.exe`, `interop_wav.exe`, MFT install/uninstall scripts, README, required licenses | Media Foundation Transform and CLI |
 | `vorbis-directshow-x64.zip` | `vorbis_dshow.dll`, DirectShow install/uninstall scripts, README, project/libogg/libvorbis licenses, and Microsoft DirectShow BaseClasses MIT license | DirectShow filter |
-| `vorbis-ffmpeg-x64.zip` | Portable `ffmpeg.exe`, OVCM bridge DLL, required MinGW runtime DLLs, usage/compatibility notes, FFmpeg and runtime license texts, FFmpeg 9.1 patch/source attribution | FFmpeg 9.1 integration |
+| `vorbis-ffmpeg-x64.zip` | Portable `ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe`, shared FFmpeg DLLs, OVCM bridge DLL, SDL2 and required MinGW runtime DLLs, usage/compatibility notes, exact patched FFmpeg 9.1 corresponding-source archive, OVCM patch, configure recipe/log, and FFmpeg/runtime license texts | FFmpeg 9.1 integration |
 
-Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures such as `test-data/OVCM.AVI`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. The current FFmpeg CI test package is not itself a release package and must be split/cleaned before publication.
+Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures such as `test-data/OVCM.AVI`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
 
 ## Release gates
 
 Before creating a release tag:
 
-1. Finish FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks.
-2. Finish the DirectShow graph, Stop/Run, seek, and A/V timestamp matrices; describe any remaining manual/player compatibility limits accurately.
+1. Finish/confirm FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks. Physical speaker/backend and live network-input acceptance are explicitly deferred for Alpha 5.
+2. Confirm the existing DirectShow graph, Stop/Run, seek, and A/V timestamp CI evidence; describe known player-specific seeking limits accurately. Do not require physical capture-device acceptance or universal player coverage for Alpha 5.
 3. Finish MFT/CLI build, tests, COM registration checks, and package inspection.
-4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg runtime DLL has a corresponding license inventory and license text.
-5. Integrate the validated work into `master`. Run the release-candidate checks against the exact resulting `master` commit.
+4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg/MSYS2 runtime DLL has a corresponding license inventory and license text. Verify the FFmpeg executables dynamically link to the shipped shared DLLs, the exact corresponding source archive matches those binaries and includes the OVCM modifications, and the configure recipe/log is included. Obtain independent LGPL 2.1 legal/compliance review; do not infer legal approval from engineering checks or CI success.
+5. Confirm that the release candidate is based on the already-integrated `master` commit. Do not merge additional work into `master` without explicit approval; run release-candidate checks against the exact approved source commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
-The feature-branch implementation has independent build/package jobs for MFT/CLI, DirectShow, and FFmpeg, a full FFmpeg FATE gate, a ZIP content/provenance validator in the artifact assembly and publish jobs, and a publish job that waits for every gate before attaching all three ZIPs to one GitHub prerelease. The corrected branch run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) passed the original build/FATE/assembly pipeline; the stricter ZIP validator and MSYS2 license-owner lookup are a subsequent change and require a fresh passing run. A partial release must fail rather than publish only whichever component happened to build successfully.
+The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `ffmpeg-integration` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). The current candidate still requires fresh ZIP/import-table/source integrity inspection and independent legal/compliance review; no legal conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
 
 ## Versioning decision
 
 `v0.1.0-alpha.2` is already published and contains the MFT/CLI and DirectShow packages only. It predates the FFmpeg integration and must remain immutable.
 
-**Provisional next version: `v0.1.0-alpha.3`.** Keeping the alpha designation is appropriate for the first coordinated three-component release: FFmpeg support is version-pinned to upstream 9.1, broad real-world compatibility is not yet established, and the remaining FATE/integration gates must pass first. Do not create this tag now. Reassess the version only after the three packages and their release gates are complete; do not promote to a stable version merely because all CI jobs are green.
+**Target next version: `v0.1.0-alpha.5` (user-confirmed Alpha 5 candidate; verify the tag is unused immediately before release).** Keeping the alpha designation is appropriate for the first coordinated three-component release: FFmpeg support is version-pinned to upstream 9.1, broad real-world compatibility is not yet established, and the remaining FATE/integration gates must pass first. Do not create this tag until the independent LGPL/compliance review, source promotion, exact-candidate CI/package inspection, and explicit publication approval are complete. Physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance are explicitly deferred for Alpha 5. Player-specific seek behavior is a documented limitation, not a demand for exhaustive compatibility testing.
 
 ## Publish and verify
 
@@ -52,8 +52,8 @@ From a clone with the final `master` fetched:
 ```sh
 git switch master
 git pull --ff-only origin master
-git tag -a v0.1.0-alpha.3 HEAD -m "v0.1.0-alpha.3"
-git push origin v0.1.0-alpha.3
+git tag -a v0.1.0-alpha.5 HEAD -m "v0.1.0-alpha.5"
+git push origin v0.1.0-alpha.5
 ```
 
 The tag-triggered workflow must build all three packages from that tag, run the required tests, and create a prerelease with these exact assets:
@@ -67,9 +67,8 @@ After publication, verify the workflow succeeded, confirm all three assets are a
 
 The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
 
+## Alpha 5 scope decision — 2026-12-26
 
-## Windows live playback capability
+The user has identified the current candidate as Alpha 5 because multiple prior near-release attempts were withdrawn. This supersedes the provisional Alpha 3 version note above. Alpha 5 explicitly defers physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance. User-confirmed playback in MPC-HC, MPC-BE, and WMP 32/64-bit is accepted as the manual DirectShow host evidence; no additional player-by-player compatibility campaign is required. Seeking differences between players are recorded as a known limitation, not an indefinite release blocker. Do not add ACM-path tests.
 
-The Windows package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for real-time audio/video playback and speaker output; FFprobe inspects stream metadata; FFmpeg includes DirectShow capture input. CI exercises FFplay's decode/audio-render path with SDL's dummy audio backend, but physical speaker playback and actual capture devices require a Windows host with hardware.
-
-Upstream FFmpeg 9.1's `libavdevice` does not provide Windows DirectSound/WASAPI output muxers or an SDL output muxer. These are not standard configure switches. The supported stock playback path is `ffplay.exe -i legacy.avi`. Custom `ffmpeg.exe -f dsound/wasapi` devices would be separate extensions.
+The remaining release blockers are: (1) independent LGPL 2.1 / bundled dependency compliance review in issue #10, (2) reconciliation/promotion of the active ffmpeg-integration candidate to canonical master under the existing branch policy, and (3) fresh coordinated CI and exact three-ZIP inspection against that exact release-candidate commit. Tag v0.1.0-alpha.5 only after the tag is confirmed unused and the user explicitly approves the concrete tag/publication operation.

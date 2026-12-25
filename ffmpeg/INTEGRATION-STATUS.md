@@ -1,5 +1,14 @@
 # FFmpeg integration status
 
+## Current validation — 2026-12-25
+
+- WAV seek fix: PCM-relative decoder positions must not have the Ogg granule origin subtracted a second time. Mode 2 previously lost 576 samples at seek zero.
+- [Windows expanded matrix](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241) passed for all six tags, including non-monotonic and output-side seeks and DirectShow regression. The repeated seek cases use separate FFmpeg processes, not one persistent context.
+- [Coordinated run](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806258): upstream FATE passed; product package staging failed on missing libidn2 license files. [c649282](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/c649282ba87dcd6c764a26d2c1f3308920c0e627) adds a narrow fallback for libidn2; [rerun](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51776138341) is pending.
+- Product builds retain upstream FFmpeg defaults with OVCM added and GPL/nonfree disabled for distribution. Minimal configurations are test-only. See [#14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14).
+- See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for cross-component next actions and [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) for outstanding compliance review. No publication or master promotion is authorized.
+
+
 Last updated: 2026-12-25 (latest CI refresh)
 Working branch: `ffmpeg-integration`
 
