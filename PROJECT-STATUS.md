@@ -46,6 +46,7 @@ Verified release baseline:
 - [Integration tracker / task discussion](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
 - [Independent legal review](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)
 - [v0.1.1 independent review packet](LEGAL-REVIEW-REQUEST-v0.1.1.md)
+- [Documentation synchronization PR #19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) — open; docs-only diff, awaiting review
 
 Historical decision records below are retained as audit evidence. Where they conflict with this top-level handoff, this current section controls.
 
