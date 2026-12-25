@@ -1,5 +1,12 @@
 # Project status and handoff
 
+## Release validator continuation — 2026-12-25
+
+- Commit [6bdc2ffd601051cd6058f4c19511923c2ba425d0](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/6bdc2ffd601051cd6058f4c19511923c2ba425d0) strengthens the release gate: verify gzip CRC and required files in the corresponding-source tarball without extraction, and require each non-FFmpeg runtime DLL's inventoried MSYS2 package to have bundled license text.
+- New coordinated run [51778182713](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51778182713) was pending at snapshot time. The preceding run [51776690477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51776690477) has passed source verification, MFT/CLI packaging and FATE; FFmpeg packaging remains in progress. The new gate requires validation against actual packages before acceptance.
+- Next: inspect all three ZIPs and source archive from the new run, verify runtime license mapping and shared-library closure, then update #2 and #12/#14 as appropriate. #10 legal review and physical Windows acceptance remain separate gates. No release, tag, master merge or branch deletion authorized.
+
+
 ## Next tasks — repository-wide
 
 1. Check the latest coordinated release run, then inspect all three ZIPs and their manifests, runtime dependency closure, source archive and license texts. MFT/CLI artifact 17845601015 inspected: expected binaries, scripts, notices and licenses present; manifest source commit `c686b70c4b6c1bfd0ef4b30e617d64eccb7f3929`, Windows x64. Remaining packages pending. Keep #12 and #14 open until the relevant gates pass.
