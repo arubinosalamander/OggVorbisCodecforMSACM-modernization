@@ -224,19 +224,31 @@ jobs:
         run: cmake --build build-mf --config Release
       - name: Test MFT/CLI
         run: ctest --test-dir build-mf -C Release --output-on-failure
-      - name: Exercise shared PCM test data through all six CLI modes
+      - name: Exercise shared PCM encode source and six compressed-WAVE decoder fixtures
         shell: pwsh
         run: |
           $exe = (Resolve-Path build-mf/Release/vorbis.exe).Path
           $input = (Resolve-Path test-data/input.wav).Path
-          foreach ($mode in @('1','2','3','1p','2p','3p')) {
-            $encoded = "mft-test-$mode.wav"
-            $decoded = "mft-test-$mode-decoded.wav"
-            & $exe -e -i $input -o $encoded -m $mode -q 5
-            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI fixture encode failed: $mode" }
+          $modes = @(
+            @{ Tag = '674f'; Mode = '1' },
+            @{ Tag = '6750'; Mode = '2' },
+            @{ Tag = '6751'; Mode = '3' },
+            @{ Tag = '676f'; Mode = '1p' },
+            @{ Tag = '6770'; Mode = '2p' },
+            @{ Tag = '6771'; Mode = '3p' }
+          )
+          foreach ($item in $modes) {
+            $encoded = "mft-test-$($item.Tag).wav"
+            $decoded = "mft-test-$($item.Tag)-decoded.wav"
+            & $exe -e -i $input -o $encoded -m $item.Mode -q 5
+            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI fixture encode failed: $($item.Tag)" }
             & $exe -d -i $encoded -o $decoded
-            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI fixture decode failed: $mode" }
-            if (!(Test-Path $decoded) -or (Get-Item $decoded).Length -le 44) { throw "MFT/CLI fixture output missing: $mode" }
+            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI round-trip decode failed: $($item.Tag)" }
+            python test-data/tools/validate_pcm_output.py $decoded
+            $fixtureDecoded = "mft-shared-fixture-$($item.Tag).wav"
+            & $exe -d -i "test-data/ovcm-$($item.Tag).wav" -o $fixtureDecoded
+            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI canonical WAVE decode failed: $($item.Tag)" }
+            python test-data/tools/validate_pcm_output.py $fixtureDecoded
           }
       - name: Stage clean MFT/CLI package
         shell: pwsh
