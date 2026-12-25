@@ -58,7 +58,8 @@ Only run this procedure when intentionally creating/replacing canonical data:
    files and the manifest together.
 
 The supported automated maintenance path is the release workflow's
-`workflow_dispatch` input `refresh_test_data=true`. It builds the pinned
+`workflow_dispatch` input `refresh_test_data=true` (or a development-branch
+commit whose subject contains `[refresh-test-data]`). It builds the pinned
 FFmpeg tool, regenerates the WAV/AVIs, validates them, updates the manifest,
 commits the corpus to `development`, and starts a fresh component-validation
 run against the committed data.
