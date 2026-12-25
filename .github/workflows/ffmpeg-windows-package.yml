@@ -18,7 +18,6 @@ on:
       - '!ffmpeg/patches/n9.1/README.md'
       - 'mf-transform/include/**'
       - 'mf-transform/cmake/**'
-      - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
   workflow_dispatch:
@@ -29,6 +28,7 @@ permissions:
 
 jobs:
   windows-package:
+    if: !(github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-test-data]'))
     runs-on: windows-latest
     defaults:
       run:
