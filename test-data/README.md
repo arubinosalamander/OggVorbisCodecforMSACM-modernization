@@ -60,7 +60,7 @@ Only run this procedure when intentionally creating/replacing canonical data:
 
 The supported automated maintenance path is the release workflow's
 `workflow_dispatch` input `refresh_test_data=true` (or a development-branch
-commit whose subject contains `[refresh-test-data]`). Use that marker only for an intentional corpus refresh; it temporarily builds FFmpeg as an authoring tool and then commits the validated fixtures. It builds the pinned
+commit whose subject contains `[refresh-test-data]`). Use that marker only for an intentional corpus refresh. It temporarily builds FFmpeg as an authoring tool, generates all canonical WAV/AVI inputs, validates them, and commits the resulting fixtures. It builds the pinned
 FFmpeg tool, regenerates the WAV/AVIs, validates them, updates the manifest,
 commits the corpus to `development`, and starts a fresh component-validation
 run against the committed data.
