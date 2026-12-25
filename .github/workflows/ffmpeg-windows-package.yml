@@ -6,6 +6,13 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/ffmpeg-windows-package.yml'
+      - '.github/scripts/ffplay_smoke.py'
+      - 'ffmpeg/**'
+      - 'test-data/**'
   push:
     branches: [master, ffmpeg-integration, integration/ffmpeg-release]
     paths:
