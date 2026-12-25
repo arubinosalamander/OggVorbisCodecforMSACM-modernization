@@ -41,6 +41,8 @@ on:
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "LICENSE"
+  workflow_dispatch:
+
   workflow_call:
 
 permissions:
