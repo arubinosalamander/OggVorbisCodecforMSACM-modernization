@@ -21,7 +21,7 @@
 
 ## Branch lifecycle and handoff
 
-- `development` is the active development branch. `master` is reserved for validated release candidates and release tags. Versioned snapshot branches are immutable records, not work branches.
+- `development` is the only routine development branch. `master` is the default/entry-point and release branch; it must carry the current startup instructions, project handoff, branch policy, release policy, and CI branch-management configuration. Synchronize these operating files from `development` through reviewed PRs. Versioned snapshot branches are immutable records, not work branches.
 
 - Maintain `BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger; promote its current copy to `master` with the rest of the operating documentation.
 - Before creating a branch, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
