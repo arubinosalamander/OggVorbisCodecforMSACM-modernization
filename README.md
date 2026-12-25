@@ -4,6 +4,10 @@ This repository preserves the original Windows Audio Compression Manager (ACM) V
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
 
+## Repository startup
+
+When opening this repository, read [Project status and next actions](PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Branch register](BRANCH-REGISTER.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+
 ## Repository-wide handoff
 
 - [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
@@ -15,11 +19,11 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Current integration handoff
 
-The active FFmpeg integration and cross-component validation work is on `ffmpeg-integration`. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
+The active development and cross-component validation work is on `development`. `master` is the release branch and carries these startup instructions; `ffmpeg-v0.1.1-20261226` is the current release snapshot. `ffmpeg-integration` is a legacy branch name and is no longer used for new work. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
-- [Merged master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — merged at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. Post-merge FFmpeg fixes continue only on `ffmpeg-integration`; no further master merge is authorized.
+- [Merged master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — merged at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. Subsequent implementation and validation fixes are made on `development`; validated release candidates are promoted to `master` through the release workflow.
 
 ## Media Foundation Transform and command-line tools
 
@@ -34,7 +38,7 @@ The `mf-transform/` project provides:
 **Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).  
 **Prepared next prerelease:** [Alpha 5 release notes](RELEASE-NOTES-alpha.5.md) — draft notes for the coordinated three-package release; Alpha 5 has not been published.
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The three-package tag-triggered workflow was integrated into master by PR #6; subsequent fixes are on `ffmpeg-integration`. Master validation run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, the upstream FFmpeg FATE gate, and the three-ZIP assembly check; publication was correctly skipped because this was a branch push, not a release tag. The generated ZIPs are temporary CI artifacts, not official GitHub Release assets. The published `v0.1.0-alpha.2` release remains unchanged.
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The three-package tag-triggered workflow was integrated into master by PR #6; subsequent fixes are on `development`. Master validation run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, the upstream FFmpeg FATE gate, and the three-ZIP assembly check; publication was correctly skipped because this was a branch push, not a release tag. The generated ZIPs are temporary CI artifacts, not official GitHub Release assets. The published `v0.1.0-alpha.2` release remains unchanged.
 
 ### Quick CLI examples
 
@@ -72,7 +76,7 @@ The original ACM driver source, installation files, and documentation remain in 
 
 The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. DirectShow is built against the pinned Microsoft BaseClasses revision. FFmpeg uses the pinned 9.1 integration patch and a portable Windows toolchain. CI artifacts are for development/verification and may expire; they are not release assets.
 
-The coordinated release workflow is implemented on `ffmpeg-integration`; the target remains three independent ZIPs built from the same tagged `master` commit:
+The coordinated release workflow is maintained from `development`; the target remains three independent ZIPs built from the same tagged `master` commit:
 
 - `vorbis-mf-transform-x64.zip`
 - `vorbis-directshow-x64.zip`

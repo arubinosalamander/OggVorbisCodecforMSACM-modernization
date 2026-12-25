@@ -2,7 +2,7 @@ name: Actions retention dry-run
 
 on:
   push:
-    branches: [ffmpeg-integration]
+    branches: [development]
     paths:
       - '.github/scripts/prune-actions-runs.ps1'
       - '.github/scripts/prune-actions-artifacts.ps1'
@@ -31,7 +31,7 @@ jobs:
         run: |
           pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 \
             -Repository "$GITHUB_REPOSITORY" \
-            -Branch ffmpeg-integration \
+            -Branch development \
             -KeepPerWorkflow 20
       - name: Review artifact retention candidates (dry-run only)
         env:
@@ -39,5 +39,5 @@ jobs:
         run: |
           pwsh -NoProfile -File .github/scripts/prune-actions-artifacts.ps1 \
             -Repository "$GITHUB_REPOSITORY" \
-            -Branch ffmpeg-integration \
+            -Branch development \
             -KeepPerName 3

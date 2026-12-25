@@ -10,7 +10,7 @@
 
 
 Last updated: 2026-12-25 (latest CI refresh)
-Working branch: `ffmpeg-integration`
+Working branch: `development`
 
 This is the technical handoff log for FFmpeg integration and the related DirectShow playback/seek work. Record only technical findings, code changes, test results, and CI links. Do not add personal or account-identifying information.
 
@@ -117,7 +117,7 @@ The baseline inventory on 2026-12-24 contained 1,478 workflow runs and 1,032 art
 
 CI consolidation validation: Patch Check #264 passed; MFT #464 passed; optimized Windows package #236 and Linux runtime #337 are running. Windows #232 passed package/runtime and is running DirectShow graph tests; retain it as source-fix evidence. Windows #233 is redundant and should be cancelled manually. See [CI operations](CI-OPERATIONS.md) for cleanup procedure and current inventory.
 
-Workflow history has a separate dry-run-first helper at [`.github/scripts/prune-actions-runs.ps1`](../.github/scripts/prune-actions-runs.ps1). It scopes to `ffmpeg-integration`, retains the newest 20 completed runs per workflow, all active runs, and all run IDs linked from local Markdown plus issues #2/#3. Run it only after artifact cleanup; deleting a workflow run also deletes its logs and remaining attached artifacts.
+Workflow history has a separate dry-run-first helper at [`.github/scripts/prune-actions-runs.ps1`](../.github/scripts/prune-actions-runs.ps1). It scopes to `development`, retains the newest 20 completed runs per workflow, all active runs, and all run IDs linked from local Markdown plus issues #2/#3. Run it only after artifact cleanup; deleting a workflow run also deletes its logs and remaining attached artifacts.
 
 
 ## DirectShow generated-AVI graph test failure and targeted validation

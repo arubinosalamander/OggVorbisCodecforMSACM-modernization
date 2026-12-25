@@ -1,3 +1,49 @@
+# Project status and next actions — 2026-12-26
+
+## Repository startup / immediate handoff
+
+This is the repository entry point. On every fresh load:
+1. Read this file, then [README.md](README.md), [AGENTS.md](AGENTS.md), and [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
+2. Verify the live GitHub refs, open Issues/PRs, and latest Actions runs; this file is a handoff, not live telemetry.
+3. Switch to **`development`** before routine work. Do not commit routine work to `master` or the legacy `ffmpeg-integration` branch.
+4. Read the relevant component design and test documentation, perform the task, and update this file plus the relevant GitHub Issue before ending the session.
+
+## Branch roles
+
+- **`development`** — only active work branch for implementation, maintenance, docs, and CI changes.
+- **`master`** — default/entry-point and release branch. Keep this file, README, AGENTS, branch register, release policy, and CI branch-management configuration synchronized from `development` through reviewed, history-preserving PRs. Do not do routine engineering here.
+- **`ffmpeg-v0.1.1-20261226`** — immutable snapshot of the release code baseline.
+- **`ffmpeg-integration`** — legacy branch name; do not use for new work. Deletion is a separate cleanup requiring verification.
+- **`ffmpeg-v0.1.0-20261225`** — historical snapshot; do not modify.
+
+Verified release baseline:
+- `master`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
+- `ffmpeg-v0.1.1-20261226`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
+- `ffmpeg-integration` (legacy): `2b9d85b9fb350f6175425e67de009e53e57f035e`
+
+`development` has advanced beyond this baseline with operating-documentation and CI branch-management changes. The compare to `master` shows no product source, codec, test implementation, or release payload changes; the changed files are limited to workflow branch filters, DirectShow fixture lookup, retention defaults, and operating/release documentation.
+
+## Task board / next actions
+
+1. **In progress — CI on renamed work branch.** Coordinated validation [51811295749](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811295749): source verification and MFT package passed; FFmpeg FATE and Windows FFmpeg package remain running. Separate FFmpeg Linux runtime [51811106333](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811106333), patch check [51811099471](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811099471), MFT [51811119632](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811119632), and stream-copy regression [51811087085](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811087085) passed. DirectShow [51811295720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811295720) failed before tests because its fixture artifact was unavailable; rerun after the package workflow completes.
+2. **In progress — synchronize repository entry-point docs and CI management to `master`.** Review the docs/CI-only diff from `development`, merge through a PR, then verify the files and branch instructions on `master`. No backup branch is required for this documentation/CI configuration synchronization.
+3. **Blocked — independent LGPL 2.1 / bundled-dependency review.** Track in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). Engineering checks are not legal approval.
+4. **After CI passes — inspect all three release ZIPs** from the exact candidate commit; do not use artifacts from older commits as evidence for the current candidate.
+5. **Release gate — tag/publication.** Do not create the Alpha 5 tag or publish without all gates and explicit release authorization.
+
+## Evidence and operating records
+
+- [Branch register](BRANCH-REGISTER.md)
+- [Release design](RELEASE-DESIGN.md)
+- [Release checklist](RELEASING.md)
+- [CI operations](ffmpeg/CI-OPERATIONS.md)
+- [Integration tracker / task discussion](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
+- [Independent legal review](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)
+
+Historical decision records below are retained as audit evidence. Where they conflict with this top-level handoff, this current section controls.
+
+---
+
 # Alpha 5 release decision and live handoff — 2026-12-26
 
 **Release target: Alpha 5 (v0.1.0-alpha.5).** The user explicitly identifies the current release candidate as Alpha 5 because multiple previous near-release attempts were withdrawn. Do not relabel this candidate Alpha 3 or Alpha 4. This is a release-readiness checkpoint, not authorization to tag, merge, or publish.

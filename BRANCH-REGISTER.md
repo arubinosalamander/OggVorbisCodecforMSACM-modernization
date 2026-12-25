@@ -1,7 +1,7 @@
 # Branch register and lifecycle handoff
 
-Snapshot: 2026-12-25  
-Canonical registry: this file on `ffmpeg-integration`. Update it before creating or deleting any branch.
+Snapshot: 2026-12-26  
+Canonical registry: this file on `development`; keep the current copy synchronized to `master` through the operating-documentation PR. Update it before creating or deleting any branch.
 
 ## Operating rule
 
@@ -41,11 +41,15 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
 |---|---|---|---|
-| `master` | Canonical integration baseline. Contains PR #6 and PR #7. | Receives only explicitly approved integrations from `ffmpeg-integration`. | `long-lived`; never delete. |
-| `ffmpeg-integration` | Active work line for FFmpeg and coordinated cross-component validation. All ongoing implementation and CI fixes stay here; do not spawn ad hoc fix branches. | Candidate changes may be proposed to `master` only with explicit approval. | `long-lived`; current work branch. |
-| `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `ffmpeg-integration` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
-| `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison. | No successor; read-only reference. | `archive`; retain. |
-| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `ffmpeg-integration`. | `archive`; retain as historical evidence. |
+| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
+| `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
+| `ffmpeg-integration` | Legacy name for the former active work line; its HEAD remains `2b9d85b9fb350f6175425e67de009e53e57f035e`; `development` has since advanced with branch-policy, documentation, and CI-trigger updates. | `development` is the replacement. | `pending-delete`; remove only after confirming no open PR/workflow dependency and after deletion capability is available. |
+| `ffmpeg-v0.1.1-20261226` | Release snapshot matching `master` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `master` release candidate baseline. | `archive`; retain unchanged. |
+| `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `development` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
+| `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison; HEAD `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238`. | No successor; read-only reference. | `archive`; retain. |
+| `archive/master-20261226` | Backup of the pre-reconciliation master at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Superseded by the reconciled release line; read-only recovery point. | `archive`; retain. |
+| `archive/ffmpeg-integration-20261226` | Backup of the pre-reconciliation development line at `ebb07879ac718839f7767f416419410bac1d939b`. | Superseded by `development`; read-only recovery point. | `archive`; retain. |
+| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
 | `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `ffmpeg-integration`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
 
 ## Previously tracked cleanup candidates
@@ -63,5 +67,7 @@ The following refs were previously reported as cleanup candidates, but were abse
 - PR #7: merged; merge commit `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
 - The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
 - No new branch was created to finish PR #7 or establish this policy.
-- Current extant refs verified: `archive/master-legacy`, `directshow-v0.1.0-20261224`, `ffmpeg-integration`, `ffmpeg-v0.1.0-20261225`, `master`.
-- Next branch operation: none currently authorized.
+- Current extant refs verified 2026-12-26: `archive/ffmpeg-integration-20261226`, `archive/master-20261226`, `archive/master-legacy`, `development`, `directshow-v0.1.0-20261224`, `ffmpeg-integration` (legacy), `ffmpeg-v0.1.0-20261225`, `ffmpeg-v0.1.1-20261226`, `master`.
+- 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its starting HEAD matched `master` and `ffmpeg-v0.1.1-20261226`. Subsequent operating-documentation and CI branch-filter commits are intentionally maintained on `development` and synchronized to `master` through reviewed PRs.
+- The legacy `ffmpeg-integration` ref remains present because the available GitHub write interface exposes branch creation/update but not branch deletion. Its HEAD is the pre-rename baseline `2b9d85b9`; `development` has since advanced. Deletion remains a cleanup item, not the active work target.
+- Next: continue development only on `development`; inspect CI for the current shared HEAD and proceed with the next release-readiness task, independent legal review.

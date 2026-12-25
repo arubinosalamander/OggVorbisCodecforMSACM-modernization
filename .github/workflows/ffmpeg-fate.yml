@@ -2,7 +2,7 @@ name: FFmpeg 9.1 upstream FATE
 
 on:
   push:
-    branches: [master, ffmpeg-integration]
+    branches: [master, development]
     paths:
       - '.github/workflows/ffmpeg-fate.yml'
       - 'ffmpeg/patches/n9.1/**'

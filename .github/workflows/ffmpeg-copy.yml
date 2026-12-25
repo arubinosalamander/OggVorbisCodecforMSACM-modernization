@@ -2,7 +2,7 @@ name: FFmpeg OVCM WAV stream-copy regression
 
 on:
   push:
-    branches: [ffmpeg-integration]
+    branches: [development]
     paths:
       - '.github/workflows/ffmpeg-copy.yml'
       - 'ffmpeg/patches/n9.1/**'

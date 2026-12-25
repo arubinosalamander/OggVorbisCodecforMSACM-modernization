@@ -1,17 +1,19 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes remain on `ffmpeg-integration`. No further master merge, tag, or publication without explicit user approval.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
 ## Branch and source policy
 
-- `master` is the canonical branch for release commits and tags.
-- Historical work sequence: `archive/master-legacy` → `directshow-v0.1.0-20261224` → `ffmpeg-integration` → `master`. This is the intended progression; current refs have diverged and their behind-side commits must be reconciled, not discarded.
-- PR #6 has already reconciled and merged the feature into `master`. Continue post-merge fixes on `ffmpeg-integration`; any future master promotion requires explicit user approval.
-- After successful integration, review whether to archive the work line under a versioned snapshot name. `ffmpeg-v0.1.0-20261225` already exists as a frozen snapshot; do not overwrite it. Any rename or deletion requires explicit approval.
-- Never tag `ffmpeg-integration` or a component-only snapshot for a coordinated release.
-- `directshow-v0.1.0-20261224` and the older alpha tags are historical; do not move or reuse them.
+- `development` is the active development branch for implementation, maintenance, documentation, and CI fixes.
+- `master` is the default/entry-point and release branch. It carries current startup instructions and task handoff so fresh repository loads lead contributors to `development`.
+- Keep operational documentation, branch policy, and CI branch-management changes synchronized to `master` through small, reviewed, history-preserving PRs. Routine engineering work remains on `development`.
+- Promote product/release changes from `development` to `master` only after applicable validation gates and explicit release approval; do not use force-push or reset.
+- `ffmpeg-v0.1.1-20261226` is the release snapshot for the current candidate. `ffmpeg-v0.1.0-20261225` and older snapshots are immutable historical references.
+- `ffmpeg-integration` is a legacy branch name. Do not commit new work there; the active successor is `development`.
+- Never tag the development branch or a component-only snapshot for a coordinated release. Create the coordinated release tag on the approved `master` commit only.
+- `directshow-v0.1.0-20261224` and older alpha tags are historical; do not move or reuse them.
 - The original ACM driver is retained in the repository but is not one of the three modernization packages in this release set.
 
 ## Release package set
@@ -37,7 +39,7 @@ Before creating a release tag:
 5. Confirm that the release candidate is based on the already-integrated `master` commit. Do not merge additional work into `master` without explicit approval; run release-candidate checks against the exact approved source commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
-The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `ffmpeg-integration` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). The current candidate still requires fresh ZIP/import-table/source integrity inspection and independent legal/compliance review; no legal conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
+The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `development` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). The current candidate still requires fresh ZIP/import-table/source integrity inspection and independent legal/compliance review; no legal conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
 
 ## Versioning decision
 
@@ -71,4 +73,4 @@ The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN
 
 The user has identified the current candidate as Alpha 5 because multiple prior near-release attempts were withdrawn. This supersedes the provisional Alpha 3 version note above. Alpha 5 explicitly defers physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance. User-confirmed playback in MPC-HC, MPC-BE, and WMP 32/64-bit is accepted as the manual DirectShow host evidence; no additional player-by-player compatibility campaign is required. Seeking differences between players are recorded as a known limitation, not an indefinite release blocker. Do not add ACM-path tests.
 
-The remaining release blockers are: (1) independent LGPL 2.1 / bundled dependency compliance review in issue #10, (2) reconciliation/promotion of the active ffmpeg-integration candidate to canonical master under the existing branch policy, and (3) fresh coordinated CI and exact three-ZIP inspection against that exact release-candidate commit. Tag v0.1.0-alpha.5 only after the tag is confirmed unused and the user explicitly approves the concrete tag/publication operation.
+The remaining release blockers are: (1) independent LGPL 2.1 / bundled dependency compliance review in issue #10, (2) reconciliation/promotion of the active development candidate to canonical master under the existing branch policy, and (3) fresh coordinated CI and exact three-ZIP inspection against that exact release-candidate commit. Tag v0.1.0-alpha.5 only after the tag is confirmed unused and the user explicitly approves the concrete tag/publication operation.

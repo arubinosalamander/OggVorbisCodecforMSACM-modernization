@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [master, ffmpeg-integration]
+    branches: [master, development]
     paths:
       - 'ffmpeg/patches/n9.1/**'
       - 'ffmpeg/bridge/**'
