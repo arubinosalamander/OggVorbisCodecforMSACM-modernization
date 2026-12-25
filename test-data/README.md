@@ -11,7 +11,7 @@ the same committed files; ordinary CI must not synthesize replacement inputs. Th
   the CLI and FFmpeg matrices use the full recording.
 - `ovcm-674f.avi`, `ovcm-6750.avi`, `ovcm-6751.avi`,
   `ovcm-676f.avi`, `ovcm-6770.avi`, `ovcm-6771.avi`: six AVIs containing
-  the same changing video track and one of the six supported OVCM audio tags.
+  the same changing video track and one of the six supported OVCM audio tags. The validator requires identical video payloads, audio format, and aligned duration across all six files.
 - `manifest.json`: media properties, audio-page/video-frame counts, a shared video-frame digest proving all six AVIs contain identical moving-picture content, and SHA-256 checksums for every canonical file.
 
 The files are synthetic and contain no third-party voice library or copyrighted
