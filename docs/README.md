@@ -33,7 +33,7 @@ Original ACM distribution documents and installer metadata belong in `legacy/`. 
 
 ## Release notes
 
-Version-specific release notes belong in `docs/releases/`. They are historical records, not current project status. The GitHub Release page and the repository release-note file should describe the same version and package set.
+Version-specific release notes belong in `docs/releases/`. They are historical records, not current project status. The GitHub Release page is the publication record. When a version has a maintained repository release-note file, keep it aligned with the published page and package set; historical drafts must be labeled as unpublished.
 
 ## Release package documentation
 
