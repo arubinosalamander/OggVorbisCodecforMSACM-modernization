@@ -29,7 +29,6 @@ typedef struct OVCMDecoderContext {
     ovcm_decoder *decoder;
     uint32_t tag;
     uint32_t average_bytes_per_second;
-    int debug_packets;
 } OVCMDecoderContext;
 
 static int ovcm_valid_tag(uint32_t tag)
@@ -130,27 +129,12 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         av_dict_free(&dict);
     }
 
-    if (s->debug_packets < 12 && avpkt->size >= 27 &&
-        !memcmp(avpkt->data, "OggS", 4)) {
-        av_log(avctx, AV_LOG_WARNING,
-               "OVCM decode input tag=%04x serial=%d seq=%u granule=%lld pts=%lld size=%d\\n",
-               s->tag, (int32_t)AV_RL32(avpkt->data + 14),
-               AV_RL32(avpkt->data + 18),
-               (long long)AV_RL64(avpkt->data + 6),
-               (long long)avpkt->pts, avpkt->size);
-        s->debug_packets++;
-    }
     ret = ovcm_decoder_push(s->decoder, avpkt->data, avpkt->size,
                             &pcm, &pcm_size, &first_sample);
     if (ret < 0) {
         av_log(avctx, AV_LOG_ERROR, "OVCM-M decode failed: %s\n",
                ovcm_bridge_last_error());
         return AVERROR_INVALIDDATA;
-    }
-    if (first_sample >= 0) {
-        av_log(avctx, AV_LOG_WARNING,
-               "OVCM decode output first_sample=%lld pcm_bytes=%zu pts=%lld\\n",
-               (long long)first_sample, pcm_size, (long long)avpkt->pts);
     }
     if (!pcm_size) {
         ovcm_bridge_free(pcm);
