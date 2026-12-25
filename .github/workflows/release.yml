@@ -48,7 +48,7 @@ on:
   workflow_dispatch:
     inputs:
       refresh_test_data:
-        description: "Regenerate and validate the shared AVI/WAV corpus, then commit it to development"
+        description: "Regenerate and validate PCM, compressed-WAVE, and AVI corpus inputs, then commit them to development"
         required: false
         type: boolean
         default: false
