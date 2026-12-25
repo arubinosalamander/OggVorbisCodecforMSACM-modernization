@@ -148,7 +148,7 @@ jobs:
           cd ovcm-ffmpeg-test
           set -o pipefail
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
-          python -c 'import os, subprocess, ctypes; ctypes.windll.kernel32.SetErrorMode(0x8003); env=os.environ.copy(); env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-version"], timeout=15, check=True, env=env)'
+          python -c 'import os, subprocess, ctypes; ctypes.windll.kernel32.SetErrorMode(0x8003); env=os.environ.copy(); env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; env["FFREPORT"]="file=ffplay-report.log:level=48"; p=subprocess.Popen(["./ffplay.exe","-report","-version"], env=env); exec("try:\n p.wait(timeout=15)\nexcept subprocess.TimeoutExpired:\n subprocess.run([os.path.join(env[\"SystemRoot\"],\"System32\",\"tasklist.exe\"),\"/v\",\"/fi\",\"PID eq \"+str(p.pid)])\n p.kill()\n p.wait()\n raise\n"); print("ffplay exit",p.returncode); p.check_returncode()'
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
