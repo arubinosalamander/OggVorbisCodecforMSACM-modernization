@@ -4,6 +4,12 @@
 
 - The dedicated Linux copy matrix [51762439834](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439834) passed all six OVCM tags for both `-c copy` and `-c:a copy -tag:a`: compressed Ogg data and WAVEFORMATEX/extradata are byte-identical; decoded PCM is byte-identical. This verifies the serial -1 pseudo-CBR page timestamp fix.
 - The same workflow now has a Windows x64 copy job. Run [51762774358](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762774358): Linux job passed; Windows bridge build and patch application passed, with focused FFmpeg configure/build/copy checks still in progress.
+- Commit [b76a11fcd180eba27c7499a84b276500f006630d](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/b76a11fcd180eba27c7499a84b276500f006630d) separates the two patcher anchors correctly: W64 uses the `avio_seek(data_ofs)` anchor; RIFF/WAV uses the preceding metadata-conversion block. This avoids the duplicate-anchor/argument issue in the first internal-normalization attempt. New validation runs are queued:
+  - [Patch check 51763309078](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763309078)
+  - [Linux runtime 51763309087](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763309087)
+  - [Copy regression 51763308889](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763308889)
+  - [Windows package 51763308987](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763308987)
+  - [Coordinated release 51763308923](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763308923)
 - Commit [603c4580e6cb284191345dfc210f87b44727fb58](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/603c4580e6cb284191345dfc210f87b44727fb58) now normalizes OVCM's internal `codecpar->block_align=0` before generic packet sizing in both WAV and Wave64 demuxers, while preserving the CLI-compatible on-disk `nBlockAlign=1`. Validation is running:
   - [Patch application/idempotency/compile 51763143964](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763143964)
   - [Linux six-tag seek runtime 51763143883](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763143883)
