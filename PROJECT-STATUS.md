@@ -413,3 +413,8 @@ FFmpeg artifact details: 39 top-level DLLs exactly match the manifest; all 42 EX
 The hardware acceptance procedure now includes a result-record template, per-backend/network/capture pass criteria, and evidence-handling guidance in [WINDOWS-LIVE-PLAYBACK-TEST.md](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/blob/ffmpeg-integration/ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md), commit [debbc30](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/debbc307dc95e57e67410d85fc5d2e05df9730c2).
 
 Remaining blockers: independent LGPL/compliance review and actual Windows hardware/network/capture acceptance. CI and artifact checks are complete for this candidate, but do not substitute for those external gates. No master update, tag, release publication, or branch cleanup was performed.
+
+
+## Follow-up CI for hardware-test documentation — 2026-12-25
+
+The hardware acceptance record was added in commit [debbc30](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/debbc307dc95e57e67410d85fc5d2e05df9730c2), which also triggered the path-filtered workflows. Linux runtime [51801347388](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51801347388) passed. Windows package [51801347356](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51801347356) is in clean-PATH runtime testing. Coordinated run [51801347370](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51801347370): source verification and MFT/CLI passed; FFmpeg package is compiling and upstream FATE is synchronizing samples. Do not count the latter two as passes until complete.
