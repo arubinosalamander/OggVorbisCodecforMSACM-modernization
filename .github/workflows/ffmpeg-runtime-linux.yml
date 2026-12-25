@@ -92,7 +92,7 @@ jobs:
             input="test-data/ovcm-$name.wav"
             output="shared-wav-decoded-$name.wav"
             ffmpeg-src/ffmpeg -y -v error -i "$input" -c:a pcm_s16le "$output"
-            python3 ffmpeg/tests/validate_pcm_output.py "$output"
+            python3 test-data/tools/validate_pcm_output.py "$output"
           done
       - name: Test shared six-tag AVI corpus decode and seek
         env:
