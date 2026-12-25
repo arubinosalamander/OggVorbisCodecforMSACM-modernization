@@ -1,6 +1,6 @@
 param(
     [string]$Repository = "",
-    [string]$Branch = "ffmpeg-integration",
+    [string]$Branch = "development",
     [int]$KeepPerName = 3,
     [switch]$Apply
 )
