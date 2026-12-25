@@ -1,6 +1,7 @@
-"""DirectShow-only AVI fixture experiment for the 0x674f segment-stop probe.
+"""Prepare an encoded OVCM AVI for the canonical cross-component test corpus.
 
-The canonical FFmpeg VBR fixtures are downloaded afresh and are never changed.
+This is run only during corpus authoring. The prepared AVI is then committed
+and consumed unchanged by FFmpeg, Media Foundation/CLI, and DirectShow tests.
 """
 import struct
 import sys
