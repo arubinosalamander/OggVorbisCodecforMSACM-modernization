@@ -82,7 +82,7 @@ The coordinated release workflow is maintained from `development`; the target re
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow plus the FFmpeg fixture-producing package, without MFT or FATE; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis and shared decoder-header changes run all affected components. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all three package/test jobs and publish only after the complete gate succeeds.
+Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis and shared decoder-header changes run all affected components. All three components consume the committed WAV/AVI corpus in `test-data/`; they do not generate test inputs from another component's build. Changes under `test-data/` trigger independent corpus validation and all three consumer test suites. The corpus is regenerated only through the explicit `refresh_test_data` maintenance workflow. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all three package/test jobs and publish only after the complete gate succeeds.
 
 See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
