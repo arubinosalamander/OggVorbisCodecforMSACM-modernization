@@ -1,5 +1,15 @@
 # Project status and handoff
 
+## Latest continuation update — FFmpeg product feature policy (2026-12-25)
+
+- User clarified the intended scope: add OVCM to FFmpeg without arbitrarily reducing FFmpeg's existing capabilities. Issue [#14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14) tracks restoring the normal upstream feature profile in the distributable product.
+- Commit [95d90fdd32b1dd6d6f43c593c401af15a645acc7](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/95d90fdd32b1dd6d6f43c593c401af15a645acc7) removes `--disable-everything` and the hand-maintained component allowlist from the Windows product configure command. It keeps LGPL policy exclusions (`--disable-gpl --disable-nonfree`), shared DLL linking, FFmpeg tools, SDL2/DirectShow integration, and explicit OVCM encoder/decoder enablement. NASM is installed so normal x86 assembly optimizations are not disabled.
+- The Linux runtime workflow retains its small component set strictly as a focused CI test profile; a comment now explicitly separates it from the distributable product build.
+- The package now records a generated `FFmpeg-FEATURES.txt` inventory, declares the upstream-default feature profile in its manifest, and smoke-tests representative H.264 decode, AAC encode, MP4 mux, Matroska demux, scale/aresample filters, network protocols, and OVCM registration. The release ZIP validator rejects `--disable-everything` in the product recipe/log and checks the feature inventory.
+- `ffmpeg/README.md` now documents the distinction between the minimal Linux test profile and the full-default Windows product profile. Optional external-library integrations remain dependent on build-environment availability; GPL/nonfree components remain excluded by explicit distribution policy.
+- The preceding WAV seek regression CI run [51760846368](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51760846368) completed successfully, including the all-six-tag WAV seek matrix. Coordinated run [51760846287](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51760846287) has MFT/CLI and source verification passed; the FFmpeg package build and upstream FATE build were still in progress at last inspection. These runs predate commit 95d90fd and do not validate the new full-default product build.
+- No merge, tag, publication, or branch operation was performed. The new full-default product build must pass its Windows package smoke, dependency/license staging, FATE, DirectShow, and release-assembly checks before this change is accepted.
+
 ## Latest verified continuation — 2026-12-25
 
 - Coordinated run [51751475464](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51751475464) completed successfully: source guard, FFmpeg shared-DLL package, MFT/CLI package, upstream FFmpeg FATE suite, DirectShow package, and release-assembly check all passed. The tag-only publish job was skipped on this branch push. No tag or publication occurred.
@@ -11,9 +21,11 @@
 
 ### Active task queue (refreshed 2026-12-25)
 0. Investigate FFmpeg-generated OVCM WAV seek regression ([issue #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12)). Added repeated non-monotonic input seeks and output-side `-ss` PCM comparisons for all six tags in commit `822a17322a94b28cc582540bfa9f0b1fe218e26d`. Removed the unrelated AVI-specific test expansion in commit `71fb648da5f5cee1fe772ae576592da957239d7f`. CI is running on the latest branch commit; do not claim tests pass until it completes.
-1. Obtain qualified LGPL 2.1 compliance/legal review before public distribution. Issue #10 remains open pending this review.
-2. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
-3. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval.
+1. Restore and validate the full upstream FFmpeg default feature profile in the distributable Windows package ([issue #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)); latest implementation commit 95d90fd, CI pending.
+2. Diagnose and support OVCM WAV stream copy with `-c:a copy` ([issue #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13)).
+3. Obtain qualified LGPL 2.1 compliance/legal review before public distribution. Issue #10 remains open pending this review.
+4. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
+5. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval.
 
 ---
 
