@@ -9,7 +9,7 @@ The original ACM implementation and its documentation are retained. The MFT and 
 - [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
 - [Release design](RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
-- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.
+- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.\n- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
 - [Branch register](BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
 - [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 
