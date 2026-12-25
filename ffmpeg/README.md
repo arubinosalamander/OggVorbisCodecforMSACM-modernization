@@ -249,6 +249,7 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
       stdout pipes for all six tags, including EOF drain (Linux runtime CI).
 - [x] WAV/Wave64/AVI seek and preroll at multiple timestamps across all six
       tags, comparing seeked PCM against the corresponding full-decode segment.
+- [ ] A stricter FFmpeg API regression now exercises 9→1→5→1 second seeks with one persistent `AVFormatContext` and `AVCodecContext`. The initial version failed when it decoded the reference to EOF on the same decoder before seeking; the harness now builds the reference on a separate context so the seek session tests repeated random access without conflating EOF-reset behavior. Cross-platform reruns are pending; do not treat the earlier fresh-process CLI matrix as evidence for this additional lifecycle test.
 - [x] Legacy AVI fixture decoding and repeated seek/reset behavior.
 - [x] 22050 Hz mono legacy-rate WAVE headers and seek comparison for all six tags;
       the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
