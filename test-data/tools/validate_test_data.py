@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the canonical shared PCM WAV and six video-bearing OVCM AVI fixtures."""
+"""Validate canonical PCM, six compressed OVCM WAVE fixtures, and six OVCM AVI fixtures."""
 from __future__ import annotations
 import argparse
 import hashlib
