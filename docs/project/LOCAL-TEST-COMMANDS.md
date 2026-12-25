@@ -217,4 +217,4 @@ DirectShow capture デバイスの列挙と入力確認:
 - MFT / DirectShow の COM 登録は管理者権限とシステム変更を伴います。テスト後は必ず登録解除してください。
 - テスト入力・出力ファイルは作業用ディレクトリに置き、元 fixture や canonical test artifact を上書きしないでください。
 - FFmpeg Windows product package は通常の upstream configure feature set を基礎にする一方、Linux runtime workflow は最小構成の regression build です。両者の configure profile を同一視しないでください。
-- 実機 acceptance の記録項目と PASS / FAIL / NOT TESTED の判定は [Windows live playback test guide](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md) を参照してください。
+- 実機 acceptance の記録項目と PASS / FAIL / NOT TESTED の判定は [Windows live playback test guide](../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md) を参照してください。
