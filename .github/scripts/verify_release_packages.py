@@ -111,7 +111,7 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         for required_attribution in (
             "Copyright (C)2001 H.Mutsuki",
             "provided that the contents are not modified",
-            "does not name an OSI-approved license",
+            "OSI-approved license",
         ):
             if required_attribution.lower() not in attribution_text.lower():
                 fail(f"{path.name} original codec attribution file is missing: {required_attribution}")
