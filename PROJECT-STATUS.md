@@ -16,7 +16,7 @@ The user declined an independent external legal review. Issue #10 is being close
 
 ## Change-aware CI behavior — 2026-12-26
 
-The coordinated release workflow now classifies changed paths before scheduling expensive jobs. A change limited to `.github/scripts/verify_release_packages.py` skips MFT/CLI, DirectShow, FFmpeg, and FATE builds and runs the lightweight `release-validator-check` syntax/CLI gate instead. Package/build-input changes and tag-triggered releases retain the full three-package and FATE pipeline. This prevents a validator-only correction from rebuilding unrelated binaries.
+The coordinated release workflow now classifies changed paths by component. FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI. DirectShow-only changes run DirectShow plus the FFmpeg package needed to generate its AVI test fixtures, but skip MFT and FATE. MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis or shared decoder-header changes run all affected components. Validator-only changes skip all product builds and run the lightweight validator check. Component-scoped AssemblyCheck validates only the ZIPs produced by the selected jobs. Release tags still run the full three-package and FATE pipeline.
 
 ## Repository startup / immediate handoff
 
