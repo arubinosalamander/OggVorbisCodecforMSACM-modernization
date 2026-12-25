@@ -1,0 +1,341 @@
+/*
+ * Exercise repeated non-monotonic OVCM WAV seeks in one persistent
+ * AVFormatContext and AVCodecContext. The sequential decode is retained as
+ * the PCM reference; each subsequent seek reuses the same demuxer/decoder.
+ */
+#include <errno.h>
+#include <inttypes.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/error.h>
+#include <libavutil/samplefmt.h>
+
+typedef struct PcmBuffer {
+    int16_t *samples;
+    size_t frames;
+    size_t capacity;
+    int channels;
+} PcmBuffer;
+
+static void print_error(const char *what, int err)
+{
+    char message[AV_ERROR_MAX_STRING_SIZE];
+    av_strerror(err, message, sizeof(message));
+    fprintf(stderr, "%s: %s\n", what, message);
+}
+
+static int append_frame(PcmBuffer *pcm, const AVFrame *frame, size_t limit)
+{
+    size_t frames = (size_t)frame->nb_samples;
+    size_t needed;
+    int16_t *grown;
+
+    if (frame->format != AV_SAMPLE_FMT_S16 ||
+        frame->ch_layout.nb_channels != pcm->channels ||
+        !frame->data[0]) {
+        fprintf(stderr, "unexpected decoded frame format/layout\n");
+        return AVERROR_INVALIDDATA;
+    }
+
+    if (limit && pcm->frames >= limit)
+        return 1;
+    if (limit && frames > limit - pcm->frames)
+        frames = limit - pcm->frames;
+
+    if (frames > SIZE_MAX / (size_t)pcm->channels)
+        return AVERROR(ENOMEM);
+    needed = pcm->frames + frames;
+    if (needed > pcm->capacity) {
+        size_t capacity = pcm->capacity ? pcm->capacity : 4096;
+        while (capacity < needed) {
+            if (capacity > SIZE_MAX / 2)
+                return AVERROR(ENOMEM);
+            capacity *= 2;
+        }
+        if (capacity > SIZE_MAX / ((size_t)pcm->channels * sizeof(int16_t)))
+            return AVERROR(ENOMEM);
+        grown = realloc(pcm->samples,
+                        capacity * (size_t)pcm->channels * sizeof(int16_t));
+        if (!grown)
+            return AVERROR(ENOMEM);
+        pcm->samples = grown;
+        pcm->capacity = capacity;
+    }
+
+    memcpy(pcm->samples + pcm->frames * (size_t)pcm->channels,
+           frame->data[0],
+           frames * (size_t)pcm->channels * sizeof(int16_t));
+    pcm->frames += frames;
+    return limit && pcm->frames >= limit ? 1 : 0;
+}
+
+/* Returns 1 when the requested capture length has been reached. */
+static int drain_decoder(AVCodecContext *decoder, AVFrame *frame,
+                         PcmBuffer *pcm, size_t limit)
+{
+    int ret;
+
+    for (;;) {
+        ret = avcodec_receive_frame(decoder, frame);
+        if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF)
+            return 0;
+        if (ret < 0)
+            return ret;
+        ret = append_frame(pcm, frame, limit);
+        av_frame_unref(frame);
+        if (ret != 0)
+            return ret;
+    }
+}
+
+static int decode_packets(AVFormatContext *format, AVCodecContext *decoder,
+                          int stream_index, PcmBuffer *pcm, size_t limit)
+{
+    AVPacket *packet = av_packet_alloc();
+    AVFrame *frame = av_frame_alloc();
+    int ret = 0;
+
+    if (!packet || !frame) {
+        ret = AVERROR(ENOMEM);
+        goto done;
+    }
+
+    while ((ret = av_read_frame(format, packet)) >= 0) {
+        if (packet->stream_index == stream_index) {
+            ret = avcodec_send_packet(decoder, packet);
+            if (ret == AVERROR(EAGAIN)) {
+                ret = drain_decoder(decoder, frame, pcm, limit);
+                if (ret != 0)
+                    goto done;
+                ret = avcodec_send_packet(decoder, packet);
+            }
+            if (ret < 0)
+                goto done;
+            ret = drain_decoder(decoder, frame, pcm, limit);
+            if (ret != 0)
+                goto done;
+        }
+        av_packet_unref(packet);
+    }
+
+    if (ret != AVERROR_EOF)
+        goto done;
+
+    if (!limit || pcm->frames < limit) {
+        ret = avcodec_send_packet(decoder, NULL);
+        if (ret < 0 && ret != AVERROR_EOF)
+            goto done;
+        ret = drain_decoder(decoder, frame, pcm, limit);
+        if (ret < 0)
+            goto done;
+    }
+    ret = 0;
+
+done:
+    if (ret < 0)
+        print_error("decode", ret);
+    av_packet_free(&packet);
+    av_frame_free(&frame);
+    return ret;
+}
+
+static double mean_error(const PcmBuffer *reference, const PcmBuffer *actual,
+                         size_t reference_start, size_t actual_start,
+                         size_t compare_frames, int stride)
+{
+    uint64_t error = 0;
+    uint64_t compared = 0;
+    size_t frame;
+    int channel;
+
+    for (frame = 0; frame < compare_frames; frame += (size_t)stride) {
+        for (channel = 0; channel < reference->channels; channel++) {
+            const int a = reference->samples[
+                (reference_start + frame) * (size_t)reference->channels + channel];
+            const int b = actual->samples[
+                (actual_start + frame) * (size_t)actual->channels + channel];
+            error += (uint64_t)abs(a - b);
+            compared++;
+        }
+    }
+    return compared ? (double)error / (double)compared : 1.0e9;
+}
+
+static int compare_seek_window(const PcmBuffer *reference,
+                               const PcmBuffer *actual,
+                               int sample_rate, int target_seconds)
+{
+    const size_t guard = (size_t)sample_rate / 10;
+    const size_t compare_frames = (size_t)sample_rate / 2;
+    const size_t target = (size_t)target_seconds * (size_t)sample_rate + guard;
+    const size_t max_actual_start = (size_t)sample_rate;
+    size_t candidate, best = 0, refine_start, refine_end;
+    double best_error = 1.0e9;
+
+    if (reference->frames < target + compare_frames ||
+        actual->frames < compare_frames) {
+        fprintf(stderr, "insufficient PCM for %d-second seek comparison\n",
+                target_seconds);
+        return 1;
+    }
+
+    /* The demuxer may return an earlier indexed page as decoder preroll.
+     * Locate the exact requested reference window within the first second
+     * of output from this seek. The ordinary CLI tests separately enforce
+     * exact output-side trimming and timestamp landing. */
+    for (candidate = 0;
+         candidate <= max_actual_start &&
+         candidate + compare_frames <= actual->frames;
+         candidate += 8) {
+        const double error = mean_error(reference, actual, target, candidate,
+                                        compare_frames, 10);
+        if (error < best_error) {
+            best_error = error;
+            best = candidate;
+        }
+    }
+
+    refine_start = best > 8 ? best - 8 : 0;
+    refine_end = best + 8;
+    if (refine_end > max_actual_start)
+        refine_end = max_actual_start;
+    for (candidate = refine_start; candidate <= refine_end; candidate++) {
+        const double error = mean_error(reference, actual, target, candidate,
+                                        compare_frames, 1);
+        if (error < best_error || candidate == refine_start) {
+            best_error = error;
+            best = candidate;
+        }
+    }
+
+    printf("same-context seek %d s: mean_abs_error=%.2f, "
+           "decoded_offset=%zu frames\n",
+           target_seconds, best_error, best);
+    if (best_error > 200.0) {
+        fprintf(stderr, "seek %d s did not reproduce the reference PCM window\n",
+                target_seconds);
+        return 1;
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    static const int seek_order[] = { 9, 1, 5, 1 };
+    AVFormatContext *format = NULL;
+    AVCodecContext *decoder = NULL;
+    const AVCodec *codec;
+    AVStream *stream;
+    PcmBuffer reference = { 0 };
+    int stream_index, sample_rate, ret, i, failed = 0;
+
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s <ovcm-wav>\n", argv[0]);
+        return 2;
+    }
+
+    av_log_set_level(AV_LOG_ERROR);
+    ret = avformat_open_input(&format, argv[1], NULL, NULL);
+    if (ret < 0) {
+        print_error("open input", ret);
+        goto done;
+    }
+    ret = avformat_find_stream_info(format, NULL);
+    if (ret < 0) {
+        print_error("find stream info", ret);
+        goto done;
+    }
+    stream_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO,
+                                       -1, -1, &codec, 0);
+    if (stream_index < 0) {
+        print_error("find audio stream", stream_index);
+        goto done;
+    }
+    stream = format->streams[stream_index];
+    decoder = avcodec_alloc_context3(codec);
+    if (!decoder) {
+        ret = AVERROR(ENOMEM);
+        goto done;
+    }
+    ret = avcodec_parameters_to_context(decoder, stream->codecpar);
+    if (ret < 0) {
+        print_error("copy codec parameters", ret);
+        goto done;
+    }
+    decoder->pkt_timebase = stream->time_base;
+    decoder->thread_count = 1;
+    ret = avcodec_open2(decoder, codec, NULL);
+    if (ret < 0) {
+        print_error("open decoder", ret);
+        goto done;
+    }
+
+    sample_rate = decoder->sample_rate;
+    reference.channels = decoder->ch_layout.nb_channels;
+    if (decoder->codec_id != AV_CODEC_ID_OVCM ||
+        sample_rate <= 0 || reference.channels <= 0 ||
+        reference.channels > 2) {
+        fprintf(stderr, "input is not a supported OVCM WAV stream\n");
+        ret = AVERROR_INVALIDDATA;
+        goto done;
+    }
+
+    /* Establish a full sequential PCM baseline on this very same decoder. */
+    ret = decode_packets(format, decoder, stream_index, &reference, 0);
+    if (ret < 0)
+        goto done;
+    if (reference.frames < (size_t)sample_rate * 10) {
+        fprintf(stderr, "reference decode is too short: %zu frames\n",
+                reference.frames);
+        ret = AVERROR_INVALIDDATA;
+        goto done;
+    }
+    printf("reference: %zu frames, %d Hz, %d channel(s)\n",
+           reference.frames, sample_rate, reference.channels);
+
+    for (i = 0; i < (int)(sizeof(seek_order) / sizeof(seek_order[0])); i++) {
+        const int seconds = seek_order[i];
+        const int64_t timestamp = av_rescale_q(
+            seconds, (AVRational){ 1, 1 }, stream->time_base);
+        PcmBuffer actual = { 0 };
+
+        actual.channels = reference.channels;
+        ret = av_seek_frame(format, stream_index, timestamp,
+                            AVSEEK_FLAG_BACKWARD);
+        if (ret < 0) {
+            print_error("av_seek_frame", ret);
+            free(actual.samples);
+            failed = 1;
+            break;
+        }
+        avcodec_flush_buffers(decoder);
+
+        /* Capture enough output to include preroll plus the target window. */
+        ret = decode_packets(format, decoder, stream_index, &actual,
+                             (size_t)sample_rate * 2);
+        if (ret < 0) {
+            free(actual.samples);
+            failed = 1;
+            break;
+        }
+        if (compare_seek_window(&reference, &actual, sample_rate, seconds))
+            failed = 1;
+        free(actual.samples);
+        if (failed)
+            break;
+    }
+
+done:
+    if (ret < 0)
+        print_error("same-context seek test", ret);
+    free(reference.samples);
+    avcodec_free_context(&decoder);
+    avformat_close_input(&format);
+    return failed || ret < 0 ? 1 : 0;
+}
