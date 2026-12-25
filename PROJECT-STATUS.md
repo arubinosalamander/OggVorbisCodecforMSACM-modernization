@@ -23,7 +23,7 @@ This section is authoritative; older historical statements below are retained on
 ### Active task queue
 1. Verify the three current CI runs above, inspect failed job logs, and confirm the 15-second seek reference and v9 action.
 2. Confirm the DirectShow targeted job completes all six-tag graph and moving-picture A/V tests.
-3. Resolve FFmpeg LGPL static-link compliance by deciding between shared FFmpeg DLL packaging or complete relink/source materials and a compliant written source offer.
+3. Resolve FFmpeg LGPL static-link compliance under [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10): confirm link mode and decide between shared FFmpeg DLL packaging or complete relink/source materials and a compliant written source offer.
 4. Inspect the three ZIPs for exact contents, manifest consistency, runtime dependencies, and all third-party notices. Basic contents and manifests were checked; legal relinking remains open.
 5. Review existing Dependabot PR #7 CI and compatibility; keep it open until explicit approval to merge to master.
 6. Complete physical Windows speaker, network-input, and DirectShow capture acceptance; SDL dummy audio is not hardware acceptance.
