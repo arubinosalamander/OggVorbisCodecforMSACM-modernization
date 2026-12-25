@@ -145,3 +145,36 @@ Draft PR [#6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modern
 Push triggers for the release, MFT, DirectShow targeted, FFmpeg Linux runtime, FFmpeg patch-check, FFmpeg Windows package, and FFmpeg FATE workflows were added on the integration branch. Current PR head: `2251689d482ff3a201ba6b051fb030806908357e`. The PR validation matrix is queued: coordinated package pipeline [51675319515](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319515), Linux runtime [51675319462](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319462), patch check [51675319491](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319491), and FATE [51675319440](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319440). The coordinated release job includes all three package jobs, FATE, exact ZIP validation, and per-runtime-DLL license attribution. The standalone FATE fetch-step syntax failure has been corrected and the PR FATE workflow now covers bridge changes.
 
 A package-license audit found that the DirectShow filter statically incorporates Microsoft DirectShow BaseClasses code. The release package now includes the upstream MIT license text as `LICENSE-DirectShow-BaseClasses-MIT.txt`, the NOTICE identifies it, and the ZIP validator requires it. The current PR package run validates this updated package boundary. The earlier strict package run [51673120063](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51673120063) predates this final BaseClasses-license addition and is not sufficient evidence for the current PR head. Do not merge PR #6 until the current strict ZIP validator and master-based component matrix succeed.
+
+
+## Repository continuation audit (2026-12-25, after master integration)
+
+### Branch and PR reconciliation
+- PR #6 was merged into canonical `master`; merge commit is `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. This is an observed repository fact; no further master merge or release action is authorized by this work.
+- The latest master coordinated release run `51727479305` passed all three package jobs, FFmpeg FATE, and the three-package assembly check; publication was skipped as expected for a non-tag push.
+- The separate master FFmpeg Windows package run `51727479233` failed its seek-reference check: the decoded reference was only 1.894 s, insufficient for the 5 s seek. The separate DirectShow targeted run `51727479255` consequently failed because it could not find a successful six-tag fixture artifact from the FFmpeg Windows package workflow. These are distinct workflow outcomes; the coordinated release package gate did pass.
+- PRs #8 and #9 are closed unmerged. Their two branches are obsolete after the same full-duration reference correction was applied directly to `ffmpeg-integration`.
+- PR #7 (`actions/github-script` 8.0.0 → 9.0.0) remains open against master. Its one-file action-pin change was also applied directly to `ffmpeg-integration`; no master merge was performed.
+
+### Direct fixes committed to the sole active work branch
+- `d9ae3cb1c9275eccf8db43d5018a1d84c2eaffe9`: Windows package now decodes the supplied legacy AVI reference up to 15 seconds before 5 s / 9 s seek comparisons. This avoids truncating the comparison baseline at 2 seconds. Runs `51736896227` (Windows package) and `51736896342` (coordinated release) were queued at snapshot time; their outcomes must be checked before marking the fix complete.
+- `15b1a046eb21b3bc9cd912337581f34330733f0d`: pinned `actions/github-script` to immutable v9.0.0 commit `3a2844b7e9c422d3c10d287c895573f7108da1b3` in `directshow-targeted.yml`. This is the feature-branch implementation of the existing Dependabot PR #7 change. Its targeted workflow result remains to be verified.
+
+### Branch inventory and disposition
+- Keep: `master` (canonical), `ffmpeg-integration` (only active work branch), `ffmpeg-v0.1.0-20261225` (preserved feature snapshot), `archive/master-legacy` and `directshow-v0.1.0-20261224` (historical snapshots).
+- User deletion candidates: `fix/ffmpeg-fixture-reference` and `fix/ffmpeg-windows-fixture-reference`. Both correspond to closed, unmerged PRs #9 and #8 respectively; the same correction is now on `ffmpeg-integration`.
+- Review before deletion: `integration/ffmpeg-release`. PR #6 has merged and the branch is now only one commit ahead / one behind master by compare metadata, with a small `.github/scripts/ffplay_smoke.py` difference. Preserve or inspect that unique difference before deleting.
+- Keep pending: `dependabot/github_actions/actions/github-script-9.0.0` while PR #7 remains open. It is not a disposable fix branch.
+- No branch was deleted.
+
+### Active task queue
+1. Verify runs `51736896227` and `51736896342`; inspect Windows package and assembly job results, not just overall run state.
+2. Verify that the v9 action-pin change triggers and passes the DirectShow targeted workflow on `ffmpeg-integration`; if no run was created, determine why and trigger an appropriate validation without creating a branch or PR.
+3. After the Windows package passes, verify the DirectShow targeted job can locate the six-tag fixture artifact and complete its full matrix.
+4. Inspect the three ZIP artifacts from the successful coordinated pipeline for exact contents, matching manifests/source commit/architecture, runtime DLLs, and complete notices/licenses. No release tag or publication until manual review and all gates are complete.
+5. Process Dependabot PR #7 only after checking its CI and v9 compatibility. Do not merge to master without explicit approval.
+6. Complete physical Windows speaker, network-input, and DirectShow capture acceptance; CI dummy audio is not hardware acceptance.
+7. Keep malformed/truncated decoder coverage expansion open; retain existing CRC-invalid middle-page and terminal truncation checks.
+8. Update this snapshot and issue #2 with exact run IDs after each meaningful validation result.
+
+The repository uses `PROJECT-STATUS.md` and issue #2 as its maintained task/handoff system; there is no root `TODO.md` on this branch. Do not create a duplicate task list.
