@@ -7,7 +7,8 @@ the same committed files; ordinary CI must not synthesize replacement inputs. Th
 ## Corpus
 
 - `input.wav`: deterministic 12-second, stereo, signed PCM16, 44.1 kHz source
-  with distinct left/right tones.
+  with distinct left/right tones. The MFT host test consumes a fixed slice;
+  the CLI and FFmpeg matrices use the full recording.
 - `ovcm-674f.avi`, `ovcm-6750.avi`, `ovcm-6751.avi`,
   `ovcm-676f.avi`, `ovcm-6770.avi`, `ovcm-6771.avi`: six AVIs containing
   the same changing video track and one of the six supported OVCM audio tags.
