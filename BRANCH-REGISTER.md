@@ -1,7 +1,7 @@
 # Branch register and lifecycle handoff
 
-Snapshot: 2026-12-25  
-Canonical registry: this file on `ffmpeg-integration`. Update it before creating or deleting any branch.
+Snapshot: 2026-12-26  
+Canonical registry: this file on `development`. Update it before creating or deleting any branch.
 
 ## Operating rule
 
@@ -41,11 +41,12 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
 |---|---|---|---|
-| `master` | Canonical integration baseline. Contains PR #6 and PR #7. | Receives only explicitly approved integrations from `ffmpeg-integration`. | `long-lived`; never delete. |
-| `ffmpeg-integration` | Active work line for FFmpeg and coordinated cross-component validation. All ongoing implementation and CI fixes stay here; do not spawn ad hoc fix branches. | Candidate changes may be proposed to `master` only with explicit approval. | `long-lived`; current work branch. |
-| `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `ffmpeg-integration` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
+| `master` | Release-only branch. | Receives approved release candidates from `development`. | `long-lived`; never delete. |
+| `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
+| `ffmpeg-integration` | Legacy name for the former active work line; its HEAD matches `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `development` is the replacement. | `pending-delete`; remove only after confirming no open PR/workflow dependency and after deletion capability is available. |
+| `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `development` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
 | `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison. | No successor; read-only reference. | `archive`; retain. |
-| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `ffmpeg-integration`. | `archive`; retain as historical evidence. |
+| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
 | `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `ffmpeg-integration`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
 
 ## Previously tracked cleanup candidates
@@ -63,5 +64,7 @@ The following refs were previously reported as cleanup candidates, but were abse
 - PR #7: merged; merge commit `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
 - The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
 - No new branch was created to finish PR #7 or establish this policy.
-- Current extant refs verified: `archive/master-legacy`, `directshow-v0.1.0-20261224`, `ffmpeg-integration`, `ffmpeg-v0.1.0-20261225`, `master`.
-- Next branch operation: none currently authorized.
+- Current extant refs verified: `archive/master-legacy`, `directshow-v0.1.0-20261224`, `development`, `ffmpeg-integration` (legacy), `ffmpeg-v0.1.0-20261225`, `master`.
+- 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its HEAD matches `master` and `ffmpeg-v0.1.1-20261226`.
+- The legacy `ffmpeg-integration` ref remains present because the available GitHub write interface exposes branch creation/update but not branch deletion. Its HEAD is identical to `development`; deletion remains a cleanup item, not the active work target.
+- Next: continue development only on `development`; inspect CI for the current shared HEAD and proceed with the next release-readiness task, independent legal review.
