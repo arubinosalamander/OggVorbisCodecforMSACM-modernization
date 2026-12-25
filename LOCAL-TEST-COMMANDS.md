@@ -93,18 +93,14 @@ cmake --build build-dshow --config Release
 ctest --test-dir build-dshow -C Release --output-on-failure
 ```
 
-レガシー AVI fixture を使う graph test:
-
-```powershell
-ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_seek_legacy
-```
-
-6タグの seek / A/V sync テストは、`directshow-avi-fixtures/OVCM-674f.avi` などの6つの fixture が必要です。これらは FFmpeg Windows package workflow が生成するテスト用ファイルです。fixture が存在する環境では:
+DirectShow の6タグ graph / A/V sync test は、共通 corpus の `test-data/ovcm-674f.avi` など6ファイルを直接使用します。FFmpeg のビルドや fixture 生成は不要です。
 
 ```powershell
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(674f|6750|6751|676f|6770|6771)"
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(674f|6750|6751|676f|6770|6771)"
 ```
+
+共通入力 WAV は `test-data/input.wav` です。MFT/CLI と FFmpeg の encode/decode regression もこの WAV を使います。AVI は各タグの入力 seek / playback regression に共用します。
 
 COM 登録が必要な graph test は、管理者権限の 64-bit PowerShell で実行します。登録解除も必ず行ってください。
 
