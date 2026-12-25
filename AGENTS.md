@@ -10,7 +10,7 @@
 ## Scope and changes
 - Retain the original ACM codec source and documentation as historical/reference material only; do not maintain it as a release product or add ACM-path release tests. The products being modernized are standalone MFT/CLI, DirectShow, and FFmpeg integration.
 - Prefer small, reviewable changes and regression tests. Do not claim a fix until the relevant tests pass on the affected platform.
-- Keep canonical FFmpeg-generated AVI fixture artifacts immutable. DirectShow-specific compatibility transforms must operate only on downloaded test copies after artifact upload.
+- Keep the committed `test-data/` WAV/AVI corpus immutable during component tests. FFmpeg, Media Foundation/CLI, and DirectShow consume the same checked-in inputs unchanged; DirectShow must not depend on FFmpeg build artifacts. Any AVI authoring or compatibility preparation belongs only in the explicit corpus-maintenance procedure before validation and commit.
 - For segment-stop validation, check PCM byte count and final media time, and compare the emitted PCM byte-for-byte with the corresponding prefix of the full-decode baseline.
 - DirectShow A/V timing tests must verify that the video samples contain changing frame content; timestamp alignment alone is not evidence of visible synchronization.
 - For video-bearing AVI fixtures, verify audio/video start and end timestamps during full playback and segment-stop within two video frames; do not infer graph synchronization from container metadata alone.

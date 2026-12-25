@@ -1,10 +1,6 @@
 # Coordinated three-product release design
 
-Status: Alpha 5 release candidate; qualification and release preparation are active on `development`. No tag or publication has been created. The release code tree at `2b9d85b9` is shared by `master` and `ffmpeg-v0.1.1-20261226`; `development` contains the active operating-documentation and CI branch-management updates.
-Release source branch: `master` (release/entry-point branch).
-Active work branch: `development`; current release snapshot: `ffmpeg-v0.1.1-20261226`; older frozen snapshot: `ffmpeg-v0.1.0-20261225`.
-Target version: `v0.1.0-alpha.5` (the tag was not found at the 2026-12-26 check; verify again immediately before release).
-
+Status: Coordinated three-product release architecture. The v0.1.1 GitHub prerelease is published; replacement assets are deferred until corrected packages pass CI and inspection. Alpha 5 release notes are retained as an unpublished historical draft, not as the current release notes.\nRelease source branch: `master` (release/entry-point branch).\nActive work branch: `development`; current published preview: `v0.1.1`.\nNext publication action: validate the corrected three-package candidate, inspect all ZIPs, then replace v0.1.1 assets only after verification.\n
 ## 0. Repository startup and branch roles
 
 A fresh repository session starts from `master` (the default/entry-point branch): read `../../README.md`, `PROJECT-STATUS.md`, `../../AGENTS.md`, and `BRANCH-REGISTER.md`. Then inspect the live refs and Actions state and switch to `development` before any routine implementation, maintenance, documentation, or CI work. Keep the same startup instructions and current handoff documents on `master` so a fresh clone is self-directing. Promote the reviewed operating-documentation/CI updates to `master` through a history-preserving PR; do not make routine edits directly on `master`.
