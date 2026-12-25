@@ -1,5 +1,11 @@
 # Project status and next actions — 2026-12-26
 
+## Latest live release update — v0.1.1 (2026-12-26)
+
+The GitHub Release [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with the three product ZIPs. Tag, `master`, and `development` resolve to commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. The Release asset API reports the three expected filenames and SHA-256 digests recorded in the task board below.
+
+Important distinction: tag-triggered Actions run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) began after the Release assets were uploaded. Its MFT job and source guard passed, while FFmpeg packaging and FATE were still in progress at the latest poll. Therefore the published assets must not be described as having passed that tag run until its downstream DirectShow, assembly, and final jobs complete. The asset digests above are GitHub metadata, not an independent binary inspection.
+
 ## Repository startup / immediate handoff
 
 This is the repository entry point. On every fresh load:
@@ -25,11 +31,11 @@ Verified release baseline:
 
 ## Task board / next actions
 
-1. **In progress — CI after the master handoff.** On `master` merge commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`, DirectShow targeted run [51812544656](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544656) completed path detection successfully but skipped its DirectShow test job because this docs/CI PR did not change DirectShow source/test paths; it is not counted as a DirectShow pass. Coordinated release [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784), MFT [51812544745](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544745), Windows FFmpeg package [51812544793](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544793), Linux runtime [51812544642](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544642), patch check [51812544638](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544638), and FATE [51812544675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544675) were running at the last poll. On `development`, patch check [51812455325](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812455325) passed; the coordinated, runtime, and FATE jobs were still running.
-2. **Completed — synchronize repository entry-point docs and CI management to `master`.** [PR #16](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/16) merged as `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`; [PR #17](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/17) merged the refreshed task ledger as `a2ca0a61f4ef71e3f0806a571ca1c3d53cf4baa1`. `master` and `development` were verified identical at `a2ca0a61f4ef71e3f0806a571ca1c3d53cf4baa1`. The full operating-documentation and CI-branch changes are now present on the default branch. No backup branch was created, as agreed.
-3. **Blocked — independent LGPL 2.1 / bundled-dependency review.** Track in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). Engineering checks are not legal approval.
-4. **After CI passes — inspect all three release ZIPs** from the exact candidate commit; do not use artifacts from older commits as evidence for the current candidate.
-5. **Release gate — tag/publication.** Do not create the Alpha 5 tag or publish without all gates and explicit release authorization.
+1. **In progress — finish tag-triggered validation for the published v0.1.1 preview.** Tag `v0.1.1` points to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`, which is also the live `master` and `development` HEAD. Tag run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) passed `verify-release-source` and `mft-cli-package`; `ffmpeg-package` and `ffmpeg-fate` were still in progress at the latest live poll. `directshow-package`, `release-assembly-check`, and `publish-release` had not yet appeared because of dependencies. Do not infer success from the release page's validation prose.
+2. **Completed — master handoff CI.** Coordinated run [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784) completed successfully on master commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`: source guard, MFT/CLI, FFmpeg package, FATE, DirectShow package, and three-package assembly passed; tag-only publication was skipped as expected for a branch push. Development PR run [51812455327](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812455327) also passed all validation/assembly jobs on `51bd45242aa0290fbdd03bcfb4454cf111dc755e`.
+3. **Next — inspect the exact published v0.1.1 ZIPs.** GitHub Release API reports these assets and SHA-256 digests: MFT/CLI `487,663 bytes / 3aa314bc0d5e271ec8512021e8a2b8cd3e94bb3baa022f7317eaa0d9d4d66711`; DirectShow `165,825 bytes / e83217167e2b664ab3d0f42e94e2ab2826ab3d54808cd79e00e734b6bba34e39`; FFmpeg `156,784,791 bytes / 54ca1c3ff2cec3209ab63773b6492da4fd6472d94fb6c2596a11072c16263909`. These are GitHub's asset metadata digests; independently downloading and inspecting the ZIP contents remains outstanding.
+4. **Blocked — independent LGPL 2.1 / bundled-dependency review.** Issue [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) remains open. Update the review handoff to the exact v0.1.1 asset hashes after package inspection, then obtain review from an independent qualified reviewer. Engineering checks are not legal approval.
+5. **Release follow-up.** v0.1.1 is already published as a prerelease. Do not replace assets, move tags, or claim final qualification without evidence and explicit authorization. Record any decision to promote beyond preview separately.
 
 ## Evidence and operating records
 
@@ -45,6 +51,9 @@ Historical decision records below are retained as audit evidence. Where they con
 ---
 
 # Alpha 5 release decision and live handoff — 2026-12-26
+
+> Historical Alpha 5 decision record. The later v0.1.1 three-product preview is now published; use the latest live handoff at the top of this file for current release status.
+
 
 **Release target: Alpha 5 (v0.1.0-alpha.5).** The user explicitly identifies the current release candidate as Alpha 5 because multiple previous near-release attempts were withdrawn. Do not relabel this candidate Alpha 3 or Alpha 4. This is a release-readiness checkpoint, not authorization to tag, merge, or publish.
 
