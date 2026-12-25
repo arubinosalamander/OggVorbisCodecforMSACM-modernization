@@ -4,6 +4,10 @@ This repository preserves the original Windows Audio Compression Manager (ACM) V
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
 
+## Repository startup
+
+When opening this repository, read [Project status and next actions](PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Branch register](BRANCH-REGISTER.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+
 ## Repository-wide handoff
 
 - [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
@@ -15,7 +19,7 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Current integration handoff
 
-The active development and cross-component validation work is on `development`. `master` is release-only; `ffmpeg-v0.1.1-20261226` is the current release snapshot. `ffmpeg-integration` is a legacy branch name and is no longer used for new work. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
+The active development and cross-component validation work is on `development`. `master` is the release branch and carries these startup instructions; `ffmpeg-v0.1.1-20261226` is the current release snapshot. `ffmpeg-integration` is a legacy branch name and is no longer used for new work. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
