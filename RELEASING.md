@@ -1,6 +1,6 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`docs/project/RELEASE-DESIGN.md`](docs/project/RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
@@ -67,7 +67,7 @@ The tag-triggered workflow must build all three packages from that tag, run the 
 After publication, verify the workflow succeeded, confirm all three assets are attached, download and inspect each ZIP, and check the release notes accurately describe component scope and known limitations. If any package job fails, do not publish a partial release; fix the source on `master` and use a new unused version tag after validation. Never move or reuse a published tag.
 
 
-The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
+The master-only shared-change applicability audit is recorded in [docs/project/RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
 
 ## Alpha 5 scope decision — 2026-12-26
 

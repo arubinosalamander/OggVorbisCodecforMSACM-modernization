@@ -7,7 +7,7 @@ Target version: `v0.1.0-alpha.5` (the tag was not found at the 2026-12-26 check;
 
 ## 0. Repository startup and branch roles
 
-A fresh repository session starts from `master` (the default/entry-point branch): read `README.md`, `PROJECT-STATUS.md`, `AGENTS.md`, and `BRANCH-REGISTER.md`. Then inspect the live refs and Actions state and switch to `development` before any routine implementation, maintenance, documentation, or CI work. Keep the same startup instructions and current handoff documents on `master` so a fresh clone is self-directing. Promote the reviewed operating-documentation/CI updates to `master` through a history-preserving PR; do not make routine edits directly on `master`.
+A fresh repository session starts from `master` (the default/entry-point branch): read `../../README.md`, `PROJECT-STATUS.md`, `../../AGENTS.md`, and `BRANCH-REGISTER.md`. Then inspect the live refs and Actions state and switch to `development` before any routine implementation, maintenance, documentation, or CI work. Keep the same startup instructions and current handoff documents on `master` so a fresh clone is self-directing. Promote the reviewed operating-documentation/CI updates to `master` through a history-preserving PR; do not make routine edits directly on `master`.
 
 ## 1. Release objective
 
@@ -23,7 +23,7 @@ These are separate packages, not a combined installer. Do not add the DirectShow
 
 ## 2. Workflow architecture
 
-The tag-triggered `.github/workflows/release.yml` must be a fail-closed fan-in pipeline:
+The tag-triggered `../../.github/workflows/release.yml` must be a fail-closed fan-in pipeline:
 
 1. **mft-cli-package** (Windows x64): configure, build, run the MFT/CLI CTest suite, stage a clean package, create `vorbis-mf-transform-x64.zip`, upload it as a workflow artifact.
 2. **directshow-package** (Windows x64): fetch the pinned Microsoft DirectShow BaseClasses revision, configure/build, register and unregister the filter, run the DirectShow CTest suite, stage a clean package, create `vorbis-directshow-x64.zip`, upload it.
@@ -83,20 +83,20 @@ The workflow was corrected to build and CTest the bridge first, pass its library
 
 ## 9. Implementation state and remaining validation
 
-The canonical `master/.github/workflows/release.yml` still has one combined Windows job and publishes only the MFT/CLI and DirectShow ZIPs. The feature branch now has the replacement three-job package pipeline plus a fourth success-only publish job. This is implemented code, not yet a validated release: no release tag has been created, and the workflow must be exercised on a non-published validation path before it is considered ready for master.
+The canonical `master/../../.github/workflows/release.yml` still has one combined Windows job and publishes only the MFT/CLI and DirectShow ZIPs. The feature branch now has the replacement three-job package pipeline plus a fourth success-only publish job. This is implemented code, not yet a validated release: no release tag has been created, and the workflow must be exercised on a non-published validation path before it is considered ready for master.
 
 The existing `ffmpeg-windows-package.yml` remains a CI test workflow and its `ovcm-ffmpeg-windows-x64` artifact is not a clean release ZIP. The new release job builds a separate FFmpeg package from an empty staging directory, omits fixtures and build diagnostics, records a manifest, bundles detected runtime DLLs and their license texts, and includes the exact FFmpeg source commit and OVCM patch. The FFmpeg source is pinned to commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5` (FFmpeg 9.1).
 
 
 ## 10. Implementation audit and validation state (2026-12-25)
 
-The three-package pipeline was originally developed on the now-legacy `ffmpeg-integration` branch in `.github/workflows/release.yml`; ongoing work continues on `development`:
+The three-package pipeline was originally developed on the now-legacy `ffmpeg-integration` branch in `../../.github/workflows/release.yml`; ongoing work continues on `development`:
 
 - `mft-cli-package` configures, builds, runs CTest, stages the MFT/CLI binaries and scripts into an initially empty directory, and includes the project, Ogg, and Vorbis license texts plus a source/version/runtime manifest.
 - `directshow-package` depends on the FFmpeg package artifact, fetches the pinned BaseClasses revision, generates the six moving-picture AVI fixtures from the tested FFmpeg executable, builds, registers/tests/unregisters the filter, and stages a separate ZIP with scripts, documentation, license texts, and a manifest.
 - `ffmpeg-package` builds/tests the OVCM bridge, fetches immutable FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`, applies the OVCM patch, builds the portable executable, detects runtime DLLs, bundles their package license texts, and creates a clean ZIP with a manifest, source attribution, and exact patch. Test fixtures, generated media, configure logs, comparison scripts, and the complete source tree are not staged.
 - `ffmpeg-fate` builds the full FFmpeg tree and runs the upstream sample-backed FATE suite against the same immutable source commit.
-- `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and runs `.github/scripts/verify_release_packages.py` to enforce the exact three-ZIP set, required files, safe archive paths, absence of test/build payloads, identical source commit/version/architecture across manifests, and complete FFmpeg DLL/runtime-license inventories.
+- `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and runs `../../.github/scripts/verify_release_packages.py` to enforce the exact three-ZIP set, required files, safe archive paths, absence of test/build payloads, identical source commit/version/architecture across manifests, and complete FFmpeg DLL/runtime-license inventories.
 - `publish-release` depends on all package jobs, FATE, and the assembly check; it publishes only after the default success-only dependency gate. It has no `always()` path.
 
 The corrected non-publishing branch validation [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all three package jobs, 14/14 DirectShow CTests, the upstream FFmpeg FATE job, and the three-ZIP assembly check passed. The FFmpeg package smoke test ran without MSYS2 runtime PATH, identified the OVCM codec, and decoded the legacy AVI to a non-empty WAV. The tag-only publish job was correctly skipped on a branch push. This validates the package pipeline at source commit `21aa0fe0728471f811606e7eccd772e3a3a5a08e`, but it is not a published release and does not validate the current stricter ZIP-content checker or the eventual master integration. The next revision adds that checker and corrects MSYS2 runtime license-owner lookup; a follow-up CI run must pass before promotion. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
@@ -136,7 +136,7 @@ The reusable master-side requirement to run Windows/component CI on active branc
 
 ## 12. Release ZIP structural and provenance validation
 
-The release assembly and publish jobs both run `.github/scripts/verify_release_packages.py` after downloading the three product ZIPs. The validator enforces:
+The release assembly and publish jobs both run `../../.github/scripts/verify_release_packages.py` after downloading the three product ZIPs. The validator enforces:
 
 - Exactly the three named ZIPs, with no extra ZIPs in the release asset directory.
 - Required product binaries, install/uninstall scripts, README, NOTICE, manifest, and license texts for MFT/CLI and DirectShow.
@@ -154,7 +154,7 @@ The DirectShow package also includes the Microsoft DirectShow BaseClasses MIT li
 
 ## FFmpeg live playback scope correction
 
-The Windows FFmpeg package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for speaker playback; the bundled SDL2 Windows configuration includes WASAPI and DirectSound audio drivers, selectable with `SDL_AUDIODRIVER`. FFmpeg enables DirectShow capture, HTTP/HTTPS/TCP/UDP/RTP/RTSP/SDP input, and native Ogg/Vorbis decoding. CI checks the SDL2 backend build flags and protocol/demuxer/decoder registration, then exercises FFplay with SDL's dummy audio backend. Physical speaker playback and actual capture-device operation remain Windows hardware acceptance tests documented in `ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md`. Upstream n9.1 `libavdevice` has no Windows `dsound`/`wasapi` output muxer and no SDL output muxer; these are not standard configure switches. The correct stock live playback command is `ffplay.exe -i ...`, with SDL audio backend selection through `SDL_AUDIODRIVER`, not `ffmpeg.exe -f dsound/wasapi`.
+The Windows FFmpeg package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for speaker playback; the bundled SDL2 Windows configuration includes WASAPI and DirectSound audio drivers, selectable with `SDL_AUDIODRIVER`. FFmpeg enables DirectShow capture, HTTP/HTTPS/TCP/UDP/RTP/RTSP/SDP input, and native Ogg/Vorbis decoding. CI checks the SDL2 backend build flags and protocol/demuxer/decoder registration, then exercises FFplay with SDL's dummy audio backend. Physical speaker playback and actual capture-device operation remain Windows hardware acceptance tests documented in `../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md`. Upstream n9.1 `libavdevice` has no Windows `dsound`/`wasapi` output muxer and no SDL output muxer; these are not standard configure switches. The correct stock live playback command is `ffplay.exe -i ...`, with SDL audio backend selection through `SDL_AUDIODRIVER`, not `ffmpeg.exe -f dsound/wasapi`.
 
 ## Alpha 5 release scope amendment — 2026-12-26
 

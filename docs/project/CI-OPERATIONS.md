@@ -7,7 +7,7 @@ This document is the operating procedure for keeping CI useful, fast, and unders
 
 ## Current cleanup status (2026-12-24)
 
-Artifact cleanup is independently verified against the live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; ffmpeg-integration has 77 / 645,767,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:58 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+Artifact cleanup is independently verified against the live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; ffmpeg-integration has 77 / 645,767,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:58 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
@@ -109,7 +109,7 @@ If the selection is correct:
 pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 -Apply
 ```
 
-The run-history helper reads issues #2 and #3 and all repository Markdown (including root PROJECT-STATUS.md and AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
+The run-history helper reads issues #2 and #3 and all repository Markdown (including root PROJECT-STATUS.md and AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
 
 ## Upstream FFmpeg FATE validation
 

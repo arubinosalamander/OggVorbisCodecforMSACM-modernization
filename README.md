@@ -8,9 +8,9 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 When opening this repository, read [Project status and next actions](docs/project/PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Documentation index](docs/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
 
-- [Documentation index](docs/README.md) — document ownership, dependencies, and release-package inclusion policy.\n\n## Repository-wide handoff
+- [Documentation index](docs/README.md) — document ownership, dependencies, and release-package inclusion policy.\n\n- [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.\n- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal.\n\n## Repository-wide handoff
 
-- [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
+- [Project status and next actions](docs/project/PROJECT-STATUS.md) — current cross-component status and validation evidence.
 - [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
 - [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.\n- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
@@ -84,7 +84,7 @@ The coordinated release workflow is maintained from `development`; the target re
 
 Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis and shared decoder-header changes run all affected components. All three components consume the committed WAV/AVI corpus in `test-data/`; they do not generate test inputs from another component's build. Changes under `test-data/` trigger independent corpus validation and all three consumer test suites. The corpus is regenerated only through the explicit `refresh_test_data` maintenance workflow. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all three package/test jobs and publish only after the complete gate succeeds.
 
-See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
+See [RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
 ## License
 
