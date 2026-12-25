@@ -1,11 +1,46 @@
 # CI and Actions operations policy
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 Scope: `development`
 
-This document is the operating procedure for keeping CI useful, fast, and understandable. The goal is to preserve meaningful coverage while avoiding redundant builds, excessive run history, and unbounded artifact storage.
+This document defines the current operating policy for the workflows on `development`. Dated inventories and execution notes in the historical section are retained as audit evidence; they are not the current workflow map.
 
-## Current cleanup status (2026-12-24)
+## Current workflow map
+
+| Workflow | Responsibility |
+|---|---|
+| `.github/workflows/release.yml` | Main component-aware coordinator, release package assembly, test-data maintenance/validation, and full tag qualification. |
+| `.github/workflows/mf-transform.yml` | Targeted MFT/CLI build and tests. |
+| `.github/workflows/directshow-targeted.yml` | Standalone DirectShow validation using committed `test-data/` inputs; no FFmpeg package dependency. |
+| `.github/workflows/ffmpeg-windows-package.yml` | FFmpeg Windows package/runtime tests using the committed corpus. |
+| `.github/workflows/ffmpeg-runtime-linux.yml` | FFmpeg Linux runtime tests. |
+| `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regression tests. |
+| `.github/workflows/ffmpeg-patch-check.yml` | Patch application and targeted compile checks. |
+| `.github/workflows/ffmpeg-fate.yml` | Upstream FFmpeg FATE qualification. |
+| `.github/workflows/actions-history-audit.yml` | Read-only workflow-run history audit. |
+
+## Canonical test-data policy
+
+- `test-data/input.wav` and the six tagged AVI files are shared, committed test inputs. FFmpeg, Media Foundation/CLI, and DirectShow consume them unchanged.
+- DirectShow validation must not depend on a generated FFmpeg artifact or an FFmpeg build succeeding.
+- Corpus validation is separate from component output validation. Run it when `test-data/**` changes and during the explicit refresh operation; do not run it before every ordinary component test.
+- Each component remains responsible for validating its own generated output. Do not fold component-output checks into the input-corpus validator.
+- Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses FFmpeg as an authoring tool, creates the corpus, validates it, updates its manifest, commits the data, and then starts a fresh full consumer-validation run.
+- Never modify checked-in test inputs during ordinary component tests. Never delete the previous corpus until the replacement has passed corpus validation.
+
+## Change scope and retention
+
+- Documentation-only changes should not trigger product builds. Component-only changes should run only affected component gates; shared codec changes run all affected components.
+- Release-tag builds always run all three package/test jobs, FATE, and final package validation.
+- Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
+- A user-supplied legacy ACM binary for manual comparison belongs at `.local/legacy-acm/vorbis.acm`. The `.local/` directory is Git-ignored. This binary is not part of `test-data/` and must not enter release packages.
+
+## Historical operating record
+
+The following dated sections preserve earlier CI designs, inventories, and execution evidence. Consult the current workflow files and the policy above for today's behavior.
+
+
+## Historical cleanup status snapshot (2026-12-24)
 
 Artifact cleanup is independently verified against the live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; ffmpeg-integration has 77 / 645,767,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:58 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the cross-repository snapshot.
 
