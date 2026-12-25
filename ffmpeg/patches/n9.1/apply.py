@@ -388,14 +388,19 @@ replace_once(
         int index, ret;
         const AVIndexEntry *entry;
         int64_t preroll, seek_timestamp;
+        ret = wav_build_ovcm_index(s, wav);
+        if (ret < 0)
+            return ret;
+        av_log(s, AV_LOG_WARNING,
+               "OVCM demuxer: seek timestamp=%lld first-granule=%lld data-start=%lld\\n",
+               (long long)timestamp, (long long)wav->ovcm_origin,
+               (long long)wav->ovcm_data_start);
         /*
-         * A seek to the beginning must replay the data chunk from its start.
-         * The first Ogg page can be a continued packet omitted from the
-         * random-access index; starting at the first index entry can skip
-         * the initial PCM block.
+         * Out-of-band OVCM headers can make the first audio granule nonzero.
+         * Treat a request at or before that origin as a start seek and replay
+         * the entire data chunk, including any continued first Ogg page.
          */
-        if (timestamp <= 0) {
-            av_log(s, AV_LOG_WARNING, "OVCM demuxer: seek-to-zero data start=%lld\\n", (long long)wav->ovcm_data_start);
+        if (timestamp <= FFMAX(wav->ovcm_origin, 0)) {
             if (avio_seek(s->pb, wav->ovcm_data_start, SEEK_SET) < 0)
                 return AVERROR(EIO);
             wav->ovcm_last_granule = -1;
@@ -403,9 +408,6 @@ replace_once(
             wav->audio_eof = 0;
             return 0;
         }
-        ret = wav_build_ovcm_index(s, wav);
-        if (ret < 0)
-            return ret;
         /* Vorbis overlap synthesis needs preceding packets after a reset. */
         preroll = FFMAX(ast->codecpar->sample_rate / 2, 8192);
         seek_timestamp = FFMAX(timestamp - preroll, 0);
