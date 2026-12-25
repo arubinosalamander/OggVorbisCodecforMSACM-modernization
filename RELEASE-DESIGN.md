@@ -1,9 +1,9 @@
 # Coordinated three-product release design
 
-Status: coordinated pipeline and FFmpeg integration were merged to `master` by PR #6 at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. No release tag is authorized. Post-merge fixes and qualification continue only on `ffmpeg-integration` pending explicit approval for any further master update.
-Release source branch: `master`.
-Active post-integration work branch: `ffmpeg-integration`; frozen snapshot: `ffmpeg-v0.1.0-20261225`.
-Provisional version: `v0.1.0-alpha.3` (re-check tag/release inventory immediately before use).
+Status: Alpha 5 release candidate; qualification and release preparation are active on `ffmpeg-integration`. No tag or publication has been created. The exact current branch heads must be reconciled before a release candidate can be produced.
+Release source branch: `master` (canonical).
+Active work branch: `ffmpeg-integration`; frozen snapshot: `ffmpeg-v0.1.0-20261225`.
+Target version: `v0.1.0-alpha.5` (the tag was not found at the 2026-12-26 check; verify again immediately before release).
 
 ## 1. Release objective
 
