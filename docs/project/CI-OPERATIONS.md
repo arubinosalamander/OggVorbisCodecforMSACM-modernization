@@ -21,11 +21,11 @@ This document defines the current operating policy for the workflows on `develop
 
 ## Canonical test-data policy
 
-- `test-data/input.wav` and the six tagged AVI files are shared, committed test inputs. FFmpeg, Media Foundation/CLI, and DirectShow consume them unchanged.
+- Intended shared corpus: a deterministic PCM WAV encode source, six tagged AVI decode fixtures, and dedicated compressed-WAVE decode fixtures for all six tags. All consumers must read committed inputs unchanged. Current tree is incomplete: only legacy `OVCM.AVI` plus generator/validator scripts exist; the PCM WAV and six new AVIs are not yet committed.
 - DirectShow validation must not depend on a generated FFmpeg artifact or an FFmpeg build succeeding.
 - Corpus validation is separate from component output validation. Run it when `test-data/**` changes and during the explicit refresh operation; do not run it before every ordinary component test.
 - Each component remains responsible for validating its own generated output. Do not fold component-output checks into the input-corpus validator.
-- Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses FFmpeg as an authoring tool, creates the corpus, validates it, updates its manifest, commits the data, and then starts a fresh full consumer-validation run.
+- Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses pinned FFmpeg as an authoring tool. It must generate and validate PCM encode input, six compressed-WAVE decode inputs, and six video+audio AVI fixtures; write a manifest; commit the complete corpus; then start a fresh full consumer-validation run. Do not treat the current WAV/AVI-only workflow as complete until the WAVE decoder fixtures and reference/quality checks are implemented.
 - Never modify checked-in test inputs during ordinary component tests. Never delete the previous corpus until the replacement has passed corpus validation.
 
 ## Change scope and retention
@@ -33,7 +33,7 @@ This document defines the current operating policy for the workflows on `develop
 - Documentation-only changes should not trigger product builds. Component-only changes should run only affected component gates; shared codec changes run all affected components.
 - Release-tag builds always run all three package/test jobs, FATE, and final package validation.
 - Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
-- A user-supplied legacy ACM binary for manual comparison belongs at `.local/legacy-acm/vorbis.acm`. The `.local/` directory is Git-ignored. This binary is not part of `test-data/` and must not enter release packages.
+- The supplied original ACM binary is committed at `legacy/vorbis.acm` as historical reference material. It is not part of `test-data/` and must not enter release packages.
 
 ## Historical operating record
 
