@@ -105,7 +105,7 @@ ffplay.exe -f dshow -i audio="Microphone (device name)" -vn
 ```
 
 For the full Windows speaker/backend, live-stream, and DirectShow capture
-acceptance procedure, see [WINDOWS-LIVE-PLAYBACK-TEST.txt](WINDOWS-LIVE-PLAYBACK-TEST.txt).
+acceptance procedure, see [WINDOWS-LIVE-PLAYBACK-TEST.md](WINDOWS-LIVE-PLAYBACK-TEST.md).
 
 Inspect streams and codec tags:
 
