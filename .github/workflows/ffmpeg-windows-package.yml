@@ -99,12 +99,12 @@ jobs:
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe ovcm-ffmpeg-test/
           # FFmpeg is dynamically linked: ship its shared libraries beside the executables.
-          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} ovcm-ffmpeg-test/ \\;
+          find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} ovcm-ffmpeg-test/ \;
           cp /ucrt64/bin/SDL2.dll ovcm-ffmpeg-test/
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
           grep -q '^CONFIG_SHARED=yes' ffmpeg-src/config.mak
           for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe; do
-            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\\.dll'
+            objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\.dll'
           done
           test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avcodec-*.dll' -print -quit)"
           test -n "$(find ovcm-ffmpeg-test -maxdepth 1 -type f -iname 'avformat-*.dll' -print -quit)"
@@ -116,7 +116,7 @@ jobs:
               ldd "$binary" || true
             done
             while IFS= read -r -d '' dll; do ldd "$dll" || true; done < <(find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -print0)
-          } | grep -oE '/ucrt64/bin/[^[:space:]]+\\.dll' | sort -u | while IFS= read -r dll; do
+          } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
           cp test-data/OVCM.AVI ovcm-ffmpeg-test/
