@@ -384,13 +384,29 @@ replace_once(
         /* use generic seeking with dynamically generated indexes */
         return -1;
     case AV_CODEC_ID_OVCM: {
-        int index, ret = wav_build_ovcm_index(s, wav);
+        int index, ret;
         const AVIndexEntry *entry;
+        int64_t preroll, seek_timestamp;
+        /*
+         * A seek to the beginning must replay the data chunk from its start.
+         * The first Ogg page can be a continued packet omitted from the
+         * random-access index; starting at the first index entry can skip
+         * the initial PCM block.
+         */
+        if (timestamp <= 0) {
+            if (avio_seek(s->pb, wav->ovcm_data_start, SEEK_SET) < 0)
+                return AVERROR(EIO);
+            wav->ovcm_last_granule = -1;
+            wav->ovcm_seek_to_start = 1;
+            wav->audio_eof = 0;
+            return 0;
+        }
+        ret = wav_build_ovcm_index(s, wav);
         if (ret < 0)
             return ret;
         /* Vorbis overlap synthesis needs preceding packets after a reset. */
-        const int64_t preroll = FFMAX(ast->codecpar->sample_rate / 2, 8192);
-        const int64_t seek_timestamp = FFMAX(timestamp - preroll, 0);
+        preroll = FFMAX(ast->codecpar->sample_rate / 2, 8192);
+        seek_timestamp = FFMAX(timestamp - preroll, 0);
         index = av_index_search_timestamp(ast, seek_timestamp,
                                           flags | AVSEEK_FLAG_BACKWARD);
         if (index < 0)
@@ -399,7 +415,7 @@ replace_once(
         if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)
             return AVERROR(EIO);
         wav->ovcm_last_granule = -1;
-        wav->ovcm_seek_to_start = timestamp <= 0;
+        wav->ovcm_seek_to_start = 0;
         wav->audio_eof = 0;
         return 0;
     }
