@@ -1,8 +1,8 @@
 # Coordinated three-product release design
 
-Status: Alpha 5 release candidate; qualification and release preparation are active on `development`. No tag or publication has been created. The exact current branch heads must be reconciled before a release candidate can be produced.
+Status: Alpha 5 release candidate; qualification and release preparation are active on `development`. No tag or publication has been created. The release code tree at `2b9d85b9` is shared by `master` and `ffmpeg-v0.1.1-20261226`; `development` is one documentation-only commit ahead.
 Release source branch: `master` (canonical).
-Active work branch: `development`; frozen snapshot: `ffmpeg-v0.1.0-20261225`.
+Active work branch: `development`; current release snapshot: `ffmpeg-v0.1.1-20261226`; older frozen snapshot: `ffmpeg-v0.1.0-20261225`.
 Target version: `v0.1.0-alpha.5` (the tag was not found at the 2026-12-26 check; verify again immediately before release).
 
 ## 1. Release objective
@@ -61,7 +61,7 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 - `development` is the active work branch. All routine implementation, maintenance, documentation, and CI fixes are made there.
 - `master` is release-only and receives a validated release candidate from `development` through a history-preserving merge after the release gates are satisfied.
 - `ffmpeg-v0.1.1-20261226` records the current release candidate snapshot. Earlier versioned snapshots remain immutable.
-- `development` is a legacy branch name and is not a work target. Its current tree was carried forward to `development`.
+- `ffmpeg-integration` is the legacy branch name and is not a work target. Its code tree was carried forward to `development`.
 - Keep the branch register and project status current. Do not force-push, reset, or discard historical commits. Do not tag or publish until the exact candidate passes validation and the user authorizes release publication.
 
 
@@ -122,12 +122,12 @@ The 23 commits reachable from `master` but not from `ffmpeg-integration` were re
 
 No wholesale cherry-pick of the 23-commit set is appropriate: several changes are already represented by newer feature-branch implementations, some are operational history/status updates rather than source changes, and security-related changes are deliberately outside this review. The final integration branch must be based on current `master`, preserving its complete ancestry; the table above identifies forward-equivalent behavior, not permission to discard master history.
 
-Historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are snapshots and must remain untouched. New fixes belong on the active `ffmpeg-integration` branch (then on the master-based integration PR), not retroactively on historical refs.
+Historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are snapshots and must remain untouched. New fixes belong on the active `development` branch, not retroactively on historical refs.
 
 
 ### Forward-applied shared CI trigger correction (2026-12-25)
 
-The reusable master-side requirement to run Windows/component CI on active branches is now applied to the FFmpeg integration line: push triggers for `directshow-targeted.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-patch-check.yml`, `ffmpeg-windows-package.yml`, and `mf-transform.yml` include canonical `master` (and the relevant active development branches). This keeps the same checks available after the release tree is promoted to master. The changes are on `ffmpeg-integration`; historical refs are not modified.
+The reusable master-side requirement to run Windows/component CI on active branches is now applied to the FFmpeg integration line: push triggers for `directshow-targeted.yml`, `ffmpeg-runtime-linux.yml`, `ffmpeg-patch-check.yml`, `ffmpeg-windows-package.yml`, and `mf-transform.yml` include canonical `master` (and the relevant active development branches). This keeps the same checks available after the release tree is promoted to master. The changes were historically made on `ffmpeg-integration`; new work is on `development`, and historical refs are not modified.
 
 
 ## 12. Release ZIP structural and provenance validation
@@ -158,4 +158,4 @@ The active release target is **Alpha 5 (v0.1.0-alpha.5)**, as explicitly identif
 
 For this Alpha 5 candidate, physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance are deferred and are **not qualification gates**. The user's confirmed MPC-HC, MPC-BE, and WMP 32/64-bit DirectShow playback is accepted as the manual host evidence. Do not require exhaustive player compatibility or player-specific seek equivalence; document those as known limitations. Do not add tests of the historical ACM driver: it is not a maintained product.
 
-The release still requires the automated three-package/FATE/assembly pipeline and exact ZIP inspection on the final release candidate, plus the independent LGPL 2.1 and bundled-dependency compliance review tracked in issue #10. The active work branch is ffmpeg-integration; reconcile its current state with canonical master under the branch policy before creating the release tag. The intended tag is v0.1.0-alpha.5, subject to confirming it is unused. No merge, tag, or publication is authorized merely by this scope amendment.
+The release still requires the automated three-package/FATE/assembly pipeline and exact ZIP inspection on the final release candidate, plus the independent LGPL 2.1 and bundled-dependency compliance review tracked in issue #10. The active work branch is `development`; promote the validated candidate to release-only `master` through a history-preserving merge before creating the release tag. The intended tag is v0.1.0-alpha.5, subject to confirming it is unused. No merge, tag, or publication is authorized merely by this scope amendment.
