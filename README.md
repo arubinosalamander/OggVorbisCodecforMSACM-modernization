@@ -82,7 +82,9 @@ The coordinated release workflow is maintained from `development`; the target re
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-The release pipeline must publish only after all three package/test jobs succeed. See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
+Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow plus the FFmpeg fixture-producing package, without MFT or FATE; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis and shared decoder-header changes run all affected components. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all three package/test jobs and publish only after the complete gate succeeds.
+
+See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
 ## License
 
