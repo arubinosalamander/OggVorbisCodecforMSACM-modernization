@@ -1,7 +1,7 @@
 # Shared canonical test data
 
 This directory is the authoritative, toolchain-independent input corpus for
-FFmpeg, Media Foundation/CLI, and DirectShow tests. All three components use
+FFmpeg, Media Foundation/CLI, and DirectShow tests. A single canonical set is checked in and reused by every component. All three components use
 the same committed files; ordinary CI must not synthesize replacement inputs. The six AVI variants deliberately share identical video and source-audio timing so container and codec differences can be isolated.
 
 ## Corpus
