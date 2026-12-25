@@ -31,13 +31,15 @@ PACKAGES = {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
             "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
-            "FFmpeg-OVCM-M.patch", "MSYS2-RUNTIME-LICENSES.txt",
+            "FFmpeg-README.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
+            "FFmpeg-n9.1-source.tar.gz", "FFmpeg-OVCM-M.patch",
+            "MSYS2-RUNTIME-LICENSES.txt",
         },
         "product": "OVCM FFmpeg 9.1 integration",
     },
 }
 FORBIDDEN_SUFFIXES = {
-    ".avi", ".wav", ".ogg", ".log", ".obj", ".pdb", ".mp4", ".mkv",
+    ".avi", ".wav", ".ogg", ".obj", ".pdb", ".mp4", ".mkv",
     ".flac", ".mp3", ".yuv", ".h264", ".ivf", ".nut", ".m4a", ".raw",
 }
 FORBIDDEN_PARTS = {
@@ -110,6 +112,8 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         else:
             if manifest.get("ffmpeg_version") != "9.1":
                 fail("FFmpeg package is not pinned to version 9.1")
+            if manifest.get("ffmpeg_linkage") != "shared":
+                fail("FFmpeg package must use replaceable shared-library linking")
             if manifest.get("executables") != ["ffmpeg.exe", "ffplay.exe", "ffprobe.exe"]:
                 fail("FFmpeg package executable inventory must include ffmpeg, ffplay, and ffprobe")
             if manifest.get("ffplay_audio_backend") != "SDL2":
@@ -136,6 +140,22 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             dlls = {name for name in names if name.lower().endswith(".dll")}
             if not any("ovcm_ffmpeg_bridge" in name.lower() for name in dlls):
                 fail("FFmpeg package is missing the OVCM bridge DLL")
+            for library in ("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll",
+                            "avdevice-63.dll", "avfilter-12.dll", "swresample-7.dll",
+                            "swscale-10.dll"):
+                if library not in dlls:
+                    fail(f"FFmpeg package is missing required shared library: {library}")
+            if not archive.read("FFmpeg-CONFIGURE.txt").decode("utf-8").startswith("./configure "):
+                fail("FFmpeg configure recipe is missing or malformed")
+            if archive.read("FFmpeg-CONFIGURE.log").find(b"configuration:") < 0:
+                fail("FFmpeg configure output does not record the build configuration")
+            if info_by_name["FFmpeg-n9.1-source.tar.gz"].file_size < 1_000_000:
+                fail("FFmpeg corresponding-source archive is unexpectedly small")
+            notice = archive.read("NOTICE.txt").decode("utf-8")
+            if "GNU Lesser General Public License (LGPL) v2.1" not in notice:
+                fail("FFmpeg package NOTICE lacks a prominent LGPL v2.1 notice")
+            if "replaceable DLLs" not in notice:
+                fail("FFmpeg package NOTICE does not identify shared-library linking")
             bundled = manifest.get("bundled_runtime_dlls")
             if not isinstance(bundled, list) or not bundled:
                 fail("FFmpeg manifest has no bundled runtime DLL inventory")
