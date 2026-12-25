@@ -484,3 +484,10 @@ The hardware acceptance record was added in commit [debbc30](https://github.com/
 - Rechecked open PRs: none. The intended tag was not found at the prior check; it must be checked again immediately before any tag operation.
 - Latest coordinated validation remains `51795996577` for source `11dc910183c06b6549437b52fa73774e4ed7d2b8`. No fresh candidate CI run or candidate ZIPs have been produced in this continuation.
 - External independent LGPL 2.1 / bundled-dependency review remains outstanding in issue #10. No legal conclusion is asserted.
+
+
+## Post-validation source-delta audit — 2026-12-26
+
+- Compared the last fully inspected coordinated build source `11dc910183c06b6549437b52fa73774e4ed7d2b8` with the current work branch. There are 21 later commits, but the changed paths are limited to `.github/workflows/release.yml` (two added lines for `workflow_dispatch`) and documentation (`AGENTS.md`, `LOCAL-TEST-COMMANDS.md`, `PROJECT-STATUS.md`, `README.md`, `RELEASE-DESIGN.md`, `RELEASE-NOTES-alpha.5.md`, `RELEASING.md`, and the Windows hardware acceptance record). No product source, package staging script, FFmpeg patch, or test implementation changed after `11dc910`.
+- The coordinated run `51795996577` therefore remains applicable to the current product implementation and package-building logic. It is not an exact-current-commit artifact: its manifests identify `11dc910`, so it cannot be represented as a build from the eventual release tag commit. A tag-triggered run on the approved `master` candidate is still required for exact commit provenance.
+- Release materials are now drafted and the operator's tag command is corrected to Alpha 5. The remaining substantive gates are master promotion under the explicit branch policy, exact tag-triggered three-package CI/ZIP inspection, and independent LGPL/dependency review.
