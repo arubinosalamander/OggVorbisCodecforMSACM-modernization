@@ -1,3 +1,24 @@
+# Current branch and task handoff — 2026-12-26
+
+**Active development branch: `development`.** All implementation, maintenance, and CI-fix work must be committed here. `master` is release-only. `ffmpeg-v0.1.1-20261226` is the release snapshot. The legacy `ffmpeg-integration` branch is retained temporarily but is no longer the work target.
+
+Verified branch heads at this handoff:
+- `development`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
+- `master`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
+- `ffmpeg-v0.1.1-20261226`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
+- `ffmpeg-integration` (legacy): same HEAD; deletion not available through the connected GitHub write operations.
+
+## Task board / immediate work queue
+1. **In progress — verify CI on the reconciled HEAD** `2b9d85b9`: coordinated release validation run [51810163145](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163145), DirectShow [51810163154](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163154), FFmpeg FATE [51810163157](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163157), Windows package [51810163202](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163202). Linux runtime [51810163148](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163148) passed; FFmpeg patch check [51810163147](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163147) and MFT [51810163181](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51810163181) passed at last check.
+2. **Blocked — independent LGPL 2.1 / bundled-dependency review**: issue [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). The engineering checks do not replace an independent review.
+3. **Pending cleanup — remove legacy branch name**: `ffmpeg-integration` has same HEAD as `development`; deletion requires a GitHub operation not exposed by the connected write interface. Do not develop on the legacy ref.
+4. **After CI passes — refresh and inspect all three release ZIPs** from the exact reconciled source commit; do not reuse artifacts from the older `11dc910` commit as proof for this HEAD.
+5. **Release gate — verify release tag and prepare release metadata** only after validation and explicit authorization. Do not publish or create a tag without approval.
+
+This current handoff supersedes stale branch names and status statements in the chronological history below. Keep the historical entries intact as audit evidence.
+
+---
+
 # Alpha 5 release decision and live handoff — 2026-12-26
 
 **Release target: Alpha 5 (v0.1.0-alpha.5).** The user explicitly identifies the current release candidate as Alpha 5 because multiple previous near-release attempts were withdrawn. Do not relabel this candidate Alpha 3 or Alpha 4. This is a release-readiness checkpoint, not authorization to tag, merge, or publish.
