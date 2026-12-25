@@ -177,12 +177,13 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         const int headers_out_of_band =
             avctx->codec_tag == 0x6750 || avctx->codec_tag == 0x6751 ||
             avctx->codec_tag == 0x6770 || avctx->codec_tag == 0x6771;
+        int64_t timestamp_offset = 0;
         if (first_sample >= 0 && headers_out_of_band &&
             avctx->pkt_timebase.num == 1 &&
             avctx->pkt_timebase.den == avctx->sample_rate &&
             avpkt->size >= 14 && !memcmp(avpkt->data, "OggS", 4)) {
             const int64_t page_granule = (int64_t)AV_RL64(avpkt->data + 6);
-            const int64_t timestamp_offset =
+            timestamp_offset =
                 page_granule >= 0 && packet_timestamp != AV_NOPTS_VALUE
                     ? page_granule - packet_timestamp : 0;
             frame->pts = first_sample - timestamp_offset;
