@@ -113,14 +113,20 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                 "ovcm_seek_preroll", NULL, 0);
             if (entry && !strcmp(entry->value, "0")) {
                 av_log(avctx, AV_LOG_WARNING, "OVCM decoder: consuming no-preroll marker\\n");
-                ret = ovcm_decoder_reset(s->decoder, 0);
+                ovcm_decoder_destroy(s->decoder);
+                s->decoder = NULL;
+                ret = ovcm_decoder_create(s->tag, avctx->sample_rate,
+                    avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+                    avctx->extradata, avctx->extradata_size, &s->decoder);
                 if (ret < 0) {
                     av_dict_free(&dict);
                     av_log(avctx, AV_LOG_ERROR,
-                           "OVCM-M start-seek decoder reset failed: %s\n",
+                           "OVCM-M start-seek decoder recreation failed: %s\n",
                            ovcm_bridge_last_error());
                     return AVERROR_INVALIDDATA;
                 }
+                av_log(avctx, AV_LOG_WARNING,
+                       "OVCM decoder: recreated from WAVEFORMATEX on start seek\n");
             }
         }
         av_dict_free(&dict);
