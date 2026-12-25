@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <fstream>
 #include <string>
+#include <iterator>
 #include <vector>
 using Microsoft::WRL::ComPtr;
 static void check(HRESULT h,const char* what) {
@@ -19,19 +20,21 @@ static ComPtr<IMFTransform> create(HMODULE dll,REFCLSID cls) {
 static std::vector<BYTE> read_test_wav(const wchar_t* path) {
  std::ifstream file(path,std::ios::binary);
  if(!file) throw E_FAIL;
- std::vector<BYTE> bytes((std::istreambuf_iterator<char>(file)),{});
+ std::vector<BYTE> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
  if(bytes.size()<44 || memcmp(bytes.data(),"RIFF",4)!=0 || memcmp(bytes.data()+8,"WAVE",4)!=0) throw E_FAIL;
  DWORD channels=0,rate=0,bits=0,format=0;
  size_t data_offset=0,data_size=0;
  for(size_t pos=12;pos+8<=bytes.size();) {
-  DWORD size=*reinterpret_cast<const DWORD*>(bytes.data()+pos+4);
+  DWORD size=0; memcpy(&size,bytes.data()+pos+4,sizeof(size));
   size_t body=pos+8;
   if(body+size>bytes.size()) throw E_FAIL;
   if(memcmp(bytes.data()+pos,"fmt ",4)==0 && size>=16) {
-   format=*reinterpret_cast<const WORD*>(bytes.data()+body);
-   channels=*reinterpret_cast<const WORD*>(bytes.data()+body+2);
-   rate=*reinterpret_cast<const DWORD*>(bytes.data()+body+4);
-   bits=*reinterpret_cast<const WORD*>(bytes.data()+body+14);
+   WORD format_word=0,channels_word=0,bits_word=0;
+   memcpy(&format_word,bytes.data()+body,sizeof(format_word));
+   memcpy(&channels_word,bytes.data()+body+2,sizeof(channels_word));
+   memcpy(&rate,bytes.data()+body+4,sizeof(rate));
+   memcpy(&bits_word,bytes.data()+body+14,sizeof(bits_word));
+   format=format_word; channels=channels_word; bits=bits_word;
   } else if(memcmp(bytes.data()+pos,"data",4)==0) {
    data_offset=body; data_size=size;
   }
