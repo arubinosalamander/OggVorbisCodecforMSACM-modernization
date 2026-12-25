@@ -186,11 +186,11 @@ foreach ($tag in $tags) {
 FFplay の実音声出力 (SDL2 が使用可能な Windows audio backend を選択):
 
 ```powershell
-.\ffplay.exe -i ..\test-data\OVCM.AVI
+.\ffplay.exe -i ..\test-data\ovcm-674f.avi
 $env:SDL_AUDIODRIVER = 'wasapi'
-.\ffplay.exe -i ..\test-data\OVCM.AVI
+.\ffplay.exe -i ..\test-data\ovcm-674f.avi
 $env:SDL_AUDIODRIVER = 'directsound'
-.\ffplay.exe -i ..\test-data\OVCM.AVI
+.\ffplay.exe -i ..\test-data\ovcm-674f.avi
 Remove-Item Env:SDL_AUDIODRIVER -ErrorAction SilentlyContinue
 ```
 
