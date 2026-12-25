@@ -186,6 +186,7 @@ jobs:
           Copy-Item directshow/uninstall.ps1 $stage/
           Copy-Item directshow/README.md "$stage/README.txt"
           Copy-Item LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
           Copy-Item src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           Copy-Item src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
           Copy-Item external/Windows-classic-samples/LICENSE "$stage/LICENSE-DirectShow-BaseClasses-MIT.txt"
