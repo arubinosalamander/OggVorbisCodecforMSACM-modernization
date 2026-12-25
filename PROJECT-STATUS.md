@@ -21,6 +21,7 @@
   - [Windows package 51763867031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867031)
   - [Coordinated full-default validation 51763867009](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867009)
 - Patch-check [51763867043](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763867043) passed on commit 3ae3a38: apply, idempotency, configure, adapter compile, codec registration and all six WAVE tags. Runtime and copy tests are still running.
+- The seek-to-zero data-origin patch passes full patch validation in [51764270322](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270322): apply, idempotency, configure, adapter compilation, registrations, and all six tags.
 - Issues #12 and #13 remain open until the new seek and Windows copy matrices pass.
 
 ## Latest continuation update — copy tests green, WAV seek refinement (2026-12-25)
