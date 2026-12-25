@@ -98,6 +98,9 @@ jobs:
         run: |
           mkdir -p ovcm-ffmpeg-test
           cp ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe ovcm-ffmpeg-test/
+          cp /ucrt64/bin/SDL2.dll ovcm-ffmpeg-test/
+          ldd ffmpeg-src/ffplay.exe
+          objdump -p ffmpeg-src/ffplay.exe | grep 'DLL Name'
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
           # Bundle every MinGW runtime DLL reported by the executable and bridge.
           # ldd includes transitive dependencies (for example libiconv and zlib).
@@ -145,7 +148,7 @@ jobs:
           cd ovcm-ffmpeg-test
           set -o pipefail
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
-          python -c 'import os, subprocess; env=os.environ.copy(); env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-version"], timeout=15, check=True, env=env)'
+          python -c 'import os, subprocess, ctypes; ctypes.windll.kernel32.SetErrorMode(0x8003); env=os.environ.copy(); env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-version"], timeout=15, check=True, env=env)'
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
@@ -162,7 +165,7 @@ jobs:
           echo "Decode supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
-          python -c 'import os, subprocess; env=os.environ.copy(); env["SDL_AUDIODRIVER"]="dummy"; env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-nodisp","-autoexit","-t","2","-v","info","fixture-decoded.wav"], timeout=30, check=True, env=env)'
+          python -c 'import os, subprocess, ctypes; ctypes.windll.kernel32.SetErrorMode(0x8003); env=os.environ.copy(); env["SDL_AUDIODRIVER"]="dummy"; env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-nodisp","-autoexit","-t","2","-v","info","fixture-decoded.wav"], timeout=30, check=True, env=env)'
           # Verify random access against the supplied legacy AVI fixture too.
           echo "Seek supplied legacy OVCM.AVI fixture"
           for seek_at in 5 9; do
