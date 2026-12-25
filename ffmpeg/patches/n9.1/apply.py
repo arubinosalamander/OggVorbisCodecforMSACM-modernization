@@ -187,6 +187,9 @@ replace_once(
         pkt->pts = pkt->dts = AV_NOPTS_VALUE;
         pkt->duration = 0;
         pkt->flags = 0;
+        AVDictionary *metadata = NULL;
+        size_t metadata_size = 0;
+        uint8_t *metadata_data;
 
         /*
          * Every page must have a timestamp for FFmpeg's stream-copy path.
@@ -197,6 +200,18 @@ replace_once(
          */
         pkt->pts = pkt->dts = wav->ovcm_last_granule >= 0
             ? wav->ovcm_last_granule : 0;
+        if (wav->ovcm_seek_to_start) {
+            ret = av_dict_set(&metadata, "ovcm_seek_preroll", "0", 0);
+            if (ret < 0) {
+                av_dict_free(&metadata);
+                av_packet_unref(pkt);
+                return ret;
+            }
+            av_log(s, AV_LOG_WARNING,
+                   "OVCM demuxer: tagging first Ogg page serial=%d\\n",
+                   (int32_t)AV_RL32(pkt->data + 14));
+            wav->ovcm_seek_to_start = 0;
+        }
         if ((int32_t)AV_RL32(pkt->data + 14) != -1) {
             const int64_t granule = (int64_t)AV_RL64(pkt->data + 6);
             if (wav->ovcm_debug_page_count < 8) {
@@ -214,38 +229,16 @@ replace_once(
                 if (out_of_band && granule > 0 && wav->ovcm_origin <= 0)
                     wav->ovcm_origin = granule;
                 pkt->pts = pkt->dts = granule;
-                if ((out_of_band && wav->ovcm_origin >= 0) || wav->ovcm_seek_to_start) {
-                    AVDictionary *metadata = NULL;
-                    size_t size = 0;
-                    uint8_t *data;
-                    if (out_of_band && wav->ovcm_origin >= 0) {
-                        /* Wave64's generic packet timestamp normalization has the
-                         * opposite initial-granule offset to RIFF/WAVE. */
-                        const int64_t origin = !strcmp(s->iformat->name, "w64")
-                            ? -wav->ovcm_origin : wav->ovcm_origin;
-                        ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
-                        if (ret < 0) {
-                            av_dict_free(&metadata);
-                            av_packet_unref(pkt);
-                            return ret;
-                        }
-                    }
-                    if (wav->ovcm_seek_to_start) {
-                        av_log(s, AV_LOG_WARNING, "OVCM demuxer: tagging first granule page at %lld\\n", (long long)granule);
-                        ret = av_dict_set(&metadata, "ovcm_seek_preroll", "0", 0);
-                        if (ret < 0) {
-                            av_dict_free(&metadata);
-                            av_packet_unref(pkt);
-                            return ret;
-                        }
-                        wav->ovcm_seek_to_start = 0;
-                    }
-                    data = av_packet_pack_dictionary(metadata, &size);
-                    av_dict_free(&metadata);
-                    if (!data || av_packet_add_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA, data, size) < 0) {
-                        av_free(data);
+                if (out_of_band && wav->ovcm_origin >= 0) {
+                    /* Wave64's generic packet timestamp normalization has the
+                     * opposite initial-granule offset to RIFF/WAVE. */
+                    const int64_t origin = !strcmp(s->iformat->name, "w64")
+                        ? -wav->ovcm_origin : wav->ovcm_origin;
+                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
+                    if (ret < 0) {
+                        av_dict_free(&metadata);
                         av_packet_unref(pkt);
-                        return AVERROR(ENOMEM);
+                        return ret;
                     }
                 }
                 if (wav->ovcm_last_granule >= 0 &&
@@ -260,6 +253,17 @@ replace_once(
             /* Pseudo-CBR padding pages are zero-duration, but still part of
              * the compressed WAVE data and must survive stream-copy remux. */
             pkt->flags |= AV_PKT_FLAG_KEY;
+        }
+        if (metadata) {
+            metadata_data = av_packet_pack_dictionary(metadata, &metadata_size);
+            av_dict_free(&metadata);
+            if (!metadata_data ||
+                av_packet_add_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA,
+                                        metadata_data, metadata_size) < 0) {
+                av_free(metadata_data);
+                av_packet_unref(pkt);
+                return AVERROR(ENOMEM);
+            }
         }
         return page_size;
     }
