@@ -1,6 +1,10 @@
 # Coordinated three-product release design
 
-Status: Coordinated three-product release architecture. The v0.1.1 GitHub prerelease is published; replacement assets are deferred until corrected packages pass CI and inspection. Alpha 5 release notes are retained as an unpublished historical draft, not as the current release notes.\nRelease source branch: `master` (release/entry-point branch).\nActive work branch: `development`; current published preview: `v0.1.1`.\nNext publication action: validate the corrected three-package candidate, inspect all ZIPs, then replace v0.1.1 assets only after verification.\n
+Status: Coordinated three-product release architecture. The v0.1.1 GitHub prerelease is published; replacement assets are deferred until corrected packages pass CI and inspection. Alpha 5 release notes are retained as an unpublished historical draft, not as the current release notes.
+Release source branch: `master` (release/entry-point branch).
+Active work branch: `development`; current published preview: `v0.1.1`.
+Next publication action: validate the corrected three-package candidate, inspect all ZIPs, then replace v0.1.1 assets only after verification.
+
 ## 0. Repository startup and branch roles
 
 A fresh repository session starts from `master` (the default/entry-point branch): read `../../README.md`, `PROJECT-STATUS.md`, `../../AGENTS.md`, and `BRANCH-REGISTER.md`. Then inspect the live refs and Actions state and switch to `development` before any routine implementation, maintenance, documentation, or CI work. Keep the same startup instructions and current handoff documents on `master` so a fresh clone is self-directing. Promote the reviewed operating-documentation/CI updates to `master` through a history-preserving PR; do not make routine edits directly on `master`.
@@ -15,7 +19,7 @@ Publish one GitHub prerelease containing three independent Windows x64 ZIP downl
 | `vorbis-directshow-x64.zip` | DirectShow filter | `vorbis_dshow.dll`, install/uninstall scripts, usage documentation, Ogg/Vorbis and project license texts |
 | `vorbis-ffmpeg-x64.zip` | FFmpeg 9.1 integration | portable `ffmpeg.exe`, OVCM bridge DLL, only the runtime DLL dependencies required on a clean Windows PATH, usage/compatibility documentation, FFmpeg/Ogg/Vorbis/project and bundled-runtime license notices, pinned source/patch attribution |
 
-These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, comparison scripts, or build-only diagnostics to the end-user ZIP. The FFmpeg package must include `FFmpeg-n9.1-source.tar.gz`: the complete corresponding FFmpeg 9.1 source tree with the exact OVCM patch applied (excluding only `.git` metadata), matching the binaries in that ZIP. Also include the exact patch, immutable upstream commit attribution, and configure recipe. This is the corresponding-source delivery path for the dynamically linked LGPL build; retain the independent legal review gate.
+These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, comparison scripts, or build-only diagnostics to the end-user ZIP. The FFmpeg package must include `FFmpeg-n9.1-source.tar.gz`: the complete corresponding FFmpeg 9.1 source tree with the exact OVCM patch applied (excluding only `.git` metadata), matching the binaries in that ZIP. Also include the exact patch, immutable upstream commit attribution, and configure recipe. This is the corresponding-source delivery path for the dynamically linked LGPL build; retain the source and dependency-license inventory with the package. The repository does not claim independent legal approval or blanket compliance certification.
 
 ## 2. Workflow architecture
 

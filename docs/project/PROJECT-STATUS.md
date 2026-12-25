@@ -6,6 +6,25 @@ The GitHub Release [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecf
 
 Important distinction: tag-triggered Actions run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) began after the Release assets were uploaded. Its MFT job and source guard passed, while FFmpeg packaging and FATE were still in progress at the latest poll. Therefore the published assets must not be described as having passed that tag run until its downstream DirectShow, assembly, and final jobs complete. The asset digests above are GitHub metadata, not an independent binary inspection.
 
+## Repository documentation reorganization — 2026-12-26
+
+The project-wide documentation layout has been reorganized on `development`:
+
+- Root-level operating entry points are `README.md`, `AGENTS.md`, `LICENSE`, `SECURITY.md`, and `RELEASING.md`.
+- `docs/project/` owns the project status, branch register, release design, CI operations, and local test command reference.
+- `docs/legal/` owns the original ACM attribution record and the license-scope/notice map.
+- `docs/releases/` owns versioned release-note records. Alpha 5 is explicitly retained as an unpublished historical draft, not as the v0.1.1 release notes.
+- `legacy/` preserves the original ACM distribution README files, developer notes, installer metadata, and the historical `COPYING.txt`. The source-tree installer files under `src/vorbisacm/` remain in place.
+- Component-specific documents remain with `directshow/`, `ffmpeg/`, `mf-transform/`, and `test-data/`.
+
+`docs/README.md` is the canonical documentation ownership/dependency index. The root README and AGENTS point to canonical locations. The release workflow's staging and path-filter references were updated for the moved attribution document. The old root-level documentation stubs were removed after link updates.
+
+The user-supplied original ACM binary, if needed for manual comparison, belongs at `.local/legacy-acm/vorbis.acm`. The `.local/` directory is Git-ignored; the binary is not part of the shared test corpus or any release package.
+
+The license inventory records that the root `LICENSE`, `src/libogg/COPYING`, `src/libvorbis/COPYING`, and `legacy/COPYING.txt` contain the same Xiphophorus license text. This is not a blanket license declaration for every repository file. The original ACM author's separate declaration remains documented independently.
+
+The shared WAV/AVI corpus generation is still pending. No new media files are committed yet; the legacy `test-data/OVCM.AVI` must remain until the replacement corpus is generated and validated.
+
 ## Original codec attribution correction — 2026-12-26
 
 The original Japanese readme.txt explicitly declares `Ogg Vorbis Audio CODEC Copyright (C)2001 H.Mutsuki`, distinguishes that implementation from Xiphophorus's libVorbis, and describes vorbis.acm as freeware with use/distribution/reproduction permitted provided the contents are not modified. It separately requires compliance with libVorbis's COPYING.txt. It does not identify H. Mutsuki's ACM implementation as BSD, MIT, or LGPL. The English readme-eng.txt is expressly a mechanical translation and is not treated as controlling over the Japanese original.
