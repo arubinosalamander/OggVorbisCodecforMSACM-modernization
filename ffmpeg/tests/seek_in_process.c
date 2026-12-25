@@ -444,11 +444,11 @@ int main(int argc, char **argv)
             char actual_path[64];
             if (write_pcm_wav("seek-in-process-reference.wav",
                               &reference, sample_rate) < 0)
-                fprintf(stderr, "could not write sequential PCM diagnostic\\n");
+                fprintf(stderr, "could not write sequential PCM diagnostic\n");
             snprintf(actual_path, sizeof(actual_path),
                      "seek-in-process-actual-%d.wav", seconds);
             if (write_pcm_wav(actual_path, &actual, sample_rate) < 0)
-                fprintf(stderr, "could not write seek PCM diagnostic\\n");
+                fprintf(stderr, "could not write seek PCM diagnostic\n");
             failed = 1;
         }
         free(actual.samples);
