@@ -102,7 +102,7 @@ jobs:
           find ffmpeg-src -maxdepth 2 -type f -iname '*.dll' -exec cp {} ovcm-ffmpeg-test/ \;
           cp /ucrt64/bin/SDL2.dll ovcm-ffmpeg-test/
           cp bridge-build/*ovcm_ffmpeg_bridge*.dll ovcm-ffmpeg-test/
-          grep -q '^CONFIG_SHARED=yes' ffmpeg-src/config.mak
+          grep -q '^CONFIG_SHARED=yes' ffmpeg-src/ffbuild/config.mak
           for binary in ffmpeg-src/ffmpeg.exe ffmpeg-src/ffplay.exe ffmpeg-src/ffprobe.exe; do
             objdump -p "$binary" | grep -Eq 'DLL Name: av(codec|format|util)-[0-9]+\.dll'
           done
