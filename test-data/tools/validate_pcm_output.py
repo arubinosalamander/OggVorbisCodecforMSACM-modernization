@@ -26,7 +26,7 @@ def main() -> int:
     if not samples or max(samples) - min(samples) < 1000:
         raise ValueError("decoded PCM is empty or effectively silent")
     peak = max(abs(x) for x in samples)
-    if peak > 32767:
+    if peak > 32768:
         raise ValueError(f"invalid PCM peak: {peak}")
     print(f"{args.path}: PCM16 stereo {rate} Hz, {duration:.3f}s, peak={peak}")
     return 0
