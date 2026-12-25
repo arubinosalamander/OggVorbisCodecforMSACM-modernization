@@ -220,6 +220,7 @@ jobs:
         with:
           name: ffmpeg-seek-diagnostics
           path: |
+            seek-in-process-*.wav
             seek-trace-*.log
             full-trace.log
             seek-trace.log
