@@ -167,6 +167,11 @@ jobs:
             run_ffmpeg=false
             validate_test_data=false
             build_ffmpeg=true
+            if [[ "$EVENT_NAME" == "pull_request" ]]; then
+              # The push-side maintenance job owns corpus creation; PR checks
+              # wait for the committed corpus and must not build it again.
+              build_ffmpeg=false
+            fi
           fi
           any_package=false
           if [[ "$run_mft" == true || "$run_directshow" == true || "$build_ffmpeg" == true ]]; then
