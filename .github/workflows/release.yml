@@ -105,7 +105,7 @@ jobs:
                   .github/scripts/verify_release_packages.py)
                     validator_changed=true
                     ;;
-                  .github/workflows/release.yml|.github/scripts/*|LICENSE|ORIGINAL-VORBIS-ACM-ATTRIBUTION.md|README.md)
+                  .github/workflows/release.yml|.github/scripts/*|LICENSE|ORIGINAL-VORBIS-ACM-ATTRIBUTION.md)
                     full_pipeline=true
                     ;;
                   src/libogg/*|src/libvorbis/*|mf-transform/include/*)
