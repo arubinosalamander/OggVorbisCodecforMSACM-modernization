@@ -27,9 +27,9 @@ reconstructs the deterministic mode-specific headers from supported WAVE
 parameters so an initial random seek can start at a later audio page, skipping
 duplicate in-band headers during normal playback. Mode 2 carries Ogg header
 pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
-rules. WAV/Wave64 timestamps use Ogg granule positions and normalize the initial
-out-of-band-mode audio granule to account for FFmpeg's container-specific
-packet timestamp origin. AVI preserves packet
+rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
+subtract the initial Ogg granule origin again: doing so can shift Mode 2
+timestamps negative and trim the first samples on seek to zero. AVI preserves packet
 PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's FFmpeg demuxer VBR byte-rate index
 can return bounded preroll; the general seek tests allow up to 0.20s, while the
 0.1-second near-start regression is tightened to 0.06s. The container-specific WAVEFORMATEX alignment is intentional: AVI must
