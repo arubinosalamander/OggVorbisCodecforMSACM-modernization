@@ -375,6 +375,8 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -devices 2>&1 | grep -i dshow
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -qx http
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -protocols 2>&1 | grep -qx https
