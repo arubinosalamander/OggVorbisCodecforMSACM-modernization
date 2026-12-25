@@ -2,39 +2,47 @@
 
 **Release target: Alpha 5 (v0.1.0-alpha.5).** The user explicitly identifies the current release candidate as Alpha 5 because multiple previous near-release attempts were withdrawn. Do not relabel this candidate Alpha 3 or Alpha 4. This is a release-readiness checkpoint, not authorization to tag, merge, or publish.
 
+## Current repository refs and release readiness (checked 2026-12-26)
+- Canonical master HEAD: `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
+- Active work branch HEAD: `3e5fc66e93753c64c7bb0b9f2c6af960561e6f5b`.
+- GitHub compare reports `ffmpeg-integration` and `master` as **diverged**: 1,305 commits ahead and 137 behind from merge base `430e76b82e714f5466ce65b948d04496984cebb2`. Do not attempt a blind merge/rebase or assume this is a simple fast-forward. Review the branch graph and repository's explicit branch policy before proposing a safe reconciliation.
+- No open pull requests were returned by the repository PR search. `BRANCH-REGISTER.md` says not to create a PR/branch for this work; no PR has been created.
+- The intended tag ref `v0.1.0-alpha.5` returned 404 (not present at this check). This is not permission to create it.
+- The latest successful coordinated run remains [51795996577](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996577), for source commit `11dc910183c06b6549437b52fa73774e4ed7d2b8`, not the current HEAD. The current docs-only HEAD has no associated push workflow run because the release workflow path filters intentionally exclude documentation-only changes.
+- Issue #10 remains open for independent LGPL 2.1 / bundled dependency compliance review. Engineering/package inspection is not legal approval; this review cannot be represented as completed without an independent qualified reviewer.
+
 ## Product objective and release scope
-Replace dependence on the historical vorbis.acm with three independent Windows x64 products: (1) Media Foundation Transform / CLI, (2) DirectShow decoder, and (3) FFmpeg 9.1 OVCM integration. The legacy ACM is retained only as historical/reference material; it is not a maintained release product.
+Replace dependence on the historical `vorbis.acm` with three independent Windows x64 products: (1) Media Foundation Transform / CLI, (2) DirectShow decoder, and (3) FFmpeg 9.1 OVCM integration. The legacy ACM is retained only as historical/reference material; it is not a maintained release product.
 
 Alpha 5 is intended to ship the three existing independent ZIP packages from one source commit:
-- vorbis-mf-transform-x64.zip
-- vorbis-directshow-x64.zip
-- vorbis-ffmpeg-x64.zip
+- `vorbis-mf-transform-x64.zip`
+- `vorbis-directshow-x64.zip`
+- `vorbis-ffmpeg-x64.zip`
 
 ## Explicitly out of scope for Alpha 5
-The following are not release blockers and must not be reintroduced as mandatory tests without a new user decision:
 - Physical FFplay speaker/backend checks (WASAPI/DirectSound).
 - FFmpeg live network-input acceptance.
 - DirectShow capture-device acceptance. MPC-HC playback is already confirmed by the user; MPC-BE and WMP 32/64-bit playback are also previously confirmed.
 - Exhaustive player-by-player seek behavior or universal seeking compatibility.
 - ACM-path regression tests or maintenance.
 
-Seeking works for Mode 3 and above in the tested cases; player-specific differences remain a documented limitation, not an open-ended release qualification project. The user has also confirmed PC encode/decode with vorbis.exe. The user has observed small differences between FFmpeg-generated and vorbis.exe-generated files; do not assume bit-identical encoded output is required. Treat this as an interoperability question only if it affects actual cross-decoding/playback or format correctness.
+Seeking works for Mode 3 and above in the tested cases; player-specific differences remain a documented limitation, not an open-ended release qualification project. The user has also confirmed PC encode/decode with `vorbis.exe`. The user has observed small differences between FFmpeg-generated and `vorbis.exe`-generated files; do not assume bit-identical encoded output is required. Treat this as an interoperability question only if it affects actual cross-decoding/playback or format correctness.
 
 ## Verified engineering evidence already recorded
 - Coordinated Windows x64 release run [51795996577](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996577): source verification, all three product packages, upstream FFmpeg FATE, DirectShow package/tests, and three-ZIP assembly passed. Tag-only publication was skipped because this was a branch push.
-- Exact artifacts from that run were downloaded and inspected; package manifests identify source commit 11dc910183c06b6549437b52fa73774e4ed7d2b8, Windows x64. ZIP CRC/path/content checks passed. FFmpeg PE imports, 39-DLL inventory, corresponding source archive, OVCM reverse patch check, configure materials, and runtime license texts were inspected. MFT/CLI and DirectShow package contents/licenses were inspected.
+- Exact artifacts from that run were downloaded and inspected; package manifests identify source commit `11dc910183c06b6549437b52fa73774e4ed7d2b8`, Windows x64. ZIP CRC/path/content checks passed. FFmpeg PE imports, 39-DLL inventory, corresponding source archive, OVCM reverse patch check, configure materials, and runtime license texts were inspected. MFT/CLI and DirectShow package contents/licenses were inspected.
 - Windows package run [51795996218](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996218) and DirectShow run [51795996228](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996228) passed.
-- User-confirmed host checks: vorbis.exe PC encode/decode; DirectShow playback on MPC-HC, MPC-BE, and WMP 32/64-bit. Do not ask the user to repeat these or list them as pending.
+- User-confirmed host checks: `vorbis.exe` PC encode/decode; DirectShow playback on MPC-HC, MPC-BE, and WMP 32/64-bit. Do not ask the user to repeat these or list them as pending.
 - User has explicitly declined the physical FFplay, network live-input, and DS capture checks for this Alpha 5 release.
 
-## Remaining release blockers / next actions (ordered)
-1. **Independent LGPL 2.1 and bundled-dependency compliance review remains open in [issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10).** Engineering/package inspection is not legal approval. Obtain a qualified review of the exact candidate ZIP hashes and record reviewer, date, hashes, findings, and remediation. This is the one known non-test external release gate.
-2. **Release-source promotion:** current work is on ffmpeg-integration; release policy requires the coordinated release source to be on canonical master. Refresh branch heads, reconcile the feature branch with master-only history, run the release pipeline on the exact resulting master candidate, and only then prepare Alpha 5. No force push or history rewrite.
-3. **Final candidate check:** rerun/confirm the coordinated pipeline and inspect the three exact ZIPs from the exact release candidate commit. Prior successful run 51795996577 is strong evidence, but its artifacts are from commit 11dc910, not proof for any later source commit.
-4. Confirm the intended tag is unused and confirm the final release notes/known limitations. No tag, master update, or publication until the user explicitly approves that concrete operation.
+## Remaining release blockers / next actions
+1. Independent LGPL 2.1 and bundled-dependency compliance review remains open in [issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). Arrange review of the exact final candidate ZIP hashes and record reviewer/date/findings; do not self-certify this gate.
+2. Reconcile the highly diverged `ffmpeg-integration` and `master` histories under the branch policy. Current compare is 1,305 ahead / 137 behind; no blind merge, rebase, force push, branch deletion, or new PR.
+3. Produce a fresh coordinated CI result and inspect all three exact ZIPs from the exact reconciled release-candidate commit. Historical run 51795996577 is evidence for 11dc910, not proof for the current branch HEAD.
+4. Verify the tag is still unused and finalize release notes/known limitations. Create/publish only after the release gates and explicit approval.
 
 ## Working agreement for every continuation
-At the start of each session, read README.md, this file, AGENTS.md, RELEASING.md, RELEASE-DESIGN.md, current branch HEAD, open issues (especially #2 and #10), and latest relevant Actions runs. Treat this section as the current decision record; older entries below are chronological evidence and may be superseded. At the end of each work session, update this file and affected issue(s) with verified commit/run IDs, decisions, blockers, and next actions. Never rely on chat history alone.
+At the start of each session, read `README.md`, this file, `AGENTS.md`, `RELEASING.md`, `RELEASE-DESIGN.md`, `BRANCH-REGISTER.md`, current branch HEAD, open issues (especially #2 and #10), and latest relevant Actions runs. Treat this section as the current decision record; older entries below are chronological evidence and may be superseded. At the end of each work session, update this file and affected issue(s) with verified commit/run IDs, decisions, blockers, and next actions. Never rely on chat history alone.
 
 ---
 # Latest validation completed — 2026-12-25
