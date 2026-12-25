@@ -189,8 +189,8 @@ jobs:
           fi
 
   mft-cli-package:
-    needs: [verify-release-source, detect-changes]
-    if: needs.detect-changes.outputs.run_mft == 'true'
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_mft == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -254,8 +254,8 @@ jobs:
           retention-days: 7
 
   directshow-package:
-    needs: [verify-release-source, detect-changes]
-    if: needs.detect-changes.outputs.run_directshow == 'true'
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_directshow == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -325,8 +325,8 @@ jobs:
           retention-days: 7
 
   ffmpeg-package:
-    needs: [verify-release-source, detect-changes]
-    if: needs.detect-changes.outputs.build_ffmpeg == 'true'
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.build_ffmpeg == 'true'
     runs-on: windows-latest
     defaults:
       run:
