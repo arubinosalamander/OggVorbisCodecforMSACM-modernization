@@ -52,8 +52,8 @@ From a clone with the final `master` fetched:
 ```sh
 git switch master
 git pull --ff-only origin master
-git tag -a v0.1.0-alpha.3 HEAD -m "v0.1.0-alpha.3"
-git push origin v0.1.0-alpha.3
+git tag -a v0.1.0-alpha.5 HEAD -m "v0.1.0-alpha.5"
+git push origin v0.1.0-alpha.5
 ```
 
 The tag-triggered workflow must build all three packages from that tag, run the required tests, and create a prerelease with these exact assets:
