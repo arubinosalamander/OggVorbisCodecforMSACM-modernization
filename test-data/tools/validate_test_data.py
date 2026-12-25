@@ -96,7 +96,8 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         header_bytes = sum(movi_audio_sizes[:2])
         if audio_bytes - header_bytes != timed_bytes:
             raise ValueError(f"{path}: prepared audio byte clock does not exclude two header pages")
-    return {"tag": f"0x{tag:04x}", "duration_seconds": round(duration, 3),
+    return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
+            "bits_per_sample": bits, "duration_seconds": round(duration, 3),
             "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
             "video_sha256": video_digest.hexdigest(),
             "unindexed_header_chunks": movi_junk, "bytes": len(data)}
@@ -122,9 +123,12 @@ def main() -> int:
         path = root / f"ovcm-{tag}.avi"
         report["avi"][tag] = inspect_avi(path, int(tag, 16))
     video_hashes = {item["video_sha256"] for item in report["avi"].values()}
+    audio_formats = {(item["channels"], item["sample_rate"], item["bits_per_sample"]) for item in report["avi"].values()}
     durations = [item["duration_seconds"] for item in report["avi"].values()]
     if len(video_hashes) != 1:
         raise ValueError("all six AVI files must contain the exact same video frames")
+    if len(audio_formats) != 1:
+        raise ValueError(f"six AVI audio formats are not consistent: {audio_formats}")
     if max(durations) - min(durations) > 0.05:
         raise ValueError(f"six AVI durations are not aligned: {durations}")
     for path in [wav_path, *(root / f"ovcm-{tag}.avi" for tag in TAGS)]:
