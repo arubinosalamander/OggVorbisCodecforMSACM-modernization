@@ -98,7 +98,7 @@ replace_once(
     "    } else if (par->codec_id == AV_CODEC_ID_OVCM) {\\n"
     "        /* Match the legacy CLI's WAV nBlockAlign=1. AVI needs zero so\\n"
     "         * DirectShow indexes variable-size Ogg pages by packet, not bytes. */\\n"
-    "        blkalign = s->oformat && av_match_name(s->oformat->name, \\"avi\\") ? 0 : 1;\\n"
+    "        blkalign = s->oformat && av_match_name(s->oformat->name, \"avi\") ? 0 : 1;\n"
     "    } else if (par->block_align != 0) { /* specified by the codec */\\n"
     "        blkalign = par->block_align;\\n"
     "    } else\\n"
