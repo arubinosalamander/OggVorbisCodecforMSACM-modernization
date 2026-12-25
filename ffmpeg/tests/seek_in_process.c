@@ -228,33 +228,107 @@ static int compare_seek_window(const PcmBuffer *reference,
 int main(int argc, char **argv)
 {
     static const int seek_order[] = { 9, 1, 5, 1 };
-    AVFormatContext *format = NULL;
-    AVCodecContext *decoder = NULL;
+    AVFormatContext *format = NULL, *reference_format = NULL;
+    AVCodecContext *decoder = NULL, *reference_decoder = NULL;
     const AVCodec *codec;
     AVStream *stream;
     PcmBuffer reference = { 0 };
-    int stream_index, sample_rate, ret, i, failed = 0;
+    int stream_index, reference_stream_index, sample_rate, ret, i, failed = 0;
 
     if (argc != 2) {
-        fprintf(stderr, "usage: %s <ovcm-wav>\n", argv[0]);
+        fprintf(stderr, "usage: %s <ovcm-wav>\\n", argv[0]);
         return 2;
     }
 
     av_log_set_level(AV_LOG_ERROR);
+
+    /*
+     * Build the sequential reference on a separate context. The seek-test
+     * context below must remain live and must not have reached decoder EOF
+     * before its first seek; otherwise this mixes repeated-seek coverage
+     * with the separate EOF -> flush -> seek lifecycle.
+     */
+    ret = avformat_open_input(&reference_format, argv[1], NULL, NULL);
+    if (ret < 0) {
+        print_error("open reference input", ret);
+        goto done;
+    }
+    ret = avformat_find_stream_info(reference_format, NULL);
+    if (ret < 0) {
+        print_error("find reference stream info", ret);
+        goto done;
+    }
+    reference_stream_index = av_find_best_stream(reference_format,
+        AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
+    if (reference_stream_index < 0) {
+        print_error("find reference audio stream", reference_stream_index);
+        ret = reference_stream_index;
+        goto done;
+    }
+    stream = reference_format->streams[reference_stream_index];
+    reference_decoder = avcodec_alloc_context3(codec);
+    if (!reference_decoder) {
+        ret = AVERROR(ENOMEM);
+        goto done;
+    }
+    ret = avcodec_parameters_to_context(reference_decoder, stream->codecpar);
+    if (ret < 0) {
+        print_error("copy reference codec parameters", ret);
+        goto done;
+    }
+    reference_decoder->pkt_timebase = stream->time_base;
+    reference_decoder->thread_count = 1;
+    ret = avcodec_open2(reference_decoder, codec, NULL);
+    if (ret < 0) {
+        print_error("open reference decoder", ret);
+        goto done;
+    }
+
+    sample_rate = reference_decoder->sample_rate;
+    reference.channels = reference_decoder->ch_layout.nb_channels;
+    if (reference_decoder->codec_id != AV_CODEC_ID_OVCM ||
+        sample_rate <= 0 || reference.channels <= 0 ||
+        reference.channels > 2) {
+        fprintf(stderr, "input is not a supported OVCM WAV stream\\n");
+        ret = AVERROR_INVALIDDATA;
+        goto done;
+    }
+
+    ret = decode_packets(reference_format, reference_decoder,
+                         reference_stream_index, &reference, 0);
+    if (ret < 0)
+        goto done;
+    if (reference.frames < (size_t)sample_rate * 10) {
+        fprintf(stderr, "reference decode is too short: %zu frames\\n",
+                reference.frames);
+        ret = AVERROR_INVALIDDATA;
+        goto done;
+    }
+    printf("reference: %zu frames, %d Hz, %d channel(s)\\n",
+           reference.frames, sample_rate, reference.channels);
+
+    avcodec_free_context(&reference_decoder);
+    avformat_close_input(&reference_format);
+
+    /*
+     * Open a fresh, persistent demuxer/decoder pair for the repeated-seek
+     * sequence. All four seeks below reuse these exact two contexts.
+     */
     ret = avformat_open_input(&format, argv[1], NULL, NULL);
     if (ret < 0) {
-        print_error("open input", ret);
+        print_error("open seek input", ret);
         goto done;
     }
     ret = avformat_find_stream_info(format, NULL);
     if (ret < 0) {
-        print_error("find stream info", ret);
+        print_error("find seek stream info", ret);
         goto done;
     }
     stream_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO,
                                        -1, -1, &codec, 0);
     if (stream_index < 0) {
-        print_error("find audio stream", stream_index);
+        print_error("find seek audio stream", stream_index);
+        ret = stream_index;
         goto done;
     }
     stream = format->streams[stream_index];
@@ -265,39 +339,23 @@ int main(int argc, char **argv)
     }
     ret = avcodec_parameters_to_context(decoder, stream->codecpar);
     if (ret < 0) {
-        print_error("copy codec parameters", ret);
+        print_error("copy seek codec parameters", ret);
         goto done;
     }
     decoder->pkt_timebase = stream->time_base;
     decoder->thread_count = 1;
     ret = avcodec_open2(decoder, codec, NULL);
     if (ret < 0) {
-        print_error("open decoder", ret);
+        print_error("open seek decoder", ret);
         goto done;
     }
-
-    sample_rate = decoder->sample_rate;
-    reference.channels = decoder->ch_layout.nb_channels;
-    if (decoder->codec_id != AV_CODEC_ID_OVCM ||
-        sample_rate <= 0 || reference.channels <= 0 ||
-        reference.channels > 2) {
-        fprintf(stderr, "input is not a supported OVCM WAV stream\n");
+    if (decoder->sample_rate != sample_rate ||
+        decoder->ch_layout.nb_channels != reference.channels ||
+        decoder->codec_id != AV_CODEC_ID_OVCM) {
+        fprintf(stderr, "reference and seek stream formats differ\\n");
         ret = AVERROR_INVALIDDATA;
         goto done;
     }
-
-    /* Establish a full sequential PCM baseline on this very same decoder. */
-    ret = decode_packets(format, decoder, stream_index, &reference, 0);
-    if (ret < 0)
-        goto done;
-    if (reference.frames < (size_t)sample_rate * 10) {
-        fprintf(stderr, "reference decode is too short: %zu frames\n",
-                reference.frames);
-        ret = AVERROR_INVALIDDATA;
-        goto done;
-    }
-    printf("reference: %zu frames, %d Hz, %d channel(s)\n",
-           reference.frames, sample_rate, reference.channels);
 
     for (i = 0; i < (int)(sizeof(seek_order) / sizeof(seek_order[0])); i++) {
         const int seconds = seek_order[i];
@@ -316,7 +374,7 @@ int main(int argc, char **argv)
         }
         avcodec_flush_buffers(decoder);
 
-        /* Capture enough output to include preroll plus the target window. */
+        /* Capture enough output to include up to one second of preroll. */
         ret = decode_packets(format, decoder, stream_index, &actual,
                              (size_t)sample_rate * 2);
         if (ret < 0) {
@@ -335,6 +393,8 @@ done:
     if (ret < 0)
         print_error("same-context seek test", ret);
     free(reference.samples);
+    avcodec_free_context(&reference_decoder);
+    avformat_close_input(&reference_format);
     avcodec_free_context(&decoder);
     avformat_close_input(&format);
     return failed || ret < 0 ? 1 : 0;
