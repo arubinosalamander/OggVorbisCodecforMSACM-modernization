@@ -713,6 +713,8 @@ jobs:
             $output = "test-data/ovcm-$tag.avi"
             & $ffmpeg -y -v error -i moving-video.avi -i test-data/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
             if ($LASTEXITCODE -ne 0) { throw "AVI generation failed for $tag" }
+            python directshow/tests/avi_blockalign_experiment.py $output
+            if ($LASTEXITCODE -ne 0) { throw "Canonical AVI byte-clock preparation failed for $tag" }
           }
           Remove-Item moving-video.avi
           Remove-Item test-data/OVCM.AVI -ErrorAction SilentlyContinue
