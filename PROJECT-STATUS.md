@@ -18,7 +18,7 @@ This section is authoritative; older historical statements below are retained on
 - User may delete: `fix/ffmpeg-fixture-reference` and `fix/ffmpeg-windows-fixture-reference` (closed PRs #9/#8; superseded by the direct fix on active branch).
 - User may delete: `integration/ffmpeg-release` (PR #6 is merged; comparison shows no net file diff against master and only a trivial case-only `SystemRoot`/ `SYSTEMROOT` spelling difference in the historical branch).
 - Keep pending: `dependabot/github_actions/actions/github-script-9.0.0` while PR #7 is open.
-- `ffmpeg-v0.1.0-20261225` is seven commits behind active `ffmpeg-integration`; keep it as a frozen pre-follow-up snapshot, not as the active code line.
+- `ffmpeg-v0.1.0-20261225` is 15 commits behind active `ffmpeg-integration`; keep it as a frozen pre-follow-up snapshot, not as the active code line.
 
 ### Active task queue
 1. Increase the Windows package validation step timeout from 3 to 10 minutes (the current matrix exceeded the old limit at 0x6770 AVI seek 1s), then rerun it after the current coordinated release run completes; confirm the legacy 5s/9s comparisons remain passing.
