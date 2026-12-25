@@ -353,7 +353,8 @@ jobs:
           mkdir -p "$source_tree"
           git -C ffmpeg-src archive HEAD | tar -x -C "$source_tree"
           git -C "$source_tree" apply "$stage/FFmpeg-OVCM-M.patch"
-          tar -czf "$stage/FFmpeg-n9.1-source.tar.gz" -C "$source_tree" .
+          source_archive="$(cygpath -u "$stage/FFmpeg-n9.1-source.tar.gz")"
+          tar -czf "$source_archive" -C "$source_tree" .
           : > "$stage/MSYS2-RUNTIME-LICENSES.txt"
           for dll in "$stage"/*.dll; do
             [ -f "$dll" ] || continue
