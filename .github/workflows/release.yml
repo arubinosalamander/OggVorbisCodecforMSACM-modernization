@@ -37,6 +37,7 @@ on:
       - ".github/workflows/mf-transform.yml"
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
+      - "test-data/**"
       - "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
       - "directshow/**"
@@ -256,8 +257,6 @@ jobs:
     needs: [verify-release-source, detect-changes]
     if: needs.detect-changes.outputs.run_directshow == 'true'
     runs-on: windows-2022
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Fetch pinned Microsoft DirectShow BaseClasses
@@ -582,12 +581,17 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders | grep -E " vorbis "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers | grep -E " ogg "
-          env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -t 2 -c:a pcm_s16le legacy-decoded.wav
-          test -s legacy-decoded.wav
+          # Shared canonical corpus: decode all six AVI tags and encode the canonical WAV.
+          for tag in 674f 6750 6751 676f 6770 6771; do
+            input="$GITHUB_WORKSPACE/test-data/ovcm-$tag.avi"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$input" | grep -i ovcm
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-$tag.wav"
+            test -s "decoded-$tag.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
+            test -s "encoded-$tag.wav"
+          done
           # Exercise the ffplay decode/render path with SDL's headless audio backend.
-          # Physical speaker playback remains a manual Windows-host acceptance test.
-          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback legacy-decoded.wav
+          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback decoded-6771.wav
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-vorbis-ffmpeg-x64
@@ -651,6 +655,65 @@ jobs:
             ffmpeg-src/tests/data/fate/
           if-no-files-found: ignore
           retention-days: 7
+
+  test-data-validation:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.validate_test_data == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate canonical test data and SHA-256 manifest
+        run: python3 test-data/tools/validate_test_data.py test-data
+
+  test-data-maintenance:
+    needs: [detect-changes, ffmpeg-package]
+    if: github.event_name == 'workflow_dispatch' && inputs.refresh_test_data
+    runs-on: windows-2022
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: development
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: ffmpeg-package
+      - name: Generate canonical WAV and six tagged AVIs
+        shell: pwsh
+        run: |
+          Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
+          python test-data/tools/generate_test_data.py test-data/input.wav
+          if ($LASTEXITCODE -ne 0) { throw "Canonical WAV generation failed" }
+          python directshow/tests/make_moving_video_avi.py moving-video.avi
+          if ($LASTEXITCODE -ne 0) { throw "Moving video generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $output = "test-data/ovcm-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i test-data/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
+            if ($LASTEXITCODE -ne 0) { throw "AVI generation failed for $tag" }
+          }
+          Remove-Item moving-video.avi
+          Remove-Item test-data/OVCM.AVI -ErrorAction SilentlyContinue
+          python test-data/tools/validate_test_data.py test-data --write-manifest
+          if ($LASTEXITCODE -ne 0) { throw "Test-data validation/manifest generation failed" }
+          python test-data/tools/validate_test_data.py test-data
+          if ($LASTEXITCODE -ne 0) { throw "Test-data reproducibility validation failed" }
+      - name: Commit corpus and trigger component validation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A test-data
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { throw "No test-data changes were generated" }
+          git commit -m "Refresh shared AVI and WAV test data"
+          git push origin HEAD:development
+          gh workflow run release.yml --ref development -f refresh_test_data=false
 
   release-assembly-check:
     needs: [verify-release-source, detect-changes, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
