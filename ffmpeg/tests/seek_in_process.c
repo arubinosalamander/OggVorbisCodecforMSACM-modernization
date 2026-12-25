@@ -238,13 +238,13 @@ static int compare_seek_window(const PcmBuffer *reference,
     }
 
     /* The demuxer may return an earlier indexed page as decoder preroll.
-     * Locate the exact requested reference window within the first second
-     * of output from this seek. The ordinary CLI tests separately enforce
-     * exact output-side trimming and timestamp landing. */
+     * Check every possible frame offset in the first second: skipping offsets
+     * during the decimated coarse scan can miss the narrow correlation peak
+     * of periodic fixtures. Refine the best candidate at full sample density. */
     for (candidate = 0;
          candidate <= max_actual_start &&
          candidate + compare_frames <= actual->frames;
-         candidate += 32) {
+         candidate++) {
         const double error = mean_error(reference, actual, target, candidate,
                                         compare_frames, 10);
         if (error < best_error) {
@@ -253,8 +253,8 @@ static int compare_seek_window(const PcmBuffer *reference,
         }
     }
 
-    refine_start = best > 32 ? best - 32 : 0;
-    refine_end = best + 32;
+    refine_start = best > 1 ? best - 1 : 0;
+    refine_end = best + 1;
     if (refine_end > max_actual_start)
         refine_end = max_actual_start;
     for (candidate = refine_start; candidate <= refine_end; candidate++) {
