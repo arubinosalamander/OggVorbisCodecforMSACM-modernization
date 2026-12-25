@@ -17,7 +17,7 @@ When opening this repository, read [Project status and next actions](docs/projec
 - [Release checklist](RELEASING.md) — operator-facing release gates.
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 - [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.
-- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
+- [Local test command reference](docs/project/LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
 
 ## Current integration handoff
 
