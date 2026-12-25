@@ -204,7 +204,7 @@ jobs:
         run: make -C ffmpeg-src --jobs=2 ffmpeg.exe
       - name: Verify Windows stream copy for all six OVCM WAVE tags
         run: |
-          python3 - "$GITHUB_WORKSPACE/ffmpeg-src/ffmpeg.exe" "$GITHUB_WORKSPACE/bridge-build" <<'PY'
+          python - "$GITHUB_WORKSPACE/ffmpeg-src/ffmpeg.exe" "$GITHUB_WORKSPACE/bridge-build" <<'PY'
           import math, os, struct, subprocess, sys, tempfile, wave
           from pathlib import Path
 
