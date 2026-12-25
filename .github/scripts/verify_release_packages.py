@@ -286,23 +286,36 @@ def main() -> int:
     parser.add_argument("directory", type=Path)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument(
+        "--packages",
+        nargs="+",
+        choices=("mft", "directshow", "ffmpeg"),
+        default=("mft", "directshow", "ffmpeg"),
+        help="validate only the selected component packages (default: all three)",
+    )
     args = parser.parse_args()
 
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
         fail("source commit must be a full 40-character SHA")
 
+    package_filenames = {
+        "mft": "vorbis-mf-transform-x64.zip",
+        "directshow": "vorbis-directshow-x64.zip",
+        "ffmpeg": "vorbis-ffmpeg-x64.zip",
+    }
+    selected = {package_filenames[name] for name in args.packages}
     actual = {item.name for item in args.directory.glob("*.zip")}
-    expected = set(PACKAGES)
-    if actual != expected:
-        fail(f"expected exactly {sorted(expected)}, found {sorted(actual)}")
+    if actual != selected:
+        fail(f"expected exactly {sorted(selected)}, found {sorted(actual)}")
 
-    for filename, spec in PACKAGES.items():
+    for filename in sorted(selected):
+        spec = PACKAGES[filename]
         manifest = inspect_zip(args.directory / filename, spec, args.source_commit, args.version)
         print(
             f"OK {filename}: {manifest['product']} | "
             f"{manifest['architecture']} | {manifest['source_commit']}"
         )
-    print("All three release packages have matching source/version metadata and required contents.")
+    print(f"All {len(selected)} selected release package(s) have matching source/version metadata and required contents.")
     return 0
 
 
