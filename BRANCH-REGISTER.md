@@ -67,7 +67,7 @@ The following refs were previously reported as cleanup candidates, but were abse
 - PR #7: merged; merge commit `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
 - The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
 - No new branch was created to finish PR #7 or establish this policy.
-- Current extant refs verified 2026-12-26: `archive/ffmpeg-integration-20261226`, `archive/master-20261226`, `archive/master-legacy`, `development`, `directshow-v0.1.0-20261224`, `ffmpeg-integration` (legacy), `ffmpeg-v0.1.0-20261225`, `ffmpeg-v0.1.1-20261226`, `master`.
+- Current extant refs verified 2026-12-26: `archive/ffmpeg-integration-20261226`, `archive/master-20261226`, `archive/master-legacy`, `development`, `directshow-v0.1.0-20261224`, `ffmpeg-v0.1.0-20261225`, `ffmpeg-v0.1.1-20261226`, `master`.
 - 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its starting HEAD matched `master` and `ffmpeg-v0.1.1-20261226`. Subsequent operating-documentation and CI branch-filter commits are intentionally maintained on `development` and synchronized to `master` through reviewed PRs.
 - The legacy `ffmpeg-integration` ref was absent from the complete branch listing checked after PR #16 merged. Its disappearance time and actor are unverified; the register marks it `absent-unverified` rather than attributing deletion.
 - Next: continue development only on `development`; inspect CI for the current shared HEAD and proceed with the next release-readiness task, independent legal review.
