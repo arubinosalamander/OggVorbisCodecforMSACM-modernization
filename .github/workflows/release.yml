@@ -149,7 +149,15 @@ jobs:
             fi
           fi
           build_ffmpeg="$run_ffmpeg"
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]]; then
+          refresh_test_data=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]] || [[ "$EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/development" && "${{ github.event.head_commit.message }}" == *"[refresh-test-data]"* ]]; then
+            refresh_test_data=true
+            # Build FFmpeg as a one-time authoring tool only; do not run consumers
+            # against the old corpus while it is being replaced.
+            run_mft=false
+            run_directshow=false
+            run_ffmpeg=false
+            validate_test_data=false
             build_ffmpeg=true
           fi
           any_package=false
@@ -170,6 +178,7 @@ jobs:
           echo "DirectShow: $run_directshow"
           echo "FFmpeg package/FATE: $run_ffmpeg"
           echo "Shared test-data validation: $validate_test_data"
+          echo "Test-data refresh mode: $refresh_test_data"
           echo "Validator-only: $validator_only"
 
   verify-release-source:
@@ -554,6 +563,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/stage/ffmpeg"
           zip -qr "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" .
       - name: Test extracted FFmpeg package without MSYS2 runtime PATH
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.refresh_test_data) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-test-data]')) }}
         timeout-minutes: 3
         run: |
           set -x
