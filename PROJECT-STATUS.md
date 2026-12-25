@@ -1,5 +1,15 @@
 # Project status and handoff
 
+## Current work directive (2026-12-25)
+
+This section supersedes stale branch, PR and next-step statements below.
+
+- Active FFmpeg work remains on `ffmpeg-integration`. Commit fixes directly here; do not create additional fix branches or PRs without user approval.
+- PR #6 is merged into master (merge commit `0b477e03ceb5d6e000172b4ded9e1c564f374a99`); no further master integration or release is authorized at this time. Do not delete historical branches.
+- Windows fixture seek baseline corrected in `ce03e99322a3e506ade8b1889c4bf33fac338ee7`: decode the full legacy AVI instead of two seconds before comparing seeks at 5 and 9 seconds. CI result not yet verified.
+- Next: verify Windows CI on the feature branch, review remaining FFmpeg requirements and physical playback/capture acceptance; keep unverified results open. No new PR, tag or release.
+
+
 Snapshot: 2026-12-25
 Active work branch: `ffmpeg-integration`
 Canonical release branch: `master`
