@@ -84,6 +84,16 @@ jobs:
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
       - name: Use canonical PCM test data
         run: cp test-data/input.wav input.wav
+      - name: Test shared six-tag compressed WAVE decoder corpus
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
+        run: |
+          for name in 674f 6750 6751 676f 6770 6771; do
+            input="test-data/ovcm-$name.wav"
+            output="shared-wav-decoded-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "$input" -c:a pcm_s16le "$output"
+            python3 ffmpeg/tests/validate_pcm_output.py "$output"
+          done
       - name: Test shared six-tag AVI corpus decode and seek
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
