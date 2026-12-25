@@ -1,7 +1,7 @@
 # CI and Actions operations policy
 
 Last updated: 2026-12-25
-Scope: `ffmpeg-integration`
+Scope: `development`
 
 This document is the operating procedure for keeping CI useful, fast, and understandable. The goal is to preserve meaningful coverage while avoiding redundant builds, excessive run history, and unbounded artifact storage.
 
@@ -60,7 +60,7 @@ Artifacts are temporary CI outputs, not a second source repository.
 - Use short retention: 1 day for transient build outputs, 14 days for the small six-tag AVI fixture set (needed by targeted DirectShow-only validation), and 3 days for test/preview packages and failure logs. Release assets belong in GitHub Releases, not indefinite Actions artifacts.
 - Use unique artifact names only when matrix jobs need separate outputs; otherwise avoid creating many near-identical names.
 - Before deleting artifacts, list and review the selection. Keep the newest three artifacts per name as a conservative initial cleanup policy. Delete older artifacts only after confirming the newest packages/fixtures remain available.
-- The cleanup helper defaults to dry-run and requires explicit `-Apply` plus typing `DELETE` to delete. It uses the GitHub CLI and Actions write permission. By default it only touches `ffmpeg-integration`; artifacts from `master` and other branches are preserved.
+- The cleanup helper defaults to dry-run and requires explicit `-Apply` plus typing `DELETE` to delete. It uses the GitHub CLI and Actions write permission. By default it only touches `development`; artifacts from `master` and other branches are preserved.
 
 ### Initial cleanup procedure
 
@@ -90,7 +90,7 @@ The script never deletes workflow runs or releases. Artifact deletion is irrever
 
 Workflow-run history is handled separately from artifacts because deleting a run also removes its logs and any artifacts still attached to it.
 
-- Scope cleanup to `ffmpeg-integration`; do not prune `master`, release-tag, or unrelated branch history.
+- Scope cleanup to `development`; do not prune `master`, release-tag, or unrelated branch history.
 - Keep the newest 20 completed runs per workflow on the selected branch.
 - Keep every in-progress run.
 - Additionally pin every run ID linked from local Markdown files and issues #2/#3. Update those records before pruning if a run is an important regression baseline.
