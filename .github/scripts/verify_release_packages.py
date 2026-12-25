@@ -31,7 +31,7 @@ PACKAGES = {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
             "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
-            "FFmpeg-README.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
+            "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
             "FFmpeg-n9.1-source.tar.gz", "FFmpeg-OVCM-M.patch",
             "MSYS2-RUNTIME-LICENSES.txt",
         },
