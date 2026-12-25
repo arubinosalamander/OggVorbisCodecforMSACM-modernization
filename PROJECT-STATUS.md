@@ -209,3 +209,8 @@ The repository uses `PROJECT-STATUS.md` and issue #2 as its maintained task/hand
 - Fixed the output archive argument by converting it with `cygpath -u` in commit `6dd9186b3d7dc2566250ae9a50e46a27a6f44b0f`. This commit should trigger a fresh coordinated run; its result is not yet available.
 - Run 51749816009: source verification and MFT/CLI passed; FFmpeg bridge build, pinned source fetch/patch, configure checks, and FFmpeg build passed; FFmpeg package staging failed at source archive creation. FATE remained in progress at last poll. DirectShow was skipped because the FFmpeg package dependency failed.
 - Do not treat FATE as passed, do not claim the package ZIP exists, and do not close Issue #10. After the new run, inspect the FFmpeg package staging, clean-PATH smoke, FATE, DirectShow, and release assembly gates, then download and inspect the actual ZIP.
+
+
+### Additional DirectShow validation (2026-12-25)
+- Standalone targeted DirectShow run [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843) passed the full generated six-tag graph matrix: 7/7 seek/Stop-Run tests and 6/6 moving-picture A/V synchronization tests. All six Stop/Run comparisons reported 1,024-frame alignment; all A/V tests passed within the 800,000-tick (80 ms) end-delta tolerance.
+- This does not replace the current coordinated run's directshow-package job, which builds/tests/packages the release filter after the FFmpeg package artifact is available.
