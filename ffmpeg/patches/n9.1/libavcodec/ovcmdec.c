@@ -208,9 +208,23 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                 const AVDictionaryEntry *entry = av_dict_get(dict, "ovcm_granule_origin", NULL, 0);
                 if (entry && frame->pts != AV_NOPTS_VALUE) {
                     const int64_t origin = strtoll(entry->value, NULL, 10);
+                    const int64_t before_origin = frame->pts;
+                    if (first_sample >= 0 && first_sample < 4096) {
+                        av_log(avctx, AV_LOG_WARNING,
+                               "OVCM timestamp first=%lld packet=%lld page=%lld offset=%lld origin=%lld before=%lld\\n",
+                               (long long)first_sample, (long long)packet_timestamp,
+                               (long long)AV_RL64(avpkt->data + 6),
+                               (long long)timestamp_offset, (long long)origin,
+                               (long long)before_origin);
+                    }
                     if ((origin >= 0 && frame->pts >= INT64_MIN + origin) ||
                         (origin < 0 && frame->pts <= INT64_MAX + origin))
                         frame->pts -= origin;
+                    if (first_sample >= 0 && first_sample < 4096) {
+                        av_log(avctx, AV_LOG_WARNING,
+                               "OVCM timestamp after-origin=%lld\\n",
+                               (long long)frame->pts);
+                    }
                 }
             }
             av_dict_free(&dict);
