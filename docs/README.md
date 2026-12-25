@@ -1,0 +1,49 @@
+# Documentation index
+
+This directory is the canonical index for project-wide documentation. Component-specific documentation remains beside the component it describes.
+
+## Ownership and update rules
+
+| Document | Canonical location | Scope | Update dependencies |
+|---|---|---|---|
+| Repository entry point | `README.md` | Project overview, navigation, current architecture | Keep links aligned with this index and `AGENTS.md`. |
+| Working instructions | `AGENTS.md` | Repository-wide agent and contributor workflow | Update when branch policy, validation commands, or document locations change. |
+| Release operator checklist | `RELEASING.md` | Human release procedure | Must agree with release design and workflow gates. |
+| Project license notice | `LICENSE` | License terms for the project-owned code identified in the file | Keep scope explicit; do not treat it as replacing third-party or legacy notices. |
+| Security policy | `SECURITY.md` | Vulnerability reporting and handling | Keep reporting route and supported versions current. |
+| Project status | `docs/project/PROJECT-STATUS.md` | Current state, evidence, blockers, next actions | Update after material CI, branch, or release changes. |
+| Branch register | `docs/project/BRANCH-REGISTER.md` | Branch purpose and handoff state | Update whenever branch lifecycle or release handoff changes. |
+| Release design | `docs/project/RELEASE-DESIGN.md` | Package boundaries, release architecture, gates | Must agree with `RELEASING.md`, release workflow, and package validator. |
+| CI operations | `docs/project/CI-OPERATIONS.md` | Repository-wide CI operation and run policy | Must agree with all active workflows and test-data maintenance procedure. |
+| Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
+
+## Component documentation
+
+Component-specific design and operating instructions stay with their owner:
+
+- `directshow/README.md` and `directshow/SEEKING_DESIGN.md`
+- `ffmpeg/README.md`, `ffmpeg/IMPLEMENTATION.md`, and `ffmpeg/INTEGRATION-STATUS.md`
+- `mf-transform/README.md`
+- `test-data/README.md`
+
+## Legacy source material
+
+Original ACM distribution documents and installer metadata belong in `legacy/`. These files are preserved as historical source material, not treated as current project-wide policy. Their internal relative references must remain valid.
+
+## Release notes
+
+Version-specific release notes belong in `docs/releases/`. They are historical records, not current project status. The GitHub Release page and the repository release-note file should describe the same version and package set.
+
+## Release package documentation
+
+Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The authoritative package contents are defined by `.github/workflows/release.yml` and checked by `.github/scripts/verify_release_packages.py`.
+
+## Change checklist
+
+When moving or changing a document:
+
+1. Update links in all referencing documents.
+2. Update workflow path filters, staging paths, and package validation if the file participates in CI or release assembly.
+3. Check whether the document is authoritative or merely a historical copy.
+4. Search for stale references to the old path.
+5. Keep component-specific documents with their component unless they govern the whole repository.
