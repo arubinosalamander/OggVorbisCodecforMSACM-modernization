@@ -100,7 +100,7 @@ ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "direct
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(674f|6750|6751|676f|6770|6771)"
 ```
 
-共通入力 WAV は `test-data/input.wav` です。MFT/CLI と FFmpeg の encode/decode regression もこの WAV を使います。AVI は各タグの入力 seek / playback regression に共用します。
+共通入力 WAV は `test-data/input.wav` です。MFT/CLI と FFmpeg はこれを encode source として使い、`test-data/ovcm-674f.wav` など6つの圧縮WAVE fixtureを decoder input として使います。AVI 6ファイルは各タグの AVI demux / seek / playback regression に共用します。デコード出力は component test 内で検査し、PCM形式・長さ・非無音を確認する共通補助スクリプトは `python test-data/tools/validate_pcm_output.py decoded.wav` です。source corpus validator は corpus 更新時だけ実行します。
 
 COM 登録が必要な graph test は、管理者権限の 64-bit PowerShell で実行します。登録解除も必ず行ってください。
 
