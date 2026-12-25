@@ -1,10 +1,17 @@
 # Project status and handoff
 
+## Next tasks — repository-wide
+
+1. Check the latest coordinated release run, then inspect all three ZIPs and their manifests, runtime dependency closure, source archive and license texts. Keep #12 and #14 open until the relevant gates pass.
+2. Review repository presentation: README and component status links are maintained on this branch. GitHub About description is currently empty; suggested description: “Legacy Vorbis ACM preservation and Windows x64 modernization: Media Foundation, DirectShow, and FFmpeg integration.” Set the description and relevant topics in repository settings when metadata write access is available.
+3. Continue #10: qualified LGPL and dependency-license review before distribution. Do not treat packaging checks as legal approval.
+4. After validation, update #2 and this file; no master merge, branch deletion, tag or publication without explicit approval.
+
 ## Current validation — 2026-12-25
 
 - Windows [51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241): both windows-package and directshow-six-tag succeeded, including expanded seek matrix and DirectShow PCM/seek/segment-stop/A/V sync regression.
 - Coordinated [51772806258](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806258): verify-release-source, mft-cli-package and upstream ffmpeg-fate succeeded. Product FFmpeg compiled, but staging failed because MSYS2 libidn2 has no bundled license files. Downstream DirectShow and release assembly were skipped.
-- [c649282ba87dcd6c764a26d2c1f3308920c0e627](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/c649282ba87dcd6c764a26d2c1f3308920c0e627) adds a narrow libidn2 license-text fallback (LGPLv3 and GPLv3 from pinned FFmpeg source); unknown packages still fail closed. Integrated rerun required. MSYS2 package metadata lists GPL-2.0-or-later OR LGPL-3.0-or-later. External compliance review remains pending (#10).
+- [c649282ba87dcd6c764a26d2c1f3308920c0e627](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/c649282ba87dcd6c764a26d2c1f3308920c0e627) adds a narrow libidn2 license-text fallback (LGPLv3 and GPLv3 from pinned FFmpeg source); unknown packages still fail closed. Integrated rerun required; 51776138341 was superseded by later documentation commits. Latest coordinated run: https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51776690477. MSYS2 package metadata lists GPL-2.0-or-later OR LGPL-3.0-or-later. External compliance review remains pending (#10).
 - #12 seek regression tests passed; integrated release validation remains pending. Repeated seeks currently use separate processes, not a persistent AVFormatContext. #13 remains closed. #14 remains open pending complete product package and assembly validation. No release published.
 
 
