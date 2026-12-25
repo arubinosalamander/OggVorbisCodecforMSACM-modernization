@@ -236,7 +236,7 @@ int main(int argc, char **argv)
     int stream_index, reference_stream_index, sample_rate, ret, i, failed = 0;
 
     if (argc != 2) {
-        fprintf(stderr, "usage: %s <ovcm-wav>\\n", argv[0]);
+        fprintf(stderr, "usage: %s <ovcm-wav>\n", argv[0]);
         return 2;
     }
 
@@ -289,7 +289,7 @@ int main(int argc, char **argv)
     if (reference_decoder->codec_id != AV_CODEC_ID_OVCM ||
         sample_rate <= 0 || reference.channels <= 0 ||
         reference.channels > 2) {
-        fprintf(stderr, "input is not a supported OVCM WAV stream\\n");
+        fprintf(stderr, "input is not a supported OVCM WAV stream\n");
         ret = AVERROR_INVALIDDATA;
         goto done;
     }
@@ -299,12 +299,12 @@ int main(int argc, char **argv)
     if (ret < 0)
         goto done;
     if (reference.frames < (size_t)sample_rate * 10) {
-        fprintf(stderr, "reference decode is too short: %zu frames\\n",
+        fprintf(stderr, "reference decode is too short: %zu frames\n",
                 reference.frames);
         ret = AVERROR_INVALIDDATA;
         goto done;
     }
-    printf("reference: %zu frames, %d Hz, %d channel(s)\\n",
+    printf("reference: %zu frames, %d Hz, %d channel(s)\n",
            reference.frames, sample_rate, reference.channels);
 
     avcodec_free_context(&reference_decoder);
@@ -352,7 +352,7 @@ int main(int argc, char **argv)
     if (decoder->sample_rate != sample_rate ||
         decoder->ch_layout.nb_channels != reference.channels ||
         decoder->codec_id != AV_CODEC_ID_OVCM) {
-        fprintf(stderr, "reference and seek stream formats differ\\n");
+        fprintf(stderr, "reference and seek stream formats differ\n");
         ret = AVERROR_INVALIDDATA;
         goto done;
     }
