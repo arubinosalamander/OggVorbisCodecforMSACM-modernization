@@ -18,7 +18,7 @@ The active FFmpeg integration and cross-component validation work is on `ffmpeg-
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
-- [Draft master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — master-based reconciliation and release validation
+- [Merged master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — merged at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. Post-merge FFmpeg fixes continue only on `ffmpeg-integration`; no further master merge is authorized.
 
 ## Media Foundation Transform and command-line tools
 
@@ -32,7 +32,7 @@ The `mf-transform/` project provides:
 
 **Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The feature branch now contains a three-package tag-triggered workflow: independent MFT/CLI, DirectShow, and FFmpeg package jobs plus a full FFmpeg FATE gate feed a publish job that requires every gate to succeed. Non-publishing validation run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all package jobs, the FFmpeg FATE suite, and the three-ZIP assembly check passed; publication was correctly skipped because this was a branch push, not a release tag. The resulting CI artifacts are temporary validation outputs, not official GitHub Release assets. The workflow has not yet been integrated into master.
+The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The three-package tag-triggered workflow is now integrated into master by PR #6. Master validation run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, the upstream FFmpeg FATE gate, and the three-ZIP assembly check; publication was correctly skipped because this was a branch push, not a release tag. The generated ZIPs are temporary CI artifacts, not official GitHub Release assets. The published `v0.1.0-alpha.2` release remains unchanged.
 
 ### Quick CLI examples
 
