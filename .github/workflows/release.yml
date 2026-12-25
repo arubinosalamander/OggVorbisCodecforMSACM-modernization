@@ -1,4 +1,4 @@
-# Pull requests run the same three-package and FATE gates as release tags.
+# Release tags run all gates; branch/PR runs select only affected components.
 name: Coordinated Windows x64 release and validation
 
 on:
@@ -653,17 +653,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: needs.detect-changes.outputs.run_mft == 'true'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-mf-transform-x64
           path: release-assets
       - if: needs.detect-changes.outputs.run_directshow == 'true'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-directshow-x64
           path: release-assets
       - if: needs.detect-changes.outputs.build_ffmpeg == 'true'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-ffmpeg-x64
           path: release-assets
