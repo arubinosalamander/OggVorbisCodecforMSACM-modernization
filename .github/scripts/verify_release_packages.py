@@ -145,10 +145,12 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                             "swscale-10.dll"):
                 if library not in dlls:
                     fail(f"FFmpeg package is missing required shared library: {library}")
-            if not archive.read("FFmpeg-CONFIGURE.txt").decode("utf-8").startswith("./configure "):
-                fail("FFmpeg configure recipe is missing or malformed")
-            if archive.read("FFmpeg-CONFIGURE.log").find(b"configuration:") < 0:
-                fail("FFmpeg configure output does not record the build configuration")
+            configure_recipe = archive.read("FFmpeg-CONFIGURE.txt").decode("utf-8")
+            if not configure_recipe.startswith("./configure ") or "--enable-shared" not in configure_recipe or "--disable-static" not in configure_recipe:
+                fail("FFmpeg configure recipe is missing or does not specify shared-only linking")
+            configure_log = archive.read("FFmpeg-CONFIGURE.log")
+            if b"--enable-shared" not in configure_log or b"--disable-static" not in configure_log:
+                fail("FFmpeg configure output does not confirm shared-only linking")
             if info_by_name["FFmpeg-n9.1-source.tar.gz"].file_size < 1_000_000:
                 fail("FFmpeg corresponding-source archive is unexpectedly small")
             notice = archive.read("NOTICE.txt").decode("utf-8")
