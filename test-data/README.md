@@ -35,7 +35,7 @@ Only run this procedure when intentionally creating/replacing canonical data:
    `python directshow/tests/make_moving_video_avi.py moving-video.avi`
 3. With the repository's pinned FFmpeg 9.1 build, encode the six AVIs using the
    OVCM encoder and tags `674f`, `6750`, `6751`, `676f`, `6770`, `6771`.
-   The exact PowerShell commands are documented in the generation workflow.
+   After encoding each AVI, run `python directshow/tests/avi_blockalign_experiment.py test-data/ovcm-<tag>.avi`. This prepares the shared AVI byte clock and handles the two redundant Mode-1 setup chunks in a way that the DirectShow AVI Splitter can time correctly; the same prepared files are then consumed unchanged by FFmpeg and the other tests. The exact PowerShell commands are documented in the generation workflow.
 4. Validate media structure and write the manifest:
    `python test-data/tools/validate_test_data.py test-data --write-manifest`
 5. Independently read all six AVIs and the WAV through FFmpeg, MF/CLI, and
