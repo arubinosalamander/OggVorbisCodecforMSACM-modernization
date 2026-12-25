@@ -145,6 +145,58 @@ done:
     return ret;
 }
 
+static void write_le16(uint8_t *p, uint16_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+}
+
+static void write_le32(uint8_t *p, uint32_t value)
+{
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+    p[2] = (uint8_t)(value >> 16);
+    p[3] = (uint8_t)(value >> 24);
+}
+
+static int write_pcm_wav(const char *path, const PcmBuffer *pcm, int sample_rate)
+{
+    uint8_t header[44] = { 0 };
+    const uint64_t data_size_64 =
+        (uint64_t)pcm->frames * (uint64_t)pcm->channels * sizeof(int16_t);
+    FILE *file;
+
+    if (data_size_64 > UINT32_MAX - 36 || sample_rate <= 0 ||
+        pcm->channels <= 0 || pcm->channels > UINT16_MAX)
+        return AVERROR(EINVAL);
+
+    memcpy(header, "RIFF", 4);
+    write_le32(header + 4, (uint32_t)data_size_64 + 36);
+    memcpy(header + 8, "WAVEfmt ", 8);
+    write_le32(header + 16, 16);
+    write_le16(header + 20, 1);
+    write_le16(header + 22, (uint16_t)pcm->channels);
+    write_le32(header + 24, (uint32_t)sample_rate);
+    write_le32(header + 28,
+               (uint32_t)sample_rate * (uint32_t)pcm->channels * 2);
+    write_le16(header + 32, (uint16_t)(pcm->channels * 2));
+    write_le16(header + 34, 16);
+    memcpy(header + 36, "data", 4);
+    write_le32(header + 40, (uint32_t)data_size_64);
+
+    file = fopen(path, "wb");
+    if (!file)
+        return AVERROR(errno);
+    if (fwrite(header, 1, sizeof(header), file) != sizeof(header) ||
+        fwrite(pcm->samples, 1, (size_t)data_size_64, file) != data_size_64) {
+        fclose(file);
+        return AVERROR(EIO);
+    }
+    if (fclose(file) != 0)
+        return AVERROR(errno);
+    return 0;
+}
+
 static double mean_error(const PcmBuffer *reference, const PcmBuffer *actual,
                          size_t reference_start, size_t actual_start,
                          size_t compare_frames, int stride)
@@ -388,8 +440,17 @@ int main(int argc, char **argv)
             failed = 1;
             break;
         }
-        if (compare_seek_window(&reference, &actual, sample_rate, seconds))
+        if (compare_seek_window(&reference, &actual, sample_rate, seconds)) {
+            char actual_path[64];
+            if (write_pcm_wav("seek-in-process-reference.wav",
+                              &reference, sample_rate) < 0)
+                fprintf(stderr, "could not write sequential PCM diagnostic\\n");
+            snprintf(actual_path, sizeof(actual_path),
+                     "seek-in-process-actual-%d.wav", seconds);
+            if (write_pcm_wav(actual_path, &actual, sample_rate) < 0)
+                fprintf(stderr, "could not write seek PCM diagnostic\\n");
             failed = 1;
+        }
         free(actual.samples);
         if (failed)
             break;
