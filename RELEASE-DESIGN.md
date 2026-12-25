@@ -1,8 +1,8 @@
 # Coordinated three-product release design
 
-Status: implementation design; no release tag is authorized by this document.
-Target source branch: `master`.
-Working integration branch: `ffmpeg-integration` (after promotion, retain it under `ffmpeg-v0.1.0-YYYYMMDD`).
+Status: coordinated pipeline and FFmpeg integration were merged to `master` by PR #6 at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. No release tag is authorized. Post-merge fixes and qualification continue only on `ffmpeg-integration` pending explicit approval for any further master update.
+Release source branch: `master`.
+Active post-integration work branch: `ffmpeg-integration`; frozen snapshot: `ffmpeg-v0.1.0-20261225`.
 Provisional version: `v0.1.0-alpha.3` (re-check tag/release inventory immediately before use).
 
 ## 1. Release objective
@@ -36,6 +36,7 @@ Use pinned third-party actions consistently with the repository's supply-chain p
 - Generate a manifest containing product version/tag, source commit, architecture, toolchain identity, FFmpeg commit where applicable, and the names/versions/licenses of bundled runtime DLL providers.
 - Derive FFmpeg runtime DLL dependencies from the built executable and bridge, copy only required DLLs, then validate on a Windows runner with MSYS2 runtime directories removed from PATH. The current CI package step is a useful starting point, but its test fixture, test outputs, diagnostics, and source archive must be excluded from release staging.
 - Include all applicable license texts and notices for every distributed binary. Confirm the exact license obligations for the FFmpeg configuration and each bundled runtime dependency before publishing.
+- The current FFmpeg package has no `libav*.dll`, and its configure command does not enable shared libraries; treat FFmpeg's LGPL components as statically linked unless proven otherwise. A source URL plus patch and LGPL text are not sufficient release sign-off by themselves: verify the LGPL 2.1 corresponding-source and relinking requirements, and either package shared FFmpeg libraries with complete source/offer materials or provide the required relinkable object files, complete corresponding source, link instructions, and compliant written offer.
 - Do not bundle `test-data/OVCM.AVI` or any other test fixture.
 - Install/uninstall scripts and README files must match the actual files and registration behavior in each ZIP.
 
@@ -50,11 +51,14 @@ A tag is permitted only after all of the following are true on the release-candi
 - MFT/CLI build, tests, COM activation/registration checks, and package checks pass.
 - Upstream FFmpeg FATE result is reviewed. Any exclusions or failures are documented; a workflow merely starting or compiling is not a passing FATE result.
 - All three release ZIPs are built from the same candidate commit, inspected for contents, and tested from extracted clean directories.
+- FFmpeg LGPL 2.1 compliance is documented and independently reviewed for the actual link mode; static-link relinking/source obligations are satisfied.
 - Release notes state the FFmpeg version/configuration limits and preserve DirectShow's alpha-preview status where appropriate.
 
 A green CI run that only uploads a test artifact is not equivalent to a release package qualification. Record run URLs, commit SHAs, artifact names, and test outcomes in the release-candidate checklist.
 
 ## 5. Branch integration policy
+
+**Current state:** PR #6 has already integrated the three-product pipeline into canonical `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. The historical reconciliation procedure below records how that integration was performed; it is not an instruction to create another integration PR. Continue implementation on `ffmpeg-integration`. Do not merge further changes into `master`, create a release tag, or publish without explicit user approval.
 
 - `master` remains the canonical release source. Never tag `ffmpeg-integration`.
 - The observed branch graph is diverged: the feature branch contains substantial integration work while `master` also contains master-only commits. Do not force-push either branch, reset `master`, or discard the master-only history.
@@ -93,7 +97,9 @@ This describes the project work sequence, not a claim that the current Git refs 
 
 Therefore preserve the named historical branches and reconcile missing ancestry/content deliberately; do not assume that branch creation order guarantees parent-child ancestry or discard the behind-side commits.
 
-The operational sequence after FFmpeg qualification is:
+The following was the pre-merge operational sequence and is retained as historical context; PR #6 has since been merged. Any additional promotion now requires explicit user approval.
+
+The operational sequence before the PR #6 merge was:
 1. Refresh and record the exact heads of `master`, `ffmpeg-integration`, and the historical branches.
 2. Prepare the reviewable integration/reconciliation branch from current `master`; merge the completed `ffmpeg-integration` work into it, preserving all 23 master-only commits and resolving overlaps explicitly.
 3. Run the full combined release-candidate matrix on that tree and merge the reviewed PR into `master`. The resulting `master` commit is the sole release source.
