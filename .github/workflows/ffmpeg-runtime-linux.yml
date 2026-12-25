@@ -28,7 +28,6 @@ on:
       - 'mf-transform/cmake/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
-      - '.github/workflows/ffmpeg-runtime-linux.yml'
 
 permissions:
   contents: read
