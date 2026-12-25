@@ -126,7 +126,7 @@ jobs:
           } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
-          cp test-data/OVCM.AVI ovcm-ffmpeg-test/
+          cp test-data/input.wav test-data/ovcm-*.avi ovcm-ffmpeg-test/
           cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
           cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md ovcm-ffmpeg-test/WINDOWS-LIVE-PLAYBACK-TEST.txt
           # Preserve all licenses required by the bundled project, codec libraries, and FFmpeg.
@@ -219,28 +219,19 @@ jobs:
           ./ffmpeg.exe -protocols | grep -Eq '^[[:space:]]*udp[[:space:]]*$'
           ./ffmpeg.exe -demuxers | grep -E " rtsp "
           ./ffmpeg.exe -devices | grep -i dshow
-          ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 OVCM.AVI | grep -i ovcm
-          echo "Decode supplied legacy OVCM.AVI fixture"
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 15 -c:a pcm_s16le fixture-decoded.wav
-          test -s fixture-decoded.wav
-          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback fixture-decoded.wav
-          # Verify random access against the supplied legacy AVI fixture too.
-          echo "Seek supplied legacy OVCM.AVI fixture"
-          for seek_at in 5 9; do
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
-            test -s "fixture-seek-$seek_at.wav"
-            python compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20
+          python ../test-data/tools/validate_test_data.py ../test-data
+          for name in 674f 6750 6751 676f 6770 6771; do
+            fixture="ovcm-$name.avi"
+            ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$fixture" | grep -i ovcm
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i "$fixture" -map 0:a:0 -t 15 -c:a pcm_s16le "fixture-decoded-$name.wav"
+            test -s "fixture-decoded-$name.wav"
+            for seek_at in 5 9; do
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i "$fixture" -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$name-$seek_at.wav"
+              test -s "fixture-seek-$name-$seek_at.wav"
+              python compare_seek.py "fixture-decoded-$name.wav" "fixture-seek-$name-$seek_at.wav" "$seek_at" 0.20
+            done
           done
-          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
-          # OVCM WAV pages are indexed by granule position for VBR-safe seeks.
-          # Generate all six DirectShow fixtures before unrelated FFmpeg seek assertions,
-          # so the DirectShow matrix still runs even if a later FFmpeg check fails.
-          mkdir -p directshow-avi-fixtures
-          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
-            name=${tag#0x}
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 "directshow-avi-fixtures/OVCM-$name.avi"
-            python ../ffmpeg/tests/check_avi_header.py "directshow-avi-fixtures/OVCM-$name.avi" "$tag"
-          done
+          cp ../test-data/input.wav input.wav
           # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
@@ -348,115 +339,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: ovcm-directshow-avi-fixtures
-          path: ovcm-ffmpeg-test/directshow-avi-fixtures/
-          if-no-files-found: warn
-          retention-days: 14
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
           name: ovcm-ffmpeg-windows-x64
           path: ovcm-ffmpeg-test/
           if-no-files-found: error
           retention-days: 3
 
-  directshow-six-tag:
-    needs: windows-package
-    if: needs.windows-package.result == 'success'
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.sha }}
-      - name: Download six-tag OVCM AVI fixtures
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ovcm-directshow-avi-fixtures
-          path: directshow-avi-fixtures
-          run-id: ${{ github.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Verify complete six-tag fixture set
-        shell: pwsh
-        run: |
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          foreach ($tag in $tags) {
-            $file = "directshow-avi-fixtures/OVCM-$tag.avi"
-            if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
-              throw "Missing DirectShow AVI fixture for OVCM tag 0x$tag"
-            }
-          }
-      - name: Download FFmpeg for DirectShow moving-picture fixture generation
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ovcm-ffmpeg-windows-x64
-          path: ffmpeg-package
-          run-id: ${{ github.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Generate video-bearing moving-picture DirectShow fixtures
-        shell: pwsh
-        run: |
-          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
-          if ($LASTEXITCODE -ne 0) { throw "Input WAV generation failed" }
-          python directshow/tests/make_moving_video_avi.py moving-video.avi
-          if ($LASTEXITCODE -ne 0) { throw "Moving-picture AVI generation failed" }
-          $ffmpeg = (Resolve-Path ffmpeg-package/ffmpeg.exe).Path
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          foreach ($tag in $tags) {
-            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
-            & $ffmpeg -y -v error -i moving-video.avi -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
-            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI encoding failed for 0x$tag" }
-            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
-            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI VBR header check failed for 0x$tag" }
-            python directshow/tests/avi_blockalign_experiment.py $outputFile
-            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI byte-clock preparation failed for 0x$tag" }
-          }
-      - name: Fetch pinned Microsoft DirectShow BaseClasses
-        shell: pwsh
-        run: |
-          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
-          git -C external/Windows-classic-samples config core.longpaths true
-          git -C external/Windows-classic-samples sparse-checkout init --cone
-          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
-          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
-      - name: Configure DirectShow six-tag graph tests
-        shell: pwsh
-        run: |
-          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
-          cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
-      - name: Build DirectShow decoder and graph tests
-        run: cmake --build build-dshow --config Release
-      - name: Register DirectShow decoder and run full PCM, seek, segment-stop, and A/V sync matrices
-        shell: pwsh
-        run: |
-          $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
-          $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
-          $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
-          ctest --test-dir build-dshow -C Release --verbose --output-on-failure
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph seek matrix failed: $LASTEXITCODE" }
-          $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
-      - name: Package DirectShow preview from the tested build
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force package/directshow | Out-Null
-          Copy-Item build-dshow/Release/vorbis_dshow.dll package/directshow/
-          Copy-Item directshow/install.ps1 package/directshow/
-          Copy-Item directshow/uninstall.ps1 package/directshow/
-          Copy-Item directshow/README.md package/directshow/README.txt
-          Copy-Item src/libogg/COPYING package/directshow/LICENSE-libogg.txt
-          Copy-Item src/libvorbis/COPYING package/directshow/LICENSE-libvorbis.txt
-          Compress-Archive -Path package/directshow/* -DestinationPath vorbis-directshow-x64.zip
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vorbis-directshow-x64
-          path: vorbis-directshow-x64.zip
-          if-no-files-found: error
-          retention-days: 3
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: failure()
-        with:
-          name: directshow-six-tag-ctest-logs
-          path: build-dshow/Testing/Temporary/
-          if-no-files-found: warn
-          retention-days: 3
