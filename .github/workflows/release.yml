@@ -705,15 +705,22 @@ jobs:
         with:
           name: release-vorbis-ffmpeg-x64
           path: ffmpeg-package
-      - name: Generate canonical WAV and six tagged AVIs
+      - name: Generate canonical PCM source, six compressed WAVE fixtures, and six tagged AVIs
         shell: pwsh
         run: |
           Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
           python test-data/tools/generate_test_data.py test-data/input.wav
-          if ($LASTEXITCODE -ne 0) { throw "Canonical WAV generation failed" }
+          if ($LASTEXITCODE -ne 0) { throw "Canonical PCM WAV generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $waveOutput = "test-data/ovcm-$tag.wav"
+            & $ffmpeg -y -v error -i test-data/input.wav -map 0:a:0 -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $waveOutput
+            if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE generation failed for $tag" }
+            python ffmpeg/tests/check_wave_header.py $waveOutput "0x$tag"
+            if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE header validation failed for $tag" }
+          }
           python directshow/tests/make_moving_video_avi.py moving-video.avi
           if ($LASTEXITCODE -ne 0) { throw "Moving video generation failed" }
-          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
             $output = "test-data/ovcm-$tag.avi"
             & $ffmpeg -y -v error -i moving-video.avi -i test-data/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
@@ -722,11 +729,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Canonical AVI byte-clock preparation failed for $tag" }
           }
           Remove-Item moving-video.avi
-          Remove-Item test-data/OVCM.AVI -ErrorAction SilentlyContinue
           python test-data/tools/validate_test_data.py test-data --write-manifest
           if ($LASTEXITCODE -ne 0) { throw "Test-data validation/manifest generation failed" }
           python test-data/tools/validate_test_data.py test-data
           if ($LASTEXITCODE -ne 0) { throw "Test-data reproducibility validation failed" }
+          # Retire the old fixture only after the entire replacement corpus validates.
+          Remove-Item test-data/OVCM.AVI -ErrorAction SilentlyContinue
       - name: Commit corpus and trigger component validation
         shell: pwsh
         env:
