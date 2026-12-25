@@ -5,7 +5,7 @@
 ## Current repository refs and release readiness (checked 2026-12-26)
 - Canonical master HEAD: `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
 - Active work branch HEAD: `3e5fc66e93753c64c7bb0b9f2c6af960561e6f5b`.
-- GitHub compare reports `ffmpeg-integration` and `master` as **diverged**: 1,305 commits ahead and 137 behind from merge base `430e76b82e714f5466ce65b948d04496984cebb2`. Do not attempt a blind merge/rebase or assume this is a simple fast-forward. Review the branch graph and repository's explicit branch policy before proposing a safe reconciliation.
+- GitHub compare reports `ffmpeg-integration` and `master` as **diverged**: 1,307 commits ahead and 137 behind from merge base `430e76b82e714f5466ce65b948d04496984cebb2`. Do not attempt a blind merge/rebase or assume this is a simple fast-forward. Review the branch graph and repository's explicit branch policy before proposing a safe reconciliation.
 - No open pull requests were returned by the repository PR search. `BRANCH-REGISTER.md` says not to create a PR/branch for this work; no PR has been created.
 - The intended tag ref `v0.1.0-alpha.5` returned 404 (not present at this check). This is not permission to create it.
 - The latest successful coordinated run remains [51795996577](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996577), for source commit `11dc910183c06b6549437b52fa73774e4ed7d2b8`, not the current HEAD. The current docs-only HEAD has no associated push workflow run because the release workflow path filters intentionally exclude documentation-only changes.
@@ -37,7 +37,7 @@ Seeking works for Mode 3 and above in the tested cases; player-specific differen
 
 ## Remaining release blockers / next actions
 1. Independent LGPL 2.1 and bundled-dependency compliance review remains open in [issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). Arrange review of the exact final candidate ZIP hashes and record reviewer/date/findings; do not self-certify this gate.
-2. Reconcile the highly diverged `ffmpeg-integration` and `master` histories under the branch policy. Current compare is 1,305 ahead / 137 behind; no blind merge, rebase, force push, branch deletion, or new PR.
+2. Reconcile the highly diverged `ffmpeg-integration` and `master` histories under the branch policy. Current compare is 1,307 ahead / 137 behind; no blind merge, rebase, force push, branch deletion, or new PR.
 3. Produce a fresh coordinated CI result and inspect all three exact ZIPs from the exact reconciled release-candidate commit. Historical run 51795996577 is evidence for 11dc910, not proof for the current branch HEAD.
 4. Verify the tag is still unused and finalize release notes/known limitations. Create/publish only after the release gates and explicit approval.
 
