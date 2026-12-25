@@ -86,7 +86,7 @@ The existing `ffmpeg-windows-package.yml` remains a CI test workflow and its `ov
 
 ## 10. Implementation audit and validation state (2026-12-25)
 
-The three-package pipeline has now been written on `ffmpeg-integration` in `.github/workflows/release.yml`:
+The three-package pipeline was originally developed on the now-legacy `ffmpeg-integration` branch in `.github/workflows/release.yml`; ongoing work continues on `development`:
 
 - `mft-cli-package` configures, builds, runs CTest, stages the MFT/CLI binaries and scripts into an initially empty directory, and includes the project, Ogg, and Vorbis license texts plus a source/version/runtime manifest.
 - `directshow-package` depends on the FFmpeg package artifact, fetches the pinned BaseClasses revision, generates the six moving-picture AVI fixtures from the tested FFmpeg executable, builds, registers/tests/unregisters the filter, and stages a separate ZIP with scripts, documentation, license texts, and a manifest.
@@ -106,7 +106,7 @@ The immutable FFmpeg 9.1 commit resolved from the upstream `n9.1` tag is `74e439
 
 ## 11. Master-only shared-change applicability audit (2026-12-25)
 
-The 23 commits reachable from `master` but not from `ffmpeg-integration` were reviewed at the commit/file-scope level, excluding security-alert/configuration work from this audit. The goal is to carry forward applicable product/CI fixes without blindly merging the entire divergent history or rewriting historical snapshots.
+The 23 commits reachable from `master` but not from the historical `ffmpeg-integration` branch were reviewed at the commit/file-scope level, excluding security-alert/configuration work from this audit. The goal is to carry forward applicable product/CI fixes without blindly merging the entire divergent history or rewriting historical snapshots.
 
 | Master-side change group | Feature-branch state | Forward action |
 |---|---|---|
