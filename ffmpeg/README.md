@@ -35,8 +35,9 @@ can return bounded preroll; the general seek tests allow up to 0.20s, while the
 0.1-second near-start regression is tightened to 0.06s. The container-specific WAVEFORMATEX alignment is intentional: AVI must
 advertise `nBlockAlign=0` so DirectShow's AVI Splitter indexes variable-size
 pages by packet; ordinary WAV/Wave64 must advertise `nBlockAlign=1`, matching
-the standalone legacy CLI. The patcher now applies zero only to AVI instead of
-leaking that AVI-specific requirement into WAV files.
+the standalone legacy CLI. On WAV/Wave64 input, the demuxer normalizes that
+on-disk value back to internal `codecpar->block_align=0` before packet sizing,
+because OVCM packets are variable-size Ogg pages.
 These formats are not interchangeable with current Vorbis extradata.
 
 ## Windows portable package quick start
@@ -202,7 +203,8 @@ Retain the entire package directory and all notice/license files when redistribu
 - `patches/n9.1/apply.py`: strict, idempotent patcher for FFmpeg 9.1 codec ID,
   descriptor, registration, Makefile, RIFF/WAVE tag table and `riffenc.c`.
   It preserves `WAVEFORMATEX.nBlockAlign=0` for AVI only; WAV/Wave64 use
-  `nBlockAlign=1` to match the standalone CLI. It also assigns timestamps to
+  `nBlockAlign=1` on disk to match the standalone CLI, then normalize the
+  internal demuxer block alignment to zero. It also assigns timestamps to
   zero-duration pseudo-CBR and continuation pages so FFmpeg stream-copy does
   not drop them. It adapts
   the WAV/Wave64 demuxer to emit complete Ogg pages with granule-based packet
