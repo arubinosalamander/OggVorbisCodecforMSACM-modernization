@@ -6,16 +6,18 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Repository startup
 
-When opening this repository, read [Project status and next actions](docs/project/PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Documentation index](docs/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+When opening this repository, read [Project status and next actions](docs/project/PROJECT-STATUS.md) first, then [Working agreement](AGENTS.md) and the [Documentation index](docs/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
 
-- [Documentation index](docs/README.md) — document ownership, dependencies, and release-package inclusion policy.\n\n- [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.\n- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal.\n\n- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.\n\n## Repository-wide handoff
+## Repository-wide handoff
 
+- [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.
 - [Project status and next actions](docs/project/PROJECT-STATUS.md) — current cross-component status and validation evidence.
+- [Branch register](docs/project/BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
 - [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
-- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.\n- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
-- [Branch register](docs/project/BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.
+- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
 
 ## Current integration handoff
 
