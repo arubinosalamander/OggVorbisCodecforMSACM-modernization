@@ -77,6 +77,7 @@ jobs:
           cc -Iffmpeg-src -Iffmpeg-src/compat \
             -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil \
             ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil \
+            -Lbridge-build -lovcm_ffmpeg_bridge \
             -o ffmpeg-src/seek-in-process
       - name: Verify OVCM codec registration
         env:
