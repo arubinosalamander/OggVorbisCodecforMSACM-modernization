@@ -17,6 +17,7 @@ on:
       - ".github/workflows/mf-transform.yml"
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
+      - "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
       - "directshow/**"
       - "ffmpeg/**"
@@ -35,6 +36,7 @@ on:
       - ".github/workflows/mf-transform.yml"
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
+      - "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
       - "directshow/**"
       - "ffmpeg/**"
@@ -54,6 +56,61 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      package_pipeline: ${{ steps.classify.outputs.package_pipeline }}
+      validator_only: ${{ steps.classify.outputs.validator_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed paths
+        id: classify
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "workflow_call" || "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "package_pipeline=true" >> "$GITHUB_OUTPUT"
+            echo "validator_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base="$PUSH_BEFORE_SHA"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+          fi
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            echo "package_pipeline=true" >> "$GITHUB_OUTPUT"
+            echo "validator_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mapfile -t changed < <(git diff --name-only "$base" "$GITHUB_SHA")
+          package_pipeline=false
+          validator_changed=false
+          for path in "${changed[@]}"; do
+            case "$path" in
+              .github/scripts/verify_release_packages.py)
+                validator_changed=true
+                ;;
+              .github/scripts/*|.github/workflows/*|mf-transform/*|directshow/*|ffmpeg/*|src/libogg/*|src/libvorbis/*|LICENSE|ORIGINAL-VORBIS-ACM-ATTRIBUTION.md)
+                package_pipeline=true
+                ;;
+            esac
+          done
+          validator_only=false
+          if [[ "$validator_changed" == true && "$package_pipeline" == false ]]; then
+            validator_only=true
+          fi
+          echo "package_pipeline=$package_pipeline" >> "$GITHUB_OUTPUT"
+          echo "validator_only=$validator_only" >> "$GITHUB_OUTPUT"
+          printf 'Changed paths:\n%s\n' "${changed[*]}"
+          echo "Package pipeline required: $package_pipeline"
+          echo "Validator-only change: $validator_only"
+
   verify-release-source:
     runs-on: ubuntu-24.04
     steps:
@@ -71,7 +128,8 @@ jobs:
           fi
 
   mft-cli-package:
-    needs: verify-release-source
+    needs: [verify-release-source, detect-changes]
+    if: needs.detect-changes.outputs.package_pipeline == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -121,7 +179,8 @@ jobs:
           retention-days: 7
 
   directshow-package:
-    needs: [verify-release-source, ffmpeg-package]
+    needs: [verify-release-source, detect-changes, ffmpeg-package]
+    if: needs.detect-changes.outputs.package_pipeline == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -216,7 +275,8 @@ jobs:
           retention-days: 7
 
   ffmpeg-package:
-    needs: verify-release-source
+    needs: [verify-release-source, detect-changes]
+    if: needs.detect-changes.outputs.package_pipeline == 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -485,7 +545,8 @@ jobs:
           retention-days: 7
 
   ffmpeg-fate:
-    needs: verify-release-source
+    needs: [verify-release-source, detect-changes] 
+    if: needs.detect-changes.outputs.package_pipeline == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -541,7 +602,8 @@ jobs:
           retention-days: 7
 
   release-assembly-check:
-    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    needs: [verify-release-source, detect-changes, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    if: needs.detect-changes.outputs.package_pipeline == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -565,9 +627,20 @@ jobs:
             --source-commit "$GITHUB_SHA" \
             --version "$GITHUB_REF_NAME"
 
+  release-validator-check:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.validator_only == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate release package checker syntax and CLI
+        run: |
+          python3 -m py_compile .github/scripts/verify_release_packages.py
+          python3 .github/scripts/verify_release_packages.py --help
+
   publish-release:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    if: startsWith(github.ref, 'refs/tags/') && needs.detect-changes.outputs.package_pipeline == 'true'
+    needs: [verify-release-source, detect-changes, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
