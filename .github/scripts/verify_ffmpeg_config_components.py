@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject misspelled FFmpeg --enable-<component> names before configure runs."""
+"""Validate FFmpeg product feature policy and component names."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,43 @@ command = re.search(
 )
 if not command:
     raise SystemExit("Could not locate the portable FFmpeg configure command")
+
+# This is the distributable product profile, not the intentionally minimal
+# runtime-test profile. Keep FFmpeg's upstream component defaults intact:
+# only the explicit LGPL distribution policy and packaging/linkage choices
+# may disable configure features.
+product_args = command.group(1).split()
+allowed_disables = {
+    "--disable-gpl",
+    "--disable-nonfree",
+    "--disable-doc",
+    "--disable-static",
+}
+unexpected_disables = sorted(
+    arg for arg in product_args
+    if arg.startswith("--disable-") and arg not in allowed_disables
+)
+if unexpected_disables:
+    print(
+        "Product FFmpeg build must preserve upstream component defaults; "
+        "unexpected feature disable(s): " + ", ".join(unexpected_disables),
+        file=sys.stderr,
+    )
+    raise SystemExit(1)
+if "--disable-everything" in product_args:
+    raise SystemExit("Product FFmpeg build must not use --disable-everything")
+for required in (
+    "--enable-shared",
+    "--enable-network",
+    "--enable-avdevice",
+    "--enable-ffmpeg",
+    "--enable-ffplay",
+    "--enable-ffprobe",
+    "--enable-decoder=ovcm",
+    "--enable-encoder=ovcm",
+):
+    if required not in product_args:
+        raise SystemExit(f"Product FFmpeg build is missing required option: {required}")
 
 configure_text = (source / "configure").read_text(encoding="utf-8")
 filter_parser_pattern = r"extern[[:space:]]\{1,\}const FFFilter"
