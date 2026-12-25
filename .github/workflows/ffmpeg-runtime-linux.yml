@@ -74,10 +74,9 @@ jobs:
         run: make -C ffmpeg-src --jobs=2 ffmpeg
       - name: Build persistent-context seek harness
         run: |
-          cc -Iffmpeg-src -Iffmpeg-src/compat \
-            -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil \
-            ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil \
-            -Lbridge-build -lovcm_ffmpeg_bridge \
+          cc -Iffmpeg-src -Iffmpeg-src/compat -Wl,-rpath-link,bridge-build \
+            -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil -Lbridge-build \
+            ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil -lovcm_ffmpeg_bridge \
             -o ffmpeg-src/seek-in-process
       - name: Verify OVCM codec registration
         env:
