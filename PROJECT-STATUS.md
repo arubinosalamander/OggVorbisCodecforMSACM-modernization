@@ -13,6 +13,7 @@
   - [Windows package 51762340677](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340677)
   - [Upstream FATE 51762340581](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340581)
   - [Coordinated release validation 51762340570](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762340570)
+- Commit [6c93deb7817b23f8383cdbcac4045570207461aa](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/6c93deb7817b23f8383cdbcac4045570207461aa) corrected newline escaping in the generated RIFF patch. Patch-check run [51762439856](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439856) has now passed both "Apply integration" and "Verify idempotency"; adapter configure/compile and registration checks are still running. The new copy run [51762439834](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439834) has also fetched FFmpeg and applied the corrected patch successfully.
 - Do not close Issues #12 or #13 until their respective WAV seek and six-tag copy regressions pass. Do not mark Issue #14 complete until the upstream-default Windows package, feature smoke checks, dependency/license staging, FATE, DirectShow, and assembly pass.
 
 ## Latest continuation update — OVCM WAV format and stream copy (2026-12-25)
