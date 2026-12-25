@@ -2,7 +2,7 @@
 
 ## Latest live release update — v0.1.1 (2026-12-26)
 
-The GitHub Release [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with the three product ZIPs. Tag, `master`, and `development` resolve to commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. The Release asset API reports the three expected filenames and SHA-256 digests recorded in the task board below.
+The GitHub Release [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with the three product ZIPs. The v0.1.1 tag and `master` resolve to commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; `development` has since advanced with PR #19 and the documentation reorganization recorded below. The Release asset API reports the three expected filenames and SHA-256 digests recorded in the task board below.
 
 Important distinction: tag-triggered Actions run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) began after the Release assets were uploaded. Its MFT job and source guard passed, while FFmpeg packaging and FATE were still in progress at the latest poll. Therefore the published assets must not be described as having passed that tag run until its downstream DirectShow, assembly, and final jobs complete. The asset digests above are GitHub metadata, not an independent binary inspection.
 
