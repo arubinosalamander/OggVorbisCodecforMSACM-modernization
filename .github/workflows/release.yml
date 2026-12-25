@@ -101,7 +101,7 @@ jobs:
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
           Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
           The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
-          The repository LICENSE-project.txt applies to the OVCM modernization code identified by this repository; it does not replace the original codec attribution or original distribution declaration.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           Bundled libogg and libvorbis components retain their upstream license texts.
           The Media Foundation Transform package requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
           '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
@@ -194,7 +194,7 @@ jobs:
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
           Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
           The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
-          The repository LICENSE-project.txt applies to the OVCM modernization code identified by this repository; it does not replace the original codec attribution or original distribution declaration.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           Bundled libogg and libvorbis components retain their upstream license texts.
           Microsoft DirectShow BaseClasses sample code is under the MIT license (LICENSE-DirectShow-BaseClasses-MIT.txt).
           The DirectShow filter requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
@@ -316,7 +316,7 @@ jobs:
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
           Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
           The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
-          The repository LICENSE-project.txt applies to the OVCM modernization code identified by this repository; it does not replace the original codec attribution or original distribution declaration.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           This software uses FFmpeg 9.1 libraries licensed under the GNU Lesser General Public License (LGPL) v2.1.
           FFmpeg libraries are dynamically linked from replaceable DLLs. The complete corresponding FFmpeg source,
           exact OVCM modifications, configure recipe, and build configuration log are included in this package.
