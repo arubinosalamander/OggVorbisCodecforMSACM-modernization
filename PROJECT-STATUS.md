@@ -1,3 +1,13 @@
+# Latest validation completed — 2026-12-25
+
+- Windows test package [51795996218](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996218) passed, including six-tag persistent-context seek checks and DirectShow graph tests.
+- Separate DirectShow workflow [51795996228](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996228) passed.
+- Coordinated Windows x64 release validation [51795996577](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996577) passed source verification, MFT/CLI packaging, FFmpeg packaging, upstream FATE, DirectShow packaging, and three-artifact assembly. `publish-release` was skipped as required for a branch push.
+- Available artifacts: MFT/CLI `17852956727`; FFmpeg `17853836014`; DirectShow `17854217260`.
+- Issue #10 and #2 now record these results. Remaining external gates: independent LGPL/compliance review and physical Windows speaker/backend playback, live network input, and DirectShow capture. No tag, publication, or master update was performed.
+
+---
+
 # Project status and handoff
 
 ## Persistent-context seek regression — 2026-12-25 (latest)
