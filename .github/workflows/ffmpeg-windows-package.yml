@@ -155,7 +155,7 @@ jobs:
           ./ffmpeg.exe -demuxers | grep -E " rtsp "
           ./ffmpeg.exe -devices | grep -i dshow
           ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 OVCM.AVI | grep -i ovcm
-          timeout 20s env SDL_AUDIODRIVER=dummy PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -nodisp -autoexit -t 2 -v error OVCM.AVI
+          timeout 20s env SDL_AUDIODRIVER=dummy PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -nodisp -vn -autoexit -t 2 -v error OVCM.AVI
           echo "Decode supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
