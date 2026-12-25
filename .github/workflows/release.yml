@@ -443,7 +443,7 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders 2>&1 | grep -E ' h264 '
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -encoders 2>&1 | grep -E ' aac '
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -muxers 2>&1 | grep -E ' mp4 '
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers 2>&1 | grep -E ' matroska '
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers 2>&1 | grep -E 'matroska'
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' scale '
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' aresample '
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E ' abuffersink '
