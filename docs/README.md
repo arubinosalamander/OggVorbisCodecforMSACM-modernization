@@ -15,6 +15,7 @@ This directory is the canonical index for project-wide documentation. Component-
 | Branch register | `docs/project/BRANCH-REGISTER.md` | Branch purpose and handoff state | Update whenever branch lifecycle or release handoff changes. |
 | Release design | `docs/project/RELEASE-DESIGN.md` | Package boundaries, release architecture, gates | Must agree with `RELEASING.md`, release workflow, and package validator. |
 | CI operations | `docs/project/CI-OPERATIONS.md` | Repository-wide CI operation and run policy | Must agree with all active workflows and test-data maintenance procedure. |
+| License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
 | Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
 
 ## Component documentation

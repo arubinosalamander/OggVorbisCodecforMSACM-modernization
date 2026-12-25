@@ -14,3 +14,6 @@ src/vorbisacm/Release/
 src/vorbisacm/Release_exe/
 src/vorbisacm/vorbis.exe
 *.suo
+
+# Local-only reference binaries and manual test inputs
+.local/

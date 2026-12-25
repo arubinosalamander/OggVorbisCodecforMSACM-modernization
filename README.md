@@ -86,6 +86,6 @@ Branch and pull-request CI selects jobs by changed component: FFmpeg-only change
 
 See [RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
-## License
+## License and attribution
 
-See [LICENSE](LICENSE) and [COPYING.txt](legacy/COPYING.txt). Retain all applicable license and copyright notices when redistributing.
+The root [LICENSE](LICENSE) contains the Xiphophorus BSD license text; it is not a blanket license declaration for every file in this repository. See the [license scope and notice map](docs/legal/LICENSE-SCOPE.md), the [original ACM attribution and distribution terms](docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md), and the component-specific third-party notices. Preserve all applicable notices when redistributing.
