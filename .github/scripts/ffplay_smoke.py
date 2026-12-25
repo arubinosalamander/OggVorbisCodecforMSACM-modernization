@@ -8,7 +8,7 @@ import sys
 
 ctypes.windll.kernel32.SetErrorMode(0x8003)
 env = os.environ.copy()
-root = os.environ["SystemRoot"]
+root = os.environ["SYSTEMROOT"]
 env["PATH"] = os.path.join(root, "System32") + os.pathsep + root
 env["FFREPORT"] = "file=ffplay-report.log:level=48"
 if sys.argv[1] == "version":
