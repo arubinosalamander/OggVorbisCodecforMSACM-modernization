@@ -617,12 +617,15 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders | grep -E " vorbis "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers | grep -E " ogg "
-          # Shared canonical corpus: decode all six AVI tags and encode the canonical WAV.
+          # Shared canonical corpus: decode all six compressed WAVE and AVI tags, then encode the PCM source.
           for tag in 674f 6750 6751 676f 6770 6771; do
+            wave_input="$GITHUB_WORKSPACE/test-data/ovcm-$tag.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$wave_input" -c:a pcm_s16le "decoded-wave-$tag.wav"
+            python "$GITHUB_WORKSPACE/test-data/tools/validate_pcm_output.py" "decoded-wave-$tag.wav"
             input="$GITHUB_WORKSPACE/test-data/ovcm-$tag.avi"
             env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$input" | grep -i ovcm
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-$tag.wav"
-            test -s "decoded-$tag.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-avi-$tag.wav"
+            test -s "decoded-avi-$tag.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
             test -s "encoded-$tag.wav"
           done
