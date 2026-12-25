@@ -16,7 +16,21 @@ The user declined an independent external legal review. Issue #10 is being close
 
 ## Change-aware CI behavior — 2026-12-26
 
-The coordinated release workflow now classifies changed paths by component. FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI. DirectShow-only changes run DirectShow plus the FFmpeg package needed to generate its AVI test fixtures, but skip MFT and FATE. MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis or shared decoder-header changes run all affected components. Validator-only changes skip all product builds and run the lightweight validator check. Component-scoped AssemblyCheck validates only the ZIPs produced by the selected jobs. Release tags still run the full three-package and FATE pipeline.
+The coordinated release workflow classifies changed paths by component. FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI. DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis or shared decoder-header changes run all affected components. Validator-only changes skip all product builds and run the lightweight validator check. Component-scoped AssemblyCheck validates only the ZIPs produced by the selected jobs. Release tags still run the full three-package and FATE pipeline.
+
+### Shared canonical test data — 2026-12-26
+
+The test corpus is being changed from one legacy AVI plus CI-generated per-tag AVI files to a shared, immutable WAV/AVI corpus under `test-data/`:
+
+- `input.wav`: deterministic 12-second stereo PCM16 / 44.1 kHz source.
+- Six AVI files, one for each supported OVCM tag, each containing the same changing video stream and OVCM audio stream.
+- `manifest.json`: structural metadata and SHA-256 checksums.
+
+FFmpeg, Media Foundation/CLI, and DirectShow tests consume the checked-in files directly. DirectShow no longer depends on a built FFmpeg package or generated fixture artifact. The standalone DirectShow workflow also uses the same repository corpus. The MFT host CTest reads PCM from the canonical WAV; FFmpeg tests encode from the WAV and decode/seek each AVI; DirectShow runs its six-tag seek and A/V synchronization matrices against the same AVI files.
+
+Corpus validation is separate from component output validation. `test-data/tools/validate_test_data.py` checks RIFF/WAVE and AVI structure, tags, VBR headers, audio/video chunk/index counts, durations, and the SHA-256 manifest. It runs only when `test-data/**` changes or during the explicit corpus refresh. Ordinary source-code CI skips this prevalidation. Each component continues to validate its own generated output independently.
+
+The maintenance workflow has a dedicated `refresh_test_data` operation: build the pinned FFmpeg encoder as an authoring tool, generate the deterministic WAV and six AVIs, validate the corpus, update the manifest, commit the data, and start a fresh full component-validation run. The initial corpus generation and its subsequent consumer-test run are pending; do not claim the new media corpus is validated until those jobs complete.
 
 ## Repository startup / immediate handoff
 
