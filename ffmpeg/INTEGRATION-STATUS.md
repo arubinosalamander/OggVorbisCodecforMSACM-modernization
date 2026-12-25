@@ -1,6 +1,14 @@
 # FFmpeg integration status
 
-## Current validation — 2026-12-25
+## Current validation status — 2026-12-26
+
+- The canonical test-data corpus is not yet generated or committed. The old `test-data/OVCM.AVI` remains until the complete replacement passes validation.
+- The maintenance workflow now creates one deterministic PCM encode-source WAV, six compressed-WAVE decoder fixtures (one per legacy tag), and six video+audio AVI fixtures. The corpus validator checks WAVE tags/payload signatures, AVI structure/indexes, cross-file timing/video identity, and SHA-256.
+- Linux and Windows FFmpeg workflows now include decoding the six shared compressed-WAVE fixtures and checking the resulting PCM format, duration, and non-silent content. These new checks are implemented but have not passed CI yet.
+- Linux runtime run [51837813137](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837813137) failed because `test-data/input.wav` was absent. The FFmpeg build and OVCM codec registration had completed. Coordinated Windows run [51837813069](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837813069) was cancelled before producing job results.
+- Do not report the new corpus or its consumer matrix as validated until the maintenance run commits the files and a fresh full consumer-validation run passes.
+
+## Historical validation snapshot — 2026-12-25
 
 - WAV seek fix: PCM-relative decoder positions must not have the Ogg granule origin subtracted a second time. Mode 2 previously lost 576 samples at seek zero.
 - [Windows expanded matrix](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241) passed for all six tags, including non-monotonic and output-side seeks and DirectShow regression. The repeated seek cases use separate FFmpeg processes, not one persistent context.
