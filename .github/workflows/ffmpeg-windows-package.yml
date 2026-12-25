@@ -99,6 +99,7 @@ jobs:
           gcc -Iffmpeg-src -Iffmpeg-src/compat \
             -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil \
             ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil \
+            -Lbridge-build -lovcm_ffmpeg_bridge \
             -o seek-in-process.exe
       - name: Assemble portable package
         run: |
