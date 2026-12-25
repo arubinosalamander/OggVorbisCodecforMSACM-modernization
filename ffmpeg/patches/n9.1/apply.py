@@ -107,7 +107,7 @@ replace_once(
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    int rifx; // RIFX: integer byte order for parameters is big endian\n} WAVDemuxContext;\n",
-    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_origin;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n} WAVDemuxContext;\n",
+    "    int rifx; // RIFX: integer byte order for parameters is big endian\n    int64_t ovcm_last_granule;\n    int64_t ovcm_origin;\n    int64_t ovcm_data_start;\n    int ovcm_index_built;\n    int ovcm_seek_to_start;\n} WAVDemuxContext;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -206,18 +206,30 @@ replace_once(
                 if (out_of_band && granule > 0 && wav->ovcm_origin <= 0)
                     wav->ovcm_origin = granule;
                 pkt->pts = pkt->dts = granule;
-                if (out_of_band && wav->ovcm_origin >= 0) {
+                if ((out_of_band && wav->ovcm_origin >= 0) || wav->ovcm_seek_to_start) {
                     AVDictionary *metadata = NULL;
                     size_t size = 0;
                     uint8_t *data;
-                    /* Wave64's generic packet timestamp normalization has the
-                     * opposite initial-granule offset to RIFF/WAVE. */
-                    const int64_t origin = !strcmp(s->iformat->name, "w64")
-                        ? -wav->ovcm_origin : wav->ovcm_origin;
-                    ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
-                    if (ret < 0) {
-                        av_packet_unref(pkt);
-                        return ret;
+                    if (out_of_band && wav->ovcm_origin >= 0) {
+                        /* Wave64's generic packet timestamp normalization has the
+                         * opposite initial-granule offset to RIFF/WAVE. */
+                        const int64_t origin = !strcmp(s->iformat->name, "w64")
+                            ? -wav->ovcm_origin : wav->ovcm_origin;
+                        ret = av_dict_set_int(&metadata, "ovcm_granule_origin", origin, 0);
+                        if (ret < 0) {
+                            av_dict_free(&metadata);
+                            av_packet_unref(pkt);
+                            return ret;
+                        }
+                    }
+                    if (wav->ovcm_seek_to_start) {
+                        ret = av_dict_set(&metadata, "ovcm_seek_preroll", "0", 0);
+                        if (ret < 0) {
+                            av_dict_free(&metadata);
+                            av_packet_unref(pkt);
+                            return ret;
+                        }
+                        wav->ovcm_seek_to_start = 0;
                     }
                     data = av_packet_pack_dictionary(metadata, &size);
                     av_dict_free(&metadata);
@@ -251,12 +263,12 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
-    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* The file header keeps the legacy CLI's nBlockAlign=1, but OVCM\n         * packets are variable-size Ogg pages. Normalize the demuxer's\n         * internal codec parameters before generic packet sizing. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    avio_seek(pb, data_ofs, SEEK_SET);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* The file header keeps the legacy CLI's nBlockAlign=1, but OVCM\n         * packets are variable-size Ogg pages. Normalize the demuxer's\n         * internal codec parameters before generic packet sizing. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        wav->ovcm_seek_to_start = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
     "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    set_max_size(st, wav);\n\n    return 0;\n",
-    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the W64 reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
+    "    ff_metadata_conv_ctx(s, NULL, wav_metadata_conv);\n    ff_metadata_conv_ctx(s, NULL, ff_riff_info_conv);\n\n    set_spdif(s, wav);\n    if (st->codecpar->codec_id == AV_CODEC_ID_OVCM) {\n        /* WAVEFORMATEX nBlockAlign=1 is a legacy file-header requirement;\n         * internally OVCM remains variable-sized, as in the W64 reader. */\n        st->codecpar->block_align = 0;\n        wav->ovcm_last_granule = -1;\n        wav->ovcm_origin = -1;\n        wav->ovcm_data_start = data_ofs;\n        wav->ovcm_index_built = 0;\n        wav->ovcm_seek_to_start = 0;\n    }\n    set_max_size(st, wav);\n\n    return 0;\n",
 )
 replace_once(
     FF / "libavformat" / "wavdec.c",
@@ -387,6 +399,7 @@ replace_once(
         if (!entry || avio_seek(s->pb, entry->pos, SEEK_SET) < 0)
             return AVERROR(EIO);
         wav->ovcm_last_granule = -1;
+        wav->ovcm_seek_to_start = timestamp <= 0;
         wav->audio_eof = 0;
         return 0;
     }

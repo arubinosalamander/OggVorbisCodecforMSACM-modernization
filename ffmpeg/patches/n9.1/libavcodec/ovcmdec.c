@@ -98,6 +98,33 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         return 0;
     }
 
+    /*
+     * A seek to the beginning has no preceding audio packet to use as
+     * Vorbis overlap preroll. The WAV demuxer marks its first granule page
+     * so the first audio block is not discarded by reset_for_seek(true).
+     */
+    {
+        size_t metadata_size = 0;
+        const uint8_t *metadata = av_packet_get_side_data(avpkt,
+            AV_PKT_DATA_STRINGS_METADATA, &metadata_size);
+        AVDictionary *dict = NULL;
+        if (metadata && av_packet_unpack_dictionary(metadata, metadata_size, &dict) >= 0) {
+            const AVDictionaryEntry *entry = av_dict_get(dict,
+                "ovcm_seek_preroll", NULL, 0);
+            if (entry && !strcmp(entry->value, "0")) {
+                ret = ovcm_decoder_reset(s->decoder, 0);
+                if (ret < 0) {
+                    av_dict_free(&dict);
+                    av_log(avctx, AV_LOG_ERROR,
+                           "OVCM-M start-seek decoder reset failed: %s\n",
+                           ovcm_bridge_last_error());
+                    return AVERROR_INVALIDDATA;
+                }
+            }
+        }
+        av_dict_free(&dict);
+    }
+
     ret = ovcm_decoder_push(s->decoder, avpkt->data, avpkt->size,
                             &pcm, &pcm_size, &first_sample);
     if (ret < 0) {
