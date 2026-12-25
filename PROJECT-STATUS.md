@@ -491,3 +491,12 @@ The hardware acceptance record was added in commit [debbc30](https://github.com/
 - Compared the last fully inspected coordinated build source `11dc910183c06b6549437b52fa73774e4ed7d2b8` with the current work branch. There are 21 later commits, but the changed paths are limited to `.github/workflows/release.yml` (two added lines for `workflow_dispatch`) and documentation (`AGENTS.md`, `LOCAL-TEST-COMMANDS.md`, `PROJECT-STATUS.md`, `README.md`, `RELEASE-DESIGN.md`, `RELEASE-NOTES-alpha.5.md`, `RELEASING.md`, and the Windows hardware acceptance record). No product source, package staging script, FFmpeg patch, or test implementation changed after `11dc910`.
 - The coordinated run `51795996577` therefore remains applicable to the current product implementation and package-building logic. It is not an exact-current-commit artifact: its manifests identify `11dc910`, so it cannot be represented as a build from the eventual release tag commit. A tag-triggered run on the approved `master` candidate is still required for exact commit provenance.
 - Release materials are now drafted and the operator's tag command is corrected to Alpha 5. The remaining substantive gates are master promotion under the explicit branch policy, exact tag-triggered three-package CI/ZIP inspection, and independent LGPL/dependency review.
+
+## Independent review handoff prepared — 2026-12-26
+
+- Downloaded the three end-user ZIPs from coordinated run `51795996577`, rechecked inner ZIP CRCs, read all three manifests, and computed SHA-256 hashes:
+  - MFT/CLI: 487,673 bytes; `0ab5781414f5b6042f80e6186b61d8a3285cd02c659fe1664df183da035638f7`.
+  - DirectShow: 165,835 bytes; `9bb2af38fec4f6a0e24179725bca2efd2aad5941e23f390ce263f1b127f92cc7`.
+  - FFmpeg: 156,783,408 bytes; `53643f7c2eec476bd9ae95acc9cad09149650cfd5c90a765c8b03ff6f4df5d65`.
+- Created `LEGAL-REVIEW-REQUEST-alpha.5.md` with those exact hashes and a package-by-package independent review checklist. Issue #10 now records the hashes and review packet. No external reviewer response or legal approval has been received.
+- These are validated ZIPs from source `11dc910`, not final tag-commit assets. The product-source delta audit shows no product or packaging code changed afterward, but exact tag provenance still requires a tag-triggered build after approved promotion.
