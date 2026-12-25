@@ -19,12 +19,14 @@
 
 ## Branch lifecycle and handoff
 
-- Maintain `BRANCH-REGISTER.md` on `ffmpeg-integration` as the canonical branch inventory and lifecycle ledger.
+- `development` is the active development branch. `master` is reserved for validated release candidates and release tags. Versioned snapshot branches are immutable records, not work branches.
+
+- Maintain `BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger.
 - Before creating a branch, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
 - Before deleting a branch, record its exact HEAD SHA, why its purpose is complete, where its work was handed off (successor commit or merged PR), and the evidence that no unique commits, open PRs, active CI dependencies, or required artifacts remain. Obtain explicit user approval for the specific ref before deletion.
 - After deletion, verify the ref is absent and record the date and evidence. If a ref disappears outside this process, mark it `absent-unverified`; never infer who deleted it or when.
 - Disposition must be explicit: `long-lived`, `archive`, `temporary-delete`, `pending-delete`, or `absent-unverified`. Never delete an archive solely because it is old or behind.
-- Do not create ad hoc fix branches for FFmpeg work; use `ffmpeg-integration`.
+- Perform routine implementation, maintenance, and CI fixes on `development`. Create a separate branch only when the task genuinely requires isolation or the user requests it; record it in the branch register.
 
 ## Documentation ownership
 - PROJECT-STATUS.md: current cross-repository snapshot, priorities, blockers and next actions.
