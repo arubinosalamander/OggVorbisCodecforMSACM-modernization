@@ -159,6 +159,25 @@ jobs:
               python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
             done
 
+            # Repeat random-access seeks in a non-monotonic order. Each run
+            # starts from the same encoded AVI and must land on the same PCM
+            # region; this catches index/seek instability hidden by a single
+            # ascending 1,5,9-second pass.
+            for seek_at in 9 1 5 1; do
+              ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "repeat-seek-$name-avi-$seek_at.wav"
+              test -s "repeat-seek-$name-avi-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "repeat-seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
+            done
+
+            # Also exercise output-side -ss. This decodes from the beginning
+            # and discards samples, so it separates timestamp/trim behavior
+            # from AVI demuxer random-access seeking.
+            for seek_at in 1 5 9; do
+              ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -ss "$seek_at" -t 2 -c:a pcm_s16le "output-seek-$name-avi-$seek_at.wav"
+              test -s "output-seek-$name-avi-$seek_at.wav"
+              python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "output-seek-$name-avi-$seek_at.wav" "$seek_at"
+            done
+
             ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
             test -s "pipe-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
