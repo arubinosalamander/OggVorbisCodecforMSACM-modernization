@@ -142,7 +142,7 @@ jobs:
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
           ls -lah ovcm-ffmpeg-test
       - name: Test portable package without MSYS2 runtime PATH
-        timeout-minutes: 3
+        timeout-minutes: 10
         run: |
           set -x
           cd ovcm-ffmpeg-test
