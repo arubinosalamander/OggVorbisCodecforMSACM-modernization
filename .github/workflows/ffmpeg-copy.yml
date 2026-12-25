@@ -153,3 +153,131 @@ jobs:
             decoded-copy-*.wav
           if-no-files-found: ignore
           retention-days: 3
+
+  windows-wav-stream-copy:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            make
+            diffutils
+            pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+      - name: Build and test Windows OVCM bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
+            -DOGG_SOURCE_DIR="$(cygpath -m "$PWD/src/libogg")" \
+            -DVORBIS_SOURCE_DIR="$(cygpath -m "$PWD/src/libvorbis")" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch pinned FFmpeg 9.1 and apply OVCM integration
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+          python ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure focused Windows copy-test CLI
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-ffmpeg \
+            --enable-decoder=ovcm --enable-encoder=ovcm \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
+            --enable-demuxer=wav --enable-muxer=wav --enable-protocol=file \
+            --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build Windows FFmpeg CLI
+        run: make -C ffmpeg-src --jobs=2 ffmpeg.exe
+      - name: Verify Windows stream copy for all six OVCM WAVE tags
+        run: |
+          python3 - "$GITHUB_WORKSPACE/ffmpeg-src/ffmpeg.exe" "$GITHUB_WORKSPACE/bridge-build" <<'PY'
+          import math, os, struct, subprocess, sys, tempfile, wave
+          from pathlib import Path
+
+          ffmpeg = str(Path(sys.argv[1]).resolve())
+          bridge = str(Path(sys.argv[2]).resolve())
+          env = os.environ.copy()
+          env["PATH"] = bridge + os.pathsep + env["PATH"]
+
+          def run(*args):
+              subprocess.run([ffmpeg, "-y", "-v", "error", *map(str, args)],
+                             check=True, env=env)
+
+          def read_wave(path):
+              raw = Path(path).read_bytes()
+              assert raw[:4] == b"RIFF" and raw[8:12] == b"WAVE", path
+              chunks, pos = {}, 12
+              while pos + 8 <= len(raw):
+                  kind = raw[pos:pos+4]
+                  size = struct.unpack_from("<I", raw, pos+4)[0]
+                  start = pos + 8
+                  assert size <= len(raw) - start, (path, kind, size)
+                  chunks[kind] = raw[start:start+size]
+                  pos = start + size + (size & 1)
+              fmt, data = chunks[b"fmt "], chunks[b"data"]
+              tag = struct.unpack_from("<H", fmt)[0]
+              block_align = struct.unpack_from("<H", fmt, 12)[0]
+              assert block_align == 1, (path, "expected nBlockAlign=1", block_align)
+              assert data.startswith(b"OggS"), (path, data[:4])
+              return tag, fmt, data
+
+          with tempfile.TemporaryDirectory(prefix="ovcm-wav-copy-") as temp:
+              root = Path(temp)
+              source = root / "source.wav"
+              rate = 44100
+              with wave.open(str(source), "wb") as w:
+                  w.setnchannels(2)
+                  w.setsampwidth(2)
+                  w.setframerate(rate)
+                  frames = bytearray()
+                  for i in range(rate * 12):
+                      value = int(9000 * math.sin(2 * math.pi * 440 * i / rate)
+                                  + 3000 * math.sin(2 * math.pi * 997 * i / rate))
+                      frames += struct.pack("<hh", value, value)
+                  w.writeframes(frames)
+
+              for tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771):
+                  name = f"{tag:04x}"
+                  encoded = root / f"encoded-{name}.wav"
+                  auto = root / f"copied-auto-{name}.wav"
+                  explicit = root / f"copied-explicit-{name}.wav"
+                  baseline = root / f"baseline-{name}.wav"
+                  decoded = root / f"decoded-{name}.wav"
+                  run("-i", source, "-map", "0:a:0", "-c:a", "ovcm",
+                      "-tag:a", hex(tag), "-b:a", "450000", encoded)
+                  run("-i", encoded, "-map", "0:a:0", "-c", "copy", auto)
+                  run("-i", encoded, "-map", "0:a:0", "-c:a", "copy",
+                      "-tag:a", hex(tag), explicit)
+
+                  src_tag, src_fmt, src_data = read_wave(encoded)
+                  assert src_tag == tag, (name, hex(src_tag))
+                  for output in (auto, explicit):
+                      out_tag, out_fmt, out_data = read_wave(output)
+                      assert out_tag == tag, (output, hex(out_tag), hex(tag))
+                      assert out_fmt == src_fmt, f"WAVE format/extradata changed: {output}"
+                      assert out_data == src_data, f"compressed Ogg pages changed: {output}"
+                      print(f"PASS Windows {output.name}: {len(out_data)} compressed bytes identical")
+
+                  run("-i", encoded, "-c:a", "pcm_s16le", baseline)
+                  run("-i", auto, "-c:a", "pcm_s16le", decoded)
+                  with wave.open(str(baseline), "rb") as a, wave.open(str(decoded), "rb") as b:
+                      assert a.getparams() == b.getparams(), (a.getparams(), b.getparams())
+                      left = a.readframes(a.getnframes())
+                      right = b.readframes(b.getnframes())
+                      assert left == right, f"decoded PCM differs for tag {name}"
+                      print(f"PASS Windows decoded PCM {name}: {len(left)} bytes identical")
+          PY
