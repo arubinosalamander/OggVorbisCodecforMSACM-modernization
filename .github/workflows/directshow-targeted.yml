@@ -30,10 +30,10 @@ jobs:
         shell: bash
         run: |
           changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}")"
-          if printf '%s\n' "$changed" | grep -Eq '^(directshow/|mf-transform/include/decoder\.h$)'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(directshow/(src/|tests/|CMakeLists\.txt$)|mf-transform/include/decoder\.h$)'; then
             echo "covered_by_full_windows=false" >> "$GITHUB_OUTPUT"
             echo "DirectShow code changes require the targeted DirectShow matrix, even when shared headers also changed."
-          elif printf '%s\n' "$changed" | grep -Eq '^(ffmpeg/|src/libogg/|src/libvorbis/|mf-transform/include/|mf-transform/cmake/|test-data/|\.github/workflows/ffmpeg-windows-package\.yml$)'; then
+          elif printf '%s\n' "$changed" | grep -Eq '^(directshow/README\.md$|directshow/SEEKING_DESIGN\.md$|ffmpeg/|src/libogg/|src/libvorbis/|mf-transform/include/|mf-transform/cmake/|test-data/|\.github/workflows/ffmpeg-windows-package\.yml$)'; then
             echo "covered_by_full_windows=true" >> "$GITHUB_OUTPUT"
             echo "A full Windows package run covers this shared-code commit; skipping the duplicate targeted build."
           else
