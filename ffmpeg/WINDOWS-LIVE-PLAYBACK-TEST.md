@@ -105,3 +105,38 @@ drift, dropouts, device loss, or memory growth.
 Record Windows version, audio device, SDL backend, FFmpeg package manifest,
 input sample, observed behavior, and command output. A CI pass is not a
 substitute for this hardware acceptance test.
+
+
+## 7. Acceptance record
+
+Run this checklist on the extracted release-candidate ZIP, not on a build directory. Keep the completed record with the tested package SHA-256 and the exact source commit from its manifest.
+
+| Field | Record |
+|---|---|
+| Test date/time and time zone | |
+| Windows edition, version, and build | |
+| Machine model / CPU architecture | |
+| Package ZIP filename and SHA-256 | |
+| Manifest source commit / FFmpeg version | |
+| Audio device and driver version | |
+| Input AVI filename and SHA-256 | |
+| Network endpoint type (HTTP(S)/RTSP) and server implementation | |
+| Capture device name and driver version | |
+
+Record each result as **PASS**, **FAIL**, or **NOT TESTED**. A backend that is unavailable is **NOT TESTED** (with the OS/device error recorded), not PASS.
+
+| Test | Required observation | Result / notes |
+|---|---|---|
+| Package and codec discovery | All three tools start; OVCM decoder/encoder and Vorbis decoder are listed; required protocol/demuxer support is present | |
+| Default audio backend | Audible, continuous playback; no recurring underruns; clean `q` exit | |
+| WASAPI | Device opens and audible playback is continuous, or exact unsupported-device error is recorded | |
+| DirectSound | Device opens and audible playback is continuous, or exact unsupported-device error is recorded | |
+| Live HTTP(S) | Audio begins before the complete resource is available; playback remains live; clean termination | |
+| Live RTSP | TCP transport opens; audio begins and remains continuous; clean termination | |
+| DirectShow capture | Device opens; live audio is monitored; `q` releases the device | |
+| Pause/resume and seek | Repeated pause/resume and supported seeks recover without a stuck device or corrupted playback | |
+| 15-minute endurance | No sustained drift, repeated dropouts, device loss, or abnormal memory growth | |
+
+Attach command output and relevant logs. Do not publish private stream URLs, credentials, microphone recordings, or other sensitive capture data; redact credentials and retain only the minimum evidence needed to reproduce a failure. Record the exact error text for any FAIL/NOT TESTED result.
+
+**Acceptance rule:** hardware acceptance is complete only when default audio playback, each supported SDL backend, at least one live network-input path, and DirectShow capture have been exercised on the target Windows machine. Unsupported backends must be explicitly documented and reviewed; CI/dummy-audio success does not satisfy this gate.
