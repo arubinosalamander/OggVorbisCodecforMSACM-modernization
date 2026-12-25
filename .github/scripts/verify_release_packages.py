@@ -16,7 +16,7 @@ PACKAGES = {
         "required": {
             "vorbis_mf.dll", "vorbis.exe", "interop_wav.exe", "README.txt",
             "install.ps1", "uninstall.ps1", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
         },
         "product": "OVCM Media Foundation Transform and CLI",
     },
@@ -24,14 +24,14 @@ PACKAGES = {
         "required": {
             "vorbis_dshow.dll", "README.txt", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
-            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
+            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
         "product": "OVCM DirectShow filter",
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
             "FFmpeg-FEATURES.txt",
@@ -98,6 +98,23 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         if manifest.get("architecture") != "Windows x64":
             fail(f"{path.name} is not marked Windows x64")
 
+        notice_text = archive.read("NOTICE.txt").decode("utf-8")
+        attribution_text = archive.read("ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt").decode("utf-8")
+        for required_notice in (
+            "modernization of Ogg Vorbis CODEC for MSACM",
+            "Copyright (C)2001 H.Mutsuki",
+            "provided the contents are not modified",
+            "does not name a BSD, MIT, or LGPL license",
+        ):
+            if required_notice.lower() not in notice_text.lower():
+                fail(f"{path.name} NOTICE.txt is missing original vorbis.acm attribution/terms: {required_notice}")
+        for required_attribution in (
+            "Copyright (C)2001 H.Mutsuki",
+            "provided that the contents are not modified",
+            "does not name an OSI-approved license",
+        ):
+            if required_attribution.lower() not in attribution_text.lower():
+                fail(f"{path.name} original codec attribution file is missing: {required_attribution}")
         if path.name == "vorbis-mf-transform-x64.zip":
             if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
                 fail("MFT manifest does not identify the required VC++ x64 runtime")
