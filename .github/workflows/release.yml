@@ -266,7 +266,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: directshow-static-test-data-bootstrap
-          path: directshow-avi-fixtures/*.avi
+          path: |
+            directshow-avi-fixtures/*.avi
+            moving-video.avi
           if-no-files-found: error
           retention-days: 7
       - name: Configure DirectShow
