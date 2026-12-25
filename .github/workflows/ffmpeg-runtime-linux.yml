@@ -62,7 +62,7 @@ jobs:
       - name: Configure minimal FFmpeg test CLI
         working-directory: ffmpeg-src
         run: |
-          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-ffmpeg \
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-shared --disable-static --enable-ffmpeg \
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi \
@@ -72,6 +72,12 @@ jobs:
             --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg CLI
         run: make -C ffmpeg-src --jobs=2 ffmpeg
+      - name: Build persistent-context seek harness
+        run: |
+          cc -Iffmpeg-src -Iffmpeg-src/compat \
+            -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil \
+            ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil \
+            -o ffmpeg-src/seek-in-process
       - name: Verify OVCM codec registration
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
@@ -117,6 +123,9 @@ jobs:
             python3 ffmpeg/tests/check_wave_header.py "encoded-$name.wav" "$tag"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
+            # Reuse one AVFormatContext and AVCodecContext for 9 -> 1 -> 5 -> 1 s.
+            LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffmpeg-src/libavformat:$GITHUB_WORKSPACE/ffmpeg-src/libavcodec:$GITHUB_WORKSPACE/ffmpeg-src/libavutil:$GITHUB_WORKSPACE/bridge-build" \
+              ffmpeg-src/seek-in-process "encoded-$name.wav"
             # Seeking to zero still flushes decoder state in FFmpeg. It must
             # not discard the first audio page as nonzero-seek preroll.
             ffmpeg-src/ffmpeg -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
