@@ -209,7 +209,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
             # Reuse one AVFormatContext and AVCodecContext for 9 -> 1 -> 5 -> 1 s.
-            PATH="$PWD/../ffmpeg-src/libavformat:$PWD/../ffmpeg-src/libavcodec:$PWD/../ffmpeg-src/libavutil:/c/Windows/System32:/c/Windows" \
+            PATH="$PWD/../bridge-build:$PWD/../ffmpeg-src/libavformat:$PWD/../ffmpeg-src/libavcodec:$PWD/../ffmpeg-src/libavutil:/c/Windows/System32:/c/Windows" \
               ../seek-in-process.exe "encoded-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name.wav"
             # Seeking to zero still flushes decoder state; preserve the first audio page.
