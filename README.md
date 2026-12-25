@@ -62,7 +62,7 @@ The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 so
 - [Current cross-component validation and next actions](PROJECT-STATUS.md)
 - [FFmpeg seek regression #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12), [stream copy #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13), [feature preservation #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)
 
-The independent six-tag CLI seek matrix and DirectShow regression passed in [run 51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241). The same-process FFmpeg API test passed on Linux [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173): all six WAVE tags passed 9→1→5→1 second seeks with mean absolute PCM error 0.00. The coordinated release pipeline [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140) passed source verification, all three packages, upstream FATE, DirectShow 14/14 CTests, and final assembly. The publish job was skipped on this feature-branch push; no release was published. Issues #12 and #14 are closed; independent LGPL review remains open in #10. See the status file for the latest results. CI artifacts are not published release assets.
+The independent six-tag CLI seek matrix and DirectShow regression passed in [run 51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241). The same-process FFmpeg API test passed on Linux [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173): all six WAVE tags passed 9→1→5→1 second seeks with mean absolute PCM error 0.00. The coordinated release pipeline [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140) passed source verification, all three packages, upstream FATE, DirectShow 14/14 CTests, and final assembly. The publish job was skipped on this feature-branch push; no release was published. Issues #12 and #14 are closed. The independent external review request in #10 was declined; this is not represented as a legal opinion. See the status file for the latest results. CI artifacts are not published release assets.
 
 ## Original ACM codec
 
@@ -70,6 +70,7 @@ The original ACM driver source, installation files, and documentation remain in 
 
 - [Original Japanese README](readme.txt)
 - [Original English README](readme-eng.txt)
+- [Original codec copyright and distribution terms](ORIGINAL-VORBIS-ACM-ATTRIBUTION.md) — records H. Mutsuki's 2001 copyright declaration, the original freeware/unmodified-content condition, and the separate libVorbis terms. The three Windows release packages now carry this attribution and the same summary in NOTICE.txt.
 
 ## Build and validation
 
