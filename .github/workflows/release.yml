@@ -74,6 +74,7 @@ jobs:
       any_package: ${{ steps.classify.outputs.any_package }}
       validator_only: ${{ steps.classify.outputs.validator_only }}
       validate_test_data: ${{ steps.classify.outputs.validate_test_data }}
+      refresh_test_data: ${{ steps.classify.outputs.refresh_test_data }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -92,6 +93,8 @@ jobs:
           run_ffmpeg=false
           validator_only=false
           validate_test_data=false
+          refresh_test_data=false
+          head_subject="$(git log -1 --format=%s "$GITHUB_SHA")"
           if [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "workflow_call" || "$GITHUB_REF" == refs/tags/* ]]; then
             run_mft=true
             run_directshow=true
@@ -150,7 +153,7 @@ jobs:
           fi
           build_ffmpeg="$run_ffmpeg"
           refresh_test_data=false
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]] || [[ "$EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/development" && "${{ github.event.head_commit.message }}" == *"[refresh-test-data]"* ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]] || [[ "$head_subject" == *"[refresh-test-data]"* ]]; then
             refresh_test_data=true
             # Build FFmpeg as a one-time authoring tool only; do not run consumers
             # against the old corpus while it is being replaced.
@@ -172,6 +175,7 @@ jobs:
             echo "any_package=$any_package"
             echo "validator_only=$validator_only"
             echo "validate_test_data=$validate_test_data"
+            echo "refresh_test_data=$refresh_test_data"
           } >> "$GITHUB_OUTPUT"
           printf 'Changed paths:\n%s\n' "${changed[*]:-<none>}"
           echo "MFT/CLI: $run_mft"
@@ -563,7 +567,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/stage/ffmpeg"
           zip -qr "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" .
       - name: Test extracted FFmpeg package without MSYS2 runtime PATH
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.refresh_test_data) && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-test-data]')) }}
+        if: needs.detect-changes.outputs.refresh_test_data != 'true'
         timeout-minutes: 3
         run: |
           set -x
