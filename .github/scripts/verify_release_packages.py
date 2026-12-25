@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import re
 import sys
+import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -168,6 +170,30 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                     fail(f"FFmpeg feature inventory is missing expected upstream capability: {feature}")
             if info_by_name["FFmpeg-n9.1-source.tar.gz"].file_size < 1_000_000:
                 fail("FFmpeg corresponding-source archive is unexpectedly small")
+            # Check gzip integrity and the source inventory without extracting.
+            try:
+                with archive.open("FFmpeg-n9.1-source.tar.gz") as source:
+                    with gzip.GzipFile(fileobj=source) as compressed:
+                        while compressed.read(1024 * 1024):
+                            pass
+                with archive.open("FFmpeg-n9.1-source.tar.gz") as source:
+                    with tarfile.open(fileobj=source, mode="r|gz") as source_tar:
+                        source_files = set()
+                        for member in source_tar:
+                            name = member.name.removeprefix("./")
+                            if name.startswith("/") or ".." in PurePosixPath(name).parts:
+                                fail(f"unsafe corresponding-source path: {member.name}")
+                            if member.isfile():
+                                source_files.add(name)
+                        required_source = {
+                            "configure", "COPYING.LGPLv2.1", "libavcodec/avcodec.h",
+                            "libavformat/avformat.h", "libavutil/avutil.h",
+                        }
+                        if not required_source <= source_files:
+                            fail("FFmpeg corresponding-source archive lacks: "
+                                 + ", ".join(sorted(required_source - source_files)))
+            except (OSError, EOFError, tarfile.TarError) as exc:
+                fail(f"invalid FFmpeg corresponding-source archive: {exc}")
             notice = archive.read("NOTICE.txt").decode("utf-8")
             if "GNU Lesser General Public License (LGPL) v2.1" not in notice:
                 fail("FFmpeg package NOTICE lacks a prominent LGPL v2.1 notice")
@@ -215,6 +241,25 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                     "FFmpeg runtime DLLs are missing package/license inventory entries: "
                     + ", ".join(missing_inventory)
                 )
+            # Match every runtime DLL to a package with bundled license text.
+            records = re.split(r"(?m)^DLL: ", runtime_inventory)
+            package_by_dll = {}
+            for record in records[1:]:
+                lines = record.splitlines()
+                if not lines:
+                    continue
+                package = next((line.removeprefix("Package: ").strip()
+                                for line in lines[1:] if line.startswith("Package: ")), None)
+                if not package or not re.fullmatch(r"[A-Za-z0-9@._+-]+", package):
+                    fail(f"invalid runtime package inventory for {lines[0]}")
+                if lines[0] in package_by_dll:
+                    fail(f"duplicate runtime inventory entry: {lines[0]}")
+                package_by_dll[lines[0]] = package
+            for dll in runtime_dlls:
+                package = package_by_dll.get(dll)
+                prefix = f"licenses/msys2/{package}/"
+                if not package or not any(item.filename.startswith(prefix) for item in license_entries):
+                    fail(f"no bundled license text for runtime DLL: {dll}")
 
         return manifest
 
