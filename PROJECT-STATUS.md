@@ -1,5 +1,15 @@
 # Project status and handoff
 
+## Latest continuation update — zero seek starts at WAVE data origin (2026-12-25)
+
+- Commit [583def4b5104eb710462c57ade68999ee8c98f61](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/583def4b5104eb710462c57ade68999ee8c98f61) changes the OVCM seek-to-zero path: instead of selecting the first indexed key page (which can omit an initial continued Ogg page), it seeks directly to `ovcm_data_start`. The first audio granule page carries `ovcm_seek_preroll=0`, so the decoder does not discard the initial block. Nonzero seeks still use indexed preroll.
+- New validation runs:
+  - [Patch check 51764270322](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270322)
+  - [Linux WAV/Wave64 seek matrix 51764270239](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270239)
+  - [Linux + Windows copy regression 51764270247](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270247)
+  - [Windows package 51764270235](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270235)
+  - [Upstream FATE 51764270291](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270291)
+  - [Coordinated full-default validation 51764270267](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51764270267)
 ## Latest continuation update — preserve initial audio block on seek-to-zero (2026-12-25)
 
 - Linux runtime [51763309087](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51763309087) confirmed that the remaining Mode 2 seek-to-zero loss is exactly one 576-frame PCM block. The cause is now identified in the decoder: every FFmpeg flush calls `reset_for_seek(true)`, which deliberately discards the first PCM block as overlap preroll. With Mode 2/3 headers installed out-of-band, the first page after a seek-to-zero is already the first audio page, so there is no earlier audio block to discard.
