@@ -6,16 +6,16 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Repository startup
 
-When opening this repository, read [Project status and next actions](PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Branch register](BRANCH-REGISTER.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+When opening this repository, read [Project status and next actions](docs/project/PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Documentation index](docs/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
 
-## Repository-wide handoff
+- [Documentation index](docs/README.md) — document ownership, dependencies, and release-package inclusion policy.\n\n## Repository-wide handoff
 
 - [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
-- [Release design](RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
+- [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
 - [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.\n- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
-- [Branch register](BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
-- [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+- [Branch register](docs/project/BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
+- [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 
 ## Current integration handoff
 
@@ -68,9 +68,9 @@ The independent six-tag CLI seek matrix and DirectShow regression passed in [run
 
 The original ACM driver source, installation files, and documentation remain in the repository.
 
-- [Original Japanese README](readme.txt)
-- [Original English README](readme-eng.txt)
-- [Original codec copyright and distribution terms](ORIGINAL-VORBIS-ACM-ATTRIBUTION.md) — records H. Mutsuki's 2001 copyright declaration, the original freeware/unmodified-content condition, and the separate libVorbis terms. The three Windows release packages now carry this attribution and the same summary in NOTICE.txt.
+- [Original Japanese README](legacy/readme.txt)
+- [Original English README](legacy/readme-eng.txt)
+- [Original codec copyright and distribution terms](docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md) — records H. Mutsuki's 2001 copyright declaration, the original freeware/unmodified-content condition, and the separate libVorbis terms. The three Windows release packages now carry this attribution and the same summary in NOTICE.txt.
 
 ## Build and validation
 
@@ -88,4 +88,4 @@ See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, mani
 
 ## License
 
-See [LICENSE](LICENSE) and [COPYING.txt](COPYING.txt). Retain all applicable license and copyright notices when redistributing.
+See [LICENSE](LICENSE) and [COPYING.txt](legacy/COPYING.txt). Retain all applicable license and copyright notices when redistributing.
