@@ -369,8 +369,18 @@ jobs:
             fi
             mapfile -t license_files < <(pacman -Ql "$package" | awk '$2 ~ /\/share\/licenses\// { print $2 }')
             if [ "${#license_files[@]}" -eq 0 ]; then
-              echo "No license files found for runtime package: $package ($basename)" >&2
-              exit 1
+              # Some MSYS2 packages omit license files from the binary package.
+              # libidn2 is offered under GPL-2.0-or-later OR LGPL-3.0-or-later;
+              # select LGPL-3.0 and include its incorporated GPL-3.0 text.
+              # Keep this exception narrow: unknown packages must still fail.
+              if [ "$package" = "mingw-w64-ucrt-x86_64-libidn2" ]; then
+                license_files=(ffmpeg-src/COPYING.LGPLv3 ffmpeg-src/COPYING.GPLv3)
+                echo "libidn2: LGPL-3.0-or-later selected; license texts from FFmpeg source." >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
+                echo "libidn2 upstream: https://gitlab.com/libidn/libidn2" >> "$stage/MSYS2-RUNTIME-LICENSES.txt"
+              else
+                echo "No license files found for runtime package: $package ($basename)" >&2
+                exit 1
+              fi
             fi
             {
               echo "DLL: $basename"
