@@ -94,6 +94,12 @@ jobs:
                       --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
                       --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
+      - name: Build persistent-context seek harness
+        run: |
+          gcc -Iffmpeg-src -Iffmpeg-src/compat \
+            -Lffmpeg-src/libavformat -Lffmpeg-src/libavcodec -Lffmpeg-src/libavutil \
+            ffmpeg/tests/seek_in_process.c -lavformat -lavcodec -lavutil \
+            -o seek-in-process.exe
       - name: Assemble portable package
         run: |
           mkdir -p ovcm-ffmpeg-test
@@ -201,6 +207,9 @@ jobs:
             echo "WAV full decode: $tag"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
+            # Reuse one AVFormatContext and AVCodecContext for 9 -> 1 -> 5 -> 1 s.
+            PATH="$PWD/../ffmpeg-src/libavformat:$PWD/../ffmpeg-src/libavcodec:$PWD/../ffmpeg-src/libavutil:/c/Windows/System32:/c/Windows" \
+              ../seek-in-process.exe "encoded-$name.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name.wav"
             # Seeking to zero still flushes decoder state; preserve the first audio page.
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
