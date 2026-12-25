@@ -19,7 +19,6 @@ on:
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
-      - 'test-data/**'
   pull_request:
     branches: [master]
     paths:
@@ -36,6 +35,7 @@ permissions:
 
 jobs:
   linux-runtime:
+    if: !(github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-test-data]'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
