@@ -27,7 +27,7 @@ This section is authoritative; older historical statements below are retained on
 4. Inspect the three ZIPs for exact contents, manifest consistency, runtime dependencies, and all third-party notices. Basic contents and manifests were checked; legal relinking remains open.
 5. Review existing Dependabot PR #7 CI and compatibility; keep it open until explicit approval to merge to master.
 6. Complete physical Windows speaker, network-input, and DirectShow capture acceptance; SDL dummy audio is not hardware acceptance.
-7. Expand malformed/truncated decoder coverage beyond the current CRC-invalid middle-page and terminal-page truncation tests.
+7. Expand malformed/truncated decoder coverage under [Issue #11](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/11): partial fixed header, incomplete lacing table, incomplete page body, and capture-pattern/version resynchronization.
 8. Update this snapshot and issue #2 with exact results after each meaningful validation.
 
 The maintained task system is this file plus GitHub issue #2; there is no root `TODO.md` on this branch. Do not create a duplicate TODO list.
