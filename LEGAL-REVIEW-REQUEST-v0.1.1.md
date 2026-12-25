@@ -27,6 +27,16 @@ The sizes and SHA-256 values below are reported by GitHub's Release Assets API a
 
 These values are Release asset digests, not locally recomputed hashes. Do not rely on the Actions artifact-container digest when identifying an inner product ZIP; the workflow artifact is an outer archive containing the product ZIP.
 
+## Current asset provenance warning — do not begin final review yet
+
+A direct inspection of the Actions artifact ZIPs found that the three Release asset digests currently published on the v0.1.1 page exactly match the inner product ZIPs from successful master run [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784). Those package manifests identify source commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1` and version `master`, not the v0.1.1 tag commit/version.
+
+The tag-triggered run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) is building packages from the correct tag commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. Its MFT/CLI job passed and its inner product ZIP has SHA-256 `301bc04998e08a557e08bec038f7eca91c0311fbfa1d7e788a59607123ea1d06`, size 487,664 bytes, and manifest version `v0.1.1` / source commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. This differs from the currently published MFT asset hash above. The FFmpeg package and FATE jobs were still in progress at the latest poll; DirectShow and assembly had not yet started.
+
+The pinned `softprops/action-gh-release` action used by the publish job declares `overwrite_files` default `true`. If the tag workflow completes its validation and reaches publication, it is configured to replace same-named existing assets with the tag-built packages. This replacement has **not** been verified yet.
+
+**Review hold:** do not treat the three hashes in the table above as final legal-review targets. After the tag run completes, re-fetch the Release asset metadata, download all three final ZIPs, independently recompute their hashes, and verify each `MANIFEST.json` says version `v0.1.1` and source commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. Then replace the table above with those final verified hashes and release this review packet to the independent reviewer.
+
 ## Review scope requested
 
 1. **FFmpeg 9.1 / LGPL 2.1**
