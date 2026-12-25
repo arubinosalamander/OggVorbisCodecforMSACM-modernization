@@ -368,12 +368,14 @@ jobs:
           cd "$GITHUB_WORKSPACE/stage/ffmpeg"
           zip -qr "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" .
       - name: Test extracted FFmpeg package without MSYS2 runtime PATH
+        timeout-minutes: 3
         run: |
+          set -x
           mkdir -p "$GITHUB_WORKSPACE/package-smoke"
           unzip -q "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" -d "$GITHUB_WORKSPACE/package-smoke"
           cd "$GITHUB_WORKSPACE/package-smoke"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -version
-          env PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -version
+          python -c 'import os, subprocess; env=os.environ.copy(); env["PATH"]=os.path.join(os.environ["SystemRoot"],"System32")+os.pathsep+os.environ["SystemRoot"]; subprocess.run(["./ffplay.exe","-version"], timeout=15, check=True, env=env)'
           env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -version
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " abuffersink "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -filters 2>&1 | grep -E " buffersink "
