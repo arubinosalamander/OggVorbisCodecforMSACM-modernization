@@ -475,3 +475,12 @@ The hardware acceptance record was added in commit [debbc30](https://github.com/
 - Added `workflow_dispatch` to `.github/workflows/release.yml` so the full three-package/FATE/assembly pipeline can be deliberately rerun without manufacturing a source-code change. This is commit [8d7f214](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/8d7f214d34f8ef1cb4e807fa4985e3efae942b3c). The workflow file is active and the change is present on `ffmpeg-integration`; the GitHub connector exposes no workflow-dispatch action, and no run was returned for this commit. Do not claim a fresh run has started or passed.
 - `.github/workflows/release.yml` has no workflow_dispatch input parameters; manual invocation runs the same full gates and the publish job remains tag-only (`if: startsWith(github.ref, 'refs/tags/')`). Thus a manual branch run cannot publish.
 - Fresh coordinated CI and artifact inspection remain outstanding for the latest candidate. The previously inspected run `51795996577` remains evidence only for source `11dc910183c06b6549437b52fa73774e4ed7d2b8`.
+
+## Alpha 5 release-material preparation — 2026-12-26
+
+- Added `workflow_dispatch` to the coordinated release workflow on `ffmpeg-integration` (commit `8d7f214d34f8ef1cb4e807fa4985e3efae942b3c`). It runs the same three-package/FATE/assembly gates; publication remains tag-only. No fresh workflow run is visible for the commit, and the available connector has no dispatch action.
+- Corrected the operator command in `RELEASING.md` from the stale Alpha 3 tag to `v0.1.0-alpha.5` (commit `81d2aa8c8125b145619de92b5082e03b9d786199`).
+- Prepared `RELEASE-NOTES-alpha.5.md` with the three ZIP names, supported scope, user-confirmed host checks, explicit Alpha 5 deferrals, player-specific seeking limitation, and licensing caveat. Linked it from the README. These are draft release notes, not evidence of publication or legal approval.
+- Rechecked open PRs: none. The intended tag was not found at the prior check; it must be checked again immediately before any tag operation.
+- Latest coordinated validation remains `51795996577` for source `11dc910183c06b6549437b52fa73774e4ed7d2b8`. No fresh candidate CI run or candidate ZIPs have been produced in this continuation.
+- External independent LGPL 2.1 / bundled-dependency review remains outstanding in issue #10. No legal conclusion is asserted.
