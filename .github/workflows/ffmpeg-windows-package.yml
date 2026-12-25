@@ -158,7 +158,7 @@ jobs:
           echo "Decode supplied legacy OVCM.AVI fixture"
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
-          timeout 20s env SDL_AUDIODRIVER=dummy PATH="/c/Windows/System32:/c/Windows" ./ffplay.exe -nodisp -autoexit -t 2 -v error fixture-decoded.wav
+          env SDL_AUDIODRIVER=dummy PATH="/c/Windows/System32:/c/Windows" python -c 'import subprocess; subprocess.run(["./ffplay.exe","-nodisp","-autoexit","-t","2","-v","info","fixture-decoded.wav"], timeout=30, check=True)'
           # Verify random access against the supplied legacy AVI fixture too.
           echo "Seek supplied legacy OVCM.AVI fixture"
           for seek_at in 5 9; do
