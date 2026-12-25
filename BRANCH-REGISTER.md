@@ -1,7 +1,7 @@
 # Branch register and lifecycle handoff
 
 Snapshot: 2026-12-26  
-Canonical registry: this file on `development`. Update it before creating or deleting any branch.
+Canonical registry: this file on `development`; keep the current copy synchronized to `master` through the operating-documentation PR. Update it before creating or deleting any branch.
 
 ## Operating rule
 
@@ -41,7 +41,7 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
 |---|---|---|---|
-| `master` | Release-only branch. | Receives approved release candidates from `development`. | `long-lived`; never delete. |
+| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
 | `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
 | `ffmpeg-integration` | Legacy name for the former active work line; its HEAD remains `2b9d85b9fb350f6175425e67de009e53e57f035e`; `development` has since advanced with branch-policy, documentation, and CI-trigger updates. | `development` is the replacement. | `pending-delete`; remove only after confirming no open PR/workflow dependency and after deletion capability is available. |
 | `ffmpeg-v0.1.1-20261226` | Release snapshot matching `master` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `master` release candidate baseline. | `archive`; retain unchanged. |
@@ -68,6 +68,6 @@ The following refs were previously reported as cleanup candidates, but were abse
 - The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
 - No new branch was created to finish PR #7 or establish this policy.
 - Current extant refs verified 2026-12-26: `archive/ffmpeg-integration-20261226`, `archive/master-20261226`, `archive/master-legacy`, `development`, `directshow-v0.1.0-20261224`, `ffmpeg-integration` (legacy), `ffmpeg-v0.1.0-20261225`, `ffmpeg-v0.1.1-20261226`, `master`.
-- 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its HEAD matches `master` and `ffmpeg-v0.1.1-20261226`.
+- 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its starting HEAD matched `master` and `ffmpeg-v0.1.1-20261226`. Subsequent operating-documentation and CI branch-filter commits are intentionally maintained on `development` and synchronized to `master` through reviewed PRs.
 - The legacy `ffmpeg-integration` ref remains present because the available GitHub write interface exposes branch creation/update but not branch deletion. Its HEAD is the pre-rename baseline `2b9d85b9`; `development` has since advanced. Deletion remains a cleanup item, not the active work target.
 - Next: continue development only on `development`; inspect CI for the current shared HEAD and proceed with the next release-readiness task, independent legal review.
