@@ -1,5 +1,13 @@
 # Project status and handoff
 
+## Latest continuation update — copy tests green, WAV seek refinement (2026-12-25)
+
+- The dedicated Linux copy matrix [51762439834](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439834) passed all six OVCM tags for both `-c copy` and `-c:a copy -tag:a`: compressed Ogg data and WAVEFORMATEX/extradata are byte-identical; decoded PCM is byte-identical. This verifies the serial -1 pseudo-CBR page timestamp fix.
+- The same workflow now has a Windows x64 copy job. Run [51762774358](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762774358): Linux job passed; Windows bridge build and patch application passed, with focused FFmpeg configure/build/copy checks still in progress.
+- The WAV/Wave64 writer now emits the CLI-compatible on-disk `nBlockAlign=1`, while AVI remains zero. However, Linux runtime run [51762439826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439826) found a Mode 2 seek-to-zero regression: output begins 576 PCM frames late. This indicates the WAV/Wave64 demuxers must normalize OVCM's *internal* `codecpar->block_align` back to zero after reading the file header, before `set_max_size()`, while preserving the on-disk value of one. Issue #12 records this refinement. No seek fix is claimed yet.
+- The product full-default Windows build and upstream FATE validation in coordinated run [51762439895](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51762439895) are still running. Do not treat the earlier run 51761375112 as evidence; it was superseded.
+- Open acceptance: [#12 WAV seeking](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12), [#13 stream copy](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13) (Linux green; Windows pending), [#14 full FFmpeg product features](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14).
+
 ## Latest continuation update — WAV seek and stream-copy fixes committed (2026-12-25)
 
 - Commit [fc95f0f5db35a03de9f85454322dae67ff4919b0](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/fc95f0f5db35a03de9f85454322dae67ff4919b0) updates the FFmpeg 9.1 patcher:
