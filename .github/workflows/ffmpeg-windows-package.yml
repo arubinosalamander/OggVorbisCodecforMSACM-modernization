@@ -231,6 +231,11 @@ jobs:
             done
           done
           cp ../test-data/input.wav input.wav
+          # Decode the six committed compressed-WAVE fixtures independently of this job's encoder output.
+          for name in 674f 6750 6751 676f 6770 6771; do
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "../test-data/ovcm-$name.wav" -c:a pcm_s16le "shared-wav-decoded-$name.wav"
+            python ../ffmpeg/tests/validate_pcm_output.py "shared-wav-decoded-$name.wav"
+          done
           # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.
           for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
             name=${tag#0x}
