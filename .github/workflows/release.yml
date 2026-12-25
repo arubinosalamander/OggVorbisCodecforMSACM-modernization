@@ -355,7 +355,7 @@ jobs:
             [ -f "$dll" ] || continue
             basename=$(basename "$dll")
             case "$basename" in
-              *ovcm_ffmpeg_bridge*.dll|avcodec-*.dll|avdevice-*.dll|avfilter-*.dll|avformat-*.dll|avutil-*.dll|swresample-*.dll|swscale-*.dll)
+              *ovcm_ffmpeg_bridge*.dll|avcodec*.dll|avdevice*.dll|avfilter*.dll|avformat*.dll|avutil*.dll|swresample*.dll|swscale*.dll)
                 # OVCM bridge is project code; FFmpeg DLLs are covered by FFmpeg's LGPL notice/license.
                 continue ;;
             esac
