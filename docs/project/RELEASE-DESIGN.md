@@ -71,9 +71,11 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 ## 6. Version and publication rules
 
-`v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. `v0.1.0-alpha.3` is the provisional first coordinated three-package release. Re-check that the tag is unused and that no release already exists immediately before creating it. Do not create or move a tag until every gate above is satisfied.
+`v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. The coordinated three-product preview `v0.1.1` is already published. Do not create or move its tag. The current task is to validate corrected packages from the reviewed `development` changes, inspect all three ZIPs, and replace the existing v0.1.1 release assets only after the complete gate succeeds. Preserve the existing assets until replacement artifacts are verified.
 
 After publication, verify the workflow conclusion and the exact three asset names, download each ZIP, inspect its manifest and file list, and test extraction/use. If a release workflow fails, fix the source on `master` and use a new incremented tag; never move or reuse a published tag.
+
+> **Historical implementation notes:** Sections 8–11 below preserve earlier pipeline design and execution records. They are not the current workflow map. The current coordinator, shared-corpus policy, and release state are defined in Sections 1–7 and the live workflow files. In particular, older descriptions of DirectShow fixtures generated from FFmpeg artifacts are superseded by the committed shared corpus under `test-data/`.
 
 ## 8. FATE workflow correction (2026-12-25)
 
