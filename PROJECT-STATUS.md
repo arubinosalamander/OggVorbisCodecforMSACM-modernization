@@ -1,5 +1,13 @@
 # Project status and handoff
 
+## Current validation — 2026-12-25
+
+- Windows [51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241): both windows-package and directshow-six-tag succeeded, including expanded seek matrix and DirectShow PCM/seek/segment-stop/A/V sync regression.
+- Coordinated [51772806258](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806258): verify-release-source, mft-cli-package and upstream ffmpeg-fate succeeded. Product FFmpeg compiled, but staging failed because MSYS2 libidn2 has no bundled license files. Downstream DirectShow and release assembly were skipped.
+- [c649282ba87dcd6c764a26d2c1f3308920c0e627](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/c649282ba87dcd6c764a26d2c1f3308920c0e627) adds a narrow libidn2 license-text fallback (LGPLv3 and GPLv3 from pinned FFmpeg source); unknown packages still fail closed. Integrated rerun required. MSYS2 package metadata lists GPL-2.0-or-later OR LGPL-3.0-or-later. External compliance review remains pending (#10).
+- #12 seek regression tests passed; integrated release validation remains pending. Repeated seeks currently use separate processes, not a persistent AVFormatContext. #13 remains closed. #14 remains open pending complete product package and assembly validation. No release published.
+
+
 ## Latest continuation update — WAV seek root cause fixed; FFmpeg product defaults guarded (2026-12-25)
 
 - Issue [#12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12): the Mode 2 seek-to-zero offset was caused by subtracting the first Ogg granule origin twice from a PCM-relative decoder sample position. The first decoded frame received PTS -576, so FFmpeg's input-side `-ss 0` trimmed the first 576 samples. Commits [aa852705fc96c9c03f573a886cd73a1dd836dd05](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/aa852705fc96c9c03f573a886cd73a1dd836dd05) and [7db18f76b647a372e569a9647d2b954eee91f494](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/7db18f76b647a372e569a9647d2b954eee91f494) remove the redundant metadata and second subtraction.
