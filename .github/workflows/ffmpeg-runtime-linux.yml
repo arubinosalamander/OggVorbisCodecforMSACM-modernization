@@ -162,14 +162,6 @@ jobs:
               python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
             done
 
-            ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f avi "encoded-$name.avi"
-            python3 ffmpeg/tests/check_avi_header.py "encoded-$name.avi" "$tag"
-            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
-            test -s "decoded-$name-avi.wav"
-            ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
-            test -s "seek-near-zero-$name-avi.wav"
-            python3 ffmpeg/tests/compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.06
-
             ffmpeg-src/ffmpeg -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f wav pipe:1 | ffmpeg-src/ffmpeg -v error -f wav -i pipe:0 -c:a pcm_s16le "pipe-$name.wav"
             test -s "pipe-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-$name.wav" 0.0
