@@ -6,6 +6,14 @@ The GitHub Release [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecf
 
 Important distinction: tag-triggered Actions run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) began after the Release assets were uploaded. Its MFT job and source guard passed, while FFmpeg packaging and FATE were still in progress at the latest poll. Therefore the published assets must not be described as having passed that tag run until its downstream DirectShow, assembly, and final jobs complete. The asset digests above are GitHub metadata, not an independent binary inspection.
 
+
+
+## Latest PR #19 validation snapshot — 2026-12-26
+
+The current `development` HEAD is `a8a1b1349fb12cc5b4836f56503f4327a0cca509`. PR #19 remains open and unmerged. The Linux FFmpeg runtime run [51837813137](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837813137) failed after the FFmpeg build and codec registration checks because `test-data/input.wav` does not exist in the committed tree. The coordinated Windows run [51837813069](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837813069) was pending when queried and returned no job records. No green full validation exists for this HEAD.
+
+The committed `test-data/` currently contains only the old `OVCM.AVI`, documentation, and generator/validator scripts. The canonical PCM WAV and six tagged AVIs have not been generated or committed. The current corpus plan also lacks dedicated compressed-WAVE decoder fixtures and explicit PCM reference/quality checks; these must be designed before declaring WAV encode/decode coverage complete. Keep the old AVI until a replacement corpus has passed validation and all consumers.
+
 ## Repository documentation reorganization — 2026-12-26
 
 The project-wide documentation layout has been reorganized on `development`:
@@ -19,7 +27,7 @@ The project-wide documentation layout has been reorganized on `development`:
 
 `docs/README.md` is the canonical documentation ownership/dependency index. The root README and AGENTS point to canonical locations. The release workflow's staging and path-filter references were updated for the moved attribution document. The old root-level documentation stubs were removed after link updates.
 
-The user-supplied original ACM binary, if needed for manual comparison, belongs at `.local/legacy-acm/vorbis.acm`. The `.local/` directory is Git-ignored; the binary is not part of the shared test corpus or any release package. The upload initially landed at repository-root `vorbis.acm` in commit [b4b7104](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/b4b7104cd9cd697a614c73bc376c3fc39f2dd3aa); it was removed from the current branch in [892b5dd](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/892b5dd65ff5bec38b1c4c9007c48c08d5588b6a). The file is absent from the current tree and PR changed-file list. The upload commit remains in Git history; this does not place the binary in the current source tree or release packages.
+The user-supplied original ACM binary is preserved in the current source tree at `legacy/vorbis.acm`, restored in commit [fea400b](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/fea400bec4f8635d518dc6f924f8575d9fca1f09). Its blob SHA matches the originally uploaded binary. It is historical reference material, not a shared test fixture and not included in any release ZIP. The earlier upload landed at repository-root `vorbis.acm` in [b4b7104](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/b4b7104cd9cd697a614c73bc376c3fc39f2dd3aa), was temporarily removed in [892b5dd](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/892b5dd65ff5bec38b1c4c9007c48c08d5588b6a), and was then restored under `legacy/`. Do not direct contributors to move this committed reference binary into `.local/`.
 
 The license inventory records that the root `LICENSE`, `src/libogg/COPYING`, `src/libvorbis/COPYING`, and `legacy/COPYING.txt` contain the same Xiphophorus license text. This is not a blanket license declaration for every repository file. The original ACM author's separate declaration remains documented independently.
 
