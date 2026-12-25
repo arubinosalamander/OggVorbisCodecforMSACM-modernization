@@ -1,6 +1,6 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. Current state: PR #6 already merged the pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; post-merge fixes remain on `ffmpeg-integration`. No further master merge, tag, or publication without explicit user approval.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
@@ -8,7 +8,7 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 
 - `master` is the canonical branch for release commits and tags.
 - Historical work sequence: `archive/master-legacy` → `directshow-v0.1.0-20261224` → `ffmpeg-integration` → `master`. This is the intended progression; current refs have diverged and their behind-side commits must be reconciled, not discarded.
-- Complete FFmpeg qualification on `ffmpeg-integration`; reconcile it with current `master` through a reviewable integration branch/PR while preserving all 23 master-only commits; merge the validated result into `master` and release only from that resulting `master` commit.
+- PR #6 has already reconciled and merged the feature into `master`. Continue post-merge fixes on `ffmpeg-integration`; any future master promotion requires explicit user approval.
 - After successful integration, rename `ffmpeg-integration` to `ffmpeg-v0.1.0-YYYYMMDD` (use the project version and integration date, not the upstream FFmpeg release number), verify the renamed ref retains the exact old tip, and keep it as a historical snapshot. Do not rename it before integration succeeds.
 - Never tag `ffmpeg-integration` or a component-only snapshot for a coordinated release.
 - `directshow-v0.1.0-20261224` and the older alpha tags are historical; do not move or reuse them.
@@ -33,11 +33,11 @@ Before creating a release tag:
 1. Finish FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks.
 2. Finish the DirectShow graph, Stop/Run, seek, and A/V timestamp matrices; describe any remaining manual/player compatibility limits accurately.
 3. Finish MFT/CLI build, tests, COM registration checks, and package inspection.
-4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg runtime DLL has a corresponding license inventory and license text.
-5. Integrate the validated work into `master`. Run the release-candidate checks against the exact resulting `master` commit.
+4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg runtime DLL has a corresponding license inventory and license text. Also verify FFmpeg's actual link mode and satisfy LGPL 2.1 source and relinking requirements; the current package appears statically linked and does not include relinkable object files.
+5. Confirm that the release candidate is based on the already-integrated `master` commit. Do not merge additional work into `master` without explicit approval; run release-candidate checks against the exact approved source commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
-The feature-branch implementation has independent build/package jobs for MFT/CLI, DirectShow, and FFmpeg, a full FFmpeg FATE gate, a ZIP content/provenance validator in the artifact assembly and publish jobs, and a publish job that waits for every gate before attaching all three ZIPs to one GitHub prerelease. The corrected branch run [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) passed the original build/FATE/assembly pipeline; the stricter ZIP validator and MSYS2 license-owner lookup are a subsequent change and require a fresh passing run. A partial release must fail rather than publish only whichever component happened to build successfully.
+The coordinated three-package pipeline is integrated into `master`. Master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. Manual artifact inspection confirmed matching source commit/architecture manifests and included license texts. However, FFmpeg appears statically linked and the current ZIP does not include relinkable object files; resolve the LGPL 2.1 relinking/source obligation before authorizing a public release. A partial release must fail rather than publish only whichever component happened to build successfully.
 
 ## Versioning decision
 
