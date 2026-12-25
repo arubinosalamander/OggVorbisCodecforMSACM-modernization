@@ -262,6 +262,13 @@ jobs:
             python directshow/tests/avi_blockalign_experiment.py $outputFile
             if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI byte-clock preparation failed for 0x$tag" }
           }
+      - name: Preserve generated DirectShow fixtures for repository test-data bootstrap
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: directshow-static-test-data-bootstrap
+          path: directshow-avi-fixtures/*.avi
+          if-no-files-found: error
+          retention-days: 7
       - name: Configure DirectShow
         shell: pwsh
         run: |
