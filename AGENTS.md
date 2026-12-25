@@ -1,9 +1,11 @@
 # Repository working agreement
 
 ## Start of session
-1. Read README.md and PROJECT-STATUS.md.
-2. Inspect the current branch HEAD, relevant open issues and latest Actions results; do not assume the status snapshot is current.
-3. Read component design/validation documents before changing code.
+1. Read `README.md`, then `PROJECT-STATUS.md` (especially its top-level “Current handoff / next actions” section), then `AGENTS.md` and `BRANCH-REGISTER.md`.
+2. Confirm the actual GitHub refs and HEAD SHAs. The expected work branch is `development`; switch all repository reads and writes to that branch before starting work. Never begin routine work on `master` or the legacy `ffmpeg-integration` branch.
+3. Check open GitHub Issues/PRs and the latest Actions runs for `development`; treat the status document as a handoff, not as a substitute for live verification.
+4. Read the relevant component design, implementation, and validation documents before changing code.
+5. At session end, commit the updated status and task evidence on `development`. Promote documentation/CI or product changes to `master` only through a reviewed, history-preserving PR after checking the diff and applicable validation gates.
 
 ## Scope and changes
 - Retain the original ACM codec source and documentation as historical/reference material only; do not maintain it as a release product or add ACM-path release tests. The products being modernized are standalone MFT/CLI, DirectShow, and FFmpeg integration.
@@ -21,7 +23,7 @@
 
 - `development` is the active development branch. `master` is reserved for validated release candidates and release tags. Versioned snapshot branches are immutable records, not work branches.
 
-- Maintain `BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger.
+- Maintain `BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger; promote its current copy to `master` with the rest of the operating documentation.
 - Before creating a branch, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
 - Before deleting a branch, record its exact HEAD SHA, why its purpose is complete, where its work was handed off (successor commit or merged PR), and the evidence that no unique commits, open PRs, active CI dependencies, or required artifacts remain. Obtain explicit user approval for the specific ref before deletion.
 - After deletion, verify the ref is absent and record the date and evidence. If a ref disappears outside this process, mark it `absent-unverified`; never infer who deleted it or when.
