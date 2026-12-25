@@ -15,7 +15,7 @@ Publish one GitHub prerelease containing three independent Windows x64 ZIP downl
 | `vorbis-directshow-x64.zip` | DirectShow filter | `vorbis_dshow.dll`, install/uninstall scripts, usage documentation, Ogg/Vorbis and project license texts |
 | `vorbis-ffmpeg-x64.zip` | FFmpeg 9.1 integration | portable `ffmpeg.exe`, OVCM bridge DLL, only the runtime DLL dependencies required on a clean Windows PATH, usage/compatibility documentation, FFmpeg/Ogg/Vorbis/project and bundled-runtime license notices, pinned source/patch attribution |
 
-These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, configure logs, comparison scripts, or a full FFmpeg source archive to the end-user ZIP. The patch and source attribution required for compliance should be supplied as a concise source/notice bundle or stable source references, not as CI diagnostics.
+These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, comparison scripts, or build-only diagnostics to the end-user ZIP. The FFmpeg package must include `FFmpeg-n9.1-source.tar.gz`: the complete corresponding FFmpeg 9.1 source tree with the exact OVCM patch applied (excluding only `.git` metadata), matching the binaries in that ZIP. Also include the exact patch, immutable upstream commit attribution, and configure recipe. This is the corresponding-source delivery path for the dynamically linked LGPL build; retain the independent legal review gate.
 
 ## 2. Workflow architecture
 
