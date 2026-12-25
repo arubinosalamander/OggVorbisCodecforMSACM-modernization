@@ -1,0 +1,119 @@
+name: FFmpeg OVCM WAV stream-copy regression
+
+on:
+  push:
+    branches: [ffmpeg-integration]
+    paths:
+      - '.github/workflows/ffmpeg-copy.yml'
+      - 'ffmpeg/patches/n9.1/**'
+      - 'ffmpeg/bridge/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpeg-ovcm-copy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wav-stream-copy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build and test OVCM bridge
+        run: |
+          cmake -S ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch pinned FFmpeg 9.1 and apply OVCM integration
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+          python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure focused copy-test CLI
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-ffmpeg \
+            --enable-decoder=ovcm --enable-encoder=ovcm \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
+            --enable-demuxer=wav --enable-muxer=wav --enable-protocol=file \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build FFmpeg CLI
+        run: make -C ffmpeg-src --jobs=2 ffmpeg
+      - name: Generate PCM source
+        run: |
+          python3 - <<'PY'
+          import math, struct, wave
+          rate = 44100
+          with wave.open("source.wav", "wb") as w:
+              w.setnchannels(2)
+              w.setsampwidth(2)
+              w.setframerate(rate)
+              frames = bytearray()
+              for i in range(rate * 12):
+                  value = int(9000 * math.sin(2 * math.pi * 440 * i / rate)
+                              + 3000 * math.sin(2 * math.pi * 997 * i / rate))
+                  frames += struct.pack("<hh", value, value)
+              w.writeframes(frames)
+          PY
+      - name: Verify stream copy for all six OVCM WAVE tags
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          set -euo pipefail
+          for tag in 0x674f 0x6750 0x6751 0x676f 0x6770 0x6771; do
+            name=${tag#0x}
+            ffmpeg-src/ffmpeg -y -v error -i source.wav -map 0:a:0 -c:a ovcm -tag:a "$tag" -b:a 450000 "encoded-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -map 0:a:0 -c copy "copied-auto-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -map 0:a:0 -c:a copy -tag:a "$tag" "copied-explicit-$name.wav"
+            python3 - "$tag" "encoded-$name.wav" "copied-auto-$name.wav" "copied-explicit-$name.wav" <<'PY'
+          import struct, sys
+          from pathlib import Path
+
+          expected = int(sys.argv[1], 16)
+          def read_wave(path):
+              raw = Path(path).read_bytes()
+              assert raw[:4] == b"RIFF" and raw[8:12] == b"WAVE", path
+              chunks = {}
+              pos = 12
+              while pos + 8 <= len(raw):
+                  kind = raw[pos:pos+4]
+                  size = struct.unpack_from("<I", raw, pos+4)[0]
+                  start = pos + 8
+                  assert size <= len(raw) - start, (path, kind, size)
+                  chunks[kind] = raw[start:start+size]
+                  pos = start + size + (size & 1)
+              fmt, data = chunks[b"fmt "], chunks[b"data"]
+              tag = struct.unpack_from("<H", fmt)[0]
+              assert tag == expected, (path, hex(tag), hex(expected))
+              assert data.startswith(b"OggS"), (path, data[:4])
+              return fmt, data
+          
+          source_fmt, source_data = read_wave(sys.argv[2])
+          for output in sys.argv[3:]:
+              out_fmt, out_data = read_wave(output)
+              assert out_fmt == source_fmt, f"WAVE format/extradata changed during copy: {output}"
+              assert out_data == source_data, f"compressed Ogg page payload changed during copy: {output}"
+              print(f"PASS {output}: tag {expected:#06x}, {len(out_data)} compressed bytes identical")
+          PY
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "baseline-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "copied-auto-$name.wav" -c:a pcm_s16le "decoded-copy-$name.wav"
+            python3 - "baseline-$name.wav" "decoded-copy-$name.wav" <<'PY'
+          import sys, wave
+          with wave.open(sys.argv[1], "rb") as a, wave.open(sys.argv[2], "rb") as b:
+              assert a.getparams() == b.getparams(), (a.getparams(), b.getparams())
+              left, right = a.readframes(a.getnframes()), b.readframes(b.getnframes())
+              assert left == right, f"decoded PCM differs: {sys.argv[1]} vs {sys.argv[2]}"
+              print(f"PASS decoded PCM: {len(left)} bytes identical")
+          PY
+          done
