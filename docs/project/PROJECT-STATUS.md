@@ -350,7 +350,7 @@ Active work branch: `ffmpeg-integration`
 Canonical release branch: `master`
 Historical snapshots: `archive/master-legacy`, `directshow-v0.1.0-20261224`
 
-This file is the current cross-component handoff. Older chronological notes from earlier snapshots were removed from this top-level status and should not be used as current state. Detailed technical experiment history remains in [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
+This file is the current cross-component handoff. Older chronological notes from earlier snapshots were removed from this top-level status and should not be used as current state. Detailed technical experiment history remains in [FFmpeg integration status](../../ffmpeg/INTEGRATION-STATUS.md).
 
 ## Objective
 

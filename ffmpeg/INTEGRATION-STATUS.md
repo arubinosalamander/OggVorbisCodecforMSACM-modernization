@@ -6,7 +6,7 @@
 - [Windows expanded matrix](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241) passed for all six tags, including non-monotonic and output-side seeks and DirectShow regression. The repeated seek cases use separate FFmpeg processes, not one persistent context.
 - [Coordinated run](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806258): upstream FATE passed; product package staging failed on missing libidn2 license files. [c649282](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/c649282ba87dcd6c764a26d2c1f3308920c0e627) adds a narrow fallback for libidn2; [rerun](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51776138341) is pending.
 - Product builds retain upstream FFmpeg defaults with OVCM added and GPL/nonfree disabled for distribution. Minimal configurations are test-only. See [#14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14).
-- See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for cross-component next actions and [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) for outstanding compliance review. No publication or master promotion is authorized.
+- See [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md) for cross-component next actions and [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) for outstanding compliance review. No publication or master promotion is authorized.
 
 
 Last updated: 2026-12-25 (latest CI refresh)
@@ -110,12 +110,12 @@ Append technical findings, test outcomes, and relevant commit/run links. Keep pe
 
 ## CI operations and artifact cleanup
 
-The CI workflow and artifact retention policy is maintained in [`ffmpeg/CI-OPERATIONS.md`](CI-OPERATIONS.md). The first consolidation pass removed the duplicate standalone DirectShow workflow from both the feature and default branches (required because workflow_run definitions are loaded from the default branch), moved preview packaging into the already-tested DirectShow job, narrowed MFT triggers, removed duplicate MFT bridge/source archives, limited Linux diagnostics to failure logs, shortened artifact retention, and added superseded-run cancellation.
+The CI workflow and artifact retention policy is maintained in [`ffmpeg/CI-OPERATIONS.md`](../docs/project/CI-OPERATIONS.md). The first consolidation pass removed the duplicate standalone DirectShow workflow from both the feature and default branches (required because workflow_run definitions are loaded from the default branch), moved preview packaging into the already-tested DirectShow job, narrowed MFT triggers, removed duplicate MFT bridge/source archives, limited Linux diagnostics to failure logs, shortened artifact retention, and added superseded-run cancellation.
 
 The baseline inventory on 2026-12-24 contained 1,478 workflow runs and 1,032 artifacts (~9.7 GiB); after workflow-edit validation runs, the current inventory is 1,036 artifacts (9.71 GiB). The cleanup helper [`.github/scripts/prune-actions-artifacts.ps1`](../.github/scripts/prune-actions-artifacts.ps1) retains the newest three artifacts per name and defaults to dry-run. Run the documented dry-run, inspect its selection, then execute with `-Apply` to delete older artifacts. Artifact deletion is irreversible. The helper does not delete workflow run history.
 
 
-CI consolidation validation: Patch Check #264 passed; MFT #464 passed; optimized Windows package #236 and Linux runtime #337 are running. Windows #232 passed package/runtime and is running DirectShow graph tests; retain it as source-fix evidence. Windows #233 is redundant and should be cancelled manually. See [CI operations](CI-OPERATIONS.md) for cleanup procedure and current inventory.
+CI consolidation validation: Patch Check #264 passed; MFT #464 passed; optimized Windows package #236 and Linux runtime #337 are running. Windows #232 passed package/runtime and is running DirectShow graph tests; retain it as source-fix evidence. Windows #233 is redundant and should be cancelled manually. See [CI operations](../docs/project/CI-OPERATIONS.md) for cleanup procedure and current inventory.
 
 Workflow history has a separate dry-run-first helper at [`.github/scripts/prune-actions-runs.ps1`](../.github/scripts/prune-actions-runs.ps1). It scopes to `development`, retains the newest 20 completed runs per workflow, all active runs, and all run IDs linked from local Markdown plus issues #2/#3. Run it only after artifact cleanup; deleting a workflow run also deletes its logs and remaining attached artifacts.
 

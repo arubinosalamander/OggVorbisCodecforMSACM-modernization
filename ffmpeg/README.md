@@ -273,7 +273,7 @@ The latest Linux runtime matrix [51792013146](https://github.com/arubinosalamand
 
 ## CI operations
 
-See [CI-OPERATIONS.md](CI-OPERATIONS.md) for workflow tiers, trigger rules, artifact retention, and dry-run-first cleanup procedures. See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for current technical progress and test results.
+See [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) for workflow tiers, trigger rules, artifact retention, and dry-run-first cleanup procedures. See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for current technical progress and test results.
 
 ## Useful upstream references
 
