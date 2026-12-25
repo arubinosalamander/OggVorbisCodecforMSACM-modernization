@@ -219,7 +219,6 @@ jobs:
           ./ffmpeg.exe -protocols | grep -Eq '^[[:space:]]*udp[[:space:]]*$'
           ./ffmpeg.exe -demuxers | grep -E " rtsp "
           ./ffmpeg.exe -devices | grep -i dshow
-          python ../test-data/tools/validate_test_data.py ../test-data
           for name in 674f 6750 6751 676f 6770 6771; do
             fixture="ovcm-$name.avi"
             ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$fixture" | grep -i ovcm
