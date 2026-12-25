@@ -124,6 +124,70 @@ bool corrupt_middle_audio_page_crc(std::vector<uint8_t>& data,
     return true;
 }
 
+
+bool corrupt_middle_audio_page_capture(std::vector<uint8_t>& data,
+    size_t& damaged_page_end) {
+    const std::vector<size_t> pages = page_offsets(data);
+    std::vector<size_t> audio_pages;
+    for (size_t pos : pages) {
+        const uint32_t serial =
+            uint32_t(data[pos + 14]) |
+            (uint32_t(data[pos + 15]) << 8) |
+            (uint32_t(data[pos + 16]) << 16) |
+            (uint32_t(data[pos + 17]) << 24);
+        if (serial != UINT32_MAX)
+            audio_pages.push_back(pos);
+    }
+    if (audio_pages.size() < 5)
+        return false;
+    const size_t pos = audio_pages[audio_pages.size() / 2];
+    const size_t segments = data[pos + 26];
+    size_t body = 0;
+    for (size_t i = 0; i < segments; ++i)
+        body += data[pos + 27 + i];
+    const size_t page_size = 27 + segments + body;
+    if (page_size > data.size() - pos)
+        return false;
+    damaged_page_end = pos + page_size;
+    data[pos] = 'X'; // Force libogg to scan forward for the next OggS page.
+    return true;
+}
+
+void expect_truncated_page_tail(ovcm_decoder *decoder, const Mode& mode,
+    const std::vector<uint8_t>& compressed,
+    const std::vector<uint8_t>& reference_pcm, size_t cut,
+    const char *description) {
+    if (cut == 0 || cut >= compressed.size()) {
+        std::fprintf(stderr, "mode %04x: invalid %s cut offset %zu\\n",
+            mode.tag, description, cut);
+        std::exit(1);
+    }
+    check(ovcm_decoder_reset(decoder, 0), "malformed-tail decoder reset");
+    std::vector<uint8_t> truncated;
+    constexpr size_t chunk_size = 137;
+    for (size_t offset = 0; offset < cut; offset += chunk_size) {
+        const size_t count = std::min(chunk_size, cut - offset);
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
+            &pcm, &pcm_size, &first_sample), "malformed-tail push");
+        append(truncated, pcm, pcm_size);
+    }
+    if (ovcm_decoder_finish(decoder) == 0) {
+        std::fprintf(stderr, "mode %04x: accepted %s\\n",
+            mode.tag, description);
+        std::exit(1);
+    }
+    if (truncated.empty() || truncated.size() > reference_pcm.size() ||
+        !std::equal(truncated.begin(), truncated.end(), reference_pcm.begin())) {
+        std::fprintf(stderr, "mode %04x: %s changed complete PCM prefix\\n",
+            mode.tag, description);
+        std::exit(1);
+    }
+    check(ovcm_decoder_reset(decoder, 0), "post-malformed-tail reset");
+}
+
 void test_mode(const Mode& mode) {
     constexpr unsigned rate = 22050;
     constexpr unsigned channels = 1;
@@ -259,6 +323,40 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
+    // Corrupt a middle page's capture pattern. The parser must skip the
+    // malformed page and recover PCM from a later valid page for every tag.
+    std::vector<uint8_t> bad_capture = compressed;
+    size_t bad_capture_page_end = 0;
+    if (!corrupt_middle_audio_page_capture(bad_capture, bad_capture_page_end)) {
+        std::fprintf(stderr, "mode %04x: unable to select page for capture-pattern test\\n",
+            mode.tag);
+        std::exit(1);
+    }
+    ovcm_decoder *capture_decoder = nullptr;
+    check(ovcm_decoder_create(mode.tag, rate, channels, average,
+        extra, extra_size, &capture_decoder), "capture recovery decoder create");
+    std::vector<uint8_t> capture_pcm;
+    bool capture_recovered = false;
+    for (size_t offset = 0; offset < bad_capture.size(); offset += recovery_chunk) {
+        const size_t count = std::min(recovery_chunk, bad_capture.size() - offset);
+        uint8_t *pcm = nullptr;
+        size_t pcm_size = 0;
+        int64_t first_sample = -1;
+        check(ovcm_decoder_push(capture_decoder, bad_capture.data() + offset,
+            count, &pcm, &pcm_size, &first_sample), "capture recovery push");
+        if (offset >= bad_capture_page_end && pcm_size && first_sample >= 0 &&
+            first_sample >= static_cast<int64_t>(total_frames / 4))
+            capture_recovered = true;
+        append(capture_pcm, pcm, pcm_size);
+    }
+    check(ovcm_decoder_finish(capture_decoder), "capture recovery finish");
+    ovcm_decoder_destroy(capture_decoder);
+    if (capture_pcm.empty() || !capture_recovered) {
+        std::fprintf(stderr, "mode %04x: decoder did not recover after malformed capture pattern\\n",
+            mode.tag);
+        std::exit(1);
+    }
+
     // Initial demuxer seeks happen before any in-band Mode 1 headers have
     // reached the decoder. Verify that reconstructed headers allow a direct
     // start at a later complete audio page.
@@ -323,34 +421,44 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
-    // A terminal page cut short by one byte is reported at EOF. PCM already
-    // produced from complete preceding pages must remain unchanged.
-    check(ovcm_decoder_reset(decoder, 0), "truncation decoder reset");
-    std::vector<uint8_t> truncated;
-    for (size_t offset = 0; offset + 1 < compressed.size();
-         offset += compressed_chunk) {
-        const size_t remaining = compressed.size() - 1 - offset;
-        const size_t count = std::min(compressed_chunk, remaining);
-        uint8_t *pcm = nullptr;
-        size_t pcm_size = 0;
-        int64_t first_sample = -1;
-        check(ovcm_decoder_push(decoder, compressed.data() + offset, count,
-            &pcm, &pcm_size, &first_sample), "truncated stream push");
-        append(truncated, pcm, pcm_size);
+    // Truncate the final complete audio page at three distinct Ogg layers:
+    // fixed header, segment/lacing table, and page body. Each malformed tail
+    // must fail at finish while preserving PCM from all preceding pages.
+    const std::vector<size_t> terminal_pages = page_offsets(compressed);
+    size_t terminal_audio_pos = SIZE_MAX;
+    for (size_t pos : terminal_pages) {
+        const uint32_t serial =
+            uint32_t(compressed[pos + 14]) |
+            (uint32_t(compressed[pos + 15]) << 8) |
+            (uint32_t(compressed[pos + 16]) << 16) |
+            (uint32_t(compressed[pos + 17]) << 24);
+        if (serial != UINT32_MAX)
+            terminal_audio_pos = pos;
     }
-    if (ovcm_decoder_finish(decoder) == 0) {
-        std::fprintf(stderr, "mode %04x: accepted incomplete terminal Ogg page\\n",
+    if (terminal_audio_pos == SIZE_MAX) {
+        std::fprintf(stderr, "mode %04x: no terminal audio page for truncation tests\\n",
             mode.tag);
         std::exit(1);
     }
-    if (truncated.empty() || truncated.size() > decoded.size() ||
-        !std::equal(truncated.begin(), truncated.end(), decoded.begin())) {
-        std::fprintf(stderr, "mode %04x: truncated tail changed complete PCM prefix\n",
+    const size_t terminal_segments = compressed[terminal_audio_pos + 26];
+    size_t terminal_body = 0;
+    for (size_t i = 0; i < terminal_segments; ++i)
+        terminal_body += compressed[terminal_audio_pos + 27 + i];
+    if (terminal_segments < 1 || terminal_body < 1) {
+        std::fprintf(stderr, "mode %04x: terminal audio page has no lacing/body data\\n",
             mode.tag);
         std::exit(1);
     }
-
-    check(ovcm_decoder_reset(decoder, 0), "post-truncation decoder reset");
+    expect_truncated_page_tail(decoder, mode, compressed, decoded,
+        terminal_audio_pos + 10, "incomplete fixed Ogg page header");
+    expect_truncated_page_tail(decoder, mode, compressed, decoded,
+        terminal_audio_pos + 27 + terminal_segments - 1,
+        "incomplete Ogg segment/lacing table");
+    expect_truncated_page_tail(decoder, mode, compressed, decoded,
+        terminal_audio_pos + 27 + terminal_segments + terminal_body - 1,
+        "incomplete Ogg page body");
+    expect_truncated_page_tail(decoder, mode, compressed, decoded,
+        compressed.size() - 1, "one-byte terminal Ogg truncation");
 
     // Model a transport reconnect/discontinuity: discard all old parser,
     // packet and synthesis state, then feed a fresh stream from its beginning.
