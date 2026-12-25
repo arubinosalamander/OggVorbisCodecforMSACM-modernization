@@ -2,6 +2,7 @@
 #include <mferror.h>
 #include <wrl/client.h>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <string>
 #include <iterator>
@@ -40,7 +41,7 @@ static std::vector<BYTE> read_test_wav(const wchar_t* path) {
   }
   pos=body+size+(size&1);
  }
- if(format!=WAVE_FORMAT_PCM || channels!=2 || rate!=44100 || bits!=16 || data_size<44100) throw E_FAIL;
+ if(format!=1 || channels!=2 || rate!=44100 || bits!=16 || data_size<44100) throw E_FAIL;
  // Feed a deterministic 250 ms slice from the canonical corpus to the MFT.
  return std::vector<BYTE>(bytes.begin()+data_offset,bytes.begin()+data_offset+44100);
 }
