@@ -372,7 +372,13 @@ int main(int argc, char **argv)
             failed = 1;
             break;
         }
-        avcodec_flush_buffers(decoder);
+        /*
+         * The first seek starts with a newly opened decoder, matching FFmpeg
+         * CLI input-side seeking (which seeks before opening/feeding a decoder).
+         * Subsequent seeks must flush and reuse the already-active decoder.
+         */
+        if (i > 0)
+            avcodec_flush_buffers(decoder);
 
         /* Capture enough output to include up to one second of preroll. */
         ret = decode_packets(format, decoder, stream_index, &actual,
