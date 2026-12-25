@@ -119,13 +119,9 @@ jobs:
             test -s "decoded-$name.wav"
             # Seeking to zero still flushes decoder state in FFmpeg. It must
             # not discard the first audio page as nonzero-seek preroll.
-            ffmpeg-src/ffmpeg -y -v warning -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav" 2> "seek-zero-trace-$name.log"
-            if [ "$tag" = "0x6750" ]; then cat "seek-zero-trace-$name.log"; fi
+            ffmpeg-src/ffmpeg -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
             test -s "seek-zero-$name.wav"
-            if ! python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0; then
-              cat "seek-zero-trace-$name.log"
-              exit 1
-            fi
+            python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0
             # A near-start seek must retain audio when no earlier audio page exists for preroll.
             ffmpeg-src/ffmpeg -y -v error -ss 0.1 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
             test -s "seek-near-zero-$name.wav"
