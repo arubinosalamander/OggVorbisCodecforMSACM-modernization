@@ -162,8 +162,10 @@ CI が生成する portable package の展開先で実行します。DLL を exe
 ```powershell
 .\ffmpeg.exe -hide_banner -codecs | findstr /i ovcm
 .\ffprobe.exe -hide_banner -formats
-.\ffmpeg.exe -v error -i ..\test-data\OVCM.AVI -map 0:a:0 -c:a pcm_s16le decoded-fixture.wav
-if ($LASTEXITCODE -ne 0) { throw "Legacy AVI decode failed" }
+foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+  .\ffmpeg.exe -v error -i "..\test-data\ovcm-$tag.avi" -map 0:a:0 -c:a pcm_s16le "decoded-$tag.wav"
+  if ($LASTEXITCODE -ne 0) { throw "Canonical AVI decode failed: $tag" }
+}
 ```
 
 手元に PCM WAVE (`input.wav`) がある場合、6タグの encode/decode を実行:
