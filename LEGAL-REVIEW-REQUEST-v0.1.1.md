@@ -37,6 +37,19 @@ The pinned `softprops/action-gh-release` action used by the publish job declares
 
 **Review hold:** do not treat the three hashes in the table above as final legal-review targets. After the tag run completes, re-fetch the Release asset metadata, download all three final ZIPs, independently recompute their hashes, and verify each `MANIFEST.json` says version `v0.1.1` and source commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. Then replace the table above with those final verified hashes and release this review packet to the independent reviewer.
 
+## Engineering inspection of currently published assets — 2026-12-26
+
+The currently published three ZIPs were downloaded as inner product ZIPs from their matching Actions artifact containers from master run [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784). Their inner ZIP hashes exactly match the Release asset digests in the table. Structural checks on these currently published files found:
+
+- All three ZIP CRC checks pass; all required package files are present and non-empty; no unsafe absolute/traversal/backslash paths were found.
+- MFT/CLI contains 11 files; DirectShow contains 10 files; FFmpeg contains 91 regular files (plus directory records).
+- All 42 FFmpeg EXE/DLL PE files are x64. The 39 DLL files exactly match the FFmpeg manifest inventory. PE imports not supplied in the package are Windows system DLLs or Windows API-set imports.
+- The FFmpeg corresponding-source archive contains 11,182 members, no .git metadata, no compiled EXE/DLL/object/library/PDB files, and no unsafe paths. Required upstream source files are present; reverse dry-run of the included OVCM patch succeeds against the included source tree.
+- The FFmpeg runtime manifest lists 39 DLLs; the runtime license inventory identifies 21 MSYS2 packages, and all 32 included runtime license files are non-empty.
+- FFmpeg configure recipe/log confirm --enable-shared --disable-static and --disable-gpl --disable-nonfree; the feature inventory contains the expected upstream capabilities; NOTICE includes LGPL v2.1 and replaceable-DLL language.
+
+This is structural/provenance engineering evidence only. It is not a legal conclusion. These files are not the final v0.1.1 tag-built packages: their manifests say version master and source commit 2a0b1c4. Do not use these hashes as final reviewer targets.
+
 ## Review scope requested
 
 1. **FFmpeg 9.1 / LGPL 2.1**
