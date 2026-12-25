@@ -396,3 +396,20 @@ The repository uses `PROJECT-STATUS.md` and issue #2 as its maintained task/hand
 ### Additional DirectShow validation (2026-12-25)
 - Standalone targeted DirectShow run [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843) passed the full generated six-tag graph matrix: 7/7 seek/Stop-Run tests and 6/6 moving-picture A/V synchronization tests. All six Stop/Run comparisons reported 1,024-frame alignment; all A/V tests passed within the 800,000-tick (80 ms) end-delta tolerance.
 - This does not replace the current coordinated run's directshow-package job, which builds/tests/packages the release filter after the FFmpeg package artifact is available.
+
+
+## Exact coordinated artifacts inspected — 2026-12-25
+
+Run [51795996577](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51795996577) produced three packages, all with manifest source commit `11dc910183c06b6549437b52fa73774e4ed7d2b8` (Windows x64, version `ffmpeg-integration`). Outer/inner ZIP CRC checks passed, all non-directory files are non-empty, and no unsafe ZIP paths were found.
+
+| Product | Artifact ID | Inner ZIP SHA-256 | File count |
+|---|---:|---|---:|
+| MFT/CLI | 17852956727 | `0ab5781414f5b6042f80e6186b61d8a3285cd02c659fe1664df183da035638f7` | 11 |
+| FFmpeg | 17853836014 | `53643f7c2eec476bd9ae95acc9cad09149650cfd5c90a765c8b03ff6f4df5d65` | 91 |
+| DirectShow | 17854217260 | `9bb2af38fec4f6a0e24179725bca2efd2aad5941e23f390ce263f1b127f92cc7` | 10 |
+
+FFmpeg artifact details: 39 top-level DLLs exactly match the manifest; all 42 EXE/DLL PE import tables resolve to package DLLs or Windows system/API-set DLLs. The 21 unique MSYS2 runtime packages have at least one non-empty license file each (33 license files total), and the runtime inventory records 24 DLL/package mappings. The corresponding-source archive contains 11,182 members, no `.git`, unsafe paths, or compiled EXE/DLL/object/library/PDB files; all three OVCM source files are present and the exact patch passes reverse dry-run. Configure recipe/log both confirm shared-only linking and GPL/nonfree disabled. The LGPL 2.1 text, notice, source attribution, patch, recipe, and build log are included. MFT/CLI and DirectShow ZIP contents and license materials are present.
+
+The hardware acceptance procedure now includes a result-record template, per-backend/network/capture pass criteria, and evidence-handling guidance in [WINDOWS-LIVE-PLAYBACK-TEST.md](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/blob/ffmpeg-integration/ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md), commit [debbc30](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/debbc307dc95e57e67410d85fc5d2e05df9730c2).
+
+Remaining blockers: independent LGPL/compliance review and actual Windows hardware/network/capture acceptance. CI and artifact checks are complete for this candidate, but do not substitute for those external gates. No master update, tag, release publication, or branch cleanup was performed.
