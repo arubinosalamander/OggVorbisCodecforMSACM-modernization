@@ -10,10 +10,9 @@
 - This is successful engineering/package validation and substantial LGPL source/relink evidence, not a legal opinion. Still pending: qualified LGPL 2.1 compliance review; physical Windows speaker/backend, live network input, and DirectShow capture acceptance. Do not merge, tag, or publish without explicit approval.
 
 ### Active task queue (refreshed 2026-12-25)
-1. Complete a deeper executable/DLL compatibility review and compare the configure log against the staged build settings; investigate any remaining discrepancy.
-2. Obtain qualified LGPL 2.1 compliance/legal review before public distribution. Issue #10 remains open pending this review.
-3. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
-4. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval.
+1. Obtain qualified LGPL 2.1 compliance/legal review before public distribution. Issue #10 remains open pending this review.
+2. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
+3. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval.
 
 ---
 
