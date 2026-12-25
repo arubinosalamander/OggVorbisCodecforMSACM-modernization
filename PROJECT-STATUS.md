@@ -1,25 +1,46 @@
-# Current branch and task handoff — 2026-12-26
+# Project status and next actions — 2026-12-26
 
-**Active development branch: `development`.** All implementation, maintenance, and CI-fix work must be committed here. `master` is release-only. `ffmpeg-v0.1.1-20261226` is the release snapshot. The legacy `ffmpeg-integration` branch is retained temporarily but is no longer the work target.
+## Repository startup / immediate handoff
 
-Verified branch heads at this handoff:
-- `development`: current work line; workflow branch-filter and DirectShow fixture lookup updates are recorded through `b328df3418d0f948e69904543423a504dfdb71fe`.
+This is the repository entry point. On every fresh load:
+1. Read this file, then [README.md](README.md), [AGENTS.md](AGENTS.md), and [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
+2. Verify the live GitHub refs, open Issues/PRs, and latest Actions runs; this file is a handoff, not live telemetry.
+3. Switch to **`development`** before routine work. Do not commit routine work to `master` or the legacy `ffmpeg-integration` branch.
+4. Read the relevant component design and test documentation, perform the task, and update this file plus the relevant GitHub Issue before ending the session.
+
+## Branch roles
+
+- **`development`** — only active work branch for implementation, maintenance, docs, and CI changes.
+- **`master`** — default/entry-point and release branch. Keep this file, README, AGENTS, branch register, release policy, and CI branch-management configuration synchronized from `development` through reviewed, history-preserving PRs. Do not do routine engineering here.
+- **`ffmpeg-v0.1.1-20261226`** — immutable snapshot of the release code baseline.
+- **`ffmpeg-integration`** — legacy branch name; do not use for new work. Deletion is a separate cleanup requiring verification.
+- **`ffmpeg-v0.1.0-20261225`** — historical snapshot; do not modify.
+
+Verified release baseline:
 - `master`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
 - `ffmpeg-v0.1.1-20261226`: `2b9d85b9fb350f6175425e67de009e53e57f035e`
-- `ffmpeg-integration` (legacy): `2b9d85b9fb350f6175425e67de009e53e57f035e`; deletion is not available through the connected GitHub write operations.
+- `ffmpeg-integration` (legacy): `2b9d85b9fb350f6175425e67de009e53e57f035e`
 
-## Branch delta audit
+`development` has advanced beyond this baseline with operating-documentation and CI branch-management changes. The compare to `master` shows no product source, codec, test implementation, or release payload changes; the changed files are limited to workflow branch filters, DirectShow fixture lookup, retention defaults, and operating/release documentation.
 
-GitHub compare `master...development` reports **29 commits ahead, 0 behind**. The compare lists only workflow branch filters, the DirectShow fixture lookup, CI retention defaults, branch/project documentation, and release documentation; no product source, codec, test implementation, or package payload files differ from `master`. The release code baseline remains `2b9d85b9`; `development` has advanced with operational handoff changes and is the active work line.
+## Task board / next actions
 
-## Task board / immediate work queue
-1. **In progress — validate renamed development branch**: coordinated release [51811295749](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811295749), Windows fixture-producing package [51811114059](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811114059), and upstream FATE [51811092780](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811092780) are running. Linux runtime [51811106333](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811106333), FFmpeg patch check [51811099471](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811099471), and MFT [51811119632](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811119632) passed. Stream-copy regression [51811087085](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811087085) has Linux passed and Windows still running. DirectShow targeted run [51811295720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811295720) failed before tests because no fixture artifact existed yet; rerun after package 51811114059 uploads it. Earlier coordinated run 51811126141 was cancelled when a later workflow correction superseded it.
-2. **Blocked — independent LGPL 2.1 / bundled-dependency review**: issue [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). The engineering checks do not replace an independent review.
-3. **Pending cleanup — remove legacy branch name**: `ffmpeg-integration` remains at the pre-rename SHA `2b9d85b9`; `development` has advanced. Deletion requires a GitHub operation not exposed by the connected write interface. Do not develop on the legacy ref.
-4. **After CI passes — refresh and inspect all three release ZIPs** from the exact reconciled source commit; do not reuse artifacts from the older `11dc910` commit as proof for this HEAD.
-5. **Release gate — verify release tag and prepare release metadata** only after validation and explicit authorization. Do not publish or create a tag without approval.
+1. **In progress — CI on renamed work branch.** Coordinated validation [51811295749](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811295749): source verification and MFT package passed; FFmpeg FATE and Windows FFmpeg package remain running. Separate FFmpeg Linux runtime [51811106333](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811106333), patch check [51811099471](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811099471), MFT [51811119632](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811119632), and stream-copy regression [51811087085](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811087085) passed. DirectShow [51811295720](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51811295720) failed before tests because its fixture artifact was unavailable; rerun after the package workflow completes.
+2. **In progress — synchronize repository entry-point docs and CI management to `master`.** Review the docs/CI-only diff from `development`, merge through a PR, then verify the files and branch instructions on `master`. No backup branch is required for this documentation/CI configuration synchronization.
+3. **Blocked — independent LGPL 2.1 / bundled-dependency review.** Track in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). Engineering checks are not legal approval.
+4. **After CI passes — inspect all three release ZIPs** from the exact candidate commit; do not use artifacts from older commits as evidence for the current candidate.
+5. **Release gate — tag/publication.** Do not create the Alpha 5 tag or publish without all gates and explicit release authorization.
 
-This current handoff supersedes stale branch names and status statements in the chronological history below. Keep the historical entries intact as audit evidence.
+## Evidence and operating records
+
+- [Branch register](BRANCH-REGISTER.md)
+- [Release design](RELEASE-DESIGN.md)
+- [Release checklist](RELEASING.md)
+- [CI operations](ffmpeg/CI-OPERATIONS.md)
+- [Integration tracker / task discussion](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
+- [Independent legal review](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)
+
+Historical decision records below are retained as audit evidence. Where they conflict with this top-level handoff, this current section controls.
 
 ---
 
