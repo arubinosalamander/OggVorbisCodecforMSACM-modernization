@@ -163,7 +163,7 @@ jobs:
           ./ffmpeg.exe -devices | grep -i dshow
           ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 OVCM.AVI | grep -i ovcm
           echo "Decode supplied legacy OVCM.AVI fixture"
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -t 2 -c:a pcm_s16le fixture-decoded.wav
+          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
           test -s fixture-decoded.wav
           python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback fixture-decoded.wav
           # Verify random access against the supplied legacy AVI fixture too.
