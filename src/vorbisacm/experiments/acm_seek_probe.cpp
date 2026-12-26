@@ -81,13 +81,14 @@ static std::vector<uint8_t> convert(
     const WaveInput& wave,
     WAVEFORMATEX& pcm_format,
     bool require_full_input,
-    size_t source_chunk_bytes)
+    size_t source_chunk_bytes,
+    size_t destination_buffer_bytes)
 {
-    const auto* source_format = reinterpret_cast<const WAVEFORMATEX*>(wave.format.data());
-    const uint64_t capacity64 = uint64_t(source_format->nSamplesPerSec) *
-                                source_format->nChannels * 2u * 16u;
-    if (capacity64 > 0xffffffffu)
-        throw std::runtime_error("PCM output buffer too large");
+    const size_t frame_bytes = size_t(pcm_format.nChannels) * 2u;
+    if (destination_buffer_bytes < frame_bytes ||
+        destination_buffer_bytes % frame_bytes != 0 ||
+        destination_buffer_bytes > 0xffffffffu)
+        throw std::runtime_error("invalid PCM destination buffer size");
 
     // Exercise the synchronous ACM streaming contract rather than passing the
     // entire compressed file in one conversion call. START is sent only on
@@ -96,12 +97,13 @@ static std::vector<uint8_t> convert(
     size_t source_offset = 0;
     size_t conversion_calls = 0;
     bool first_call = true;
-    do
+    bool drain_output = false;
+    while (source_offset < wave.data.size() || drain_output)
     {
         const size_t remaining = wave.data.size() - source_offset;
         const size_t chunk_size = remaining < source_chunk_bytes ? remaining : source_chunk_bytes;
-        const bool last_chunk = source_offset + chunk_size == wave.data.size();
-        std::vector<uint8_t> output(static_cast<size_t>(capacity64));
+        const bool last_chunk = chunk_size != 0 && source_offset + chunk_size == wave.data.size();
+        std::vector<uint8_t> output(destination_buffer_bytes);
 
         ACMDRVSTREAMHEADER header{};
         header.cbStruct = sizeof(header);
@@ -122,23 +124,23 @@ static std::vector<uint8_t> convert(
             throw std::runtime_error("ACMDM_STREAM_CONVERT failed: " + std::to_string(result));
         if (header.cbSrcLengthUsed > chunk_size)
             throw std::runtime_error("driver reported consuming more input than supplied");
-        if (header.cbSrcLengthUsed == 0 && header.cbDstLengthUsed == 0)
+        if (header.cbSrcLengthUsed == 0 && header.cbDstLengthUsed == 0) {
+            if (source_offset == wave.data.size())
+                break;
             throw std::runtime_error("ACM conversion made no progress");
+        }
 
         source_offset += header.cbSrcLengthUsed;
         first_call = false;
+        const bool destination_full = header.cbDstLengthUsed == destination_buffer_bytes;
         output.resize(header.cbDstLengthUsed);
-        if (!output.empty())
-        {
-            const uint64_t frame_bytes = uint64_t(pcm_format.nChannels) * 2u;
+        if (!output.empty()) {
             if (output.size() % frame_bytes != 0)
                 throw std::runtime_error("decoder returned a partial PCM frame");
             decoded.insert(decoded.end(), output.begin(), output.end());
         }
-
-        if (source_offset < wave.data.size() && header.cbSrcLengthUsed == 0)
-            throw std::runtime_error("driver produced output without consuming compressed input");
-    } while (source_offset < wave.data.size());
+        drain_output = source_offset == wave.data.size() && destination_full;
+    }
 
     if (require_full_input && source_offset != wave.data.size())
         throw std::runtime_error("driver did not consume the complete compressed input");
@@ -160,7 +162,7 @@ static void write_file(const std::string& path, const std::vector<uint8_t>& byte
 
 int main(int argc, char** argv)
 {
-    if (argc != 6 && argc != 7)
+    if (argc != 6 && argc != 7 && argc != 8)
     {
         std::cerr << "Usage: acm_seek_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> <expect-restart|expect-no-restart> [chunk-bytes]\n";
         return 2;
@@ -175,12 +177,16 @@ int main(int argc, char** argv)
         const bool expect_restart = std::string(argv[5]) == "expect-restart";
         if (!expect_restart && std::string(argv[5]) != "expect-no-restart")
             throw std::runtime_error("invalid restart expectation");
-        const size_t source_chunk_bytes = argc == 7 ? static_cast<size_t>(std::stoul(argv[6])) : 4096u;
+        const size_t source_chunk_bytes = argc >= 7 ? static_cast<size_t>(std::stoul(argv[6])) : 4096u;
+        const size_t requested_destination_bytes = argc == 8 ? static_cast<size_t>(std::stoul(argv[7])) : 0u;
         if (source_chunk_bytes == 0 || source_chunk_bytes > 65536u)
             throw std::runtime_error("chunk-bytes must be in the range 1..65536");
 
         WaveInput wave = read_wave(input_path);
         auto* source_format = reinterpret_cast<WAVEFORMATEX*>(wave.format.data());
+        const size_t destination_buffer_bytes = requested_destination_bytes
+            ? requested_destination_bytes
+            : size_t(source_format->nSamplesPerSec) * source_format->nChannels * 2u * 16u;
 
         WAVEFORMATEX pcm{};
         pcm.wFormatTag = WAVE_FORMAT_PCM;
@@ -238,14 +244,14 @@ int main(int argc, char** argv)
         }
 
         std::vector<uint8_t> initial = convert(
-            driver_proc, driver_id, driver_handle, stream, wave, pcm, true, source_chunk_bytes);
+            driver_proc, driver_id, driver_handle, stream, wave, pcm, true, source_chunk_bytes, destination_buffer_bytes);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
         if (duration < 10.0 || duration > 13.0)
             throw std::runtime_error("unexpected decoded duration: " + std::to_string(duration));
 
         std::vector<uint8_t> replay = convert(
-            driver_proc, driver_id, driver_handle, stream, wave, pcm, expect_restart, source_chunk_bytes);
+            driver_proc, driver_id, driver_handle, stream, wave, pcm, expect_restart, source_chunk_bytes, destination_buffer_bytes);
 
         if (expect_restart)
         {
