@@ -213,7 +213,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     IPin *a = nullptr, *b = nullptr;
     HRESULT hr = CoCreateInstance(CLSID_FilterGraph,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&g));
     if (FAILED(hr)) goto cleanup;
-    hr = g->AddSourceFilter(file,L"AVI source",&src);
+    hr = g->AddSourceFilter(file,wav_source?L"WAVE source":L"AVI source",&src);
     if (FAILED(hr)) { std::fprintf(stderr,"AddSourceFilter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
     hr = CoCreateInstance(decoder_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dec));
     if (FAILED(hr)) { std::fprintf(stderr,"Create OVCM decoder failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
