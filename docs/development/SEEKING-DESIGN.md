@@ -1,6 +1,6 @@
 # Cross-component seeking design
 
-Tags: DES, STS, SCP | Owner: `docs/development/SEEKING-DESIGN.md` | Updated: 2026-12-26
+Tags: DES, STS, SCP | Owner: `docs/development/SEEKING-DESIGN.md` | Updated: 2026-12-27
 
 This document describes the shared format constraints and the different seeking contracts of the original ACM driver, DirectShow, and FFmpeg. It is the current design reference; detailed historical diagnostics are preserved in [DevelopmentHistory](history/SEEKING-DESIGN-ARCHIVE-2026-12-26.md).
 
