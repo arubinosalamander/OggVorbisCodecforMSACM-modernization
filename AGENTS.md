@@ -40,7 +40,7 @@
 ## Documentation ownership
 
 - `docs/project/PROJECT-STATUS.md`: the single concise cross-repository hand-off and verified status snapshot (HND/STS/SCP). Never append dated diaries.
-- `docs/development/README.md`: canonical document taxonomy, ownership, and update rules (HND/MNG/STS/SCP/CHG/DES/EXP/BLD/TST/CI/SEC/USR).
+- `docs/development/README.md`: canonical document taxonomy, ownership, and update rules (HND/MNG/STS/SCP/CHG/REL/DES/EXP/BLD/TST/CI/SEC/USR).
 - `docs/development/SEEKING-DESIGN.md`: cross-component seeking design and verified behavior; component implementation remains with its owner.
 - `docs/development/ACM-SEEK-EXPERIMENT.md`: non-release original ACM baseline/restart experiment.
 - `docs/development/history/`: superseded snapshots and detailed experiment/CI logs only; never use as current hand-off.
