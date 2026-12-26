@@ -196,7 +196,8 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: unexpected WAVEFORMATEX extra data size {cb}")
     if len(payload) < 64 or payload[:4] != b"OggS":
         raise ValueError(f"{path}: compressed WAVE data does not begin with an Ogg page")
-    validate_ogg_stream(payload, f"{path}: compressed WAVE data")
+    ogg_data = fmt[26:] + payload if tag in (0x6750, 0x6770) else payload
+    validate_ogg_stream(ogg_data, f"{path}: compressed WAVE Ogg stream")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "compressed_bytes": len(payload), "bytes": len(data)}
 
