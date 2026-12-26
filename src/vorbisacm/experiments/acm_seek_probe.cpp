@@ -7,9 +7,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <iterator>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -216,7 +216,8 @@ int main(int argc, char** argv)
         {
             if (replay != initial)
                 throw std::runtime_error("START replay PCM differs from the initial sequential decode");
-        } else if (!replay.empty())
+        }
+        else if (!replay.empty())
         {
             throw std::runtime_error("baseline unexpectedly restarted after EOS when START was sent");
         }
