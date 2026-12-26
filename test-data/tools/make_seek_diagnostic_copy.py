@@ -35,9 +35,12 @@ def normalize(data: bytes) -> bytes:
     if tag not in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771):
         raise ValueError("not an OVCM tag")
     samples = struct.unpack_from("<I", data, fact)[0]
-    if (channels, rate, samples) != (2, 44100, 529200):
-        raise ValueError("only the canonical 12-second stereo corpus is supported")
-    avg = round(data_size * rate / samples)
+    # Plus fixtures have a legacy fact value of 9792; their known corpus
+    # duration is 12 seconds, not fact/rate. Do not generalize to other files.
+    expected_fact = 9792 if tag in (0x676f, 0x6770, 0x6771) else 529200
+    if (channels, rate, samples) != (2, 44100, expected_fact):
+        raise ValueError(f"unexpected corpus tuple: {tag:04x}, {channels}, {rate}, {samples}")
+    avg = round(data_size / 12)
     if not avg:
         raise ValueError("empty data")
     result = bytearray(data)
