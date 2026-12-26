@@ -13,7 +13,7 @@ Build both without installation or registration:
 .\src\vorbisacm\experiments\build_seek_variants.ps1
 ```
 
-The script uses the legacy project defaults (VS v140 toolset and Windows 8.1 SDK). Override them when building with a newer installed toolchain:
+The script uses the legacy project defaults (VS v140 toolset and Windows 8.1 SDK). A manual-only GitHub Actions workflow (`acm-seek-experiment.yml`) can build and upload both variants without installation. Override the defaults when building with a newer installed toolchain:
 
 ```powershell
 .\src\vorbisacm\experiments\build_seek_variants.ps1 -PlatformToolset v143 -WindowsTargetPlatformVersion 10.0.22621.0
