@@ -300,6 +300,8 @@ jobs:
           path: |
             shared-wav-decoded-*.wav
             pcm-fidelity-report.txt
+            test-data/wav/input.wav
+            test-data/wav/ovcm-*.wav
           if-no-files-found: warn
           retention-days: 7
       - name: Save pinned FFmpeg 9.1 source
