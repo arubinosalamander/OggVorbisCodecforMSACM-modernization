@@ -155,7 +155,7 @@ test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74e
 python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
 ```
 
-patch の適用だけで、FFmpeg のビルド・FATE 実行まで完了したことにはなりません。フルの FFmpeg regression matrix は Linux runtime workflow、Windows portable build / runtime / DirectShow fixture 作成は Windows package workflow を基準にしてください。
+patch の適用だけで、FFmpeg のビルド・FATE 実行まで完了したことにはなりません。FFmpeg の regression matrix は Linux runtime / Windows portable-package workflows、DirectShow graph matrix は `.github/workflows/directshow-targeted.yml` を基準にしてください。DirectShow は committed `test-data/` を直接使い、FFmpeg package artifact から fixture を生成しません。
 
 ## 5. FFmpeg portable package の動作確認 (Windows)
 
@@ -215,7 +215,7 @@ DirectShow capture デバイスの列挙と入力確認:
 
 - `build-mf`、`build-dshow`、`bridge-build` は例示の build directory です。既存 build と混在させないでください。
 - CTest の成功は、実機のスピーカー出力、WASAPI / DirectSound の実デバイス動作、HTTP(S) / RTSP の実ネットワーク入力、DirectShow capture デバイスの互換性を保証しません。
-- DirectShow の6タグ graph/A/V テストは、生成済み fixture がないと実行できません。legacy fixture だけの成功を6タグ matrix の成功として扱わないでください。
+- DirectShow の6タグ graph/A/V テストは `test-data/avi/` の6つの canonical fixture を使います。WAVE Parser seek matrix は build directory に作る duration-normalized temporary WAV copies を使います。両方の実行結果を混同しないでください。
 - MFT / DirectShow の COM 登録は管理者権限とシステム変更を伴います。テスト後は必ず登録解除してください。
 - テスト入力・出力ファイルは作業用ディレクトリに置き、元 fixture や canonical test artifact を上書きしないでください。
 - FFmpeg Windows product package は通常の upstream configure feature set を基礎にする一方、Linux runtime workflow は最小構成の regression build です。両者の configure profile を同一視しないでください。
