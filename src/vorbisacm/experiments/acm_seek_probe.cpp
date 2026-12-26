@@ -109,9 +109,8 @@ static std::vector<uint8_t> convert(
 
         ACMDRVSTREAMHEADER header{};
         header.cbStruct = sizeof(header);
-        header.pbSrc = chunk_size
-            ? const_cast<LPBYTE>(wave.data.data() + source_offset)
-            : nullptr;
+        // Keep a valid one-past-end pointer for the zero-length END flush call.
+        header.pbSrc = const_cast<LPBYTE>(wave.data.data() + source_offset);
         header.cbSrcLength = static_cast<DWORD>(chunk_size);
         header.pbDst = output.data();
         header.cbDstLength = static_cast<DWORD>(output.size());
