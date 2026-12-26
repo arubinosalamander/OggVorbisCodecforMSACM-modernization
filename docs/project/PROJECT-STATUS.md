@@ -37,9 +37,9 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## WAV seeking diagnosis
 
 - Non-plus canonical tags `0x674f`, `0x6750`, and `0x6751` retain legacy `nAvgBytesPerSec=56,250`, while their compressed data implies about 2.95–3.01 seconds and their `fact` chunks indicate 12 seconds. Windows WAVE Parser therefore estimates an incorrect duration/time-to-byte mapping.
-- DirectShow WAVE Parser tests pass on temporary copies normalized to the 12-second PCM reference. They do not prove seeking on the unchanged canonical files.
+- DirectShow source-fidelity tests found that normalized copies for 674f and 6751 decode to unrelated PCM (RMSE 6295, correlation -0.0034); 6750 and plus modes match, with 676f one frame short. Changing `nAvgBytesPerSec` is not a parser-only transformation. Normalized-copy tests are now parser/seek-mechanics diagnostics only; unchanged canonical WAVs have separate full-decode fidelity tests, currently running.
 - The canonical corpus must remain unchanged. Reproduce the issue in the actual player with the original file and a temporary normalized copy, and identify whether the path uses ACM or a WAVE Parser/other decoder.
-- The original ACM baseline and opt-in `ACM_STREAMCONVERTF_START` variant now have a manual-only x86 DriverProc comparison workflow. It checks sequential decode and replay-from-byte-zero across all six tags without ACM registration or installation. It has not yet been run; no behavioral result is claimed.
+- The isolated x86 ACM DriverProc workflow passes all six tags. Baseline and START variants produce identical PCM; replay with START matches initial PCM. Source chunks of 1,024 / 4,096 / 16,384 bytes produce identical PCM hashes for all six tags. A 4 KiB destination-buffer stress test is in progress. The workflow never registers or installs a driver.
 - `ACMDM_STREAM_RESET` is not a synchronous restart fix. The legacy HMC dispatcher does not implement a decoder-state reset handler for that message.
 
 See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM experiment protocol](../development/ACM-SEEK-EXPERIMENT.md).
@@ -52,8 +52,8 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 ## Next actions
 
 1. Review PR #19 and its successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [focused Markdown lint check 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904).
-2. Run the [manual ACM seek experiment workflow](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/acm-seek-experiment.yml); inspect all six tag results before drawing conclusions about START-reset behavior.
-3. Investigate 6751 corruption in the normalized copy first, then 674f playback-path differences. Compare decoded PCM against 6770 and the source; separately compare canonical vs normalized WAVs and capture actual seek/restart behavior. Manual AVI results are provisional.
+2. Finish the ACM destination-buffer stress test, then test the exact ACM Manager call pattern and player-side source parser behavior.
+3. Complete unchanged-canonical-WAV DirectShow decode-fidelity tests. Ask for a player retest using original canonical WAVs, not the duration-normalized diagnostic copies. Manual AVI results remain provisional.
 4. Calibrate the experimental tone-content validator on all six decoded fixtures and negative controls before considering a mandatory gate. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking.
 5. Resolve source/tag alignment and obtain explicit approval before any new release or asset replacement.
 
