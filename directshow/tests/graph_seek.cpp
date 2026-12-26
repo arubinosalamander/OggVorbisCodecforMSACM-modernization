@@ -200,7 +200,7 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
-HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false) {
+HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false, bool wav_source=false) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr, *video_sink = nullptr;
     Capture* capture = nullptr;
@@ -215,58 +215,74 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     if (FAILED(hr)) goto cleanup;
     hr = g->AddSourceFilter(file,L"AVI source",&src);
     if (FAILED(hr)) { std::fprintf(stderr,"AddSourceFilter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
-    hr = CoCreateInstance(CLSID_AviSplitter,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
-    if (FAILED(hr)) { std::fprintf(stderr,"Create AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
-    hr = g->AddFilter(split,L"AVI splitter");
-    if (FAILED(hr)) { std::fprintf(stderr,"Add AVI Splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
-    a = pin(src,PINDIR_OUTPUT); b = pin(split,PINDIR_INPUT);
-    dump_pin("AVI source output",a);
-    dump_pin("AVI splitter input",b);
-    hr = connect(g,a,b);
-    if (FAILED(hr)) std::fprintf(stderr,"Connect AVI source to splitter failed: 0x%08lx\n",static_cast<unsigned long>(hr));
-    if (a) a->Release(); if (b) b->Release(); a = b = nullptr;
-    if (FAILED(hr)) goto cleanup;
     hr = CoCreateInstance(decoder_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dec));
-    if (FAILED(hr)) { std::fprintf(stderr,"Create OVCM decoder failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"Create OVCM decoder failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
     hr = g->AddFilter(dec,L"Legacy Vorbis decoder");
-    if (FAILED(hr)) { std::fprintf(stderr,"Add OVCM decoder failed: 0x%08lx\n",static_cast<unsigned long>(hr)); goto cleanup; }
+    if (FAILED(hr)) { std::fprintf(stderr,"Add OVCM decoder failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
     b = pin(dec,PINDIR_INPUT);
-    if (!b) std::fprintf(stderr,"Decoder input pin not found\n");
-    hr = E_FAIL;
-    for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
-        // AVI Splitter exposes video and audio as separate output pins. Do not
-        // attempt to connect its video pin to the Vorbis decoder and report the
-        // expected type mismatch as an audio-connection failure.
-        if (!pin_has_major_type(a,MEDIATYPE_Audio)) {
-            std::fprintf(stderr,"Skipping non-audio AVI splitter output %u\n",i);
-            a->Release(); a=nullptr;
-            continue;
+    if (!b) std::fprintf(stderr,"Decoder input pin not found\\n");
+    if (wav_source) {
+        a=pin(src,PINDIR_OUTPUT);
+        if (!a || !pin_has_major_type(a,MEDIATYPE_Audio)) {
+            std::fprintf(stderr,"WAVE parser audio output pin not found\\n");
+            hr=VFW_E_NOT_FOUND;
+        } else {
+            dump_pin("WAVE parser audio output",a);
+            dump_pin("Decoder input",b);
+            hr=connect(g,a,b);
+            if (FAILED(hr)) std::fprintf(stderr,"Connect WAVE parser to decoder failed: 0x%08lx\\n",static_cast<unsigned long>(hr));
         }
-        dump_pin("AVI splitter audio output",a);
-        dump_pin("Decoder input",b);
-        IEnumMediaTypes* types=nullptr;
-        if (SUCCEEDED(a->EnumMediaTypes(&types))) {
-            AM_MEDIA_TYPE* mt=nullptr;
-            while (types->Next(1,&mt,nullptr)==S_OK) {
-                if (mt->formattype==FORMAT_WaveFormatEx && mt->cbFormat>=sizeof(WAVEFORMATEX)) {
-                    const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->pbFormat);
-                    HRESULT accept=b->QueryAccept(mt);
-                    std::fprintf(stderr,"AVI output[%u] tag=0x%04x rate=%lu ch=%u bits=%u align=%u avg=%lu cb=%u QueryAccept=0x%08lx\n",
-                        i,w->wFormatTag,w->nSamplesPerSec,w->nChannels,w->wBitsPerSample,w->nBlockAlign,
-                        w->nAvgBytesPerSec,w->cbSize,static_cast<unsigned long>(accept));
-                }
-                if (mt->pUnk) mt->pUnk->Release();
-                CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
-            }
-            types->Release();
-        }
+        if (a) a->Release(); a=nullptr;
+        if (b) b->Release(); b=nullptr;
+        if (FAILED(hr)) goto cleanup;
+    } else {
+        hr = CoCreateInstance(CLSID_AviSplitter,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
+        if (FAILED(hr)) { std::fprintf(stderr,"Create AVI Splitter failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+        hr = g->AddFilter(split,L"AVI splitter");
+        if (FAILED(hr)) { std::fprintf(stderr,"Add AVI Splitter failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+        a = pin(src,PINDIR_OUTPUT); b = pin(split,PINDIR_INPUT);
+        dump_pin("AVI source output",a);
+        dump_pin("AVI splitter input",b);
         hr = connect(g,a,b);
-        if (FAILED(hr)) std::fprintf(stderr,"ConnectDirect splitter output %u failed: 0x%08lx\n",i,static_cast<unsigned long>(hr));
-        a->Release(); a = nullptr;
-        if (SUCCEEDED(hr)) { audio_output_index=i; break; }
+        if (FAILED(hr)) std::fprintf(stderr,"Connect AVI source to splitter failed: 0x%08lx\\n",static_cast<unsigned long>(hr));
+        if (a) a->Release(); if (b) b->Release(); a = b = nullptr;
+        if (FAILED(hr)) goto cleanup;
+        b = pin(dec,PINDIR_INPUT);
+        if (!b) std::fprintf(stderr,"Decoder input pin not found\\n");
+        hr = E_FAIL;
+        for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
+            // AVI Splitter exposes video and audio as separate output pins.
+            if (!pin_has_major_type(a,MEDIATYPE_Audio)) {
+                std::fprintf(stderr,"Skipping non-audio AVI splitter output %u\\n",i);
+                a->Release(); a=nullptr;
+                continue;
+            }
+            dump_pin("AVI splitter audio output",a);
+            dump_pin("Decoder input",b);
+            IEnumMediaTypes* types=nullptr;
+            if (SUCCEEDED(a->EnumMediaTypes(&types))) {
+                AM_MEDIA_TYPE* mt=nullptr;
+                while (types->Next(1,&mt,nullptr)==S_OK) {
+                    if (mt->formattype==FORMAT_WaveFormatEx && mt->cbFormat>=sizeof(WAVEFORMATEX)) {
+                        const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->pbFormat);
+                        HRESULT accept=b->QueryAccept(mt);
+                        std::fprintf(stderr,"AVI output[%u] tag=0x%04x rate=%lu ch=%u bits=%u align=%u avg=%lu cb=%u QueryAccept=0x%08lx\\n",
+                            i,w->wFormatTag,w->nSamplesPerSec,w->nChannels,w->wBitsPerSample,w->nBlockAlign,
+                            w->nAvgBytesPerSec,w->cbSize,static_cast<unsigned long>(accept));
+                    }
+                    if (mt->pUnk) mt->pUnk->Release();
+                    CoTaskMemFree(mt->pbFormat); CoTaskMemFree(mt); mt=nullptr;
+                }
+                types->Release();
+            }
+            hr = connect(g,a,b);
+            if (FAILED(hr)) std::fprintf(stderr,"ConnectDirect splitter output %u failed: 0x%08lx\\n",i,static_cast<unsigned long>(hr));
+            a->Release(); a = nullptr;
+            if (SUCCEEDED(hr)) { audio_output_index=i; break; }
+        }
+        if (b) b->Release(); b = nullptr;
+        if (FAILED(hr)) goto cleanup;
     }
-    if (b) b->Release(); b = nullptr;
-    if (FAILED(hr)) goto cleanup;
     if (expected_tag) {
         IPin* input_pin=pin(dec,PINDIR_INPUT);
         AM_MEDIA_TYPE mt{};
