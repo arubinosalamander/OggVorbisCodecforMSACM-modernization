@@ -69,7 +69,7 @@ def decode_native_vorbis(ffmpeg: str, ogg_data: bytes, destination: Path) -> arr
             ffmpeg, "-hide_banner", "-v", "error",
             "-c:a", "vorbis", "-f", "ogg", "-i", str(source),
             "-map", "0:a:0", "-c:a", "pcm_s16le",
-            "-ar", "44100", "-ac", "2", "-f", "s16le", str(output), "-y",
+            "-f", "s16le", str(output), "-y",
         ]
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
