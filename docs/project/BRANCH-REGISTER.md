@@ -1,6 +1,6 @@
 # Branch register and lifecycle handoff
 
-Snapshot: 2026-12-26  
+Snapshot: 2026-12-27  
 Canonical registry: this file on `development`; keep the current copy synchronized to `master` through the operating-documentation PR. Update it before creating or deleting any branch.
 
 ## Operating rule
