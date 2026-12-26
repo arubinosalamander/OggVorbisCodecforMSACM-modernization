@@ -113,21 +113,17 @@ def build_ogg_stream(path: Path, formats: dict[int, bytes]) -> tuple[int, bytes,
 def decode_native_vorbis(ffmpeg: str, ogg_data: bytes) -> array.array:
     with tempfile.TemporaryDirectory(prefix="ovcm-native-reference-") as temp:
         source = Path(temp) / "primary.ogg"
-        output = Path(temp) / "reference.pcm"
+        output = Path(temp) / "reference.wav"
         source.write_bytes(ogg_data)
         command = [
             ffmpeg, "-hide_banner", "-v", "error",
             "-c:a", "vorbis", "-f", "ogg", "-i", str(source),
-            "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "s16le", str(output), "-y",
+            "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "wav", str(output), "-y",
         ]
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(f"native FFmpeg Vorbis decode failed: {result.stderr.strip()}")
-        pcm = array.array("h")
-        pcm.frombytes(output.read_bytes())
-        if sys.byteorder != "little":
-            pcm.byteswap()
-        return pcm
+        return read_decoded_wav(output)
 
 
 def read_decoded_wav(path: Path) -> array.array:
