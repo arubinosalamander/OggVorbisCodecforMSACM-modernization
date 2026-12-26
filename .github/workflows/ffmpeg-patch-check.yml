@@ -9,12 +9,14 @@ on:
     branches: [master, development]
     paths:
       - 'ffmpeg/patches/n9.1/**'
+      - '!ffmpeg/patches/n9.1/README.md'
       - 'ffmpeg/bridge/**'
       - '.github/workflows/ffmpeg-patch-check.yml'
   pull_request:
     branches: [master]
     paths:
       - 'ffmpeg/patches/n9.1/**'
+      - '!ffmpeg/patches/n9.1/README.md'
       - 'ffmpeg/bridge/**'
       - '.github/workflows/ffmpeg-patch-check.yml'
 
