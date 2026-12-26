@@ -268,6 +268,29 @@ jobs:
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-decoded-$name.wav" 0.0
           done
 
+      - name: Compare sequential decoded PCM with canonical source (diagnostic only)
+        if: ${{ !cancelled() }}
+        run: |
+          : > pcm-fidelity-report.txt
+          for name in 674f 6750 6751 676f 6770 6771; do
+            output="shared-wav-decoded-$name.wav"
+            echo "=== $name ===" | tee -a pcm-fidelity-report.txt
+            if [ -s "$output" ]; then
+              python3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav "$output" 2>&1 | tee -a pcm-fidelity-report.txt || true
+            else
+              echo "MISSING: $output" | tee -a pcm-fidelity-report.txt
+            fi
+          done
+      - name: Preserve decoded WAVs and fidelity report for analysis
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ffmpeg-decoded-pcm-diagnostics
+          path: |
+            shared-wav-decoded-*.wav
+            pcm-fidelity-report.txt
+          if-no-files-found: warn
+          retention-days: 7
       - name: Save pinned FFmpeg 9.1 source
         if: always() && steps.restore-ffmpeg-source.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
