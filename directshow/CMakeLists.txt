@@ -52,6 +52,25 @@ if(MSVC)
 endif()
 set_target_properties(vorbis_dshow PROPERTIES OUTPUT_NAME "vorbis_dshow")
 
+# The ASC_S build is a separate COM filter with its own CLSID and DLL. The
+# baseline target above remains byte-for-byte configured as the default filter.
+add_library(vorbis_dshow_asc_s SHARED src/filter.cpp src/dll.cpp src/vorbis_dshow_asc_s.def)
+target_compile_features(vorbis_dshow_asc_s PRIVATE cxx_std_17)
+target_compile_definitions(vorbis_dshow_asc_s PRIVATE
+  WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE OVCM_ASC_S_VARIANT=1)
+target_include_directories(vorbis_dshow_asc_s PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
+  "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
+  "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+target_link_libraries(vorbis_dshow_asc_s PRIVATE
+  "${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbisenc_rc3 vorbis_rc3 ogg_rc3
+  strmiids quartz winmm ole32 oleaut32 uuid advapi32)
+if(MSVC)
+  target_compile_options(vorbis_dshow_asc_s PRIVATE /W4 /EHsc)
+endif()
+set_target_properties(vorbis_dshow_asc_s PROPERTIES OUTPUT_NAME "vorbis_dshow_asc_s")
+
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(directshow_com_smoke tests/com_smoke.cpp)
