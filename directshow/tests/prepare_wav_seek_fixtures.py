@@ -59,10 +59,13 @@ def main() -> int:
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--block-align-probe-dir", type=Path)
     args = parser.parse_args()
 
     frames, reference_rate, duration = pcm_duration(args.reference)
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    if args.block_align_probe_dir:
+        args.block_align_probe_dir.mkdir(parents=True, exist_ok=True)
     report = []
     for tag in TAGS:
         source = args.input_dir / f"ovcm-{tag}.wav"
@@ -75,6 +78,15 @@ def main() -> int:
         normalized_avg = max(1, round(data_size / duration))
         struct.pack_into("<I", data, avg_offset, normalized_avg)
         output.write_bytes(data)
+        block_align_probe = None
+        if args.block_align_probe_dir:
+            probe = bytearray(source.read_bytes())
+            probe_avg_offset, _, _, _ = read_chunks(probe)
+            # Keep the nominal average rate used for codec setup reconstruction;
+            # only probe whether WAVE Parser uses nBlockAlign to choose duration.
+            struct.pack_into("<H", probe, probe_avg_offset + 4, 0)
+            block_align_probe = args.block_align_probe_dir / source.name
+            block_align_probe.write_bytes(probe)
         report.append({
             "tag": f"0x{tag}",
             "data_bytes": data_size,
@@ -84,6 +96,7 @@ def main() -> int:
             "normalized_avg_bytes_per_sec": normalized_avg,
             "block_align": block_align,
             "output": str(output),
+            "block_align_zero_probe": str(block_align_probe) if block_align_probe else None,
         })
     print(json.dumps(report, indent=2))
     return 0
