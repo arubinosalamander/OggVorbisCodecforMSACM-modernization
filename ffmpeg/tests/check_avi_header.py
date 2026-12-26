@@ -86,9 +86,14 @@ assert sample_size == 0, ("OVCM AVI must use variable-size stream samples", samp
 duration = length * scale / rate
 assert 10.0 <= duration <= 13.0, (length, scale, rate, duration)
 assert movi_audio_chunks == idx1_audio_count and idx1_audio_count > 0, (movi_audio_chunks, idx1_audio_count)
-header_bytes = sum(movi_junk_sizes) if tag == 0x674f else 0
+header_bytes = sum(movi_junk_sizes)
 if tag == 0x674f:
-    assert len(movi_junk_sizes) == 2 and movi_junk_payloads == [b"OggS", b"OggS"], movi_junk_payloads
+    # Canonical corpus repair may preserve duplicate Mode-1 header pages as
+    # unindexed JUNK chunks. A freshly encoded AVI may instead keep every
+    # header page in the indexed audio stream; both layouts are valid.
+    assert not movi_junk_sizes or (
+        len(movi_junk_sizes) == 2 and movi_junk_payloads == [b"OggS", b"OggS"]
+    ), movi_junk_payloads
 else:
     assert not movi_junk_sizes, movi_junk_sizes
 assert not any(flags & 0x100 for flags in idx1_audio_flags), idx1_audio_flags
