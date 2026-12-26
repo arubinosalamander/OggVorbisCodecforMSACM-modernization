@@ -94,6 +94,7 @@ static std::vector<uint8_t> convert(
     constexpr size_t source_chunk_bytes = 4096;
     std::vector<uint8_t> decoded;
     size_t source_offset = 0;
+    size_t conversion_calls = 0;
     bool first_call = true;
     do
     {
@@ -113,6 +114,7 @@ static std::vector<uint8_t> convert(
         header.fdwConvert = (first_call ? ACM_STREAMCONVERTF_START : 0) |
                             (last_chunk ? ACM_STREAMCONVERTF_END : 0);
 
+        ++conversion_calls;
         const LRESULT result = driver_proc(
             driver_id, driver_handle, ACMDM_STREAM_CONVERT,
             reinterpret_cast<LPARAM>(&stream), reinterpret_cast<LPARAM>(&header));
@@ -140,6 +142,8 @@ static std::vector<uint8_t> convert(
 
     if (require_full_input && source_offset != wave.data.size())
         throw std::runtime_error("driver did not consume the complete compressed input");
+    std::cout << "ACM chunked conversion: chunk_bytes=" << source_chunk_bytes
+              << " calls=" << conversion_calls << " output_bytes=" << decoded.size() << "\\n";
     return decoded;
 }
 
