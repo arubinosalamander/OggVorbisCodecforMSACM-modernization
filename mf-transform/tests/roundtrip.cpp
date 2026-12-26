@@ -89,8 +89,12 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
  require(movi_end<=riff_end,"AVI movi LIST exceeds RIFF boundary");
  collect_movi_audio(b,movi+12,movi_end,audio_id,audio);
  require(!audio.empty(),"AVI audio chunks not found");
+ const bool mode2_extra = tag==0x6750 || tag==0x6770;
+ const bool extra_valid = mode2_extra
+     ? cb_size>8 && extra.size()>=12 && std::equal(extra.begin()+8,extra.begin()+12,"OggS")
+     : cb_size==8;
  require(tag==expected_tag && channels==2 && rate==44100 && avg>0 &&
-         bits==16 && cb_size==8,"unexpected OVCM AVI WAVEFORMATEX");
+         bits==16 && extra_valid,"unexpected OVCM AVI WAVEFORMATEX");
  const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown AVI Vorbis tag");
  Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
  Decoder decoder(rate,channels,headers);
