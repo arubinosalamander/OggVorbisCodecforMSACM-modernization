@@ -125,6 +125,8 @@ static std::vector<uint8_t> convert(
             throw std::runtime_error("ACMDM_STREAM_CONVERT failed: " + std::to_string(result));
         if (header.cbSrcLengthUsed > chunk_size)
             throw std::runtime_error("driver reported consuming more input than supplied");
+        if (header.cbDstLengthUsed > destination_buffer_bytes)
+            throw std::runtime_error("driver reported writing beyond the destination buffer");
         if (header.cbSrcLengthUsed == 0 && header.cbDstLengthUsed == 0) {
             if (source_offset == wave.data.size())
                 break;
