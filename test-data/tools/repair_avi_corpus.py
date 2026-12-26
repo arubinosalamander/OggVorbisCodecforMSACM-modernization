@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Repair canonical AVI stream headers and restore indexed Mode-1 Vorbis headers."""
+from __future__ import annotations
+import struct
+import sys
+from pathlib import Path
+
+TAGS = ("674f", "6750", "6751", "676f", "6770", "6771")
+
+def chunks(data: bytearray, start: int, end: int):
+    result = []
+    pos = start
+    while pos + 8 <= end:
+        name = bytes(data[pos:pos+4])
+        size = struct.unpack_from("<I", data, pos+4)[0]
+        body = pos + 8
+        stop = body + size
+        if stop > end:
+            raise ValueError(f"{name!r} chunk overruns its parent")
+        result.append((name, pos, body, size))
+        pos = stop + (size & 1)
+    if pos != end and pos + 1 != end:
+        raise ValueError(f"invalid RIFF padding at {pos}, expected {end}")
+    return result
+
+def repair(path: Path, wave_path: Path, tag: str) -> None:
+    data = bytearray(path.read_bytes())
+    if data[:4] != b"RIFF" or data[8:12] != b"AVI ":
+        raise ValueError(f"{path}: not RIFF AVI")
+    riff_end = 8 + struct.unpack_from("<I", data, 4)[0]
+    if riff_end != len(data):
+        raise ValueError(f"{path}: RIFF size mismatch")
+
+    top = chunks(data, 12, riff_end)
+    hdrl = next((x for x in top if x[0] == b"LIST" and data[x[2]:x[2]+4] == b"hdrl"), None)
+    movi = next((x for x in top if x[0] == b"LIST" and data[x[2]:x[2]+4] == b"movi"), None)
+    idx1 = next((x for x in top if x[0] == b"idx1"), None)
+    if not hdrl or not movi or not idx1:
+        raise ValueError(f"{path}: missing hdrl, movi, or idx1")
+
+    strh = strf = None
+    for name, pos, body, size in chunks(data, hdrl[2]+4, hdrl[2]+hdrl[3]):
+        if name != b"LIST" or data[body:body+4] != b"strl":
+            continue
+        stream_chunks = chunks(data, body+4, body+size)
+        sh = next((x for x in stream_chunks if x[0] == b"strh"), None)
+        sf = next((x for x in stream_chunks if x[0] == b"strf"), None)
+        if sh and data[sh[2]:sh[2]+4] == b"auds":
+            strh, strf = sh, sf
+            break
+    if not strh or not strf or strf[3] < 18 or strh[3] < 56:
+        raise ValueError(f"{path}: missing/short audio stream headers")
+
+    movi_chunks = chunks(data, movi[2]+4, movi[2]+movi[3])
+    junk = [x for x in movi_chunks if x[0] == b"JUNK"]
+    audio = [x for x in movi_chunks if x[0][2:4] == b"wb"]
+    if tag == "674f":
+        if len(junk) != 2 or any(data[x[2]:x[2]+4] != b"OggS" for x in junk):
+            raise ValueError(f"{path}: expected two unindexed Mode-1 Ogg header chunks")
+        for _, pos, _, _ in junk:
+            data[pos:pos+4] = b"01wb"
+    elif junk:
+        raise ValueError(f"{path}: unexpected JUNK chunks: {len(junk)}")
+
+    wave_data = wave_path.read_bytes()
+    if wave_data[:4] != b"RIFF" or wave_data[8:12] != b"WAVE":
+        raise ValueError(f"{wave_path}: not RIFF/WAVE")
+    wave_chunks = chunks(bytearray(wave_data), 12, 8 + struct.unpack_from("<I", wave_data, 4)[0])
+    wave_fmt = next((x for x in wave_chunks if x[0] == b"fmt "), None)
+    if not wave_fmt or wave_fmt[3] < 18:
+        raise ValueError(f"{wave_path}: missing WAVEFORMATEX")
+    expected_tag, = struct.unpack_from("<H", wave_data, wave_fmt[2])
+    if expected_tag != int(tag, 16):
+        raise ValueError(f"{wave_path}: wrong tag {expected_tag:#06x}")
+    avg_bytes, = struct.unpack_from("<I", wave_data, wave_fmt[2]+4)
+    struct.pack_into("<I", data, strf[2]+4, avg_bytes)
+
+    audio_bytes = sum(x[3] for x in audio) + sum(x[3] for x in junk)
+    scale, old_rate, _, old_length = struct.unpack_from("<IIII", data, strh[2]+20)
+    if not scale or not old_rate or not old_length:
+        raise ValueError(f"{path}: invalid original AVI byte clock")
+    duration = old_length * scale / old_rate
+    new_rate = round(audio_bytes * scale / duration)
+    struct.pack_into("<II", data, strh[2]+24, new_rate, 0)  # dwRate, dwStart
+    struct.pack_into("<I", data, strh[2]+32, audio_bytes)
+
+    if tag == "674f":
+        entries = []
+        idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
+        if idx_size % 16:
+            raise ValueError(f"{path}: malformed idx1")
+        for pos in range(idx_body, idx_body+idx_size, 16):
+            entry = bytes(data[pos:pos+16])
+            entries.append((struct.unpack_from("<I", entry, 8)[0], entry))
+        movi_type_pos = movi[2]
+        for _, pos, _, size in junk:
+            entry = struct.pack("<4sIII", b"01wb", 0x10, pos-movi_type_pos, size)
+            entries.append((pos-movi_type_pos, entry))
+        entries.sort(key=lambda item: item[0])
+        new_index = b"".join(entry for _, entry in entries)
+        new_chunk_header = bytearray(data[idx_pos:idx_pos+8])
+        struct.pack_into("<I", new_chunk_header, 4, len(new_index))
+        suffix = data[idx_pos+8+idx_size:]
+        data = data[:idx_pos] + new_chunk_header + new_index + suffix
+        struct.pack_into("<I", data, 4, len(data)-8)
+
+    path.write_bytes(data)
+    print(f"{path}: audio_chunks={len(audio)+len(junk)}, audio_bytes={audio_bytes}, "
+          f"WAVEFORMATEX.avg={avg_bytes}, AVI.byte_rate={new_rate}, "
+          f"duration={audio_bytes/new_rate:.3f}s", flush=True)
+
+def main() -> int:
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("test-data")
+    for tag in TAGS:
+        repair(root / "avi" / f"ovcm-{tag}.avi",
+               root / "wav" / f"ovcm-{tag}.wav", tag)
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
