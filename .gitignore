@@ -20,3 +20,7 @@ src/vorbisacm/vorbis.exe
 
 src/vorbisacm/ReleaseStartReset/
 src/vorbisacm/experiments/artifacts/
+
+# Manual ACM DriverProc probe build outputs
+src/vorbisacm/experiments/Release/
+src/vorbisacm/experiments/obj/
