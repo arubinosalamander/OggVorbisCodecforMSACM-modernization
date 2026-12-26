@@ -28,7 +28,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - Experimental spectral-content validator and synthetic self-tests added under `test-data/tools/`; real six-tag decoded-output calibration is still unverified. [Self-test run 51915524031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915524031) passed synthetic self-tests (not real decoded-output calibration).
 
-- A non-destructive WAV seek diagnostic copy generator and artifact workflow were added. [Initial run](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915766858) failed during action resolution; the upload action reference was corrected in 06076c2. Verify the replacement run before distributing the kit. The copies change only the nominal average byte rate, not the compressed payload or canonical corpus.
+- A non-destructive WAV seek diagnostic kit is available from [successful run 51915899816](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915899816), artifact `wav-seek-diagnostic-copies`. The initial attempts failed on action resolution and legacy plus-mode fact values; both were corrected. All six copies differ from the originals only in the nominal average byte rate. Player comparison remains pending.
 
 ## WAV seeking diagnosis
 
