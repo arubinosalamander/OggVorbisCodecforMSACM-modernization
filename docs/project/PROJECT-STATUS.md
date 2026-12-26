@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current hand-off
 
 - Working branch: `development`.
-- Implementation/code HEAD before this status-only documentation update: `4e8749ec1a62e7ca49dab708b23578a85906542e`. The commit that updates this file changes documentation only.
+- Implementation HEAD at PR #19 validation: `ba6b81af6bf3a60410e78223b86396526cc35806`. This status-only follow-up does not change product code.
 - Product scope: MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM source/binary remain reference-only; ACM variants are opt-in experiments and are never installed or packaged.
 - Canonical `test-data/` WAV/AVI fixtures and manifest remain immutable during ordinary tests.
 - User-observed acceptance target: WAV playback works but WAV seeking is problematic; AVI playback and seeking work in the tested player.
@@ -21,7 +21,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 | FFmpeg patch check | Verified | Run [51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585) passed patch application, idempotency, adapter compile, registration, and six-tag checks. No FFmpeg patch source changed after that run. |
 | FFmpeg Windows portable package | Verified | Run [51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) passed six-tag WAVE/Wave64 seeking, six AVI header/full-decode checks, and clean-PATH runtime validation. ccache: 64/84 cacheable calls (76.19%). |
 | Coordinated Windows packages | Verified | Run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed MFT/CLI, DirectShow (19/19 CTests), and FFmpeg package/clean-PATH validation. Windows ccache: 84/108 cacheable calls (77.78%). The overall workflow was cancelled because its FATE job did not complete and tag-only publication jobs were not applicable; no FATE or release pass is claimed. |
-| Parallelized coordinated run | Pending | Run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) includes `ctest --parallel 6` for the DirectShow release suite. |
+| PR #19 coordinated validation | Verified | [Run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) completed successfully: FFmpeg FATE, corpus validation, all three package jobs and release assembly passed. Publication and maintenance were skipped. |
 | FFmpeg upstream | Pinned | FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`; bare Git objects, compiler outputs, and MSYS2 packages are cached. Do not vendor a duplicate upstream source tree. |
 
 ## WAV seeking diagnosis
@@ -41,7 +41,7 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 ## Next actions
 
-1. Check the newer coordinated Windows run 51909497299 after it starts; run 51907701620 already passed all three component package jobs, but did not complete FATE.
+1. Review PR #19 and its latest successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [documentation check 51911176833](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176833).
 2. Run the [manual ACM seek experiment workflow](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/acm-seek-experiment.yml); inspect all six tag results before drawing conclusions about START-reset behavior.
 3. Reproduce WAV seeking in the actual player with the unchanged canonical file and a temporary normalized copy. Capture the actual seek/restart call sequence if the player uses ACM.
 4. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking; DirectShow remains the Windows AVI seek test authority. Complete upstream FFmpeg FATE in a run where the FATE job is not cancelled.
