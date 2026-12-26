@@ -25,7 +25,7 @@ This was a one-call full-input DriverProc test at the time of the run. It demons
 
 A 4 KiB PCM destination-buffer stress run exposed a real Mode-1 issue: 674f produced 1,264 fewer PCM frames with 1,024- and 4,096-byte compressed input chunks than with a 16,384-byte chunk. The direct cause was identified in `PrepareHeader`: while the first in-band Ogg page was incomplete, each conversion call returned for more input, but the next call re-ran `ogg_sync_init` and discarded the partial page. A new `DECODE_FLAGS_SYNC_INITIALIZED` state bit now initializes the Ogg sync layer only once per stream. The probe also sends a zero-length END flush when a small destination buffer requires multiple drain calls.
 
-The regression matrix is being rerun at 1,024 / 4,096 / 16,384-byte source chunks with a 4 KiB destination buffer. The expected result is identical 529,200-frame PCM for all tags and chunk sizes; do not treat the fix as verified until that run passes.
+The first regression run (51922578061) failed: five tags passed across all source-chunk sizes, but Mode 1 tag 674f still loses exactly 1,264 tail frames at 1,024- and 4,096-byte source chunks (527,936 frames instead of 529,200). The 16,384-byte case produces all 529,200 frames. The shorter output is an exact prefix of the full output, so this is a final-page/drain loss rather than PCM corruption. The sync-initialization fix corrected header-state reinitialization but did not resolve this bounded-output case. The uploaded diagnostic artifact preserves all three WAV outputs and `probe-results.txt`. Continue investigating the Mode-1 final input/page/END handling; do not mark the fix verified or weaken the cross-chunk hash assertion.
 
 ## Important API constraint
 
