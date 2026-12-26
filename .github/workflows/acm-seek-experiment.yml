@@ -86,6 +86,7 @@ jobs:
               $variantBytes = (Get-Item $variantInitial).Length
               $baseReplayBytes = (Get-Item $baseReplay).Length
               Add-Content $results "$tag baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+              Write-Host "$tag baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
               if ($baseReplayBytes -ne 0) { throw "Baseline unexpectedly replayed after EOS for $tag" }
               Write-Host "PASS ${tag}: baseline/variant initial PCM identical; START replay identical; baseline replay empty."
             }
