@@ -18,6 +18,7 @@ This directory is the canonical index for project-wide documentation. Component-
 | Release design | `docs/project/RELEASE-DESIGN.md` | Package boundaries, release architecture, gates | Must agree with `RELEASING.md`, release workflow, and package validator. |
 | Local test commands | `docs/project/LOCAL-TEST-COMMANDS.md` | Developer build, CTest, CLI, and manual verification commands | Update when local build/test procedures change. |
 | CI operations | `docs/project/CI-OPERATIONS.md` | Repository-wide CI operation and run policy | Must agree with all active workflows and test-data maintenance procedure. |
+| ACM seek experiment | `docs/project/ACM-SEEK-EXPERIMENT.md` | Non-release investigation of original ACM stream reset and WAV seek behavior | Keep baseline behavior intact; experiments must remain opt-in and outside release gates. |
 | License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
 | Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
 
