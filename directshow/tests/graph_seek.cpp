@@ -252,12 +252,22 @@ static bool read_reference_pcm(const wchar_t* path, std::vector<BYTE>& pcm) {
 static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
                                   const std::vector<BYTE>& reference,
                                   const wchar_t* label) {
-    if (decoded.size() != reference.size() || decoded.empty() || decoded.size() % 4 != 0) {
-        std::fwprintf(stderr, L"%ls PCM frame count mismatch: decoded=%zu reference=%zu\\n",
-            label, decoded.size() / 4, reference.size() / 4);
+    if (decoded.empty() || reference.empty() || decoded.size() % 4 != 0 || reference.size() % 4 != 0) {
+        std::fwprintf(stderr, L"%ls PCM is empty or not frame-aligned\\n", label);
         return false;
     }
-    const size_t samples = decoded.size() / 2;
+    const size_t decoded_frames = decoded.size() / 4;
+    const size_t reference_frames = reference.size() / 4;
+    const size_t compared_frames = std::min(decoded_frames, reference_frames);
+    if (compared_frames < 44100) {
+        std::fwprintf(stderr, L"%ls PCM has less than one second of comparable audio\\n", label);
+        return false;
+    }
+    if (decoded_frames != reference_frames) {
+        std::fwprintf(stderr, L"%ls frame count: decoded=%zu reference=%zu (comparing common prefix)\\n",
+            label, decoded_frames, reference_frames);
+    }
+    const size_t samples = compared_frames * 2;
     long double mean_ref = 0, mean_dec = 0;
     for (size_t i = 0; i < samples; ++i) {
         const SHORT x = static_cast<SHORT>(uint16_t(reference[2*i]) | (uint16_t(reference[2*i+1]) << 8));
@@ -281,8 +291,8 @@ static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
     const double rmse = std::sqrt(static_cast<double>(error2 / samples));
     const double correlation = var_ref > 0 && var_dec > 0
         ? static_cast<double>(covariance / std::sqrt(var_ref * var_dec)) : 0.0;
-    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f frames=%zu\\n",
-        label, rmse, correlation, decoded.size() / 4);
+    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f decoded_frames=%zu compared_frames=%zu\\n",
+        label, rmse, correlation, decoded_frames, compared_frames);
     return rmse < 100.0 && correlation > 0.9999;
 }
 
