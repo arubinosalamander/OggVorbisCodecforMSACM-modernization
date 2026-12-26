@@ -66,12 +66,12 @@ jobs:
                 $variantInitial = Join-Path $temp "${tag}-${chunk}-start-initial.pcm"
                 $variantReplay = Join-Path $temp "${tag}-${chunk}-start-replay.pcm"
 
-                & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart' $chunk
+                & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart' $chunk 4096
                 if ($LASTEXITCODE -ne 0) { throw "Baseline ACM probe failed for $tag at chunk $chunk" }
-                & $probe $variant $wav $variantInitial $variantReplay 'expect-restart' $chunk
+                & $probe $variant $wav $variantInitial $variantReplay 'expect-restart' $chunk 4096
                 if ($LASTEXITCODE -ne 0) { throw "START-reset ACM probe failed for $tag at chunk $chunk" }
 
-                $acmWave = Join-Path $artifacts "acm-baseline-$tag-chunk-$chunk.wav"
+                $acmWave = Join-Path $artifacts "acm-baseline-$tag-chunk-$chunk-dst-4096.wav"
                 py -3 test-data/tools/raw_pcm16_to_wav.py $baseInitial $acmWave
                 if ($LASTEXITCODE -ne 0) { throw "Could not wrap ACM PCM output for $tag at chunk $chunk" }
                 py -3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav $acmWave |
@@ -89,8 +89,8 @@ jobs:
                 $baseBytes = (Get-Item $baseInitial).Length
                 $variantBytes = (Get-Item $variantInitial).Length
                 $baseReplayBytes = (Get-Item $baseReplay).Length
-                Add-Content $results "$tag chunk=$chunk baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
-                Write-Host "$tag chunk=$chunk baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+                Add-Content $results "$tag chunk=$chunk dst=4096 baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+                Write-Host "$tag chunk=$chunk dst=4096 baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
                 if ($baseReplayBytes -ne 0) { throw "Baseline unexpectedly replayed after EOS for $tag at chunk $chunk" }
               }
               catch {
