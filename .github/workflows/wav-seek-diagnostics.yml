@@ -1,0 +1,48 @@
+name: WAV seek diagnostic copies
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'test-data/tools/make_seek_diagnostic_copy.py'
+      - '.github/workflows/wav-seek-diagnostics.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Create and verify diagnostic copies
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'test-data/tools')
+          from make_seek_diagnostic_copy import normalize
+          import struct
+          for tag in ('674f','6750','6751','676f','6770','6771'):
+              src = Path(f'test-data/wav/ovcm-{tag}.wav').read_bytes()
+              dst = normalize(src)
+              assert len(src) == len(dst)
+              pos = 12
+              while src[pos:pos+4] != b'fmt ':
+                  size = struct.unpack_from('<I', src, pos+4)[0]
+                  pos += 8 + size + (size & 1)
+                  assert pos < len(src)
+              offset = pos + 8 + 8
+              assert src[:offset] == dst[:offset] and src[offset+4:] == dst[offset+4:]
+              out = Path(f'diagnostic-wav/ovcm-{tag}-normalized.wav')
+              out.parent.mkdir(exist_ok=True)
+              out.write_bytes(dst)
+              print(tag, struct.unpack_from('<I', dst, offset)[0])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752d3646cd9
+        with:
+          name: wav-seek-diagnostic-copies
+          path: diagnostic-wav/
+          if-no-files-found: error
+          retention-days: 7
