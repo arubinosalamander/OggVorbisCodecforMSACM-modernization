@@ -73,7 +73,7 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
     if expected_tag != int(tag, 16):
         raise ValueError(f"{wave_path}: wrong tag {expected_tag:#06x}")
     avg_bytes, = struct.unpack_from("<I", wave_data, wave_fmt[2]+8)
-    struct.pack_into("<I", data, strf[2]+4, avg_bytes)
+    struct.pack_into("<I", data, strf[2]+8, avg_bytes)
 
     audio_bytes = sum(x[3] for x in audio) + sum(x[3] for x in junk)
     scale, old_rate, _, old_length = struct.unpack_from("<IIII", data, strh[2]+20)
