@@ -6,7 +6,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - Working branch: `development`.
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`.
-- PR head: `a3351b85524c034b9ea293903adcc259b1935ad6`; GitHub reports the PR open, non-draft, and mergeable/clean. Do not merge until explicitly authorized.
+- PR head: see the live [PR #19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19); GitHub reports it open, non-draft, and mergeable/clean. Do not merge until explicitly authorized.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
 - The original `vorbis.acm` is reference-only. ACM implementation, ACM seek experiments, and WMP-specific manual testing are deferred to a later phase and are not acceptance gates for PR #19.
 - Security hardening, dependency upgrades, and additional features are follow-on branch work after this integration candidate is promoted.
@@ -16,12 +16,12 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 | Check | Current result | Notes |
 |---|---|---|
-| Documentation check | Passed | PR run [51967857421](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857421). |
-| Tone-validator self-test | Passed | PR run [51967857347](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857347). |
-| CodeQL | Passed | Latest-head run [51968397170](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968397170): C/C++, Python, and Actions analyses succeeded. |
-| Coordinated Windows x64 | Passed (component jobs intentionally skipped) | Run [51967857480](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857480). Change detection found no product paths in the latest documentation-only delta; release-source check passed. |
-| FFmpeg 9.1 runtime | Passed; documentation-follow-up rerun in progress | Code-bearing candidate run [51967857294](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857294) passed. A redundant run after FFmpeg documentation-only edits, [51968327800](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968327800), is rebuilding the same unchanged product code. |
-| ACM experiment | Passed, informational only | Run [51967857384](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857384). Not required for PR #19 and not a claim of arbitrary-time seeking. |
+| Documentation check | Passed; latest rerun in progress | Previous PR check [51968395704](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968395704) passed; latest-head check [51968697742](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697742) is running after the final documentation alignment. |
+| Tone-validator self-test | Passed | Latest-head PR run [51968697761](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697761). |
+| CodeQL | In progress | Latest-head run [51968693914](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968693914); Python and Actions analysis started, C/C++ analysis running. |
+| Coordinated Windows x64 | Passed (component jobs intentionally skipped) | Latest-head run [51968697755](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697755). Change detection found no product paths in the documentation-only delta; release-source check passed. |
+| FFmpeg 9.1 runtime | Passed; latest documentation-follow-up rerun pending | Code-bearing candidate run [51967857294](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857294) passed. A repeat on the documentation-only follow-up, [51968327800](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968327800), and the newest follow-up run [51968697741](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697741) are redundant rebuilds of unchanged product code. |
+| ACM experiment | Deferred / informational only | It is not required for PR #19. Any workflow execution caused by the legacy experiment paths is not an acceptance gate and does not authorize ACM implementation scope. |
 
 ## Product validation already completed
 
@@ -33,9 +33,9 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Merge readiness / remaining actions
 
-1. Allow the redundant FFmpeg documentation-follow-up run 51968327800 to finish; the code-bearing candidate run 51967857294 already passed.
-2. Re-fetch PR #19 checks and mergeability after the in-progress documentation and CodeQL checks finish. Confirm no failing or pending acceptance checks remain.
-3. Confirm the PR diff and package/source provenance remain consistent. The latest docs-only changes must not be represented as new product-code qualification.
+1. Allow the latest FFmpeg documentation-follow-up run and final documentation/CodeQL checks to finish; the code-bearing product candidate has already passed its FFmpeg runtime and coordinated Windows package/FATE gates.
+2. Re-fetch PR #19 checks and mergeability. Confirm no failing or pending acceptance checks remain.
+3. Confirm the PR diff and package/source provenance remain consistent. Documentation-only changes are not new product-code qualification.
 4. After checks complete, the integration candidate is ready for explicit promotion approval. Do not merge autonomously.
 5. After promotion, create the next work branch from promoted `master` for vulnerability/dependency review and additional features. Keep ACM implementation in its own later workstream.
 
