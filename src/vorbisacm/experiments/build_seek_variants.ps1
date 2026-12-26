@@ -51,6 +51,14 @@ $probe = Join-Path $PSScriptRoot "Release\acm_seek_probe.exe"
 if (-not (Test-Path $probe)) { throw "ACM DriverProc probe not found: $probe" }
 Copy-Item $probe (Join-Path $artifacts "acm_seek_probe.exe") -Force
 
+Write-Host "Building the x86 ACM Manager comparison probe (process-local, no system registration)..."
+$managerProject = Join-Path $PSScriptRoot "acm_manager_probe.vcxproj"
+& msbuild $managerProject @probeArgs
+if ($LASTEXITCODE -ne 0) { throw "ACM Manager probe build failed with exit code $LASTEXITCODE" }
+$managerProbe = Join-Path $PSScriptRoot "Release\acm_manager_probe.exe"
+if (-not (Test-Path $managerProbe)) { throw "ACM Manager probe not found: $managerProbe" }
+Copy-Item $managerProbe (Join-Path $artifacts "acm_manager_probe.exe") -Force
+
 Write-Host "Build variants and comparison probe are ready. No driver was installed or registered."
 Get-FileHash (Join-Path $artifacts "baseline\vorbis.acm") -Algorithm SHA256
 Get-FileHash (Join-Path $artifacts "stream-start\vorbis-startreset.acm") -Algorithm SHA256
