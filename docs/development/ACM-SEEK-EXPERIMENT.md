@@ -117,7 +117,7 @@ Therefore compare three distinct things: source parser positioning, decoder-stat
 
 - The original ACM source baseline and opt-in `ACM_STREAMCONVERTF_START` variant are separate build targets. A 32-bit `DriverProc` probe now exercises synchronous open/convert/close messages without registering the DLL with the system ACM manager.
 - The manual-only workflow is configured to compare all six tags: baseline and START initial PCM must match; replay-from-byte-zero must produce no output for baseline and exactly reproduce initial PCM for the START variant. The workflow has not yet been run, so there is no behavioral result yet.
-- `ACMDM_STREAM_RESET` is not a synchronous restart mechanism and is not an accepted alternative in this experiment.
+- `ACMDM_STREAM_RESET` is not a synchronous restart mechanism and is not an accepted alternative in this experiment. The legacy HMC ACM dispatcher in `src/hmc/acmdrv.cpp` explicitly comments out its reset case; it does not implement a decoder-state reset handler.
 - The user's WAV seek failure is not yet reproduced through a controlled ACM harness; source-parser duration mapping is an independent confounding factor.
 - Next: build both variants without installing/registering either; compare sequential decode, EOS-to-byte-zero replay, and the exact seek sequence used by the affected player. Capture ACM flags, input/output lengths, source offsets and PCM alignment.
 - Keep this work outside release CI and do not change the preserved original binary.
