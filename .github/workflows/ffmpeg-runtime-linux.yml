@@ -81,9 +81,9 @@ jobs:
         run: |
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-shared --disable-static --enable-ffmpeg \
             --enable-decoder=ovcm --enable-encoder=ovcm \
-            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
-            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi \
-            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=vorbis \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=ogg \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
@@ -150,6 +150,19 @@ jobs:
             echo "REAL PCM TONE CALIBRATION PASS"
           else
             echo "REAL PCM TONE CALIBRATION FAILED (experimental; not a release gate)"
+          fi
+      - name: Compare OVCM PCM with native FFmpeg Ogg/Vorbis reference (experimental, non-gating)
+        if: ${{ !cancelled() }}
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
+        run: |
+          if python3 test-data/tools/compare_independent_ogg_reference.py \
+            --ffmpeg ffmpeg-src/ffmpeg \
+            --reference-wavs test-data/wav/ovcm-674f.wav test-data/wav/ovcm-676f.wav \
+            --decoded-wavs shared-wav-decoded-*.wav; then
+            echo "INDEPENDENT NATIVE VORBIS REFERENCE PASS"
+          else
+            echo "INDEPENDENT NATIVE VORBIS REFERENCE FAILED (experimental; not a release gate)"
           fi
       - name: Validate every shared AVI fixture (decode and PCM fidelity; continue after failures)
         env:
