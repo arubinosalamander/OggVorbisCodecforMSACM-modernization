@@ -55,8 +55,8 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
     junk = [x for x in movi_chunks if x[0] == b"JUNK"]
     audio = [x for x in movi_chunks if x[0][2:4] == b"wb"]
     if tag == "674f":
-        if len(junk) != 2 or any(data[x[2]:x[2]+4] != b"OggS" for x in junk):
-            raise ValueError(f"{path}: expected two unindexed Mode-1 Ogg header chunks")
+        if len(junk) not in (0, 2) or any(data[x[2]:x[2]+4] != b"OggS" for x in junk):
+            raise ValueError(f"{path}: expected either two unindexed Mode-1 headers or an already repaired stream")
         for _, pos, _, _ in junk:
             data[pos:pos+4] = b"01wb"
     elif junk:
@@ -84,7 +84,7 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
     struct.pack_into("<II", data, strh[2]+24, new_rate, 0)  # dwRate, dwStart
     struct.pack_into("<I", data, strh[2]+32, audio_bytes)
 
-    if tag == "674f":
+    if tag == "674f" and junk:
         entries = []
         idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
         if idx_size % 16:
