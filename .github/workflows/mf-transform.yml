@@ -11,6 +11,7 @@ on:
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - 'test-data/**'
+      - '!test-data/README.md'
       - '.github/workflows/mf-transform.yml'
   workflow_dispatch:
 permissions:
