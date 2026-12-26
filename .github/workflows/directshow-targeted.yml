@@ -65,8 +65,9 @@ jobs:
               }
             }
           }
-      - name: Cache pinned DirectShow BaseClasses
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+      - name: Restore pinned DirectShow BaseClasses
+        id: restore-directshow-baseclasses
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
         with:
           path: external/Windows-classic-samples
           key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
@@ -82,6 +83,12 @@ jobs:
           } else {
             git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
           }
+      - name: Save pinned DirectShow BaseClasses
+        if: always() && steps.restore-directshow-baseclasses.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: external/Windows-classic-samples
+          key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
       - name: Enable MSVC compiler cache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: Configure DirectShow six-tag graph tests
