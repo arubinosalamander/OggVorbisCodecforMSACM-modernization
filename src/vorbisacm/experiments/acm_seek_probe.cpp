@@ -80,7 +80,8 @@ static std::vector<uint8_t> convert(
     ACMDRVSTREAMINSTANCE& stream,
     const WaveInput& wave,
     WAVEFORMATEX& pcm_format,
-    bool require_full_input)
+    bool require_full_input,
+    size_t source_chunk_bytes)
 {
     const auto* source_format = reinterpret_cast<const WAVEFORMATEX*>(wave.format.data());
     const uint64_t capacity64 = uint64_t(source_format->nSamplesPerSec) *
@@ -91,7 +92,6 @@ static std::vector<uint8_t> convert(
     // Exercise the synchronous ACM streaming contract rather than passing the
     // entire compressed file in one conversion call. START is sent only on
     // the first chunk and END only on the final chunk.
-    constexpr size_t source_chunk_bytes = 4096;
     std::vector<uint8_t> decoded;
     size_t source_offset = 0;
     size_t conversion_calls = 0;
@@ -143,7 +143,7 @@ static std::vector<uint8_t> convert(
     if (require_full_input && source_offset != wave.data.size())
         throw std::runtime_error("driver did not consume the complete compressed input");
     std::cout << "ACM chunked conversion: chunk_bytes=" << source_chunk_bytes
-              << " calls=" << conversion_calls << " output_bytes=" << decoded.size() << "\\n";
+              << " calls=" << conversion_calls << " output_bytes=" << decoded.size() << "\n";
     return decoded;
 }
 
@@ -175,6 +175,9 @@ int main(int argc, char** argv)
         const bool expect_restart = std::string(argv[5]) == "expect-restart";
         if (!expect_restart && std::string(argv[5]) != "expect-no-restart")
             throw std::runtime_error("invalid restart expectation");
+        const size_t source_chunk_bytes = argc == 7 ? static_cast<size_t>(std::stoul(argv[6])) : 4096u;
+        if (source_chunk_bytes == 0 || source_chunk_bytes > 65536u)
+            throw std::runtime_error("chunk-bytes must be in the range 1..65536");
 
         WaveInput wave = read_wave(input_path);
         auto* source_format = reinterpret_cast<WAVEFORMATEX*>(wave.format.data());
@@ -235,14 +238,14 @@ int main(int argc, char** argv)
         }
 
         std::vector<uint8_t> initial = convert(
-            driver_proc, driver_id, driver_handle, stream, wave, pcm, true);
+            driver_proc, driver_id, driver_handle, stream, wave, pcm, true, source_chunk_bytes);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
         if (duration < 10.0 || duration > 13.0)
             throw std::runtime_error("unexpected decoded duration: " + std::to_string(duration));
 
         std::vector<uint8_t> replay = convert(
-            driver_proc, driver_id, driver_handle, stream, wave, pcm, expect_restart);
+            driver_proc, driver_id, driver_handle, stream, wave, pcm, expect_restart, source_chunk_bytes);
 
         if (expect_restart)
         {
