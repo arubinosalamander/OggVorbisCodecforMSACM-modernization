@@ -706,7 +706,7 @@ jobs:
 
   test-data-maintenance:
     needs: [detect-changes, ffmpeg-package]
-    if: (github.event_name == 'workflow_dispatch' && inputs.refresh_test_data) || (github.event_name == 'push' && github.ref == 'refs/heads/development' && contains(github.event.head_commit.message, '[refresh-test-data]'))
+    if: always() && needs.detect-changes.result == 'success' && needs.ffmpeg-package.result == 'success' && needs.detect-changes.outputs.refresh_test_data == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.refresh_test_data) || (github.event_name == 'push' && github.ref == 'refs/heads/development'))
     runs-on: windows-2022
     permissions:
       contents: write
