@@ -22,6 +22,22 @@ def chunks(start, end):
         yield name, payload, size
         pos = payload+size+(size & 1)
 
+tag = None
+for name, p, size in chunks(12, end):
+    if name == b"LIST" and data[p:p+4] == b"hdrl":
+        for hn, hb, hs in chunks(p+4, p+size):
+            if hn != b"LIST" or data[hb:hb+4] != b"strl":
+                continue
+            parts = {n: (q, z) for n, q, z in chunks(hb+4, hb+hs)}
+            h, hn = parts[b"strh"]
+            if data[h:h+4] == b"auds":
+                f, fn = parts[b"strf"]
+                tag, = struct.unpack_from("<H", data, f)
+                break
+        if tag is not None:
+            break
+assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
+
 audio_entries = []
 idx1_payload = None
 idx1_size = None
@@ -62,20 +78,31 @@ assert len(movi_audio) == len(audio_entries), (len(movi_audio), len(audio_entrie
 for movi_entry, index_entry in zip(movi_audio, audio_entries):
     assert movi_entry[1] == index_entry[1] and movi_entry[2] == index_entry[3], (movi_entry, index_entry)
 
-# Keep every audio page indexed. Mode 1 needs its identification/comment/setup
-# pages in-band; Mode 2 carries them in WAVEFORMATEX; Mode 3 reconstructs them
-# from the original WAVEFORMATEX average byte rate. The first two packets in
-# some Mode 2/3 AVIs are pseudo-CBR padding pages and are ignored by the decoder.
-header_entries = audio_entries[:2]
+# Mode 1 (674f) carries duplicate setup pages at the head of the AVI stream.
+# The DirectShow decoder reconstructs these headers from WAVEFORMATEX, so keep
+# their bytes as JUNK (not indexed audio) and exclude them from the byte clock.
+header_entries = audio_entries[:2] if tag == 0x674f else []
 header_bytes = sum(entry[3] for entry in header_entries)
-timed_audio_bytes = audio_bytes - header_bytes if tag == 0x674f else audio_bytes
+timed_audio_bytes = audio_bytes - header_bytes
 assert timed_audio_bytes > 0
 if tag == 0x674f:
-    for entry in header_entries:
-        struct.pack_into("<I", data, entry[0]+4, 0x100)  # AVIIF_NO_TIME: deliver headers without consuming stream time
+    assert len(movi_audio) >= 3
+    for pos, _, _ in movi_audio[:2]:
+        data[pos:pos+4] = b"JUNK"
+    header_index_positions = {entry[0] for entry in header_entries}
+    new_index = b"".join(
+        bytes(data[pos:pos+16])
+        for pos in range(idx1_payload, idx1_payload+idx1_size, 16)
+        if pos not in header_index_positions
+    )
+    idx1_header = bytearray(data[idx1_payload-8:idx1_payload])
+    struct.pack_into("<I", idx1_header, 4, len(new_index))
+    suffix = data[idx1_payload+idx1_size:]
+    data = data[:idx1_payload-8] + idx1_header + new_index + suffix
+    struct.pack_into("<I", data, 4, len(data)-8)
 
 found = 0
-for name, p, size in list(chunks(12, end)):
+for name, p, size in list(chunks(12, len(data))):
     if name != b"LIST" or data[p:p+4] != b"hdrl":
         continue
     for name, q, n in chunks(p+4, p+size):
