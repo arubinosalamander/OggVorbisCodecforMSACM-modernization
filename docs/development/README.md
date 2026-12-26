@@ -15,7 +15,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | CHG | Change history | Explain changes over time | User-facing release notes and notable engineering changes |
 | DES | Design | Explain stable technical decisions | Architecture, invariants, rejected alternatives, rationale |
 | EXP | Experiment | Record a bounded investigation | Hypothesis, controls, variables, method, results, conclusion |
-| CI | Continuous integration | Make automated validation reproducible | Workflow map, build/test tiers, caches, artifacts, failure triage |
+| BLD | Build system | Describe how products and dependencies are configured and built | Toolchains, CMake targets, source pins, compiler options, package assembly |\n| TST | Test strategy | Define what is tested and what constitutes evidence | Test matrix, fixture provenance, oracles, tolerances, negative cases |\n| CI | Continuous integration | Automate and operate the validation strategy | Workflow map, triggers, caches, artifacts, failure triage |
 | SEC | Security and supply chain | Track trust and distribution risks | Vulnerabilities, dependency provenance, licenses, signing, reporting |
 | USR | User documentation | Help users install and operate products | Installation, configuration, supported use, known limitations |
 
