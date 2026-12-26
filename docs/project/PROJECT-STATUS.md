@@ -51,13 +51,13 @@ These results cover the product-validation cycle, not a release publication. The
 ## CI operations correction
 
 - ACM seek experiment is manual-only as of `253aadbb3e1f3b7d2bf80589d9dd7c7b701d97e9`; its failed run 51982171605 is historical, not a product gate. WAV parser diagnostic-copy generation is also manual-only; see [CI operations](CI-OPERATIONS.md) for the workflow map.
-- Workflow trigger changes are CI changes, not product source changes. Check current PR checks after the documentation and CI updates; do not treat earlier runs as validation of the new HEAD.
+- Workflow trigger changes are CI changes, not product source changes. The workflow inventory was reviewed: ACM seek and WAV diagnostic-copy generation are manual-only; product gates remain automatic for relevant changes. At `f4b09a55e150a55e0ab6aa0f7d9a47082adbf8af`, docs and tone checks were queued; no completed result was verified. Recheck current PR checks before promotion; earlier runs do not validate the new HEAD.
 
 ## Remaining actions on development
 
 1. Product validation completed at `5fcc84a`; see current PR checks above.
 2. Recheck PR #19 head, diff and mergeability after this status update. Documentation-only changes may skip product jobs; retain the validated product-source baseline and verify no product changes.
-3. Present the validated PR for the user's merge decision. Do not merge autonomously.
+3. Check the current CI-only and documentation follow-up head and its checks, then present PR #19 for the user's merge decision. Do not merge autonomously.
 4. Keep ACM experiment repair and player-level WAV investigation deferred; neither blocks PR #19.
 
 ## Release and legal boundaries
