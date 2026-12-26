@@ -101,6 +101,8 @@ jobs:
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
       - name: Use canonical PCM test data
         run: cp test-data/wav/input.wav input.wav
+      - name: Self-test PCM fidelity diagnostics
+        run: python3 -m unittest discover -s test-data/tools -p 'test_compare_pcm_fidelity.py' -v
       - name: Validate every shared WAV fixture (continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
