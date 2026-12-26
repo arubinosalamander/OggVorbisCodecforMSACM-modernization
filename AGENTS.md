@@ -1,7 +1,7 @@
 # Repository working agreement
 
 ## Start of session
-1. Read `README.md`, then `docs/project/PROJECT-STATUS.md` (especially its top-level “Current handoff / next actions” section), then `AGENTS.md` and `docs/project/BRANCH-REGISTER.md`.
+1. Read `README.md`, the concise `docs/project/PROJECT-STATUS.md`, `AGENTS.md`, `docs/development/README.md` (document ownership/taxonomy), and `docs/project/BRANCH-REGISTER.md`. Read only the relevant component design and experiment documents for the task.
 2. Confirm the actual GitHub refs and HEAD SHAs. The expected work branch is `development`; switch all repository reads and writes to that branch before starting work. Never begin routine work on `master` or the legacy `ffmpeg-integration` branch.
 3. Check open GitHub Issues/PRs and the latest Actions runs for `development`; treat the status document as a handoff, not as a substitute for live verification.
 4. Read the relevant component design, implementation, and validation documents before changing code.
@@ -45,7 +45,7 @@
 - docs/project/CI-OPERATIONS.md: CI policy and operational procedures, not the global project tracker.
 
 ## End of session / handoff
-Update docs/project/PROJECT-STATUS.md with branch, verified commit/run IDs, current blockers, next action and outstanding user decisions. Update affected issues with evidence and link to the status file; do not duplicate the entire log. Mark stale results as historical. Record any unverified result as unverified. Keep the README entry points current. Never rely on chat memory alone.
+Update docs/project/PROJECT-STATUS.md only when branch, verified commit/run IDs, blockers, next action, or user decisions change. Keep it concise; put detailed experiment/failed-run evidence in the owning document or docs/development/history/. Update affected issues with evidence and link to the status file; do not duplicate the entire log. Mark stale results as historical. Record any unverified result as unverified. Update CHANGELOG.md only for user-visible changes. Keep README and docs indexes current. Never rely on chat memory alone.
 
 ## Reusable status template
 - Snapshot date and branch:
