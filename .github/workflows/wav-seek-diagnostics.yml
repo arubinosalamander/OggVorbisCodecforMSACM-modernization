@@ -40,7 +40,7 @@ jobs:
               out.write_bytes(dst)
               print(tag, struct.unpack_from('<I', dst, offset)[0])
           PY
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752d3646cd9
+      - uses: actions/upload-artifact@v4
         with:
           name: wav-seek-diagnostic-copies
           path: diagnostic-wav/
