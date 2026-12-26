@@ -44,6 +44,7 @@ This document defines the current operating policy for the workflows on `develop
 - The pinned Microsoft DirectShow BaseClasses source is cached by commit. `sccache` handles recompilation of BaseClasses and the DirectShow filter.
 - Cache restore/save steps should preserve successfully fetched source and compiled objects even if a later test fails. A cache hit skips eligible downloads/compilation only; configure, linking, package assembly, and tests still run.
 - Record cache hit/miss and compiler statistics in CI logs. Do not claim build-time savings until a subsequent run demonstrates cache hits for the same toolchain and source inputs.
+- Observed reuse on 2026-12-26: Linux FFmpeg run [51902473418](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902473418) reported 112 direct ccache hits / 140 cacheable calls (80%) and 28 misses. DirectShow Ninja run [51902378255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902378255) reported 59 sccache hits / 59 compile requests (100%). Windows MSYS2 package and FFmpeg source/compiler cache restore steps also succeeded in the subsequent Windows package run. These are measured results, not estimates.
 ## Historical operating record
 
 The following dated sections preserve earlier CI designs, inventories, and execution evidence. Consult the current workflow files and the policy above for today's behavior.
