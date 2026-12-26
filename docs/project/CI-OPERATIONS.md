@@ -16,7 +16,10 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regressions |
 | `.github/workflows/ffmpeg-patch-check.yml` | Automatic push-only patch application/idempotency and targeted compile checks plus manual dispatch |
 | `.github/workflows/ffmpeg-fate.yml` | Manual-only isolated FATE qualification; automatic FATE is part of release/tag validation |
-| `.github/workflows/docs-check.yml` | Markdown lint and documentation checks on relevant changes |\n| `.github/workflows/tone-validator-self-test.yml` | Validator self-test on relevant tool changes |\n| `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |\n| `.github/workflows/actions-history-audit.yml` | Read-only workflow-run/artifact retention audit |
+| `.github/workflows/docs-check.yml` | Markdown lint and documentation checks on relevant changes |
+| `.github/workflows/tone-validator-self-test.yml` | Validator self-test on relevant tool changes |
+| `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
+| `.github/workflows/actions-history-audit.yml` | Read-only workflow-run/artifact retention audit |
 | `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
 
 ## Validation scope
