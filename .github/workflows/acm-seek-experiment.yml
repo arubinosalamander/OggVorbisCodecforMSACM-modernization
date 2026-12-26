@@ -57,46 +57,50 @@ jobs:
           $failures = 0
           "ACM DriverProc comparison (no system install/registration)" | Set-Content $results
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
-            try {
-              $wav = Join-Path $root "test-data/wav/ovcm-$tag.wav"
-              $baseInitial = Join-Path $temp "${tag}-baseline-initial.pcm"
-              $baseReplay = Join-Path $temp "${tag}-baseline-replay.pcm"
-              $variantInitial = Join-Path $temp "${tag}-start-initial.pcm"
-              $variantReplay = Join-Path $temp "${tag}-start-replay.pcm"
+            $referenceHash = $null
+            foreach ($chunk in @(1024,4096,16384)) {
+              try {
+                $wav = Join-Path $root "test-data/wav/ovcm-$tag.wav"
+                $baseInitial = Join-Path $temp "${tag}-${chunk}-baseline-initial.pcm"
+                $baseReplay = Join-Path $temp "${tag}-${chunk}-baseline-replay.pcm"
+                $variantInitial = Join-Path $temp "${tag}-${chunk}-start-initial.pcm"
+                $variantReplay = Join-Path $temp "${tag}-${chunk}-start-replay.pcm"
 
-              & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart'
-              if ($LASTEXITCODE -ne 0) { throw "Baseline ACM probe failed for $tag" }
-              & $probe $variant $wav $variantInitial $variantReplay 'expect-restart'
-              if ($LASTEXITCODE -ne 0) { throw "START-reset ACM probe failed for $tag" }
+                & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart' $chunk
+                if ($LASTEXITCODE -ne 0) { throw "Baseline ACM probe failed for $tag at chunk $chunk" }
+                & $probe $variant $wav $variantInitial $variantReplay 'expect-restart' $chunk
+                if ($LASTEXITCODE -ne 0) { throw "START-reset ACM probe failed for $tag at chunk $chunk" }
 
-              $acmWave = Join-Path $artifacts "acm-baseline-$tag.wav"
-              py -3 test-data/tools/raw_pcm16_to_wav.py $baseInitial $acmWave
-              if ($LASTEXITCODE -ne 0) { throw "Could not wrap ACM PCM output for $tag" }
-              py -3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav $acmWave |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "ACM PCM fidelity comparison failed for $tag" }
+                $acmWave = Join-Path $artifacts "acm-baseline-$tag-chunk-$chunk.wav"
+                py -3 test-data/tools/raw_pcm16_to_wav.py $baseInitial $acmWave
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap ACM PCM output for $tag at chunk $chunk" }
+                py -3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav $acmWave |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "ACM PCM fidelity comparison failed for $tag at chunk $chunk" }
 
-              $baseHash = (Get-FileHash $baseInitial -Algorithm SHA256).Hash
-              $variantHash = (Get-FileHash $variantInitial -Algorithm SHA256).Hash
-              $replayHash = (Get-FileHash $variantReplay -Algorithm SHA256).Hash
-              if ($baseHash -ne $variantHash) { throw "Initial decode differs between baseline and START variant for $tag" }
-              if ($variantHash -ne $replayHash) { throw "START replay differs from initial decode for $tag" }
+                $baseHash = (Get-FileHash $baseInitial -Algorithm SHA256).Hash
+                $variantHash = (Get-FileHash $variantInitial -Algorithm SHA256).Hash
+                $replayHash = (Get-FileHash $variantReplay -Algorithm SHA256).Hash
+                if ($baseHash -ne $variantHash) { throw "Initial decode differs between baseline and START variant for $tag at chunk $chunk" }
+                if ($variantHash -ne $replayHash) { throw "START replay differs from initial decode for $tag at chunk $chunk" }
+                if ($null -eq $referenceHash) { $referenceHash = $baseHash }
+                elseif ($baseHash -ne $referenceHash) { throw "Decoded PCM differs across source chunk sizes for $tag" }
 
-              $baseBytes = (Get-Item $baseInitial).Length
-              $variantBytes = (Get-Item $variantInitial).Length
-              $baseReplayBytes = (Get-Item $baseReplay).Length
-              Add-Content $results "$tag baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
-              Write-Host "$tag baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
-              if ($baseReplayBytes -ne 0) { throw "Baseline unexpectedly replayed after EOS for $tag" }
-              Write-Host "PASS ${tag}: baseline/variant initial PCM identical; START replay identical; baseline replay empty."
-            }
-            catch {
-              $failures++
-              Add-Content $results "FAIL ${tag}: $($_.Exception.Message)"
-              Write-Host "FAIL ${tag}: $($_.Exception.Message)"
+                $baseBytes = (Get-Item $baseInitial).Length
+                $variantBytes = (Get-Item $variantInitial).Length
+                $baseReplayBytes = (Get-Item $baseReplay).Length
+                Add-Content $results "$tag chunk=$chunk baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+                Write-Host "$tag chunk=$chunk baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+                if ($baseReplayBytes -ne 0) { throw "Baseline unexpectedly replayed after EOS for $tag at chunk $chunk" }
+              }
+              catch {
+                $failures++
+                Add-Content $results "FAIL $tag chunk=$chunk - $($_.Exception.Message)"
+                Write-Host "FAIL $tag chunk=$chunk - $($_.Exception.Message)"
+              }
             }
           }
-          if ($failures -gt 0) { throw "$failures ACM tag diagnostic(s) failed; see probe-results.txt and available PCM artifacts." }
+          if ($failures -gt 0) { throw "$failures ACM chunk-size diagnostic(s) failed; see probe-results.txt and available PCM artifacts." }
       - name: Preserve ACM PCM diagnostics even on failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
