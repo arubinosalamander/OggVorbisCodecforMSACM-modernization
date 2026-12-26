@@ -111,7 +111,7 @@ jobs:
       - name: Run full DirectShow graph and A/V sync matrices
         shell: pwsh
         run: |
-          $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
+          $dll = (Resolve-Path build-dshow/vorbis_dshow.dll).Path
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
           $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
