@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current hand-off
 
 - Working branch: `development`.
-- Implementation HEAD at PR #19 validation: `ba6b81af6bf3a60410e78223b86396526cc35806`. This status-only follow-up does not change product code.
+- Branch tip at this hand-off: `10a6999538d635429346f0cdcab4e99a57ea29e9`. Last ACM decoder implementation change: `ebf31adf16717ada4df4dc976a3c35b2c3432e8a` (queued-packet drain before Ogg pageout/EOS). PR #19 base synchronization merge: `9deba4810f9e71b77af4bc6819425db753c2c727`.
 - Product scope: MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM source/binary remain reference-only; ACM variants are opt-in experiments and are never installed or packaged.
 - Canonical `test-data/` WAV/AVI fixtures and manifest remain immutable during ordinary tests.
 - User-observed acceptance target: WAV playback works but WAV seeking is problematic; AVI playback and seeking work in the tested player.
