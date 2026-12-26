@@ -1,6 +1,6 @@
 param(
-    [string]$PlatformToolset = "v140",
-    [string]$WindowsTargetPlatformVersion = "8.1"
+    [string]$PlatformToolset = "v143",
+    [string]$WindowsTargetPlatformVersion = "10.0.22621.0"
 )
 
 $ErrorActionPreference = "Stop"
