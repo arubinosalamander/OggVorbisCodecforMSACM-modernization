@@ -1,9 +1,9 @@
 # Coordinated three-product release design
 
-Status: Coordinated three-product release architecture. The v0.1.1 GitHub prerelease is published; replacement assets are deferred until corrected packages pass CI and inspection. Alpha 5 release notes are retained as an unpublished historical draft, not as the current release notes.
+Status: Coordinated three-product release architecture. The v0.1.1 GitHub prerelease is published. Its tag is immutable; any replacement asset operation must use binaries built from that exact tag commit. If corrected source has advanced, publish under a newly approved version instead. Alpha 5 remains an unpublished historical draft.
 Release source branch: `master` (release/entry-point branch).
 Active work branch: `development`; current published preview: `v0.1.1`.
-Next publication action: validate the corrected three-package candidate, inspect all ZIPs, then replace v0.1.1 assets only after verification.
+Next publication action: complete current-head validation and ZIP inspection, then determine whether the approved candidate is source-identical to v0.1.1 or requires a new version. Do not overwrite v0.1.1 assets or move its tag without explicit approval.
 
 ## 0. Repository startup and branch roles
 
@@ -71,7 +71,7 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 ## 6. Version and publication rules
 
-`v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. The coordinated three-product preview `v0.1.1` is already published. Do not create or move its tag. The current task is to validate corrected packages from the reviewed `development` changes, inspect all three ZIPs, and replace the existing v0.1.1 release assets only after the complete gate succeeds. Preserve the existing assets until replacement artifacts are verified.
+`v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. The coordinated three-product preview `v0.1.1` is already published. Do not create or move its tag. The current `development` candidate has advanced beyond the release tag; therefore binaries built from the current candidate are not eligible to replace v0.1.1 assets. First determine the exact source commit for the intended binaries. Same-tag asset replacement is permitted only for binaries built from the tag's exact commit and after explicit approval. Otherwise select a new unused version, promote the reviewed source, run the complete gate, inspect all three ZIPs, and obtain explicit publication approval. Preserve existing assets until any approved replacement artifacts are verified.
 
 After publication, verify the workflow conclusion and the exact three asset names, download each ZIP, inspect its manifest and file list, and test extraction/use. If a release workflow fails, fix the source on `master` and use a new incremented tag; never move or reuse a published tag.
 
@@ -158,10 +158,6 @@ The DirectShow package also includes the Microsoft DirectShow BaseClasses MIT li
 
 The Windows FFmpeg package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for speaker playback; the bundled SDL2 Windows configuration includes WASAPI and DirectSound audio drivers, selectable with `SDL_AUDIODRIVER`. FFmpeg enables DirectShow capture, HTTP/HTTPS/TCP/UDP/RTP/RTSP/SDP input, and native Ogg/Vorbis decoding. CI checks the SDL2 backend build flags and protocol/demuxer/decoder registration, then exercises FFplay with SDL's dummy audio backend. Physical speaker playback and actual capture-device operation remain Windows hardware acceptance tests documented in `../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md`. Upstream n9.1 `libavdevice` has no Windows `dsound`/`wasapi` output muxer and no SDL output muxer; these are not standard configure switches. The correct stock live playback command is `ffplay.exe -i ...`, with SDL audio backend selection through `SDL_AUDIODRIVER`, not `ffmpeg.exe -f dsound/wasapi`.
 
-## Alpha 5 release scope amendment — 2026-12-26
+## Historical Alpha 5 scope note
 
-The active release target is **Alpha 5 (v0.1.0-alpha.5)**, as explicitly identified by the user after multiple withdrawn near-release attempts. This supersedes the provisional Alpha 3 note at the top of this document. The three-package release architecture remains unchanged.
-
-For this Alpha 5 candidate, physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance are deferred and are **not qualification gates**. The user's confirmed MPC-HC, MPC-BE, and WMP 32/64-bit DirectShow playback is accepted as the manual host evidence. Do not require exhaustive player compatibility or player-specific seek equivalence; document those as known limitations. Do not add tests of the historical ACM driver: it is not a maintained product.
-
-The release still requires the automated three-package/FATE/assembly pipeline and exact ZIP inspection on the final release candidate, plus the independent LGPL 2.1 and bundled-dependency compliance review tracked in issue #10. The active work branch is `development`; promote the validated candidate to release-only `master` through a history-preserving merge before creating the release tag. The intended tag is v0.1.0-alpha.5, subject to confirming it is unused. No merge, tag, or publication is authorized merely by this scope amendment.
+The previous Alpha 5 scope amendment is retained in `docs/releases/v0.1.0-alpha.5.md` as an unpublished historical draft. It is not the current release target. The currently published preview is v0.1.1; the next version and any replacement/publication operation require an explicit decision after source/tag alignment and validation.
