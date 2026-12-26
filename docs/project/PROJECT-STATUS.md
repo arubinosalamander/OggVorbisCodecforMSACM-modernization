@@ -4,7 +4,8 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current integration target
 
-- Working branch: `development`.
+- Working branch: `development` (current HEAD `c71b8c1634a526e7b7b497a44c514b51ef9a8cc1`).
+- Branch hygiene correction: `backup/pre-directshow-asc-s-2026-12-27` was created without authorization and without a registry plan. It was verified as an exact duplicate of the then-current `development` HEAD (`a6c7ccc12c3640bee00216f7fa51464074c2d553`), with no PR targeting it. Its disposition is recorded as `pending-delete` in `BRANCH-REGISTER.md`; deletion requires explicit approval for that exact ref. No implementation work was moved off `development`.
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`.
 - PR head: see the live [PR #19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19); GitHub reports it open, non-draft, and mergeable/clean. Do not merge until explicitly authorized.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
@@ -16,7 +17,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 | Check | Current result | Notes |
 |---|---|---|
-| Documentation check | Passed; latest rerun in progress | Previous PR check [51968395704](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968395704) passed; latest-head check [51968697742](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697742) is running after the final documentation alignment. |
+| Documentation check | Queued on corrective registry commit | Latest `development` docs-only check [51980205949](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980205949) is queued for commit `c71b8c1634a526e7b7b497a44c514b51ef9a8cc1`. |
 | Tone-validator self-test | Passed | Latest-head PR run [51968697761](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697761). |
 | CodeQL | In progress | Latest-head run [51968693914](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968693914); Python and Actions analysis started, C/C++ analysis running. |
 | Coordinated Windows x64 | Passed (component jobs intentionally skipped) | Latest-head run [51968697755](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968697755). Change detection found no product paths in the documentation-only delta; release-source check passed. |
