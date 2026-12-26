@@ -25,23 +25,22 @@ strh = None
 strf = None
 idx1_audio_count = None
 idx1_audio_bytes = None
+idx1_timed_bytes = None
+idx1_audio_flags = []
 movi_audio_chunks = 0
 movi_audio_bytes = 0
+movi_audio_sizes = []
 
 def count_audio_chunks(start, end):
-    count = 0
-    total_bytes = 0
+    sizes = []
     for name, payload, size in chunks(start, end):
         if name == b"LIST":
             kind = data[payload:payload + 4]
             if kind == b"rec ":
-                nested_count, nested_bytes = count_audio_chunks(payload + 4, payload + size)
-                count += nested_count
-                total_bytes += nested_bytes
+                sizes.extend(count_audio_chunks(payload + 4, payload + size))
         elif name[2:4] == b"wb":
-            count += 1
-            total_bytes += size
-    return count, total_bytes
+            sizes.append(size)
+    return sizes
 
 for name, payload, size in chunks(12, riff_end):
     if name == b"LIST":
@@ -55,12 +54,17 @@ for name, payload, size in chunks(12, riff_end):
                         elif sname == b"strf":
                             strf = data[spayload:spayload + ssize]
         elif kind == b"movi":
-            movi_audio_chunks, movi_audio_bytes = count_audio_chunks(payload + 4, payload + size)
+            movi_audio_sizes = count_audio_chunks(payload + 4, payload + size)
+            movi_audio_chunks = len(movi_audio_sizes)
+            movi_audio_bytes = sum(movi_audio_sizes)
     elif name == b"idx1":
         assert size % 16 == 0, size
         audio_entries = [pos for pos in range(payload, payload + size, 16) if data[pos + 2:pos + 4] == b"wb"]
         idx1_audio_count = len(audio_entries)
-        idx1_audio_bytes = sum(struct.unpack_from("<I", data, pos+12)[0] for pos in audio_entries)
+        idx1_audio_flags = [struct.unpack_from("<I", data, pos+4)[0] for pos in audio_entries]
+        idx1_audio_sizes = [struct.unpack_from("<I", data, pos+12)[0] for pos in audio_entries]
+        idx1_audio_bytes = sum(idx1_audio_sizes)
+        idx1_timed_bytes = sum(size for flags, size in zip(idx1_audio_flags, idx1_audio_sizes) if not (flags & 0x100))
 
 assert strh is not None and len(strh) >= 56
 assert strf is not None and len(strf) >= 18
@@ -76,6 +80,13 @@ assert sample_size == 0, ("OVCM AVI must use variable-size stream samples", samp
 duration = length * scale / rate
 assert 10.0 <= duration <= 13.0, (length, scale, rate, duration)
 assert movi_audio_chunks == idx1_audio_count, (movi_audio_chunks, idx1_audio_count)
-assert movi_audio_bytes == length, (movi_audio_bytes, length)
-assert idx1_audio_bytes == length, (idx1_audio_bytes, length)
-print(f"OVCM AVI {hex(tag)}: nBlockAlign=1, {movi_audio_chunks} indexed audio pages, {length} audio bytes, duration={duration:.3f}s")
+header_bytes = sum(movi_audio_sizes[:2]) if tag == 0x674f else 0
+if tag == 0x674f:
+    assert idx1_audio_flags[:2] == [0x100, 0x100], idx1_audio_flags[:2]
+    assert not any(flags & 0x100 for flags in idx1_audio_flags[2:])
+else:
+    assert not any(flags & 0x100 for flags in idx1_audio_flags)
+timed_audio_bytes = movi_audio_bytes - header_bytes
+assert movi_audio_bytes == idx1_audio_bytes, (movi_audio_bytes, idx1_audio_bytes)
+assert idx1_timed_bytes == length == timed_audio_bytes, (idx1_timed_bytes, length, timed_audio_bytes)
+print(f"OVCM AVI {hex(tag)}: nBlockAlign=1, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} timed bytes, {header_bytes} no-time header bytes, duration={duration:.3f}s")
