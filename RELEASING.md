@@ -54,7 +54,7 @@ The current published release is [v0.1.1](https://github.com/arubinosalamander/O
 1. Identify the exact source commit represented by the intended binaries.
 2. Confirm whether the operation is a same-tag asset replacement (only if binaries exactly match the existing tag) or a new version release (if source has advanced).
 3. Run all applicable gates against that exact commit and inspect all three ZIPs, manifests, DLL imports, corresponding source, and license/NOTICE contents.
-4. Obtain explicit approval for the exact version/tag and publication action.
+4. Obtain explicit approval for the exact version/tag and publication action. Issue #10's request for independent external LGPL/dependency review was declined and closed; do not claim an independent legal opinion or blanket compliance clearance.
 5. Never move a published tag, overwrite assets before replacement artifacts are verified, or publish a partial package set.
 
 The required assets are:
