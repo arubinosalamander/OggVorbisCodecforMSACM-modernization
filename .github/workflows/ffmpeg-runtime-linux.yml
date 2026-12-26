@@ -15,6 +15,15 @@ on:
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'ffmpeg/**'
+      - 'test-data/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/ffmpeg-runtime-linux.yml'
   workflow_dispatch:
 
 permissions:
