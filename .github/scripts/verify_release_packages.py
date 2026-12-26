@@ -22,7 +22,7 @@ PACKAGES = {
     },
     "vorbis-directshow-x64.zip": {
         "required": {
-            "vorbis_dshow.dll", "README.txt", "install.ps1", "uninstall.ps1",
+            "vorbis_dshow.dll", "vorbis_dshow_asc_s.dll", "README.txt", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
             "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
@@ -126,6 +126,11 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("DirectShow manifest does not identify the required VC++ x64 runtime")
             if manifest.get("baseclasses_commit") != "434f6002bdf9cf9829406c3ff2b33387982d6168":
                 fail("DirectShow manifest does not identify the pinned BaseClasses revision")
+            if manifest.get("decoder_variants") != [
+                {"dll": "vorbis_dshow.dll", "clsid": "8c6c71a1-9c7b-4f2a-915d-366a2f704311", "mode": "baseline"},
+                {"dll": "vorbis_dshow_asc_s.dll", "clsid": "6d4a2f91-3b87-4e12-a56c-718e229d40b3", "mode": "ASC_S"},
+            ]:
+                fail("DirectShow manifest does not inventory both decoder variants and CLSIDs")
             if names != spec["required"]:
                 fail(f"DirectShow package has unexpected files: {', '.join(sorted(names - spec['required']))}")
 
