@@ -82,7 +82,7 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
     duration = old_length * scale / old_rate
     audio_count = len(audio) + len(junk)
     packet_scale = 1000
-    new_rate = round(audio_count * packet_scale * scale / duration)
+    new_rate = round(audio_count * packet_scale / duration)
     struct.pack_into("<IIII", data, strh[2]+20, packet_scale, new_rate, 0, audio_count)
 
     if tag == "674f" and junk:
