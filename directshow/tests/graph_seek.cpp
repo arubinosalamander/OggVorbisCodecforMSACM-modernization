@@ -517,7 +517,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         HRESULT graph_current_before_hr=seek->GetCurrentPosition(&graph_current_before);
         HRESULT graph_stop_before_hr=seek->GetStopPosition(&graph_stop_before);
         IMediaSeeking* splitter_seek=nullptr;
-        HRESULT splitter_qi=split->QueryInterface(IID_PPV_ARGS(&splitter_seek));
+        HRESULT splitter_qi=split ? split->QueryInterface(IID_PPV_ARGS(&splitter_seek)) : E_NOINTERFACE;
         HRESULT splitter_time_format_hr=SUCCEEDED(splitter_qi)
             ? splitter_seek->SetTimeFormat(&TIME_FORMAT_MEDIA_TIME) : E_NOINTERFACE;
         REFERENCE_TIME splitter_duration=0, splitter_stop_before=0;
