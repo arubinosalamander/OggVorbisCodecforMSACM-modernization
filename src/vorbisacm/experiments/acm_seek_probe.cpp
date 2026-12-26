@@ -165,7 +165,7 @@ int main(int argc, char** argv)
 {
     if (argc != 6 && argc != 7 && argc != 8)
     {
-        std::cerr << "Usage: acm_seek_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> <expect-restart|expect-no-restart> [chunk-bytes]\n";
+        std::cerr << "Usage: acm_seek_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> <expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes]\n";
         return 2;
     }
 
