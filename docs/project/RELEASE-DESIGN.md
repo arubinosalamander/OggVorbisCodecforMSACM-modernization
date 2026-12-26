@@ -16,7 +16,7 @@ Every coordinated release contains exactly three independently installable/downl
 | Asset | Product | Required contents |
 |---|---|---|
 | `vorbis-mf-transform-x64.zip` | Media Foundation Transform / CLI | MFT DLL, CLI tools, install/uninstall scripts, README, manifests, required license/attribution notices |
-| `vorbis-directshow-x64.zip` | DirectShow filter | Filter DLL, install/uninstall scripts, README, manifests, required BaseClasses/project/codec notices |
+| `vorbis-directshow-x64.zip` | Two independently selectable DirectShow filters | Baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll` with separate CLSIDs, install/uninstall scripts, README, manifests, required BaseClasses/project/codec notices |
 | `vorbis-ffmpeg-x64.zip` | FFmpeg 9.1 integration | FFmpeg executables and shared runtime DLLs, OVCM bridge, usage/compatibility docs, manifest, exact patched corresponding-source archive, patch/configure provenance, required dependency licenses |
 
 Keep packages separate; they have different host dependencies and installation/registration behavior. Do not include canonical test fixtures, CI logs, build trees, debug outputs, or experimental ACM binaries.
