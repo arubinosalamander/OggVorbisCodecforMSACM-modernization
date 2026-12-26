@@ -32,7 +32,7 @@ For each of the six WAVE tags, the workflow:
 3. Sends a second conversion sequence from byte zero to the same still-open stream instance with START and END.
 4. Requires the baseline to remain at EOS (zero replay bytes) and the START variant to reproduce the initial PCM exactly.
 
-The complete bounded-output regression matrix passed in [run 51928466787](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928466787).
+The complete bounded-output regression matrix passed in [run 51928466787](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928466787) and the subsequent rerun [51929099832](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51929099832).
 
 The direct-DriverProc probe isolates driver-level state. The ACM Manager probe verifies the public synchronous `acmStream*` call path for the tested sequential and byte-zero replay sequences. Neither test exercises an affected player's source parser, arbitrary nonzero seeking, or Vorbis preroll from an arbitrary Ogg page. Those require separate tests.
 
