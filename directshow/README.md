@@ -35,7 +35,7 @@ The package contains two independently registered DirectShow filters:
 | DLL | CLSID | Seek behavior |
 | --- | --- | --- |
 | `vorbis_dshow.dll` | `8c6c71a1-9c7b-4f2a-915d-366a2f704311` | Existing baseline: preserves decoder state on Stop/Run resume and resets the existing decoder's Ogg/Vorbis transport and synthesis state on a non-resume NewSegment. |
-| `vorbis_dshow_asc_s.dll` | `6d4a2f91-3b87-4e12-a56c-718e229d40b3` | ASC_S: preserves true Stop/Run resume, but on a non-resume NewSegment destroys the decoder object and lazily reconstructs codec setup on the next input, then performs the existing Vorbis preroll and granule-aligned trim. |
+| `vorbis_dshow_asc_s.dll` | `6d4a2f91-3b87-4e12-a56c-718e229d40b3` | ASC_S: preserves true Stop/Run resume. On a non-resume NewSegment, Modes 2/3 destroy the decoder object and lazily reconstruct setup from WAVEFORMATEX on the next input; Mode 1 retains its parsed in-band setup and rebuilds transport/synthesis state in place because a random seek no longer carries the original header pages. Both paths perform Vorbis preroll and granule-aligned trimming. |
 
 ASC_S is an implementation analogue of the restart intent behind `ACM_STREAMCONVERTF_START`; it does not pass that ACM flag to DirectShow and does not claim to reproduce the ACM API's exact call semantics. A decoder restart alone is not sufficient for arbitrary Vorbis seeking: source delivery must include a usable earlier Ogg page and the filter must decode preroll before the requested segment boundary.
 
