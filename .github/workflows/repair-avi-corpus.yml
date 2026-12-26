@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/repair-avi-corpus.yml'
       - 'test-data/tools/repair_avi_corpus.py'
+      - 'test-data/tools/validate_test_data.py'
 
 permissions:
   contents: write
