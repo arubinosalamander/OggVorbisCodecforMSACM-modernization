@@ -8,6 +8,7 @@
 - [ ] Documentation
 - [ ] Test-data / corpus maintenance
 - [ ] Release / packaging
+- [ ] Security / dependency / supply chain
 
 ## Summary
 
@@ -26,6 +27,7 @@
 - [ ] Test data / corpus (`test-data/`)
 - [ ] Documentation / repository policy
 - [ ] CI / build / packaging
+- [ ] Security / dependency / license / provenance
 - [ ] Legacy reference only (`legacy/`, `src/vorbisacm/`, `src/hmc/`)
 
 <!-- Mark every affected area. For documentation-only changes, say so explicitly. -->
@@ -44,6 +46,7 @@
 | FFmpeg / FATE (if applicable) | | |
 | Test-data integrity (if applicable) | | |
 | Other manual checks | | |
+| Security / dependency / license checks (if applicable) | | |
 
 - [ ] Tests passed
 - [ ] Tests failed (describe below)
@@ -65,7 +68,9 @@
 
 - [ ] Component README / design docs updated
 - [ ] `AGENTS.md` or repository policy updated (if workflow/rules changed)
-- [ ] `docs/project/PROJECT-STATUS.md` updated when project status/evidence changed
+- [ ] `docs/project/PROJECT-STATUS.md` updated when current status/evidence/next action changed
+- [ ] Canonical design/experiment document updated under `docs/development/` (if applicable)
+- [ ] `CHANGELOG.md` updated for user-visible changes (otherwise not applicable)
 - [ ] Related issue updated with outcome/evidence
 - [ ] No documentation update needed (explain why)
 
