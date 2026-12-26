@@ -38,7 +38,7 @@ The Linux FFmpeg runtime workflow runs two non-gating diagnostics on full sequen
 - `check_tone_fidelity.py` checks the known left/right tone content and cross-channel leakage.
 - `compare_pcm_fidelity.py` reports MAE, RMSE, correlation, RMS levels, and frame-count differences against `wav/input.wav`.
 
-These reports do not replace independent listening tests and are not release gates. The ACM experiment uses `raw_pcm16_to_wav.py` to wrap raw DriverProc output before running the same PCM comparison. Keep these diagnostics separate from random-access seek correctness.
+These reports do not replace independent listening tests and are not release gates. DirectShow's duration-normalized WAVE copies are only parser/seek-mechanics fixtures: changing `nAvgBytesPerSec` can also change decoder behavior (observed for 674f and 6751). Do not use those copies for audio-fidelity conclusions; unchanged canonical WAVs are separately decoded and compared with the source PCM. The ACM experiment uses `raw_pcm16_to_wav.py` to wrap raw DriverProc output before running the same PCM comparison. Keep these diagnostics separate from random-access seek correctness.
 
 ## Regenerating the corpus
 
