@@ -135,7 +135,7 @@ rundll32.exe setupapi,InstallHinfSection DefaultInstall 132 %25InstallInf%25
       <Outputs>$(ProjectDir)\$(TargetFileName);%(Outputs)</Outputs>
     </CustomBuildStep>
     <Link>
-      <OutputFile>$(OutDir)vorbis.acm</OutputFile>
+      <OutputFile>$(OutDir)$(TargetName).acm</OutputFile>
       <Version>4.0</Version>
       <ModuleDefinitionFile>$(ProjectName).def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
