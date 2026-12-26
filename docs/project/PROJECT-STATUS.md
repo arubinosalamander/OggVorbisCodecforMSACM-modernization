@@ -4,8 +4,8 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current integration target
 
-- Working branch: `development` (verified HEAD: `815c6a9c4ce8b7dcb95e2c891727530c95e5eabf`).
-- Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. GitHub currently reports it open and unmerged.
+- Working branch: `development` (verified HEAD: `6caf398cf0ffa66ad1fb54b481e9d748c5d2ccbe`).
+- Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. At the latest check it is open, unmerged, and mergeable.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
 - All active development, including both DirectShow variants, remains on `development`. Do not create a separate DirectShow development branch.
 - DirectShow scope is exactly two independently selectable filters: baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`. This is a two-target build from the same source tree, not two branch lines.
@@ -32,11 +32,11 @@ Latest checks observed for `815c6a9c4ce8b7dcb95e2c891727530c95e5eabf` on PR #19:
 
 | Check | Current result | Notes |
 |---|---|---|
-| Coordinated Windows x64 release and validation | Pending | [Run 51980237863](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237863). This is the integrated validation gate relevant to the two DirectShow targets. |
-| Documentation check | Passed | [Run 51980237887](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237887). |
-| Experimental tone validator self-test | Passed | [Run 51980237980](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237980). |
-| ACM seek experiment | Failed; non-gating | [Run 51980237891](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237891). The ACM variant build completed, but the experiment script failed because the expected `ReleaseStartReset/vorbis-startreset.acm` output was not found. This is isolated ACM research, not a DirectShow failure and not an acceptance gate for the two DirectShow filters. |
-| FFmpeg 9.1 runtime integration | In progress | [Run 51980237874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237874). |
+| Coordinated Windows x64 release and validation | Pending | Latest documentation-follow-up PR run [51981260949](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260949). This is the integrated validation gate relevant to the two DirectShow targets. |
+| Documentation check | Queued | Latest PR run [51981260985](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260985); latest push run [51981256763](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981256763). |
+| Experimental tone validator self-test | Queued | Latest PR run [51981260954](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260954). |
+| ACM seek experiment | Queued; non-gating | Latest PR run [51981260959](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260959). The previous run [51980237891](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237891) failed because the expected `ReleaseStartReset/vorbis-startreset.acm` output was not found. This is isolated ACM research, not a DirectShow failure and not an acceptance gate for the two DirectShow filters. |
+| FFmpeg 9.1 runtime integration | Pending | Latest PR run [51981261022](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981261022). The prior run [51980237874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237874) completed successfully. |
 
 Do not describe the PR as fully green while the coordinated Windows and FFmpeg checks are pending/in progress.
 
