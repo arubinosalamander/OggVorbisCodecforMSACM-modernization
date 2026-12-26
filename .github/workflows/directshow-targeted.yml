@@ -1,6 +1,16 @@
 name: DirectShow targeted Windows x64
 
 on:
+  push:
+    branches: [development]
+    paths:
+      - 'directshow/**'
+      - 'mf-transform/include/**'
+      - 'mf-transform/cmake/**'
+      - 'test-data/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/directshow-targeted.yml'
   workflow_dispatch:
 
 permissions:
