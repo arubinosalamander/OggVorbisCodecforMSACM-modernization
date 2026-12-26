@@ -76,7 +76,8 @@ static std::vector<uint8_t> convert(
     HDRVR driver_handle,
     ACMDRVSTREAMINSTANCE& stream,
     const WaveInput& wave,
-    WAVEFORMATEX& pcm_format)
+    WAVEFORMATEX& pcm_format,
+    bool require_full_input)
 {
     const auto* source_format = reinterpret_cast<const WAVEFORMATEX*>(wave.format.data());
     const uint64_t capacity64 = uint64_t(source_format->nSamplesPerSec) *
@@ -98,7 +99,7 @@ static std::vector<uint8_t> convert(
         reinterpret_cast<LPARAM>(&stream), reinterpret_cast<LPARAM>(&header));
     if (result != MMSYSERR_NOERROR)
         throw std::runtime_error("ACMDM_STREAM_CONVERT failed: " + std::to_string(result));
-    if (header.cbSrcLengthUsed != header.cbSrcLength)
+    if (require_full_input && header.cbSrcLengthUsed != header.cbSrcLength)
         throw std::runtime_error("driver did not consume the complete compressed input");
 
     output.resize(header.cbDstLengthUsed);
@@ -192,14 +193,14 @@ int main(int argc, char** argv)
         }
 
         std::vector<uint8_t> initial = convert(
-            driver_proc, driver_id, driver_handle, stream, wave, pcm);
+            driver_proc, driver_id, driver_handle, stream, wave, pcm, true);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
         if (duration < 10.0 || duration > 13.0)
             throw std::runtime_error("unexpected decoded duration: " + std::to_string(duration));
 
         std::vector<uint8_t> replay = convert(
-            driver_proc, driver_id, driver_handle, stream, wave, pcm);
+            driver_proc, driver_id, driver_handle, stream, wave, pcm, expect_restart);
 
         if (expect_restart) {
             if (replay != initial)
