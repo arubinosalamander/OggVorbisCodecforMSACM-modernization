@@ -9,7 +9,13 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 - Current branch: `development`. Product-code validation HEAD: `8b6673b7084fae1f09139d0a6b8cacaa4d4a0c8b`; subsequent commits in this hand-off are documentation-only and do not change product sources or canonical fixtures. Last ACM decoder implementation change: `ebf31adf16717ada4df4dc976a3c35b2c3432e8a` (queued-packet drain before Ogg pageout/EOS). PR #19 base synchronization merge: `9deba4810f9e71b77af4bc6819425db753c2c727`. PR #19 remains open, unmerged, and mergeable/clean.
 - Product scope: MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM source/binary remain reference-only; ACM variants are opt-in experiments and are never installed or packaged.
 - Canonical `test-data/` WAV/AVI fixtures and manifest remain immutable during ordinary tests.
-- User-observed acceptance target: WAV playback works but WAV seeking is problematic; AVI playback and seeking work in the tested player.
+- User-observed baseline: WAV seeking problems were previously reported; the new WMP 32-bit test of canonical `ovcm-6770.wav` succeeded at ~6 s (12 s duration). This does not establish behavior for other tags or the selected codec.
+
+## Manual WMP observation
+
+- User report: Windows Media Player 12.0.26100.10248, 32-bit; canonical `test-data/wav/ovcm-6770.wav`, sequential playback OK, displayed duration 00:12, seek to ~6 s OK, audio normal afterward, no error.
+- Baseline only: no API/module trace was captured, so ACM selection and PCM fidelity are not established. No development driver was installed or registered.
+- Next discriminating comparison: repeat with unchanged `test-data/wav/ovcm-6751.wav` (non-plus tag), recording displayed duration and whether a seek to ~6 s is possible. Stop if playback fails; no conversion or configuration changes. Compare with 6770 before deciding whether a detailed trace is needed.
 
 ## Verified state
 
@@ -57,7 +63,7 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 ## Next actions
 
 1. PR #19 required checks are green on head `8b6673b7084fae1f09139d0a6b8cacaa4d4a0c8b`; keep the PR open and do not merge it without explicit approval.
-2. Reproduce nonzero seeks in WMP using the unchanged canonical WAV/AVI fixtures. CI has now reconfirmed byte-zero rewind/restart through both DriverProc and the process-local ACM Manager, but does not emulate a nonzero file offset. Follow [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md) and fill in the [PLAYER-SEEK-TRACE-MANIFEST.md](../development/PLAYER-SEEK-TRACE-MANIFEST.md) to capture ACM API arguments and file-read offsets independently, then correlate timestamps. Do not install or register an experimental driver.
+2. Compare canonical non-plus `ovcm-6751.wav` with the successful WMP `ovcm-6770.wav` baseline. If the difference reproduces, use [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md) and [PLAYER-SEEK-TRACE-MANIFEST.md](../development/PLAYER-SEEK-TRACE-MANIFEST.md) to capture ACM API arguments and file-read offsets independently, then correlate timestamps. CI byte-zero replay does not emulate nonzero seeking. Do not install or register an experimental driver.
 3. Monitor the required native-Vorbis reference comparison for cross-version stability. It currently passes all six tags with system FFmpeg 7.1.5 and pinned FFmpeg 9.1; the tone validator remains a separate non-gating spectral channel-ownership/crosstalk check.
 4. Obtain legal review or explicit rights-holder permission for distribution of modified ACM-derived binaries. The original ACM attribution notice alone does not establish derivative-distribution permission.
 5. Preserve the existing v0.1.1 assets and obtain explicit approval before any new release, tag, or asset replacement.
