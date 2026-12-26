@@ -108,30 +108,69 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 
 	// 読み込み、解析、書き出しループ
 	while(!(dwFlags&DECODE_FLAGS_EOS)) {
-		int result = 0;
+		// Drain PCM already produced before reading or parsing more input.
 		if(0<cbDstLengthUsed) {
-			TRACE("Continue Writing: %u/%u\n",cbDstLengthUsed,0);
-			goto continue_write;
+			while(1) {
+				DWORD cbWrote = WriteData(padsi,padsh);
+				if(padsh->cbDstLength==padsh->cbDstLengthUsed) {
+					goto carry_write;
+				}
+				if(cbWrote==0) {
+					break;
+				}
+			}
+			continue;
 		}
 		if(0<cbSrcLengthUsed) {
-			TRACE("Continue Reading: %u/%u\n",cbSrcLengthUsed,0);
-			goto continue_read;
-		}
-		result = ogg_sync_pageout(&oy,&og);
-		if(result==0) {
-			// END means no more input, not that all already-buffered Ogg pages
-			// have been consumed. Drain the sync buffer before declaring EOS.
-			if(dwFlags & DECODE_FLAGS_EOF) {
-				dwFlags |= DECODE_FLAGS_EOS;
-				break;
-			}
-		continue_read:
 			DWORD cbRead = ReadData(padsi,padsh);
 			if(cbRead==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
 				if(padsh->fdwConvert & ACM_STREAMCONVERTF_END) {
 					dwFlags |= DECODE_FLAGS_EOF;
 				} else {
-					goto carry_read;		// 読み込み持ち越し
+					goto carry_read;
+				}
+			}
+			continue;
+		}
+
+		// Drain packets already queued by ogg_stream_pagein before asking
+		// the sync layer for another page. Otherwise a full destination buffer
+		// can return from this callback with packets still queued in os; at EOF
+		// those packets must be decoded before EOS is declared.
+		int result = ogg_stream_packetout(&os,&op);
+		if(result==1) {
+			if(vorbis_synthesis(&vb,&op)==0) {
+				vorbis_synthesis_blockin(&vd,&vb);
+			}
+			while(1) {
+				DWORD cbWrote = WriteData(padsi,padsh);
+				if(padsh->cbDstLength==padsh->cbDstLengthUsed) {
+					goto carry_write;
+				}
+				if(cbWrote==0) {
+					break;
+				}
+			}
+			continue;
+		}
+		if(result<0) {
+			continue; // missing or corrupt data at this packet position
+		}
+
+		result = ogg_sync_pageout(&oy,&og);
+		if(result==0) {
+			// Do not declare EOS until both the sync buffer and logical
+			// packet queue have been drained.
+			if(dwFlags & DECODE_FLAGS_EOF) {
+				dwFlags |= DECODE_FLAGS_EOS;
+				break;
+			}
+			DWORD cbRead = ReadData(padsi,padsh);
+			if(cbRead==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
+				if(padsh->fdwConvert & ACM_STREAMCONVERTF_END) {
+					dwFlags |= DECODE_FLAGS_EOF;
+				} else {
+					goto carry_read;
 				}
 			}
 			continue;
@@ -143,29 +182,7 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 			}
 			continue;
 		}
-		ogg_stream_pagein(&os,&og);	// can safely ignore errors at this point
-		while(1) {
-			result = ogg_stream_packetout(&os,&op);
-			if(result==0) {
-				break;		// need more data
-			}
-			if(result<0) {
-				continue;	// missing or corrupt data at this page position
-			}
-			if(vorbis_synthesis(&vb,&op)==0) {
-				vorbis_synthesis_blockin(&vd,&vb);
-			}
-		continue_write:
-			while(1) {		// 単一ページRAWPCM展開
-				DWORD cbWrote = WriteData(padsi,padsh);
-				if(padsh->cbDstLength==padsh->cbDstLengthUsed) {
-					goto carry_write;
-				}
-				if(cbWrote==0) {
-					break;
-				}
-			}
-		}
+		ogg_stream_pagein(&os,&og); // queued packets are drained at the top of the next iteration
 	}
 
  carry_read:
