@@ -73,6 +73,12 @@ User-reported results for the six normalized diagnostic WAVs (MPC-HC DirectShow 
 
 AVI: all files appeared to seek successfully, but the number of attempts was small; this is provisional. WMP recovered promptly in the reported tests, but player behavior and decoder path are confounded. Investigate 6751 as a possible fixture/data issue, and 674f as a playback-path discrepancy. Use 6770 as the first comparison baseline, followed by 6771. These observations are not proof of root cause or of general ACM superiority.
 
+## Sequential decode fidelity diagnostics
+
+The Linux FFmpeg runtime job now reports spectral-content measurements for each full sequential WAV decode. Run [51917732705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51917732705) passed all six tags: the expected tone fractions were 1.000 in both channels and cross-channel fractions were 0.000. This rules out gross tone/channel corruption in that FFmpeg decode path, but the synthetic tone check is not a perceptual or player-compatibility test.
+
+A second, non-gating diagnostic compares each decoded PCM channel with the canonical PCM source, reporting MAE, RMSE, correlation, RMS levels, and frame-count difference. The Linux workflow preserves the six decoded WAVs and report as `ffmpeg-decoded-pcm-diagnostics`. The isolated ACM workflow also reports the original driver's decoded PCM against the same source. These measurements are intended to distinguish a decoder-output defect from a WAVE Parser/player issue; do not infer root cause from one decoder alone.
+
 ## Next experiments
 
 1. Reproduce the user's WAV seek failure with the exact original file and player. Capture whether the application uses the original ACM driver, a system WAVE Parser path, or another decoder.
