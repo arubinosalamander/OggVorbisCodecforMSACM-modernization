@@ -6,6 +6,7 @@ on:
     paths:
       - 'directshow/**'
       - 'test-data/**'
+      - '!test-data/README.md'
       - 'mf-transform/include/decoder.h'
       - '.github/workflows/directshow-targeted.yml'
 
