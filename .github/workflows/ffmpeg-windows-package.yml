@@ -126,7 +126,7 @@ jobs:
           } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
-          cp test-data/wav/input.wav test-data/avi/ovcm-*.avi ovcm-ffmpeg-test/
+          cp test-data/wav/input.wav test-data/wav/ovcm-*.wav test-data/avi/ovcm-*.avi ovcm-ffmpeg-test/
           cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
           cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md ovcm-ffmpeg-test/WINDOWS-LIVE-PLAYBACK-TEST.txt
           # Preserve all licenses required by the bundled project, codec libraries, and FFmpeg.
@@ -199,6 +199,42 @@ jobs:
           cp ffmpeg/tests/compare_seek.py ovcm-ffmpeg-test/compare_seek.py
           test -n "$(find ovcm-ffmpeg-test -iname '*ovcm_ffmpeg_bridge*.dll' -print -quit)"
           ls -lah ovcm-ffmpeg-test
+      - name: Validate every packaged WAV and AVI fixture (continue after failures)
+        timeout-minutes: 10
+        run: |
+          cd ovcm-ffmpeg-test
+          failures=0
+          check() {
+            label="$1"; shift
+            if "$@"; then
+              echo "PASS: $label"
+            else
+              rc=$?
+              echo "FAIL: $label (exit $rc)"
+              failures=$((failures + 1))
+            fi
+          }
+          check "WAV input.wav PCM validation" python ../test-data/tools/validate_pcm_output.py input.wav
+          for name in 674f 6750 6751 676f 6770 6771; do
+            wav="ovcm-$name.wav"
+            wavout="shared-wav-decoded-$name.wav"
+            check "WAV $name decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$wav" -c:a pcm_s16le "$wavout"
+            check "WAV $name decoded PCM validation" python ../test-data/tools/validate_pcm_output.py "$wavout"
+          done
+          for name in 674f 6750 6751 676f 6770 6771; do
+            avi="ovcm-$name.avi"
+            baseline="fixture-decoded-$name.wav"
+            check "AVI $name full decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$avi" -map 0:a:0 -c:a pcm_s16le "$baseline"
+            check "AVI $name decoded output exists" test -s "$baseline"
+            for seek_at in 5 9; do
+              sought="fixture-seek-$name-$seek_at.wav"
+              check "AVI $name seek $seek_at s decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i "$avi" -map 0:a:0 -t 2 -c:a pcm_s16le "$sought"
+              check "AVI $name seek $seek_at s output exists" test -s "$sought"
+              check "AVI $name seek $seek_at s comparison" python compare_seek.py "$baseline" "$sought" "$seek_at" 0.20
+            done
+          done
+          echo "All-corpus fixture/check failures: $failures"
+          test "$failures" -eq 0
       - name: Test portable package without MSYS2 runtime PATH
         timeout-minutes: 10
         run: |
