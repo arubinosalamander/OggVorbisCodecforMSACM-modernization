@@ -48,6 +48,11 @@ These results cover the product-validation cycle, not a release publication. The
 - Package artifacts from run 51934144552 were inspected. All three nested product ZIPs passed CRC checks; required attribution files were present; no empty files or unsafe paths were found; all 46 PE executables/libraries were x64. These were CI artifacts, not a publication.
 - Independent full-waveform comparison passed for all six tags: 529,200 frames per tag, RMSE 0.816124, maximum difference 1 LSB, correlation 0.999999996527.
 
+## CI operations correction
+
+- ACM seek experiment is manual-only as of `253aadbb3e1f3b7d2bf80589d9dd7c7b701d97e9`; its failed run 51982171605 is historical, not a product gate. WAV parser diagnostic-copy generation is also manual-only; see [CI operations](CI-OPERATIONS.md) for the workflow map.
+- Workflow trigger changes are CI changes, not product source changes. Check current PR checks after the documentation and CI updates; do not treat earlier runs as validation of the new HEAD.
+
 ## Remaining actions on development
 
 1. Product validation completed at `5fcc84a`; see current PR checks above.
