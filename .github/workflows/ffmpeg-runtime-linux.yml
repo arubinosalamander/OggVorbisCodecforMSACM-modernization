@@ -83,7 +83,7 @@ jobs:
             --enable-decoder=ovcm --enable-encoder=ovcm \
             --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=vorbis \
             --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=ogg \
-            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi --enable-muxer=s16le \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
