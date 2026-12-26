@@ -9,7 +9,7 @@ Two independently buildable source variants are now defined under `src/vorbisacm
 - **Baseline**: original synchronous ACM behavior; `ACM_STREAMCONVERTF_START` remains ignored.
 - **Stream-start experiment**: opt-in build defines `OVCM_ACM_ENABLE_STREAM_START_RESET` and reinitializes the Ogg/Vorbis decoder when a conversion call carries `ACM_STREAMCONVERTF_START`.
 
-Build both with `src/vorbisacm/experiments/build_seek_variants.ps1`. The project property `OVCM_ACM_EXPERIMENT=true` disables the historical post-build installation step, and outputs are kept in separate directories. No ACM driver is installed or registered.
+Build both with `src/vorbisacm/experiments/build_seek_variants.ps1`, or run the manual-only `.github/workflows/acm-seek-experiment.yml` workflow. The project property `OVCM_ACM_EXPERIMENT=true` disables the historical post-build installation step, and outputs are kept in separate directories. No ACM driver is installed or registered.
 
 ## Important API constraint
 
