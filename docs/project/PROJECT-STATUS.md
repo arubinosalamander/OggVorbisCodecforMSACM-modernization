@@ -30,6 +30,10 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - A non-destructive WAV seek diagnostic kit is available from [successful run 51915899816](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915899816), artifact `wav-seek-diagnostic-copies`. The initial attempts failed on action resolution and legacy plus-mode fact values; both were corrected. All six copies differ from the originals only in the nominal average byte rate. Manual player comparison is recorded in [seeking design](../development/SEEKING-DESIGN.md): 6770 was most stable; 6751 produced corrupted audio in both players; 674f differed by playback path.
 
+## ACM diagnostic build compatibility
+
+- The first automated no-install ACM experiment run (51919604019) exposed an obsolete MSVC include, `<typeinfo.h>`, in the preserved HMC support library. It was changed to the standard C++ header `<typeinfo>` and the isolated workflow rerun on `development` (run 51919697565). No driver installation or registration occurs.
+
 ## WAV seeking diagnosis
 
 - Non-plus canonical tags `0x674f`, `0x6750`, and `0x6751` retain legacy `nAvgBytesPerSec=56,250`, while their compressed data implies about 2.95–3.01 seconds and their `fact` chunks indicate 12 seconds. Windows WAVE Parser therefore estimates an incorrect duration/time-to-byte mapping.
