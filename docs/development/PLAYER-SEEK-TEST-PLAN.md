@@ -1,6 +1,10 @@
-# Player-level WAV/AVI seek test plan
+# Deferred player-level WAV/AVI seek diagnostics
 
-## Purpose
+## Status
+
+This entire player-level investigation is deferred and is not part of PR #19's acceptance criteria. Do not ask the operator to perform WMP/MPC-HC manual tests or capture player traces while finishing the three-product integration promotion. Resume only as a separately scoped later task.
+
+## Purpose (future investigation)
 
 Separate three independent behaviors that can look like the same seek failure:
 
