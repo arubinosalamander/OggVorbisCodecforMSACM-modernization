@@ -78,6 +78,13 @@ if(BUILD_TESTING)
   target_compile_definitions(directshow_com_smoke PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
   target_link_libraries(directshow_com_smoke PRIVATE strmiids ole32)
   add_test(NAME directshow_com_smoke COMMAND directshow_com_smoke)
+  add_executable(directshow_graph_seek_asc_s tests/graph_seek.cpp)
+  target_compile_features(directshow_graph_seek_asc_s PRIVATE cxx_std_17)
+  target_compile_definitions(directshow_graph_seek_asc_s PRIVATE
+    WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE OVCM_ASC_S_TEST_VARIANT=1)
+  target_include_directories(directshow_graph_seek_asc_s PRIVATE "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+  target_link_libraries(directshow_graph_seek_asc_s PRIVATE
+    "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
   add_executable(directshow_graph_seek tests/graph_seek.cpp)
   target_compile_features(directshow_graph_seek PRIVATE cxx_std_17)
   target_compile_definitions(directshow_graph_seek PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
@@ -113,5 +120,28 @@ if(BUILD_TESTING)
         --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
     set_tests_properties(directshow_graph_decode_wav_blockalign_zero_${tag}
       PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
+
+  # Run the same six-tag AVI/WAVE matrices against the separately registered
+  # ASC_S decoder, not merely against the baseline CLSID.
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    add_test(NAME directshow_graph_seek_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
+    set_tests_properties(directshow_graph_seek_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_av_sync_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}" --av-sync)
+    set_tests_properties(directshow_graph_av_sync_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_seek_wav_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_WAV_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav)
+    set_tests_properties(directshow_graph_seek_wav_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_decode_wav_original_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_WAV_SOURCE_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_original_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_decode_wav_blockalign_zero_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_WAV_BLOCKALIGN_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_blockalign_zero_asc_s_${tag}
+      PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
+  endforeach()
   endforeach()
 endif()
