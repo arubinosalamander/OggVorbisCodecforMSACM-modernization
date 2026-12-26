@@ -5,7 +5,7 @@ Canonical registry: this file on `development`; keep the current copy synchroniz
 
 ## Operating rule
 
-A branch must never appear without a recorded purpose and handoff. Branch creation and deletion are repository changes with lifecycle records, not informal cleanup.
+A branch must never appear without a recorded purpose and handoff. Branch creation and deletion are repository changes with lifecycle records, not informal cleanup. **Do not create a branch without explicit user authorization.** The default is to continue on the canonical `development` branch; a separate work branch is justified only when the user explicitly approves its purpose and scope.
 
 ### Before creating a branch
 
