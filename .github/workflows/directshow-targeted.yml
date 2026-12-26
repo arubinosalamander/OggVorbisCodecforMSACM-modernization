@@ -1,16 +1,7 @@
 name: DirectShow targeted Windows x64
 
 on:
-  push:
-    branches: [master, development, 'directshow-v*']
-    paths:
-      - 'directshow/**'
-      - '!directshow/README.md'
-      - '!directshow/SEEKING_DESIGN.md'
-      - 'test-data/**'
-      - '!test-data/README.md'
-      - 'mf-transform/include/decoder.h'
-      - '.github/workflows/directshow-targeted.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,6 +24,11 @@ jobs:
         name: Detect changes already covered by full Windows integration
         shell: bash
         run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "covered_by_full_windows=false" >> "$GITHUB_OUTPUT"
+            echo "Manual standalone DirectShow validation requested."
+            exit 0
+          fi
           changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}")"
           if printf '%s\n' "$changed" | grep -Eq '^test-data/'; then
             echo "covered_by_full_windows=false" >> "$GITHUB_OUTPUT"

@@ -4,18 +4,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  push:
-    branches: [master, mf-transform, 'directshow-v*', development]
-    paths:
-      - 'mf-transform/**'
-      - '!mf-transform/README.md'
-      - '!mf-transform/IMPLEMENTATION.md'
-      - 'src/libogg/**'
-      - 'src/libvorbis/**'
-      - 'test-data/**'
-      - '!test-data/README.md'
-      - '.github/workflows/mf-transform.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
