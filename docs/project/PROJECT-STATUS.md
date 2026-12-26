@@ -5,6 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current hand-off
 
 - Working branch: `development`.
+- Branch hygiene incident: the ACM Manager probe was briefly added to `master` at `5c743b830f07127e8fb1427191caa746dca19a09` because the file-creation call omitted its branch argument. It was immediately deleted at `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`; the file is absent from the current master tree. The two history commits remain; no force rewrite was performed. This was an execution error, not an approved master change.
 - Branch tip at this hand-off: `10a6999538d635429346f0cdcab4e99a57ea29e9`. Last ACM decoder implementation change: `ebf31adf16717ada4df4dc976a3c35b2c3432e8a` (queued-packet drain before Ogg pageout/EOS). PR #19 base synchronization merge: `9deba4810f9e71b77af4bc6819425db753c2c727`.
 - Product scope: MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM source/binary remain reference-only; ACM variants are opt-in experiments and are never installed or packaged.
 - Canonical `test-data/` WAV/AVI fixtures and manifest remain immutable during ordinary tests.
