@@ -15,7 +15,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - User report: Windows Media Player 12.0.26100.10248, 32-bit; canonical `test-data/wav/ovcm-6770.wav`, sequential playback OK, displayed duration 00:12, seek to ~6 s OK, audio normal afterward, no error.
 - Baseline only: no API/module trace was captured, so ACM selection and PCM fidelity are not established. No development driver was installed or registered.
-- Next discriminating comparison: repeat with unchanged `test-data/wav/ovcm-6751.wav` (non-plus tag), recording displayed duration and whether a seek to ~6 s is possible. Stop if playback fails; no conversion or configuration changes. Compare with 6770 before deciding whether a detailed trace is needed.
+- Next user task is one consolidated six-file WMP matrix, specified in [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md#one-batch-user-procedure-canonical-wmp-wav-matrix). It records displayed duration and seeks at 3/6/9/11 seconds for every unchanged canonical WAV; no per-file follow-up requests or tracing tools are needed for this first pass.
 
 ## Verified state
 
@@ -62,8 +62,8 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 ## Next actions
 
-1. PR #19 required checks are green on head `8b6673b7084fae1f09139d0a6b8cacaa4d4a0c8b`; keep the PR open and do not merge it without explicit approval.
-2. Compare canonical non-plus `ovcm-6751.wav` with the successful WMP `ovcm-6770.wav` baseline. If the difference reproduces, use [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md) and [PLAYER-SEEK-TRACE-MANIFEST.md](../development/PLAYER-SEEK-TRACE-MANIFEST.md) to capture ACM API arguments and file-read offsets independently, then correlate timestamps. CI byte-zero replay does not emulate nonzero seeking. Do not install or register an experimental driver.
+1. Obtain the complete six-file WMP result matrix defined in [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md#one-batch-user-procedure-canonical-wmp-wav-matrix); analyze all rows together before requesting any further user-side work.
+2. PR #19 required checks are green on head `8b6673b7084fae1f09139d0a6b8cacaa4d4a0c8b`; keep the PR open and do not merge it without explicit approval.
 3. Monitor the required native-Vorbis reference comparison for cross-version stability. It currently passes all six tags with system FFmpeg 7.1.5 and pinned FFmpeg 9.1; the tone validator remains a separate non-gating spectral channel-ownership/crosstalk check.
 4. Obtain legal review or explicit rights-holder permission for distribution of modified ACM-derived binaries. The original ACM attribution notice alone does not establish derivative-distribution permission.
 5. Preserve the existing v0.1.1 assets and obtain explicit approval before any new release, tag, or asset replacement.
