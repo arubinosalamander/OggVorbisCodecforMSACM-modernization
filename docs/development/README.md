@@ -54,4 +54,4 @@ Do not add metadata to every short README or user guide. The canonical map above
 
 ## History archive
 
-Files under `history/` are immutable snapshots or preserved logs. Do not append new status updates to them. If a historical conclusion is superseded, add a link from the current document explaining what changed; do not rewrite the old observation.
+Files under `history/` are immutable snapshots or preserved logs; see the [history archive index](history/README.md). Do not append new status updates to them. If a historical conclusion is superseded, add a link from the current document explaining what changed; do not rewrite the old observation.
