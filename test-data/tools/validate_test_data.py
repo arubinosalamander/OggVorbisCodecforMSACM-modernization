@@ -139,8 +139,13 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: invalid audio format tag={tag:#06x}, channels={channels}, rate={sample_rate}, bits={bits}")
     if align != 1 or cb != len(sf)-18 or avg <= 0:
         raise ValueError(f"{path}: expected prepared VBR WAVEFORMATEX with nBlockAlign=1 and valid cbSize")
+    wave_path = path.parent.parent / "wav" / f"ovcm-{expected_tag:04x}.wav"
+    wave_data = wave_path.read_bytes()
+    wave_fmt = next((wave_data[body:body+size] for name, body, size in iter_chunks(wave_data, 12, 8 + struct.unpack_from("<I", wave_data, 4)[0]) if name == b"fmt "), None)
+    if wave_fmt is None or len(wave_fmt) < 8 or avg != struct.unpack_from("<I", wave_fmt, 4)[0]:
+        raise ValueError(f"{path}: AVI WAVEFORMATEX average byte rate differs from canonical WAV codec configuration")
     scale, byte_rate, start, timed_bytes, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", sh, 20)
-    if scale != 1 or byte_rate != avg or not timed_bytes or sample_size != 0:
+    if scale != 1 or byte_rate <= 0 or not timed_bytes or sample_size != 0:
         raise ValueError(f"{path}: invalid prepared AVI VBR stream header")
     duration = timed_bytes * scale / byte_rate
     if not 10 <= duration <= 13:
@@ -149,17 +154,8 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
     validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
-    if tag == 0x674f:
-        if movi_junk != 2 or junk_payloads != [b"OggS", b"OggS"]:
-            raise ValueError(f"{path}: expected two preserved-but-unindexed Ogg header chunks as JUNK")
-        if audio_bytes != timed_bytes:
-            raise ValueError(f"{path}: Mode 1 indexed audio bytes do not match stream duration")
-    else:
-        if movi_junk != 0 or len(movi_audio_sizes) < 3:
-            raise ValueError(f"{path}: unexpected JUNK/header layout")
-        header_bytes = sum(movi_audio_sizes[:2])
-        if audio_bytes - header_bytes != timed_bytes:
-            raise ValueError(f"{path}: prepared audio byte clock does not exclude two header pages")
+    if movi_junk != 0 or audio_bytes != timed_bytes:
+        raise ValueError(f"{path}: every audio page must remain indexed and included in the AVI byte clock (JUNK={movi_junk}, audio={audio_bytes}, length={timed_bytes})")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "duration_seconds": round(duration, 3),
             "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
