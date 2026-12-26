@@ -23,11 +23,11 @@ Outputs are copied to `experiments/artifacts/baseline/vorbis.acm`, `experiments/
 
 ## Behavioral comparison
 
-The probe loads each DLL with `LoadLibrary` and calls its exported `DriverProc` directly. It sends the normal synchronous ACM driver messages (`DRV_OPEN`, `ACMDM_STREAM_OPEN`, `ACMDM_STREAM_CONVERT`, `ACMDM_STREAM_CLOSE`, `DRV_CLOSE`) but does not register the driver with the system ACM manager.
+The probe loads each DLL with `LoadLibrary` and calls its exported `DriverProc` directly. It sends the normal synchronous ACM driver messages (`DRV_OPEN`, `ACMDM_STREAM_OPEN`, `ACMDM_STREAM_CONVERT`, `ACMDM_STREAM_CLOSE`, `DRV_CLOSE`) but does not register the driver with the system ACM manager. Each conversion sequence now feeds 4,096-byte compressed chunks, sets START on the first call and END on the final call, and records the conversion-call count.
 
 For each of the six WAVE tags, the workflow:
 
-1. Decodes the canonical compressed data to PCM with the baseline and START variant. The PCM outputs must match byte-for-byte.
+1. Decodes the canonical compressed data to PCM in 4,096-byte synchronous conversion chunks with the baseline and START variant. The PCM outputs must match byte-for-byte.
 2. Sends a second conversion sequence from byte zero to the same still-open stream instance, with `ACM_STREAMCONVERTF_START | ACM_STREAMCONVERTF_END`.
 3. Requires the baseline to remain at EOS (zero replay bytes) and the START variant to reproduce the initial PCM exactly.
 
