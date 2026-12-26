@@ -15,6 +15,12 @@ Two independently buildable source variants are now defined under `src/vorbisacm
 
 Build both with `src/vorbisacm/experiments/build_seek_variants.ps1`, or run the `.github/workflows/acm-seek-experiment.yml` workflow (automatic on relevant development pushes; also manually dispatchable). The project property `OVCM_ACM_EXPERIMENT=true` disables the historical post-build installation step, and outputs are kept in separate directories. No ACM driver is installed or registered.
 
+## Automated direct-DriverProc result
+
+The isolated x86 workflow passed on [run 51920010332](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51920010332). For all six tags, the baseline and START variant produced identical initial PCM; START replay reproduced the initial PCM exactly, while the baseline produced no replay bytes after EOS. The baseline ACM PCM outputs all reported 12.000 seconds / 529,200 frames and the same source-comparison metrics: left MAE 20.38 / RMSE 25.57 / correlation 0.99999299; right MAE 18.71 / RMSE 23.46 / correlation 0.99999157.
+
+This was a one-call full-input DriverProc test at the time of the run. It demonstrates that the direct ACM decoder can decode the six fixtures in this probe configuration; it does not establish that WMP's ACM manager call pattern or the player's source parser behaves identically. A follow-up probe now feeds 4,096-byte compressed chunks with START on the first call and END on the last, to exercise synchronous streaming state across conversion calls.
+
 ## Important API constraint
 
 The original driver explicitly rejects `ACM_STREAMOPENF_ASYNC` in `dmStreamOpen`. It is therefore a synchronous-only codec.
