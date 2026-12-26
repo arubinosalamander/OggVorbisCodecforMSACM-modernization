@@ -80,10 +80,8 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
     if not scale or not old_rate or not old_length:
         raise ValueError(f"{path}: invalid original AVI byte clock")
     duration = old_length * scale / old_rate
-    audio_count = len(audio) + len(junk)
-    packet_scale = 1000
-    new_rate = round(audio_count * packet_scale / duration)
-    struct.pack_into("<IIII", data, strh[2]+20, packet_scale, new_rate, 0, audio_count)
+    new_rate = round(audio_bytes / duration)
+    struct.pack_into("<IIII", data, strh[2]+20, 1, new_rate, 0, audio_bytes)
 
     if tag == "674f" and junk:
         entries = []
@@ -106,9 +104,9 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
         struct.pack_into("<I", data, 4, len(data)-8)
 
     path.write_bytes(data)
-    print(f"{path}: audio_chunks={audio_count}, audio_bytes={audio_bytes}, "
-          f"WAVEFORMATEX.avg={avg_bytes}, AVI.packet_clock={packet_scale}/{new_rate}, "
-          f"duration={audio_count*packet_scale/new_rate:.3f}s", flush=True)
+    print(f"{path}: audio_chunks={len(audio)+len(junk)}, audio_bytes={audio_bytes}, "
+          f"WAVEFORMATEX.avg={avg_bytes}, AVI.byte_clock={new_rate} B/s, "
+          f"duration={audio_bytes/new_rate:.3f}s", flush=True)
 
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("test-data")
