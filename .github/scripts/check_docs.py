@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TAGS = set("HND MNG STS SCP CHG DES EXP BLD TST CI SEC USR".split())
+TAGS = set("HND MNG STS SCP CHG DES EXP BLD TST CI SEC USR REL".split())
 META = re.compile(
     r"^Tags:\s*(.*?)\s*\|\s*Owner:\s*`?([^`|]+?)`?\s*\|\s*Updated:\s*(\d{4}-\d{2}-\d{2})\s*$",
     re.MULTILINE,
