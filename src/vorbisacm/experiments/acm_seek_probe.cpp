@@ -99,7 +99,7 @@ static std::vector<uint8_t> convert(
     do
     {
         const size_t remaining = wave.data.size() - source_offset;
-        const size_t chunk_size = std::min(source_chunk_bytes, remaining);
+        const size_t chunk_size = remaining < source_chunk_bytes ? remaining : source_chunk_bytes;
         const bool last_chunk = source_offset + chunk_size == wave.data.size();
         std::vector<uint8_t> output(static_cast<size_t>(capacity64));
 
