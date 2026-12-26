@@ -4,10 +4,12 @@
 
 This is a non-release investigation of the preserved original ACM driver. It must not change the historical `legacy/vorbis.acm` binary, become a supported product, or add ACM tests to the release qualification matrix.
 
-Keep two independently buildable source variants when the experiment is implemented:
+Two independently buildable source variants are now defined under `src/vorbisacm/experiments/`:
 
-- **Baseline**: original synchronous ACM behavior, with no `ACMDM_STREAM_RESET` implementation. Preserve the current source and behavior as the control.
-- **Reset experiment**: opt-in build that implements the reset message and, only if required to make the message reachable through the public ACM API, a separately identified asynchronous-stream experiment. Do not overwrite the baseline binary; use distinct output names and build directories.
+- **Baseline**: original synchronous ACM behavior; `ACM_STREAMCONVERTF_START` remains ignored.
+- **Stream-start experiment**: opt-in build defines `OVCM_ACM_ENABLE_STREAM_START_RESET` and reinitializes the Ogg/Vorbis decoder when a conversion call carries `ACM_STREAMCONVERTF_START`.
+
+Build both with `src/vorbisacm/experiments/build_seek_variants.ps1`. The project property `OVCM_ACM_EXPERIMENT=true` disables the historical post-build installation step, and outputs are kept in separate directories. No ACM driver is installed or registered.
 
 ## Important API constraint
 
@@ -15,7 +17,9 @@ The original driver explicitly rejects `ACM_STREAMOPENF_ASYNC` in `dmStreamOpen`
 
 Microsoft documents that `acmStreamReset` is needed only for asynchronous ACM streams. Calling it for a synchronous stream succeeds but performs no action. In asynchronous mode, reset stops outstanding conversions and returns pending buffers; it is not a time-seek operation and does not promise to rewind a compressed bitstream.
 
-Consequently, merely adding an `ACMDM_STREAM_RESET` handler to this synchronous driver is not a credible fix for the reported WAV seek problem. The handler would not be called by the normal synchronous `acmStreamReset` path. First capture the actual API/message sequence used by the affected player.
+Consequently, merely adding an `ACMDM_STREAM_RESET` handler to this synchronous driver is not a credible fix for the reported WAV seek problem. The handler would not be called by the normal synchronous `acmStreamReset` path.
+
+For synchronous streams, the relevant mechanism is `ACM_STREAMCONVERTF_START`, passed in `ACMDRVSTREAMHEADER.fdwConvert`. Microsoft defines it as the start of a conversion sequence, where the driver reinitializes its stream instance data. The original `COggVorbisDecode::ConvertCallback` checks `ACM_STREAMCONVERTF_END` but ignores `ACM_STREAMCONVERTF_START`. This is the behavior tested by the new opt-in variant. It can restart decoding from the beginning of the compressed stream; it does not by itself provide arbitrary-time seeking, missing Mode 1 headers, or Vorbis overlap preroll.
 
 References:
 
@@ -41,7 +45,7 @@ Next experiment: create temporary copies of the non-plus WAVE files with `nAvgBy
 - `dmStreamOpen` rejects asynchronous streams and accepts only conversions with identical sample rate, channel count, and bit depth on source and destination.
 - `dmStreamConvert` dispatches to a long-lived `COggVorbisDecode` instance. The decoder retains Ogg sync/page/packet state and Vorbis DSP/block overlap across conversion calls.
 - `ACMDM_STREAM_RESET` falls through the base driver's default handler and returns `MMSYSERR_NOTSUPPORTED`.
-- The decode callback handles `ACM_STREAMCONVERTF_END` to mark end-of-input, but does not implement a seek restart from `ACM_STREAMCONVERTF_START`.
+- The decode callback handles `ACM_STREAMCONVERTF_END` to mark end-of-input, but the original baseline does not implement `ACM_STREAMCONVERTF_START`. The experimental variant now calls `Create()` on START to clear Ogg/Vorbis state and re-enter header preparation.
 - Mode 1 carries Vorbis headers in the compressed WAVE data; Modes 2/3 reconstruct headers from format metadata or the built-in table. A nonzero seek cannot assume that Mode 1 headers will be present at the new file position.
 - Vorbis overlap state means an arbitrary Ogg page boundary is not automatically a valid decode restart point. A real random-access implementation needs an appropriate earlier page/preroll strategy and must trim PCM to the requested sample position.
 
@@ -51,9 +55,9 @@ Do not compare only whether a reset call returns success. Record the exact strea
 
 1. **Sequential baseline**: decode each of the six canonical compressed WAVE files without seeking; record consumed source bytes, produced PCM bytes, and a SHA-256 of the PCM.
 2. **Synchronous reset control**: open with the existing synchronous flags, call `acmStreamReset`, then continue conversion. Confirm the documented no-op behavior and compare the PCM with the sequential baseline.
-3. **Asynchronous reset experiment** (only in the opt-in variant): open an asynchronous stream, prepare/queue buffers, reset while conversions are pending, and verify buffer completion, ownership, and stream reuse. This tests cancellation/reset semantics, not compressed random seeking.
-4. **Actual random seek**: reproduce the affected application's exact file seek and ACM call sequence. Test positions at 1, 5, and 9 seconds where the fixture duration permits. Compare the output against the matching interval in sequential PCM, allowing only a documented Vorbis preroll trim.
-5. Repeat across tags `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, and `0x6771`, including plus/pseudo-CBR variants. Record Mode 1/2/3 separately.
+3. **Synchronous stream restart comparison**: decode to EOS, rewind the source file to byte zero, then begin a new conversion sequence. Send `ACM_STREAMCONVERTF_START` on the first conversion only in the experimental variant. Compare the replayed PCM hash with the original sequential decode.
+4. **Actual random seek**: reproduce the affected application's exact file seek and ACM call sequence. Test positions at 1, 5, and 9 seconds where the fixture duration permits. Compare the output against the matching interval in sequential PCM. Run both original and duration-normalized WAVE headers to separate parser byte-offset errors from decoder state.
+5. Repeat across tags `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, and `0x6771`, including plus/pseudo-CBR variants. Record Mode 1/2/3 separately. Do not treat `ACMDM_STREAM_RESET` as a synchronous seek test; asynchronous ACM support would require its own opt-in design and buffer-lifecycle tests.
 
 ## Other differences from the original ACM
 
@@ -67,6 +71,6 @@ Do not compare only whether a reset call returns success. Record the exact strea
 ## Current status
 
 - Baseline findings are confirmed by source inspection.
-- No reset variant has been implemented or built yet.
-- The next useful step is an instrumented Windows ACM harness that logs `acmStreamOpen` flags, `acmStreamReset`, `acmStreamConvert`, buffer flags/offsets, and the corresponding driver messages for the exact player or a minimal reproducer.
+- Baseline and `ACM_STREAMCONVERTF_START` build variants are implemented but have not yet been compiled or compared.
+- The next useful step is an instrumented Windows ACM harness that logs `acmStreamOpen` flags, `acmStreamConvert` flags (especially START/END), buffer offsets/lengths, file byte offsets, and the corresponding driver messages for the exact player or a minimal reproducer.
 - Keep this work outside the release CI and do not change the preserved original binary.
