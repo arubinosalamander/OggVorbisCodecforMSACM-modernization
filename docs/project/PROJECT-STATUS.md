@@ -4,7 +4,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current integration target
 
-- Working branch: `development` (verified HEAD: `384aca38d8424fa470053822706a1ab82f02ab46`).
+- Working branch: `development` (verified HEAD at this hand-off refresh: `31c2b61d42166ae24942f120e7faebe01a1b8625`; this refresh itself is documentation-only).
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. At the latest check it is open, unmerged, and mergeable. The latest documentation alignment commits are on the PR head.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
 - All active development, including both DirectShow variants, remains on `development`. Do not create a separate DirectShow development branch.
@@ -32,11 +32,11 @@ Latest checks observed for `815c6a9c4ce8b7dcb95e2c891727530c95e5eabf` on PR #19:
 
 | Check | Current result | Notes |
 |---|---|---|
-| Coordinated Windows x64 release and validation | Pending | Latest observed documentation-follow-up PR run [51981260949](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260949) was pending on the preceding docs commit; no run for the current HEAD was returned at this refresh. This is the integrated validation gate relevant to the two DirectShow targets. |
-| Documentation check | Queued | Latest observed PR run [51981260985](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260985) and push run [51981256763](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981256763) were queued on the preceding docs commit; no run for the current HEAD was returned at this refresh. |
-| Experimental tone validator self-test | Queued | Latest observed PR run [51981260954](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260954) was queued on the preceding docs commit; no run for the current HEAD was returned at this refresh. |
-| ACM seek experiment | Queued; non-gating | Latest observed PR run [51981260959](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981260959) was queued on the preceding docs commit; no run for the current HEAD was returned at this refresh. The previous run [51980237891](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237891) failed because the expected `ReleaseStartReset/vorbis-startreset.acm` output was not found. This is isolated ACM research, not a DirectShow failure and not an acceptance gate for the two DirectShow filters. |
-| FFmpeg 9.1 runtime integration | Pending | Latest observed PR run [51981261022](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981261022) was pending on the preceding docs commit; no run for the current HEAD was returned at this refresh. The prior run [51980237874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237874) completed successfully. |
+| Coordinated Windows x64 release and validation | Pending | Latest observed PR run [51981412963](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981412963) was pending on the validation baseline HEAD; the final hand-off commit is documentation-only. This is the integrated validation gate relevant to the two DirectShow targets. |
+| Documentation check | Queued | Latest observed PR run [51981412993](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981412993) and push run [51981407380](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981407380) were queued. |
+| Experimental tone validator self-test | Queued | Latest observed PR run [51981412958](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981412958) was queued. |
+| ACM seek experiment | Queued; non-gating | Latest observed PR run [51981412954](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981412954) was queued. The previous run [51980237891](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237891) failed because the expected `ReleaseStartReset/vorbis-startreset.acm` output was not found. This is isolated ACM research, not a DirectShow failure and not an acceptance gate for the two DirectShow filters. |
+| FFmpeg 9.1 runtime integration | Pending | Latest observed PR run [51981412984](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981412984) was pending. The prior run [51980237874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237874) completed successfully. |
 
 Do not describe the PR as fully green while the coordinated Windows and FFmpeg checks are pending/in progress.
 
