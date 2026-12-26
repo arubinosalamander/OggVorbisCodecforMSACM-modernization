@@ -92,7 +92,7 @@ jobs:
             catch {
               $failures++
               Add-Content $results "FAIL ${tag}: $($_.Exception.Message)"
-              Write-Error "Tag $tag diagnostic failed: $($_.Exception.Message)"
+              Write-Host "FAIL ${tag}: $($_.Exception.Message)"
             }
           }
           if ($failures -gt 0) { throw "$failures ACM tag diagnostic(s) failed; see probe-results.txt and available PCM artifacts." }
