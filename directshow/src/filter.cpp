@@ -141,11 +141,17 @@ public:
     decoder_->resume_from_segment();
    } else {
 #if defined(OVCM_ASC_S_VARIANT)
-    // ASC_S models ACM_STREAMCONVERTF_START at a new seek segment: discard
-    // the previous decoder instance, rebuild its codec setup on first input,
-    // then consume Vorbis preroll before exposing PCM at the segment time.
-    decoder_.reset();
-    format_ready_=false;
+    // ASC_S models ACM_STREAMCONVERTF_START at a new seek segment. Modes 2/3
+    // carry setup headers out-of-band, so their decoder can be reconstructed
+    // lazily from WAVEFORMATEX. Mode 1 carries headers only in the original
+    // Ogg stream; retain that parsed setup and reinitialize its transport and
+    // synthesis state in place rather than losing the headers at a random seek.
+    if(input_.tag==0x674f || input_.tag==0x676f) {
+     decoder_->reset_for_seek(start>0);
+    } else {
+     decoder_.reset();
+     format_ready_=false;
+    }
 #else
     decoder_->reset_for_seek(start>0);
 #endif
