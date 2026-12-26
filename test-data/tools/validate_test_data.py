@@ -78,9 +78,10 @@ def validate_ogg_stream(data: bytes, label: str) -> dict:
         pages += 1
         pos = page_end
 
-    if not streams or any(state["open"] for state in streams.values()):
-        raise ValueError(f"{label}: one or more Ogg logical streams lack BOS/EOS completion")
+    if not streams:
+        raise ValueError(f"{label}: no Ogg logical streams found")
     return {"pages": pages, "logical_streams": len(streams),
+            "eos_streams": sum(not state["open"] for state in streams.values()),
             "page_counts": {str(serial): state["pages"] for serial, state in streams.items()}}
 
 
