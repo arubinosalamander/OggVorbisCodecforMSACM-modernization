@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare OVCM decoded PCM against FFmpeg's independent native Ogg/Vorbis decoder."""
+"""Compare every OVCM WAV decode with FFmpeg's independent native Ogg/Vorbis decoder."""
 from __future__ import annotations
 
 import argparse
@@ -13,54 +13,104 @@ import wave
 from pathlib import Path
 
 
-def read_ovcm_data(path: Path) -> bytes:
+def read_ovcm_wav(path: Path) -> tuple[int, bytes, bytes]:
     raw = path.read_bytes()
     if len(raw) < 12 or raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
         raise ValueError(f"{path}: not a RIFF/WAVE file")
     riff_end = min(len(raw), struct.unpack_from("<I", raw, 4)[0] + 8)
     pos = 12
+    fmt = None
+    data = None
     while pos + 8 <= riff_end:
         name = raw[pos:pos + 4]
         size = struct.unpack_from("<I", raw, pos + 4)[0]
         start = pos + 8
         if size > riff_end - start:
             raise ValueError(f"{path}: truncated RIFF chunk")
-        if name == b"data":
-            return raw[start:start + size]
+        if name == b"fmt ":
+            fmt = raw[start:start + size]
+        elif name == b"data":
+            data = raw[start:start + size]
         pos = start + size + (size & 1)
-    raise ValueError(f"{path}: no data chunk")
+    if fmt is None or data is None or len(fmt) < 26:
+        raise ValueError(f"{path}: missing or short OVCM fmt/data chunk")
+    format_tag = struct.unpack_from("<H", fmt, 0)[0]
+    return format_tag, fmt, data
 
 
-def primary_ogg_stream(data: bytes) -> bytes:
-    """Keep the serial-0 Vorbis stream; discard the auxiliary empty/padding stream."""
+def complete_ogg_pages(data: bytes, context: str) -> bytes:
+    """Trim only the single zero alignment byte after a WAVEFORMATEX Ogg header."""
+    pos = 0
+    while pos < len(data):
+        if pos + 27 > len(data) or data[pos:pos + 4] != b"OggS":
+            if data[pos:] in (b"", b"\x00"):
+                return data[:pos]
+            raise ValueError(f"{context}: unexpected bytes after Ogg pages at offset {pos}")
+        segment_count = data[pos + 26]
+        header_size = 27 + segment_count
+        if pos + header_size > len(data):
+            raise ValueError(f"{context}: truncated Ogg lacing table")
+        body_size = sum(data[pos + 27:pos + header_size])
+        page_size = header_size + body_size
+        if pos + page_size > len(data):
+            raise ValueError(f"{context}: truncated Ogg page")
+        pos += page_size
+    return data
+
+
+def primary_ogg_stream(data: bytes, context: str) -> bytes:
+    """Keep the primary serial-0 Vorbis stream; discard the auxiliary padding stream."""
     pos = 0
     output = bytearray()
     serial_counts: dict[int, int] = {}
     while pos < len(data):
         if pos + 27 > len(data) or data[pos:pos + 4] != b"OggS":
-            raise ValueError(f"invalid Ogg page capture at byte {pos}")
+            raise ValueError(f"{context}: invalid Ogg page capture at byte {pos}")
         segment_count = data[pos + 26]
         header_size = 27 + segment_count
         if pos + header_size > len(data):
-            raise ValueError(f"truncated Ogg lacing table at byte {pos}")
+            raise ValueError(f"{context}: truncated Ogg lacing table")
         body_size = sum(data[pos + 27:pos + header_size])
         page_size = header_size + body_size
         if pos + page_size > len(data):
-            raise ValueError(f"truncated Ogg page at byte {pos}")
+            raise ValueError(f"{context}: truncated Ogg page")
         serial = struct.unpack_from("<I", data, pos + 14)[0]
         serial_counts[serial] = serial_counts.get(serial, 0) + 1
         if serial == 0:
             output.extend(data[pos:pos + page_size])
         pos += page_size
-    if not output.startswith(b"OggS"):
-        raise ValueError("serial-0 Ogg stream not found")
-    if b"\x01vorbis" not in output[:8192]:
-        raise ValueError("serial-0 stream does not contain an in-band Vorbis identification header")
-    print(f"Ogg page streams: {serial_counts}; primary serial-0 bytes={len(output)}")
+    if not output.startswith(b"OggS") or b"\x01vorbis" not in output[:8192]:
+        raise ValueError(f"{context}: primary stream has no in-band Vorbis identification header")
+    print(f"{context}: Ogg streams={serial_counts}; primary bytes={len(output)}")
     return bytes(output)
 
 
-def decode_native_vorbis(ffmpeg: str, ogg_data: bytes, destination: Path) -> array.array:
+def build_ogg_stream(path: Path, formats: dict[int, bytes]) -> tuple[int, bytes, str]:
+    format_tag, fmt, data = read_ovcm_wav(path)
+    if format_tag in (0x674F, 0x676F):  # Mode 1: headers are in the data chunk.
+        joined = data
+        header_source = "in-band Mode-1 headers"
+    elif format_tag in (0x6750, 0x6770):  # Mode 2: Ogg header pages are carried in fmt extra bytes.
+        joined = complete_ogg_pages(fmt[26:], f"{path} fmt header") + data
+        header_source = "WAVEFORMATEX Mode-2 extra pages"
+    elif format_tag in (0x6751, 0x6771):  # Mode 3: reconstruct headers from the matching Mode-2 format.
+        companion_tag = format_tag - 1
+        companion_fmt = formats.get(companion_tag)
+        if companion_fmt is None:
+            raise ValueError(f"{path}: matching Mode-2 companion {companion_tag:04x} was not supplied")
+        fields = struct.unpack_from("<HHIIHH", fmt, 0)
+        companion_fields = struct.unpack_from("<HHIIHH", companion_fmt, 0)
+        if fields[1:6] != companion_fields[1:6] or fmt[18:26] != companion_fmt[18:26]:
+            raise ValueError(f"{path}: Mode-2 companion format tuple does not match")
+        header = complete_ogg_pages(companion_fmt[26:], f"{path} companion header")
+        joined = header + data
+        header_source = f"matching Mode-{2} companion {companion_tag:04x}"
+    else:
+        raise ValueError(f"{path}: unsupported OVCM WAVE tag 0x{format_tag:04x}")
+    return format_tag, primary_ogg_stream(joined, path.name), header_source
+
+
+def decode_native_vorbis(ffmpeg: str, ogg_data: bytes) -> array.array:
     with tempfile.TemporaryDirectory(prefix="ovcm-native-reference-") as temp:
         source = Path(temp) / "primary.ogg"
         output = Path(temp) / "reference.pcm"
@@ -68,8 +118,7 @@ def decode_native_vorbis(ffmpeg: str, ogg_data: bytes, destination: Path) -> arr
         command = [
             ffmpeg, "-hide_banner", "-v", "error",
             "-c:a", "vorbis", "-f", "ogg", "-i", str(source),
-            "-map", "0:a:0", "-c:a", "pcm_s16le",
-            "-f", "s16le", str(output), "-y",
+            "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "s16le", str(output), "-y",
         ]
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
@@ -78,7 +127,6 @@ def decode_native_vorbis(ffmpeg: str, ogg_data: bytes, destination: Path) -> arr
         pcm.frombytes(output.read_bytes())
         if sys.byteorder != "little":
             pcm.byteswap()
-        destination.write_bytes(pcm.tobytes())
         return pcm
 
 
@@ -95,7 +143,7 @@ def read_decoded_wav(path: Path) -> array.array:
 
 def compare(reference: array.array, candidate: array.array) -> dict[str, float | int]:
     if len(reference) != len(candidate):
-        raise ValueError(f"frame count mismatch: reference={len(reference)//2}, candidate={len(candidate)//2}")
+        raise ValueError(f"sample count mismatch: reference={len(reference)}, candidate={len(candidate)}")
     count = len(reference)
     differences = [int(a) - int(b) for a, b in zip(reference, candidate)]
     mae = sum(abs(x) for x in differences) / count
@@ -118,38 +166,49 @@ def compare(reference: array.array, candidate: array.array) -> dict[str, float |
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ffmpeg", required=True, help="FFmpeg CLI with the native vorbis decoder enabled")
+    parser.add_argument("--ffmpeg", required=True, help="FFmpeg CLI with native vorbis decoder and ogg demuxer enabled")
     parser.add_argument("--reference-wavs", nargs="+", type=Path, required=True,
-                        help="Mode-1 OVCM WAV fixtures with in-band Vorbis headers (e.g. 674f and 676f)")
+                        help="All six canonical OVCM compressed-WAV fixtures")
     parser.add_argument("--decoded-wavs", nargs="+", type=Path, required=True,
-                        help="PCM WAV outputs produced by the OVCM integration")
+                        help="Matching PCM WAV outputs produced by the OVCM integration")
     parser.add_argument("--max-abs", type=int, default=2)
     parser.add_argument("--max-rmse", type=float, default=1.5)
     parser.add_argument("--min-correlation", type=float, default=0.9999999)
     args = parser.parse_args()
 
-    with tempfile.TemporaryDirectory(prefix="ovcm-independent-ogg-") as temp:
-        for reference_wav in args.reference_wavs:
-            ogg = primary_ogg_stream(read_ovcm_data(reference_wav))
-            raw_reference = Path(temp) / f"{reference_wav.stem}-native-reference.pcm"
-            reference = decode_native_vorbis(args.ffmpeg, ogg, raw_reference)
-            print(f"Independent reference: {reference_wav} -> {len(reference)//2} frames")
-            for decoded_wav in args.decoded_wavs:
-                metrics = compare(reference, read_decoded_wav(decoded_wav))
-                passed = (
-                    metrics["max_abs"] <= args.max_abs
-                    and metrics["rmse"] <= args.max_rmse
-                    and metrics["correlation"] >= args.min_correlation
-                )
-                print(
-                    f"{'PASS' if passed else 'FAIL'} {decoded_wav.name} vs {reference_wav.name}: "
-                    f"frames={metrics['frames']} MAE={metrics['mae']:.6f} "
-                    f"RMSE={metrics['rmse']:.6f} max_abs={metrics['max_abs']} "
-                    f"correlation={metrics['correlation']:.12f} "
-                    f"exact={metrics['exact_fraction']:.6f}"
-                )
-                if not passed:
-                    return 1
+    format_chunks = {}
+    parsed = {}
+    for path in args.reference_wavs:
+        format_tag, fmt, _ = read_ovcm_wav(path)
+        format_chunks[format_tag] = fmt
+        parsed[format_tag] = path
+
+    decoded_by_tag = {path.stem[-4:].lower(): path for path in args.decoded_wavs}
+    if len(decoded_by_tag) != len(args.decoded_wavs):
+        raise ValueError("decoded output names must end in their four-character OVCM tag")
+
+    for format_tag, path in parsed.items():
+        tag = f"{format_tag:04x}"
+        decoded_path = decoded_by_tag.get(tag.lower())
+        if decoded_path is None:
+            raise ValueError(f"no decoded PCM output supplied for tag {tag}")
+        _, ogg, header_source = build_ogg_stream(path, format_chunks)
+        reference = decode_native_vorbis(args.ffmpeg, ogg)
+        metrics = compare(reference, read_decoded_wav(decoded_path))
+        passed = (
+            metrics["max_abs"] <= args.max_abs
+            and metrics["rmse"] <= args.max_rmse
+            and metrics["correlation"] >= args.min_correlation
+        )
+        print(
+            f"{'PASS' if passed else 'FAIL'} {tag} ({header_source}): "
+            f"frames={metrics['frames']} MAE={metrics['mae']:.6f} "
+            f"RMSE={metrics['rmse']:.6f} max_abs={metrics['max_abs']} "
+            f"correlation={metrics['correlation']:.12f} "
+            f"exact={metrics['exact_fraction']:.6f}"
+        )
+        if not passed:
+            return 1
     return 0
 
 
