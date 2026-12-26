@@ -93,7 +93,7 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Verify non-seekable WAVE input and output through pipes for all six tags (Linux runtime CI).
 - [ ] Add FFmpeg-level FATE/regression tests and broader original-codec fixtures.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
-- [ ] Complete the Windows x64 portable-package runtime matrix after the AVI header validator was corrected to expect the intentional `nBlockAlign=0`; current run [51903131797](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51903131797) is in progress.
+- [ ] Complete the Windows x64 portable-package runtime matrix after the AVI header validator was corrected to expect the intentional `nBlockAlign=0`; current run [51903837879](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51903837879) is in progress.
 - [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six generated AVI tags.
 - [x] Verify DirectShow WAVE Parser stopped and active seeking for all six duration-normalized temporary WAV copies (run [51902378255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902378255)).
 - [x] Verify Windows WAVE/Wave64 random access for all six tags in the package matrix (AVI random access remains a DirectShow test).
