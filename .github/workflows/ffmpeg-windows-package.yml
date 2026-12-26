@@ -36,8 +36,6 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Validate canonical fixture integrity (RIFF, Ogg CRC, manifest SHA-256)
-        run: python3 test-data/tools/validate_test_data.py test-data
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         with:
           msystem: UCRT64
@@ -52,6 +50,8 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-SDL2
+      - name: Validate canonical fixture integrity (RIFF, Ogg CRC, manifest SHA-256)
+        run: python3 test-data/tools/validate_test_data.py test-data
       - name: Build bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
