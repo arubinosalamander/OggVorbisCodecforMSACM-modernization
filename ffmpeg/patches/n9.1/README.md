@@ -93,15 +93,10 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Verify non-seekable WAVE input and output through pipes for all six tags (Linux runtime CI).
 - [ ] Add FFmpeg-level FATE/regression tests and broader original-codec fixtures.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
-- [ ] Complete the current Windows x64 portable-package runtime matrix; run [51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) was queued for the current candidate. The AVI header validator now accepts the canonical Mode-1 JUNK layout or a fresh encoder output with indexed header pages.
-- [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six canonical AVI tags (latest completed matrix [51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705)).
-- [x] Verify DirectShow WAVE Parser stopped and active seeking for all six duration-normalized temporary WAV copies (included in [run 51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705)); unchanged canonical non-plus WAVE headers remain outside this pass claim.
+- [x] Complete the Windows x64 portable-package runtime matrix: [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) passed all six WAVE/Wave64 seek cases, six AVI header/full-decode checks, and clean-PATH runtime validation. The AVI header validator accepts both canonical Mode-1 JUNK and fresh encoder outputs with indexed header pages.
+- [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six canonical AVI tags (coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620)).
+- [x] Verify DirectShow WAVE Parser stopped and active seeking for all six duration-normalized temporary WAV copies (coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620)); unchanged canonical non-plus WAVE headers remain outside this pass claim.
 - [x] Verify Windows WAVE/Wave64 random access for all six tags in the package matrix (AVI random access remains a DirectShow test).
-- [ ] Resolve generated-AVI segment-stop PCM truncation (tracked in issue #3).
+- [x] Resolve generated-AVI segment-stop PCM truncation; the issue #3 fix is covered by the DirectShow graph matrix in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620).
 
-The Linux runtime CI confirms that the FFmpeg n9.1 adapter and full CLI build and
-pass the WAV/Wave64 seek and AVI decode/seek matrix. DirectShow's Windows x64
-matrix passed all six AVI and all six normalized-WAV graph seeks plus six
-A/V-sync tests in [run 51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705).
-The Windows FFmpeg portable-package matrix is still in progress; passing Linux
-tests does not replace the Windows-specific compatibility checks.
+The Linux runtime matrix passed the six-tag WAV/Wave64/AVI decode and seek checks, 22.05 kHz mono cases, and non-seekable pipe round trips in [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425). The standalone Windows FFmpeg package matrix passed in [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579). DirectShow's coordinated Windows package matrix passed 19/19 tests in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620). The coordinated Windows FFmpeg package build is still in progress in that run; a newer parallelized release run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) is queued.
