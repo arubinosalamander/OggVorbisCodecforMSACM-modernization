@@ -13,7 +13,8 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 
 The GitHub Release asset `vorbis-directshow-x64.zip` is a standalone DirectShow package, separate from the MFT/CLI and FFmpeg ZIPs. All three packages are built from the same release-tag commit. It contains:
 
-- `vorbis_dshow.dll` — DirectShow decoder filter
+- `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
+- `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it destroys and recreates its decoder instance, then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
 - `install.ps1` / `uninstall.ps1` — register or unregister this filter
 - This README, project/libogg/libvorbis license texts, and the Microsoft DirectShow BaseClasses MIT license
 - `NOTICE.txt` and `MANIFEST.json` with runtime and source provenance
@@ -25,7 +26,18 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\install.ps1
 ```
 
-To uninstall, run `.\uninstall.ps1` from the extracted folder before deleting it. The scripts register only this filter's CLSID using the 64-bit `regsvr32.exe`; they do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete the DLL while it is registered.
+To uninstall, run `.\uninstall.ps1` from the extracted folder before deleting it. By default, the scripts register or unregister both DirectShow CLSIDs using the 64-bit `regsvr32.exe`. To operate on only one DLL, pass its path as the first argument, for example `.\\install.ps1 .\\vorbis_dshow_asc_s.dll`. The two filters have independent CLSIDs and friendly names; select either decoder in MPC-HC's filter configuration. These scripts do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete a registered DLL.
+
+## Decoder variants
+
+The package contains two independently registered DirectShow filters:
+
+| DLL | CLSID | Seek behavior |
+| --- | --- | --- |
+| `vorbis_dshow.dll` | `8c6c71a1-9c7b-4f2a-915d-366a2f704311` | Existing baseline: preserves decoder state on Stop/Run resume and resets the existing decoder's Ogg/Vorbis transport and synthesis state on a non-resume NewSegment. |
+| `vorbis_dshow_asc_s.dll` | `6d4a2f91-3b87-4e12-a56c-718e229d40b3` | ASC_S: preserves true Stop/Run resume, but on a non-resume NewSegment destroys the decoder object and lazily reconstructs codec setup on the next input, then performs the existing Vorbis preroll and granule-aligned trim. |
+
+ASC_S is an implementation analogue of the restart intent behind `ACM_STREAMCONVERTF_START`; it does not pass that ACM flag to DirectShow and does not claim to reproduce the ACM API's exact call semantics. A decoder restart alone is not sufficient for arbitrary Vorbis seeking: source delivery must include a usable earlier Ogg page and the filter must decode preroll before the requested segment boundary.
 
 ## Validation status
 
@@ -43,6 +55,6 @@ The cross-component comparison with the original ACM source, Ogg/Vorbis rules, s
 
 The filter reuses the decoder and mode/header parsing implementation under `mf-transform/include` and the bundled RC3 libogg/libvorbis sources. It does not load or wrap `vorbis_mf.dll`. PCM output timestamps are derived from the absolute PCM sample position in Vorbis/Ogg granule positions and mapped onto the DirectShow segment timeline; compressed-input byte lengths and VBR timestamps are not treated as PCM durations. Input chunks that have not yet produced PCM are dropped using the BaseClasses `Transform`/`S_FALSE` convention; `CTransformFilter::Receive` returns `S_OK` upstream and continues delivery. The Ogg parser resynchronizes after byte-level or page-level seek gaps.
 
-The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP; the package includes the upstream repository's MIT license text as `LICENSE-DirectShow-BaseClasses-MIT.txt` because the compiled filter incorporates BaseClasses code.
+The Windows x64 CI builds both DLLs, registers both CLSIDs simultaneously, runs the six-tag AVI/WAVE graph-seek and A/V-sync matrices against each decoder, checks COM activation for both, then unregisters both before packaging. The reproducible CI build uses Visual Studio 2022, Windows SDK, CMake 3.20+, and Microsoft DirectShow BaseClasses from the pinned Windows-classic-samples commit `434f6002bdf9cf9829406c3ff2b33387982d6168`. The BaseClasses are built from source in CI and are not included in the binary ZIP; the package includes the upstream repository's MIT license text as `LICENSE-DirectShow-BaseClasses-MIT.txt` because the compiled filter incorporates BaseClasses code.
 
 For source-build instructions and implementation details, see this directory's CMake configuration and the repository workflow `.github/workflows/directshow-targeted.yml`.
