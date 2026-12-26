@@ -144,7 +144,8 @@ static std::vector<uint8_t> convert(
 
     if (require_full_input && source_offset != wave.data.size())
         throw std::runtime_error("driver did not consume the complete compressed input");
-    std::cout << "ACM chunked conversion: chunk_bytes=" << source_chunk_bytes
+    std::cout << "ACM chunked conversion: source_chunk_bytes=" << source_chunk_bytes
+              << " destination_buffer_bytes=" << destination_buffer_bytes
               << " calls=" << conversion_calls << " output_bytes=" << decoded.size() << "\n";
     return decoded;
 }
