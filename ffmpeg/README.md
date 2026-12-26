@@ -261,7 +261,7 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
       the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
 - [ ] FFmpeg AVI random-seek regression across all six tags on Windows (separate demuxer timestamp follow-up).
 - [x] Linux CI verifies all six AVI tags have `nBlockAlign=0`, `dwSampleSize=0`, plausible duration, and matching chunk/index counts.
-- [ ] Windows x64 portable package runtime after correcting the AVI validator to expect the intentional `nBlockAlign=0`; run [51903131797](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51903131797) is in progress.
+- [ ] Windows x64 portable package runtime after correcting the AVI validator to expect the intentional `nBlockAlign=0`; run [51903837879](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51903837879) is in progress after correcting the AVI stream-clock validator.
 - [x] DirectShow six-tag AVI graph-seek and A/V sync matrix, plus six WAVE Parser seek tests on temporary duration-normalized copies ([run 51902378255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902378255)).
 - [x] DirectShow six-tag audio/video timestamp matrix with changing video content ([run 51636671547](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51636671547)).
 - [x] MFT Stop/Run replay regression for all six modes; replayed Ogg pages are
