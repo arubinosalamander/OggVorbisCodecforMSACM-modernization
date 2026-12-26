@@ -68,4 +68,6 @@ Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The develop
 | `archive/master-20261226` | `19cf891aacf5a7e7738c40f4c314fdefbad493cf` | Immutable recovery snapshot |
 | `archive/master-legacy` | `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238` | Immutable historical baseline |
 
+2026-12-26 branch-history note: commit `5c743b830f07127e8fb1427191caa746dca19a09` briefly added the ACM Manager probe file to `master` because the creation operation omitted the target branch. Commit `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` immediately deleted that file. The file is absent from the current `master` tree; the add/delete commits remain in history, and no force rewrite was performed. The development branch now contains master as a second parent through the PR #19 synchronization merge.
+
 Refresh this table whenever a branch is created, deleted, or promoted. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).
