@@ -8,6 +8,10 @@
 #include <new>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <filesystem>
+#include <cmath>
 #include <cwchar>
 
 namespace {
@@ -202,6 +206,81 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
+static bool read_reference_pcm(const wchar_t* path, std::vector<BYTE>& pcm) {
+    std::ifstream file(std::filesystem::path(path), std::ios::binary);
+    if (!file) {
+        std::fwprintf(stderr, L"Cannot open reference PCM WAV: %ls\\n", path);
+        return false;
+    }
+    std::vector<BYTE> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) != 0 ||
+        std::memcmp(bytes.data() + 8, "WAVE", 4) != 0) {
+        std::fprintf(stderr, "Reference is not RIFF/WAVE\\n");
+        return false;
+    }
+    bool valid_format = false;
+    bool found_data = false;
+    size_t offset = 12;
+    while (offset + 8 <= bytes.size()) {
+        const BYTE* chunk = bytes.data() + offset;
+        const uint32_t size = uint32_t(chunk[4]) | (uint32_t(chunk[5]) << 8) |
+            (uint32_t(chunk[6]) << 16) | (uint32_t(chunk[7]) << 24);
+        const size_t payload = offset + 8;
+        if (size > bytes.size() - payload) return false;
+        if (std::memcmp(chunk, "fmt ", 4) == 0) {
+            if (size < 16) return false;
+            const WORD format = WORD(chunk[8]) | (WORD(chunk[9]) << 8);
+            const WORD channels = WORD(chunk[10]) | (WORD(chunk[11]) << 8);
+            const uint32_t rate = uint32_t(chunk[12]) | (uint32_t(chunk[13]) << 8) |
+                (uint32_t(chunk[14]) << 16) | (uint32_t(chunk[15]) << 24);
+            const WORD bits = WORD(chunk[22]) | (WORD(chunk[23]) << 8);
+            valid_format = format == WAVE_FORMAT_PCM && channels == 2 && rate == 44100 && bits == 16;
+        } else if (std::memcmp(chunk, "data", 4) == 0) {
+            pcm.assign(bytes.begin() + payload, bytes.begin() + payload + size);
+            found_data = true;
+        }
+        offset = payload + size + (size & 1);
+    }
+    return valid_format && found_data && !pcm.empty() && pcm.size() % 4 == 0;
+}
+
+static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
+                                  const std::vector<BYTE>& reference,
+                                  const wchar_t* label) {
+    if (decoded.size() != reference.size() || decoded.empty() || decoded.size() % 4 != 0) {
+        std::fwprintf(stderr, L"%ls PCM frame count mismatch: decoded=%zu reference=%zu\\n",
+            label, decoded.size() / 4, reference.size() / 4);
+        return false;
+    }
+    const size_t samples = decoded.size() / 2;
+    long double mean_ref = 0, mean_dec = 0;
+    for (size_t i = 0; i < samples; ++i) {
+        const SHORT x = static_cast<SHORT>(uint16_t(reference[2*i]) | (uint16_t(reference[2*i+1]) << 8));
+        const SHORT y = static_cast<SHORT>(uint16_t(decoded[2*i]) | (uint16_t(decoded[2*i+1]) << 8));
+        mean_ref += x;
+        mean_dec += y;
+    }
+    mean_ref /= samples;
+    mean_dec /= samples;
+    long double error2 = 0, var_ref = 0, var_dec = 0, covariance = 0;
+    for (size_t i = 0; i < samples; ++i) {
+        const SHORT x = static_cast<SHORT>(uint16_t(reference[2*i]) | (uint16_t(reference[2*i+1]) << 8));
+        const SHORT y = static_cast<SHORT>(uint16_t(decoded[2*i]) | (uint16_t(decoded[2*i+1]) << 8));
+        const long double dx = x - mean_ref, dy = y - mean_dec;
+        const long double error = y - x;
+        error2 += error * error;
+        var_ref += dx * dx;
+        var_dec += dy * dy;
+        covariance += dx * dy;
+    }
+    const double rmse = std::sqrt(static_cast<double>(error2 / samples));
+    const double correlation = var_ref > 0 && var_dec > 0
+        ? static_cast<double>(covariance / std::sqrt(var_ref * var_dec)) : 0.0;
+    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f frames=%zu\\n",
+        label, rmse, correlation, decoded.size() / 4);
+    return rmse < 100.0 && correlation > 0.9999;
+}
+
 HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false, bool wav_source=false) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr, *video_sink = nullptr;
