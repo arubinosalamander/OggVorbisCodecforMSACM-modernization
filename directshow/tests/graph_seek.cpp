@@ -345,6 +345,131 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     hr = g->QueryInterface(IID_PPV_ARGS(&seek)); if (FAILED(hr)) goto cleanup;
     hr = g->QueryInterface(IID_PPV_ARGS(&events)); if (FAILED(hr)) goto cleanup;
     hr = seek->SetTimeFormat(&TIME_FORMAT_MEDIA_TIME); if (FAILED(hr)) goto cleanup;
+    if (wav_source) {
+        REFERENCE_TIME duration = 0;
+        hr = seek->GetDuration(&duration);
+        std::fprintf(stderr, "WAVE Parser duration: hr=0x%08lx duration=%lld\n",
+            static_cast<unsigned long>(hr), static_cast<long long>(duration));
+        if (FAILED(hr) || duration < 60000000) {
+            std::fprintf(stderr, "Normalized WAVE source duration is shorter than six seconds\n");
+            hr = E_FAIL;
+            goto cleanup;
+        }
+
+        LONGLONG pos = 0;
+        hr = seek->SetPositions(&pos, AM_SEEKING_AbsolutePositioning, nullptr, AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        hr = run_to_eos(ctl, events);
+        if (FAILED(hr)) { std::fprintf(stderr, "WAVE baseline playback failed: 0x%08lx\n", static_cast<unsigned long>(hr)); goto cleanup; }
+        hr = ctl->Stop();
+        if (FAILED(hr)) goto cleanup;
+        if (capture->pcm.empty() || !capture->has_stereo_signal()) {
+            std::fprintf(stderr, "WAVE baseline PCM is empty or invalid\n");
+            hr = E_FAIL;
+            goto cleanup;
+        }
+        baseline = capture->pcm;
+
+        auto compare_seek_window = [&](size_t capture_offset, REFERENCE_TIME target, const char* label) -> bool {
+            const size_t frame = capture->frame_bytes;
+            const size_t window = frame ? (4096 / frame) * frame : 0;
+            if (!frame || !capture->bytes_per_second || window == 0 ||
+                capture_offset > capture->pcm.size() ||
+                capture->pcm.size() - capture_offset < window) {
+                std::fprintf(stderr, "%s: insufficient post-seek PCM\n", label);
+                return false;
+            }
+            const size_t expected = static_cast<size_t>(
+                (target * static_cast<REFERENCE_TIME>(capture->bytes_per_second)) / 10000000);
+            const size_t radius = 1024 * frame;
+            const size_t lo = expected > radius ? expected - radius : 0;
+            const size_t hi = std::min(baseline.size(), expected + radius + window);
+            if (hi <= lo || hi - lo < window) {
+                std::fprintf(stderr, "%s: expected PCM offset is outside baseline\n", label);
+                return false;
+            }
+            const auto begin = baseline.begin() + lo;
+            const auto end = baseline.begin() + hi;
+            const auto pattern = capture->pcm.begin() + capture_offset;
+            const auto match = std::search(begin, end, pattern, pattern + window);
+            if (match == end) {
+                std::fprintf(stderr, "%s: post-seek PCM does not match baseline near expected offset %zu\n",
+                    label, expected);
+                return false;
+            }
+            const size_t actual = static_cast<size_t>(match - baseline.begin());
+            const size_t delta = actual > expected ? actual - expected : expected - actual;
+            std::fprintf(stderr, "%s: expected=%zu actual=%zu delta_frames=%zu\n",
+                label, expected, actual, delta / frame);
+            return delta <= radius;
+        };
+
+        const REFERENCE_TIME stopped_target = std::min<REFERENCE_TIME>(10000000, duration / 4);
+        capture->reset_capture();
+        pos = stopped_target;
+        hr = seek->SetPositions(&pos, AM_SEEKING_AbsolutePositioning, nullptr, AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) { std::fprintf(stderr, "WAVE stopped seek SetPositions failed: 0x%08lx\n", static_cast<unsigned long>(hr)); goto cleanup; }
+        hr = run_to_eos(ctl, events);
+        if (FAILED(hr)) { std::fprintf(stderr, "WAVE stopped seek playback failed: 0x%08lx\n", static_cast<unsigned long>(hr)); goto cleanup; }
+        hr = ctl->Stop();
+        if (FAILED(hr)) goto cleanup;
+        if (!compare_seek_window(0, stopped_target, "WAVE stopped seek")) { hr = E_FAIL; goto cleanup; }
+        if (capture->sample_discontinuities.empty() || !capture->sample_discontinuities.front()) {
+            std::fprintf(stderr, "WAVE stopped seek did not mark the first PCM sample discontinuous\n");
+            hr = E_FAIL;
+            goto cleanup;
+        }
+
+        const REFERENCE_TIME active_target = std::min<REFERENCE_TIME>(50000000, duration / 2);
+        capture->reset_capture();
+        pos = 0;
+        hr = seek->SetPositions(&pos, AM_SEEKING_AbsolutePositioning, nullptr, AM_SEEKING_NoPositioning);
+        if (FAILED(hr)) goto cleanup;
+        hr = ctl->Run();
+        if (FAILED(hr)) goto cleanup;
+        Sleep(500);
+        const size_t pre_seek_samples = capture->sample_starts.size();
+        pos = active_target;
+        hr = seek->SetPositions(&pos, AM_SEEKING_AbsolutePositioning, nullptr, AM_SEEKING_NoPositioning);
+        std::fprintf(stderr, "WAVE active seek SetPositions: hr=0x%08lx\n", static_cast<unsigned long>(hr));
+        if (FAILED(hr)) goto cleanup;
+        REFERENCE_TIME current = 0;
+        hr = seek->GetCurrentPosition(&current);
+        if (FAILED(hr) || current < active_target - 5000000 || current > active_target + 5000000) {
+            std::fprintf(stderr, "WAVE active seek position mismatch: target=%lld current=%lld\n",
+                static_cast<long long>(active_target), static_cast<long long>(current));
+            hr = E_FAIL;
+            goto cleanup;
+        }
+        {
+            long event = 0;
+            hr = events->WaitForCompletion(30000, &event);
+            if (FAILED(hr) || event != EC_COMPLETE) {
+                if (SUCCEEDED(hr)) hr = E_FAIL;
+                std::fprintf(stderr, "WAVE active seek completion failed: hr=0x%08lx event=0x%08lx\n",
+                    static_cast<unsigned long>(hr), static_cast<unsigned long>(event));
+                goto cleanup;
+            }
+        }
+        hr = ctl->Stop();
+        if (FAILED(hr)) goto cleanup;
+        size_t post_seek_offset = capture->pcm.size();
+        for (size_t i = pre_seek_samples; i < capture->sample_starts.size(); ++i) {
+            if (capture->sample_discontinuities[i]) {
+                post_seek_offset = capture->sample_offsets[i];
+                break;
+            }
+        }
+        if (post_seek_offset == capture->pcm.size() ||
+            !compare_seek_window(post_seek_offset, active_target, "WAVE active seek")) {
+            std::fprintf(stderr, "WAVE active seek did not produce matching discontinuous PCM\n");
+            hr = E_FAIL;
+            goto cleanup;
+        }
+        std::fprintf(stderr, "WAVE Parser seek checks passed for tag 0x%04x\n", expected_tag);
+        hr = S_OK;
+        goto cleanup;
+    }
     {
         LONGLONG pos = 0;
         if (!std::getenv("OVCM_SEGMENT_ONLY")) {
