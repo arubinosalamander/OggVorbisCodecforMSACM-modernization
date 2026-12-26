@@ -16,7 +16,8 @@
 
 using DriverProcFn = LRESULT(WINAPI*)(DWORD, HDRVR, UINT, LPARAM, LPARAM);
 
-struct WaveInput {
+struct WaveInput
+{
     std::vector<uint8_t> format;
     std::vector<uint8_t> data;
 };
@@ -44,7 +45,8 @@ static WaveInput read_wave(const std::string& path)
     const size_t riff_end = std::min<size_t>(bytes.size(), size_t(read_u32(bytes.data() + 4)) + 8);
     WaveInput wave;
     size_t pos = 12;
-    while (pos + 8 <= riff_end) {
+    while (pos + 8 <= riff_end)
+{
         const uint8_t* name = bytes.data() + pos;
         const uint32_t size = read_u32(bytes.data() + pos + 4);
         const size_t payload = pos + 8;
@@ -104,7 +106,8 @@ static std::vector<uint8_t> convert(
         throw std::runtime_error("driver did not consume the complete compressed input");
 
     output.resize(header.cbDstLengthUsed);
-    if (!output.empty()) {
+    if (!output.empty())
+{
         const uint64_t frame_bytes = uint64_t(pcm_format.nChannels) * 2u;
         if (output.size() % frame_bytes != 0)
             throw std::runtime_error("decoder returned a partial PCM frame");
@@ -125,12 +128,14 @@ static void write_file(const std::string& path, const std::vector<uint8_t>& byte
 
 int main(int argc, char** argv)
 {
-    if (argc != 6) {
+    if (argc != 6)
+{
         std::cerr << "Usage: acm_seek_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> <expect-restart|expect-no-restart>\n";
         return 2;
     }
 
-    try {
+    try
+    {
         const std::string driver_path = argv[1];
         const std::string input_path = argv[2];
         const std::string initial_path = argv[3];
@@ -156,13 +161,15 @@ int main(int argc, char** argv)
             throw std::runtime_error("LoadLibrary failed: " + std::to_string(GetLastError()));
 
         DriverProcFn driver_proc = reinterpret_cast<DriverProcFn>(GetProcAddress(module, "DriverProc"));
-        if (!driver_proc) {
+        if (!driver_proc)
+{
             FreeLibrary(module);
             throw std::runtime_error("DriverProc export not found");
         }
 
         HDRVR driver_handle = reinterpret_cast<HDRVR>(static_cast<ULONG_PTR>(0x1234));
-        if (driver_proc(0, driver_handle, DRV_LOAD, 0, 0) == 0) {
+        if (driver_proc(0, driver_handle, DRV_LOAD, 0, 0) == 0)
+{
             FreeLibrary(module);
             throw std::runtime_error("DRV_LOAD failed");
         }
@@ -172,7 +179,8 @@ int main(int argc, char** argv)
         open_desc.fccType = ACMDRIVERDETAILS_FCCTYPE_AUDIOCODEC;
         const LRESULT opened = driver_proc(
             0, driver_handle, DRV_OPEN, 0, reinterpret_cast<LPARAM>(&open_desc));
-        if (opened == 0) {
+        if (opened == 0)
+{
             FreeLibrary(module);
             throw std::runtime_error("DRV_OPEN failed: " + std::to_string(open_desc.dwError));
         }
@@ -187,7 +195,8 @@ int main(int argc, char** argv)
         const LRESULT stream_opened = driver_proc(
             driver_id, driver_handle, ACMDM_STREAM_OPEN,
             reinterpret_cast<LPARAM>(&stream), 0);
-        if (stream_opened != MMSYSERR_NOERROR) {
+        if (stream_opened != MMSYSERR_NOERROR)
+{
             driver_proc(driver_id, driver_handle, DRV_CLOSE, 0, 0);
             FreeLibrary(module);
             throw std::runtime_error("ACMDM_STREAM_OPEN failed: " + std::to_string(stream_opened));
@@ -203,10 +212,12 @@ int main(int argc, char** argv)
         std::vector<uint8_t> replay = convert(
             driver_proc, driver_id, driver_handle, stream, wave, pcm, expect_restart);
 
-        if (expect_restart) {
+        if (expect_restart)
+{
             if (replay != initial)
                 throw std::runtime_error("START replay PCM differs from the initial sequential decode");
-        } else if (!replay.empty()) {
+        } else if (!replay.empty())
+{
             throw std::runtime_error("baseline unexpectedly restarted after EOS when START was sent");
         }
 
@@ -228,7 +239,8 @@ int main(int argc, char** argv)
         driver_proc(0, driver_handle, DRV_FREE, 0, 0);
         FreeLibrary(module);
         return 0;
-    } catch (const std::exception& e) {
+    } catch (const std::exception& e)
+{
         std::cerr << "FAIL: " << e.what() << "\n";
         return 1;
     }
