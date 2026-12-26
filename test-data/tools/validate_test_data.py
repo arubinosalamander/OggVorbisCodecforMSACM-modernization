@@ -23,6 +23,63 @@ def iter_chunks(data: bytes, start: int, end: int):
     if pos != end and pos + 1 != end:
         raise ValueError(f"invalid RIFF padding at {pos}, expected {end}")
 
+def validate_ogg_stream(data: bytes, label: str) -> dict:
+    """Validate every Ogg page boundary, checksum, stream serial, and sequence."""
+    pos = 0
+    serial = None
+    expected_sequence = None
+    previous_granule = -1
+    pages = 0
+    saw_bos = saw_eos = False
+    while pos < len(data):
+        if pos + 27 > len(data) or data[pos:pos+4] != b"OggS":
+            raise ValueError(f"{label}: invalid/truncated Ogg page at byte {pos}")
+        version, flags = data[pos+4], data[pos+5]
+        if version != 0 or flags & ~0x07:
+            raise ValueError(f"{label}: unsupported Ogg version/flags at byte {pos}")
+        granule = struct.unpack_from("<q", data, pos+6)[0]
+        page_serial, sequence, checksum = struct.unpack_from("<III", data, pos+14)
+        segments = data[pos+26]
+        header_end = pos + 27 + segments
+        if header_end > len(data):
+            raise ValueError(f"{label}: truncated Ogg segment table")
+        page_size = sum(data[pos+27:header_end])
+        page_end = header_end + page_size
+        if page_end > len(data):
+            raise ValueError(f"{label}: truncated Ogg page payload")
+        page = bytearray(data[pos:page_end])
+        page[22:26] = bytes(4)
+        crc = 0
+        for byte in page:
+            crc ^= byte << 24
+            for _ in range(8):
+                crc = ((crc << 1) ^ 0x04C11DB7) & 0xffffffff if crc & 0x80000000 else (crc << 1) & 0xffffffff
+        if crc != checksum:
+            raise ValueError(f"{label}: Ogg CRC mismatch on page {pages} (expected {checksum:08x}, got {crc:08x})")
+        if serial is None:
+            serial = page_serial
+            if not flags & 0x02:
+                raise ValueError(f"{label}: first Ogg page lacks BOS flag")
+            saw_bos = True
+        elif page_serial != serial:
+            raise ValueError(f"{label}: multiple Ogg logical-stream serials")
+        if expected_sequence is not None and sequence != expected_sequence:
+            raise ValueError(f"{label}: Ogg page sequence discontinuity at page {pages}")
+        expected_sequence = (sequence + 1) & 0xffffffff
+        if granule >= 0:
+            if previous_granule >= 0 and granule < previous_granule:
+                raise ValueError(f"{label}: Ogg granule position moved backwards")
+            previous_granule = granule
+        if flags & 0x04:
+            if page_end != len(data):
+                raise ValueError(f"{label}: bytes remain after Ogg EOS page")
+            saw_eos = True
+        pages += 1
+        pos = page_end
+    if pages == 0 or not saw_bos or not saw_eos:
+        raise ValueError(f"{label}: Ogg stream missing pages, BOS, or EOS")
+    return {"pages": pages, "serial": serial, "final_granule": previous_granule}
+
 def inspect_avi(path: Path, expected_tag: int) -> dict:
     data = path.read_bytes()
     if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"AVI ":
@@ -33,6 +90,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     audio = None
     video = False
     movi_audio_sizes = []
+    movi_audio_payloads = bytearray()
     video_digest = hashlib.sha256()
     movi_video = movi_junk = idx_audio = idx_video = 0
     junk_payloads = []
@@ -55,6 +113,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
                     for nn, nb, ns in nested:
                         if nn[2:4] == b"wb":
                             movi_audio_sizes.append(ns)
+                            movi_audio_payloads.extend(data[nb:nb+ns])
                         elif nn[2:4] in (b"db", b"dc"):
                             movi_video += 1
                             video_digest.update(data[nb:nb+ns])
@@ -85,6 +144,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     if not movi_audio_sizes or idx_audio != len(movi_audio_sizes) or not movi_video or idx_video != movi_video:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
+    validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
     if tag == 0x674f:
         if movi_junk != 2 or junk_payloads != [b"OggS", b"OggS"]:
             raise ValueError(f"{path}: expected two preserved-but-unindexed Ogg header chunks as JUNK")
@@ -130,6 +190,7 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: unexpected WAVEFORMATEX extra data size {cb}")
     if len(payload) < 64 or payload[:4] != b"OggS":
         raise ValueError(f"{path}: compressed WAVE data does not begin with an Ogg page")
+    validate_ogg_stream(payload, f"{path}: compressed WAVE data")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "compressed_bytes": len(payload), "bytes": len(data)}
 
