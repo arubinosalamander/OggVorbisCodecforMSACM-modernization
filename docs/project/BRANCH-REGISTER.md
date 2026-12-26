@@ -55,12 +55,12 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 
 ## Current verified ref snapshot — 2026-12-26
 
-Fetched from GitHub after the documentation consolidation commits. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
+Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The development branch now contains master as a second parent at merge commit `9deba4810f9e71b77af4bc6819425db753c2c727`; the working tree remained the development tree. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
 
 | Branch | HEAD SHA | Role |
 |---|---|---|
 | `development` | See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the current code HEAD | Sole routine work branch |
-| `master` | `ad2ebc4901c9a9527928ee7fbb2d5921413e8599` | Default / release branch |
+| `master` | `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` | Default / release branch |
 | `ffmpeg-v0.1.1-20261226` | `2b9d85b9fb350f6175425e67de009e53e57f035e` | Immutable v0.1.1 release snapshot |
 | `ffmpeg-v0.1.0-20261225` | `84037dd7820d8c670d327d9005ceeae5e7547987` | Immutable historical snapshot |
 | `directshow-v0.1.0-20261224` | `c10ad8bf8dcd1212d6d795b7b674781455ae942b` | Immutable historical snapshot |
