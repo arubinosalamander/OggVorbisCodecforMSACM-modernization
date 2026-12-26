@@ -17,7 +17,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/ffmpeg-patch-check.yml` | Automatic push-only patch application/idempotency and targeted compile checks plus manual dispatch |
 | `.github/workflows/ffmpeg-fate.yml` | Manual-only isolated FATE qualification; automatic FATE is part of release/tag validation |
 | `.github/workflows/actions-history-audit.yml` | Read-only workflow-run/artifact retention audit |
-| `.github/workflows/acm-seek-experiment.yml` | Manual-only x86 ACM baseline/START build and six-tag direct-DriverProc replay comparison; never registers, installs, or packages a driver |
+| `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on relevant development pushes or manual dispatch; never registers, installs, or packages a driver |
 
 ## Validation scope
 
