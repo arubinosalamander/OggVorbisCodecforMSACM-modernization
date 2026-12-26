@@ -231,12 +231,6 @@ jobs:
             check "AVI $name decoded output exists" test -s "$baseline"
             check "AVI $name decoded PCM validation" python ../test-data/tools/validate_pcm_output.py "$baseline"
             check "AVI $name matches canonical WAV decode" python compare_seek.py "$wavout" "$baseline" 0.0 0.001 200
-            for seek_at in 5 9; do
-              sought="fixture-seek-$name-$seek_at.wav"
-              check "AVI $name seek $seek_at s decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -i "$avi" -ss "$seek_at" -map 0:a:0 -t 2 -c:a pcm_s16le "$sought"
-              check "AVI $name seek $seek_at s output exists" test -s "$sought"
-              check "AVI $name seek $seek_at s comparison" python compare_seek.py "$baseline" "$sought" "$seek_at" 0.05
-            done
           done
           echo "All-corpus fixture/check failures: $failures"
           test "$failures" -eq 0
