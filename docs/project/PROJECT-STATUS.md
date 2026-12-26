@@ -24,6 +24,8 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 | PR #19 coordinated validation | Verified | [Run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) completed successfully: FFmpeg FATE, corpus validation, all three package jobs and release assembly passed. Publication and maintenance were skipped. |
 | FFmpeg upstream | Pinned | FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`; bare Git objects, compiler outputs, and MSYS2 packages are cached. Do not vendor a duplicate upstream source tree. |
 
+- Focused Markdown lint (MD018, MD019, MD047) is enabled in documentation CI and passed [run 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904), along with metadata and local-link checks.
+
 ## WAV seeking diagnosis
 
 - Non-plus canonical tags `0x674f`, `0x6750`, and `0x6751` retain legacy `nAvgBytesPerSec=56,250`, while their compressed data implies about 2.95–3.01 seconds and their `fact` chunks indicate 12 seconds. Windows WAVE Parser therefore estimates an incorrect duration/time-to-byte mapping.
@@ -41,7 +43,7 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 ## Next actions
 
-1. Review PR #19 and its latest successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [documentation check 51911176833](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176833).
+1. Review PR #19 and its successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [focused Markdown lint check 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904).
 2. Run the [manual ACM seek experiment workflow](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/acm-seek-experiment.yml); inspect all six tag results before drawing conclusions about START-reset behavior.
 3. Reproduce WAV seeking in the actual player with the unchanged canonical file and a temporary normalized copy. Capture the actual seek/restart call sequence if the player uses ACM.
 4. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking; DirectShow remains the Windows AVI seek test authority. Complete upstream FFmpeg FATE in a run where the FATE job is not cancelled.
