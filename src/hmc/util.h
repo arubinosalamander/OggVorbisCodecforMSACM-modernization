@@ -58,7 +58,7 @@
 #include <mbctype.h>
 #include <mbstring.h>
 #ifdef _CPPRTTI
-#include <typeinfo>
+#include <typeinfo.h>
 #endif
 
 // 最低限のライブラリ
