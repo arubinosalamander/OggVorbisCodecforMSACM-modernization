@@ -135,7 +135,7 @@ jobs:
             check "AVI $name matches canonical WAV decode" python3 ffmpeg/tests/compare_seek.py "shared-wav-decoded-$name.wav" "$decoded" 0.0 0.001 200
             for seek_at in 5 9; do
               sought="fixture-seek-$name-$seek_at.wav"
-              check "AVI $name seek $seek_at s decode" ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "$fixture" -map 0:a:0 -t 2 -c:a pcm_s16le "$sought"
+              check "AVI $name seek $seek_at s decode" ffmpeg-src/ffmpeg -y -debug_ts -v info -i "$fixture" -ss "$seek_at" -map 0:a:0 -t 2 -c:a pcm_s16le "$sought"
               check "AVI $name seek $seek_at s output exists" test -s "$sought"
               check "AVI $name seek $seek_at s comparison" python3 ffmpeg/tests/compare_seek.py "$decoded" "$sought" "$seek_at" 0.05
             done
