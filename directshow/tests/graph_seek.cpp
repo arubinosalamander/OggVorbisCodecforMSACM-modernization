@@ -13,6 +13,11 @@
 #include <filesystem>
 #include <cmath>
 #include <cwchar>
+#include <cstring>
+#include <fstream>
+#include <filesystem>
+#include <iterator>
+#include <cmath>
 
 namespace {
 const CLSID capture_id = {0x87994aa0,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x88,0x30,0x01}};
@@ -281,13 +286,14 @@ static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
     return rmse < 100.0 && correlation > 0.9999;
 }
 
-HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false, bool wav_source=false) {
+HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false, bool wav_source=false, const wchar_t* reference_file=nullptr, bool wav_decode_only=false) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr, *video_sink = nullptr;
     Capture* capture = nullptr;
     VideoCapture* video_capture = nullptr;
     unsigned audio_output_index = ~0u;
     std::vector<BYTE> baseline;
+    std::vector<BYTE> reference_pcm;
     IMediaControl* ctl = nullptr;
     IMediaSeeking* seek = nullptr;
     IMediaEvent* events = nullptr;
@@ -429,8 +435,8 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         hr = seek->GetDuration(&duration);
         std::fprintf(stderr, "WAVE Parser duration: hr=0x%08lx duration=%lld\n",
             static_cast<unsigned long>(hr), static_cast<long long>(duration));
-        if (FAILED(hr) || duration < 60000000) {
-            std::fprintf(stderr, "Normalized WAVE source duration is shorter than six seconds\n");
+        if (FAILED(hr) || duration <= 0 || (!wav_decode_only && duration < 60000000)) {
+            std::fprintf(stderr, "WAVE source duration is invalid or shorter than six seconds\n");
             hr = E_FAIL;
             goto cleanup;
         }
@@ -456,7 +462,19 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             hr = E_FAIL;
             goto cleanup;
         }
+        if (reference_file) {
+            if (!read_reference_pcm(reference_file, reference_pcm) ||
+                !compare_reference_pcm(capture->pcm, reference_pcm, L"WAVE Parser")) {
+                std::fprintf(stderr, "WAVE Parser PCM does not match canonical source audio\\n");
+                hr = E_FAIL;
+                goto cleanup;
+            }
+        }
         baseline = capture->pcm;
+        if (wav_decode_only) {
+            hr = S_OK;
+            goto cleanup;
+        }
 
         auto compare_seek_window = [&](size_t capture_offset, REFERENCE_TIME target, const char* label) -> bool {
             const size_t frame = capture->frame_bytes;
@@ -921,25 +939,45 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return 2;
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    if (argc==3 || (argc==4 && (std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0 ||
-                                      std::wcscmp(argv[3],L"--av-sync")==0 ||
-                                      std::wcscmp(argv[3],L"--wav")==0))) {
+    if (argc >= 3 && argc <= 6) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
-        const bool assert_segment_stop=!(argc==4 && std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0);
-        const bool assert_av_sync=argc==4 && std::wcscmp(argv[3],L"--av-sync")==0;
-        const bool wav_source=argc==4 && std::wcscmp(argv[3],L"--wav")==0;
-        std::wprintf(L"DirectShow %ls fixture tag=0x%04x running-seek: %ls\n",wav_source?L"WAV":L"AVI",expected_tag,argv[1]);
-        hr=test(argv[1],expected_tag,assert_segment_stop,assert_av_sync,wav_source);
+        const wchar_t* mode=argc>=4 ? argv[3] : L"";
+        const bool diagnostic_stop=std::wcscmp(mode,L"--diagnostic-segment-stop")==0;
+        const bool assert_av_sync=std::wcscmp(mode,L"--av-sync")==0;
+        const bool wav_source=std::wcscmp(mode,L"--wav")==0 ||
+                              std::wcscmp(mode,L"--wav-decode-only")==0;
+        const bool wav_decode_only=std::wcscmp(mode,L"--wav-decode-only")==0;
+        const wchar_t* reference_file=nullptr;
+        if (argc==6 && wav_source && std::wcscmp(argv[4],L"--reference")==0)
+            reference_file=argv[5];
+        else if (argc!=3 && argc!=4) {
+            std::fwprintf(stderr,L"Invalid DirectShow graph test arguments\\n");
+            CoUninitialize();
+            return 2;
+        }
+        if (argc==6 && !reference_file) {
+            std::fwprintf(stderr,L"Expected --reference <input.wav>\\n");
+            CoUninitialize();
+            return 2;
+        }
+        if (argc==4 && !(diagnostic_stop || assert_av_sync || wav_source)) {
+            std::fwprintf(stderr,L"Unknown DirectShow graph test mode\\n");
+            CoUninitialize();
+            return 2;
+        }
+        std::wprintf(L"DirectShow %ls fixture tag=0x%04x: %ls\\n",
+            wav_source?L"WAV":L"AVI",expected_tag,argv[1]);
+        hr=test(argv[1],expected_tag,!diagnostic_stop,assert_av_sync,wav_source,reference_file,wav_decode_only);
         if (FAILED(hr))
-            std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[1],static_cast<unsigned long>(hr));
+            std::fwprintf(stderr,L"DirectShow graph test failed for %ls: 0x%08lx\\n",argv[1],static_cast<unsigned long>(hr));
     } else {
         for (int i=1;i<argc;++i) {
             const wchar_t* tag_text=std::wcsstr(argv[i],L"OVCM-");
             WORD expected_tag=tag_text ? static_cast<WORD>(std::wcstoul(tag_text+5,nullptr,16)) : 0;
-            std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[i]);
+            std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\\n",expected_tag,argv[i]);
             hr=test(argv[i],expected_tag,true);
             if (FAILED(hr)) {
-                std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[i],static_cast<unsigned long>(hr));
+                std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\\n",argv[i],static_cast<unsigned long>(hr));
                 break;
             }
         }
