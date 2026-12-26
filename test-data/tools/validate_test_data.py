@@ -93,9 +93,12 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     audio = None
     video = False
     movi_audio_sizes = []
+    movi_audio_positions = []
     movi_audio_payloads = bytearray()
+    movi_type_pos = None
     video_digest = hashlib.sha256()
     movi_video = movi_junk = idx_audio = idx_video = 0
+    idx_audio_entries = []
     junk_payloads = []
     for name, body, size in iter_chunks(data, 12, riff_end):
         if name == b"LIST":
@@ -111,11 +114,13 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
                             if sh[:4] == b"auds": audio = (sh, sf)
                             if sh[:4] == b"vids": video = True
             elif kind == b"movi":
+                movi_type_pos = body
                 for cn, cb, cs in iter_chunks(data, body+4, body+size):
                     nested = iter_chunks(data, cb+4, cb+cs) if cn == b"LIST" and data[cb:cb+4] == b"rec " else ((cn, cb, cs),)
                     for nn, nb, ns in nested:
                         if nn[2:4] == b"wb":
                             movi_audio_sizes.append(ns)
+                            movi_audio_positions.append(nb-8)
                             movi_audio_payloads.extend(data[nb:nb+ns])
                         elif nn[2:4] in (b"db", b"dc"):
                             movi_video += 1
@@ -128,7 +133,10 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
             if size % 16: raise ValueError(f"{path}: malformed idx1")
             for off in range(body, body+size, 16):
                 suffix = data[off+2:off+4]
-                if suffix == b"wb": idx_audio += 1
+                if suffix == b"wb":
+                    idx_audio += 1
+                    flags, offset, chunk_size = struct.unpack_from("<III", data, off+4)
+                    idx_audio_entries.append((offset, flags, chunk_size))
                 elif suffix in (b"db", b"dc"): idx_video += 1
     if not audio or not video:
         raise ValueError(f"{path}: expected both audio and video streams")
@@ -154,8 +162,25 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
     validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
-    if movi_junk != 0 or audio_bytes != timed_bytes:
-        raise ValueError(f"{path}: every audio page must remain indexed and included in the AVI byte clock (JUNK={movi_junk}, bytes={audio_bytes}, length={timed_bytes})")
+    if movi_junk != 0 or movi_type_pos is None:
+        raise ValueError(f"{path}: unexpected JUNK or missing movi list")
+    movi_index_pairs = sorted(zip(movi_audio_positions, movi_audio_sizes))
+    idx_index_pairs = sorted((movi_type_pos + offset, chunk_size) for offset, flags, chunk_size in idx_audio_entries)
+    if movi_index_pairs != idx_index_pairs:
+        raise ValueError(f"{path}: idx1 audio offsets/sizes do not map exactly to movi audio chunks")
+    no_time = [bool(flags & 0x100) for _, flags, _ in sorted(idx_audio_entries)]
+    if expected_tag == 0x674f:
+        if len(movi_audio_sizes) < 3 or no_time[:2] != [True, True] or any(no_time[2:]):
+            raise ValueError(f"{path}: Mode-1 header pages must be indexed with AVIIF_NO_TIME and only those pages")
+        header_bytes = sum(movi_audio_sizes[:2])
+    else:
+        if any(no_time):
+            raise ValueError(f"{path}: AVIIF_NO_TIME is only valid for the two Mode-1 header pages")
+        header_bytes = 0
+    expected_timed_bytes = audio_bytes - header_bytes
+    idx_timed_bytes = sum(size for _, flags, size in idx_audio_entries if not (flags & 0x100))
+    if timed_bytes != expected_timed_bytes or idx_timed_bytes != expected_timed_bytes:
+        raise ValueError(f"{path}: AVI byte clock mismatch (timed={timed_bytes}, expected={expected_timed_bytes}, idx1={idx_timed_bytes})")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "duration_seconds": round(duration, 3),
             "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
