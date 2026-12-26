@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - '**/*.md'
+      - '.markdownlint-cli2.jsonc'
       - '.github/scripts/check_docs.py'
       - '.github/workflows/docs-check.yml'
   push:
     branches: [development, master]
     paths:
       - '**/*.md'
+      - '.markdownlint-cli2.jsonc'
       - '.github/scripts/check_docs.py'
       - '.github/workflows/docs-check.yml'
   workflow_dispatch:
@@ -43,3 +45,5 @@ jobs:
         with:
           args: --offline --no-progress 'docs/development/history/README.md'
           fail: true
+      - name: Lint Markdown syntax
+        run: npx --yes markdownlint-cli2@0.18.1 './*.md' './docs/**/*.md'
