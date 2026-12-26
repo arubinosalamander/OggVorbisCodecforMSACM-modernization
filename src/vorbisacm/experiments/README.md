@@ -27,9 +27,12 @@ Two independent probes are built. `acm_seek_probe.exe` loads each DLL and calls 
 
 For each of the six WAVE tags, the workflow:
 
-1. Decodes the canonical compressed data to PCM in 4,096-byte synchronous conversion chunks with the baseline and START variant. The PCM outputs must match byte-for-byte.
-2. Sends a second conversion sequence from byte zero to the same still-open stream instance, with `ACM_STREAMCONVERTF_START | ACM_STREAMCONVERTF_END`.
-3. Requires the baseline to remain at EOS (zero replay bytes) and the START variant to reproduce the initial PCM exactly.
+1. Runs the direct-DriverProc probe across 1,024 / 4,096 / 16,384-byte source chunks and 4 / 8 / 16 KiB destination buffers. The baseline and START-variant sequential PCM must match byte-for-byte across the complete matrix.
+2. Runs the process-local ACM Manager probe across the same three source-chunk sizes with a 4 KiB destination buffer, keeping the prepared source/destination pointers stable.
+3. Sends a second conversion sequence from byte zero to the same still-open stream instance with START and END.
+4. Requires the baseline to remain at EOS (zero replay bytes) and the START variant to reproduce the initial PCM exactly.
+
+The complete bounded-output regression matrix passed in [run 51928466787](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928466787).
 
 The direct-DriverProc probe isolates driver-level state. The ACM Manager probe verifies the public synchronous `acmStream*` call path for the tested sequential and byte-zero replay sequences. Neither test exercises an affected player's source parser, arbitrary nonzero seeking, or Vorbis preroll from an arbitrary Ogg page. Those require separate tests.
 
