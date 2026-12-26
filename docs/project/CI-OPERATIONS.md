@@ -32,6 +32,7 @@ This document defines the current operating policy for the workflows on `develop
 ## Change scope and retention
 
 - Documentation-only changes should not trigger product builds. Component-only changes should run only affected component gates; shared codec changes run all affected components.
+- Workflows listening to both `push` and `pull_request` key concurrency by the PR head repository/branch, so a push to an open PR branch and its PR synchronize event collapse to one active run instead of compiling twice.
 - Release-tag builds always run all three package/test jobs, FATE, and final package validation.
 - Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
 - The supplied original ACM binary is committed at `legacy/vorbis.acm` as historical reference material. It is not part of `test-data/` and must not enter release packages.
