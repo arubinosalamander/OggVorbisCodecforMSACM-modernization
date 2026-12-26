@@ -66,6 +66,12 @@ jobs:
       - name: Build baseline, stream-start variant, and x86 probe without installation
         shell: pwsh
         run: |
+          # Legacy HMC expects <typeinfo.h>; modern MSVC exposes <typeinfo>.
+          # Keep this compatibility shim in the isolated CI temp directory.
+          $compat = Join-Path $env:RUNNER_TEMP 'msvc-legacy-headers'
+          New-Item -ItemType Directory -Force -Path $compat | Out-Null
+          '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
+          $env:CL = "/I`"$compat`""
           .\src\vorbisacm\experiments\build_seek_variants.ps1 `
             -PlatformToolset '${{ inputs.platform_toolset || 'v143' }}' `
             -WindowsTargetPlatformVersion '${{ inputs.windows_sdk || '10.0.22621.0' }}'
