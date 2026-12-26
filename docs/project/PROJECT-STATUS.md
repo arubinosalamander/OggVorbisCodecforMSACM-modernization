@@ -62,11 +62,11 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 ## Next actions
 
-1. Obtain the complete six-file WMP result matrix defined in [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md#one-batch-user-procedure-canonical-wmp-wav-matrix); analyze all rows together before requesting any further user-side work.
-2. PR #19 required checks are green on head `8b6673b7084fae1f09139d0a6b8cacaa4d4a0c8b`; keep the PR open and do not merge it without explicit approval.
-3. Monitor the required native-Vorbis reference comparison for cross-version stability. It currently passes all six tags with system FFmpeg 7.1.5 and pinned FFmpeg 9.1; the tone validator remains a separate non-gating spectral channel-ownership/crosstalk check.
-4. Obtain legal review or explicit rights-holder permission for distribution of modified ACM-derived binaries. The original ACM attribution notice alone does not establish derivative-distribution permission.
-5. Preserve the existing v0.1.1 assets and obtain explicit approval before any new release, tag, or asset replacement.
+1. The optional six-file WMP observation matrix is documented in [PLAYER-SEEK-TEST-PLAN.md](../development/PLAYER-SEEK-TEST-PLAN.md#one-batch-user-procedure-canonical-wmp-wav-matrix). It is not a blocker: the operator has declined further manual testing. Do not issue another incremental or batch request. Continue with repository-side automated evidence and keep actual-player/ACM call-sequence behavior explicitly unverified.
+2. Complete and inspect the current-head FFmpeg 9.1 runtime workflow and its preserved diagnostics; if the run remains queued, retain that state rather than claiming a result.
+3. Compare current-head automated evidence across DirectShow parser tests, FFmpeg six-tag decode/seek tests, and the no-install ACM DriverProc/Manager matrix. Keep their scopes separate; none substitutes for an actual WMP/ACM trace.
+4. Keep PR #19 open and unmerged. Recheck required checks against its current head after each documentation-only commit; do not publish or replace release assets.
+5. Keep the original ACM-derived binary reference-only. Any future distribution of modified ACM-derived binaries remains blocked on appropriate rights-holder permission or legal review; do not treat attribution as derivative permission.
 
 ## Ownership and operating references
 
