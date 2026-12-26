@@ -207,7 +207,10 @@ LRESULT COggVorbisDecode::PrepareHeader(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVST
 	LRESULT lRes = MMSYSERR_NOERROR;
 	// ヘッダ読み込み処理(phase1)
 	if(!(dwFlags & DECODE_FLAGS_HEADERPHASE1)) {
-		ogg_sync_init(&oy);
+		if(!(dwFlags & DECODE_FLAGS_SYNC_INITIALIZED)) {
+			ogg_sync_init(&oy);
+			dwFlags |= DECODE_FLAGS_SYNC_INITIALIZED;
+		}
 		if(dwFlags & DECODE_FLAGS_MODE1) {
 			ReadData(padsi,padsh);
 		} else if(dwFlags & DECODE_FLAGS_MODE2) {
