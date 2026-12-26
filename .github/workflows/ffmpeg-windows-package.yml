@@ -285,7 +285,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$fixture" -map 0:a:0 -t 15 -c:a pcm_s16le "fixture-decoded-$name.wav"
             test -s "fixture-decoded-$name.wav"
             for seek_at in 5 9; do
-              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -i "$fixture" -ss "$seek_at" -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$name-$seek_at.wav"
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -ss "$seek_at" -i "$fixture" -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$name-$seek_at.wav"
               test -s "fixture-seek-$name-$seek_at.wav"
               python compare_seek.py "fixture-decoded-$name.wav" "fixture-seek-$name-$seek_at.wav" "$seek_at" 0.05
             done
