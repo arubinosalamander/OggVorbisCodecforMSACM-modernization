@@ -8,6 +8,8 @@ This directory is the canonical index for project-wide documentation. Component-
 |---|---|---|---|
 | Repository entry point | `README.md` | Project overview, navigation, current architecture | Keep links aligned with this index and `AGENTS.md`. |
 | Working instructions | `AGENTS.md` | Repository-wide agent and contributor workflow | Update when branch policy, validation commands, or document locations change. |
+| C/C++ formatting | `.clang-format` | Microsoft-based formatting defaults for new and edited code | Do not apply repository-wide; historical ACM and vendored sources retain their original formatting. |
+| Pull request template | `.github/PULL_REQUEST_TEMPLATE.md` | Change summary, component impact, validation, compatibility, and reviewer notes | Keep aligned with component ownership and the six supported WAVE tags. |
 | Release operator checklist | `RELEASING.md` | Human release procedure | Must agree with release design and workflow gates. |
 | Project license notice | `LICENSE` | License terms for the project-owned code identified in the file | Keep scope explicit; do not treat it as replacing third-party or legacy notices. |
 | Security policy | `SECURITY.md` | Vulnerability reporting and handling | Keep reporting route and supported versions current. |
@@ -24,7 +26,7 @@ This directory is the canonical index for project-wide documentation. Component-
 Component-specific design and operating instructions stay with their owner:
 
 - `directshow/README.md` and `directshow/SEEKING_DESIGN.md`
-- `ffmpeg/README.md`, `ffmpeg/IMPLEMENTATION.md`, and `ffmpeg/INTEGRATION-STATUS.md`
+- `ffmpeg/README.md`, `ffmpeg/IMPLEMENTATION.md`, `ffmpeg/INTEGRATION-STATUS.md`, and `ffmpeg/upstream/README.md`
 - `mf-transform/README.md`
 - `test-data/README.md`
 
