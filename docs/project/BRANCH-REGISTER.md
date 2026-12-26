@@ -71,3 +71,14 @@ The following refs were previously reported as cleanup candidates, but were abse
 - 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its starting HEAD matched `master` and `ffmpeg-v0.1.1-20261226`. Subsequent operating-documentation and CI branch-filter commits are intentionally maintained on `development` and synchronized to `master` through reviewed PRs.
 - The legacy `ffmpeg-integration` ref was absent from the complete branch listing checked after PR #16 merged. Its disappearance time and actor are unverified; the register marks it `absent-unverified` rather than attributing deletion.
 - Next: continue development only on `development`; inspect CI for the current shared HEAD and proceed with the next release-readiness task, independent legal review.
+
+## Planned original ACM reference branch — 2026-12-26
+
+- Status: `planned`; **not created**. Proposed name: `feature/legacy-acm-reference`.
+- Base: `development` at the validated corpus baseline SHA, to be recorded before creation (not the current unvalidated HEAD).
+- Purpose: investigate and implement original `legacy/vorbis.acm` encoding/decoding as an independent compatibility reference. A separate branch isolates Windows-specific tooling and legacy runtime investigation from the FFmpeg corpus work.
+- Scope: inspect PE architecture, dependencies and driver exports; determine whether process-local ACM loading and PCM-to-Vorbis conversion work; implement inspect/encode/decode and cross-decoding where supported. Do not install a system-wide driver by default or include the original binary in release ZIPs.
+- Deliverable: documented capability results for all six tags, reproducible original-generated fixtures where supported, provenance and cross-decoder tests. Do not claim original encoding support until demonstrated.
+- Owner/workstream: ACM reference work; handoff to `development` for reviewed tooling and validated fixtures.
+- Disposition: `temporary-delete`; only after integration into `development`, evidence preserved, no unique commits or active dependencies, and explicit user approval for deletion.
+- Creation gate: first complete the FFmpeg-generated canonical PCM, six WAVs and six AVIs, manifest validation, all component consumer tests and coordinated CI on the same baseline, and update the documentation. Record the exact base SHA here in a commit before creating the branch; immediately record actual creation and SHA afterward. Until then continue on `development`.
