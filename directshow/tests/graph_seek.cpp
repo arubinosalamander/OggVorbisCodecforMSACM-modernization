@@ -174,7 +174,7 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
-HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=false, bool assert_av_sync=false) {
+HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr, *video_sink = nullptr;
     Capture* capture = nullptr;
@@ -641,10 +641,10 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return 2;
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    if (argc==3 || (argc==4 && (std::wcscmp(argv[3],L"--assert-segment-stop")==0 ||
+    if (argc==3 || (argc==4 && (std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0 ||
                                       std::wcscmp(argv[3],L"--av-sync")==0))) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
-        const bool assert_segment_stop=argc==4 && std::wcscmp(argv[3],L"--assert-segment-stop")==0;
+        const bool assert_segment_stop=!(argc==4 && std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0);
         const bool assert_av_sync=argc==4 && std::wcscmp(argv[3],L"--av-sync")==0;
         std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[1]);
         hr=test(argv[1],expected_tag,assert_segment_stop,assert_av_sync);
