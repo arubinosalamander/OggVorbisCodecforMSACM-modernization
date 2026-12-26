@@ -152,19 +152,15 @@ jobs:
           else
             echo "REAL PCM TONE CALIBRATION FAILED (experimental; not a release gate)"
           fi
-      - name: Compare OVCM PCM with native FFmpeg Ogg/Vorbis reference (experimental, non-gating)
+      - name: Compare OVCM PCM with native FFmpeg Ogg/Vorbis reference
         if: ${{ !cancelled() }}
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
-          if python3 test-data/tools/compare_independent_ogg_reference.py \
+          python3 test-data/tools/compare_independent_ogg_reference.py \
             --ffmpeg ffmpeg-src/ffmpeg \
             --reference-wavs test-data/wav/ovcm-674f.wav test-data/wav/ovcm-6750.wav test-data/wav/ovcm-6751.wav test-data/wav/ovcm-676f.wav test-data/wav/ovcm-6770.wav test-data/wav/ovcm-6771.wav \
-            --decoded-wavs shared-wav-decoded-*.wav; then
-            echo "INDEPENDENT NATIVE VORBIS REFERENCE PASS"
-          else
-            echo "INDEPENDENT NATIVE VORBIS REFERENCE FAILED (experimental; not a release gate)"
-          fi
+            --decoded-wavs shared-wav-decoded-*.wav
       - name: Validate every shared AVI fixture (decode and PCM fidelity; continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
