@@ -44,7 +44,7 @@ After draining the logical packet queue before pageout/EOS, [run 51928466787](ht
 - Baseline and START-variant sequential PCM matched; START replay matched the initial decode; baseline replay after EOS produced zero bytes.
 - Every decode produced 529,200 frames / 12.000 seconds and the expected PCM fidelity metrics.
 
-This verifies bounded-output and source-chunk segmentation for the tested matrix. It does not establish arbitrary-time seeking, player-specific call sequencing, or release qualification. Do not install or register the driver, change the preserved original binary, or move this experiment into the release gate.
+The PR-triggered workflow also passed on current head in [run 51938495996](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51938495996), including the probe's new guard against a driver reporting more destination bytes than supplied. This verifies bounded-output and source-chunk segmentation for the tested matrix. It does not establish arbitrary-time seeking, player-specific call sequencing, or release qualification. Do not install or register the driver, change the preserved original binary, or move this experiment into the release gate.
 
 ## Important API constraint
 
