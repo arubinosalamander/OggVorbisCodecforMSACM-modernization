@@ -29,7 +29,7 @@ This is a legacy metadata limitation, not a decoder-state reset issue. `ACMDM_ST
 
 `python test-data/tools/check_tone_fidelity.py decoded.wav` checks the expected left-channel 440/997 Hz and right-channel 523.25/1201 Hz content in several one-second windows. It also measures cross-channel tone energy. This phase-independent check is intended to detect channel swaps, gross corruption, and wrong content in the deterministic fixture, not to establish perceptual quality or sample-accurate alignment. The existing PCM format/duration/non-silence validator remains necessary.
 
-The thresholds are provisional. The self-test covers synthetic expected tones and silence; it does not establish results on real lossy decodes. Before making this a release gate, run it on all six independently decoded fixtures, inspect the measured values, and calibrate thresholds against known-good and deliberately damaged outputs. The source generator defines the expected frequencies; this check is not an independent codec reference.
+The thresholds remain provisional. Real FFmpeg-decoded output from all six tags passed the check across eight one-second windows: minimum expected-tone fraction was 0.999739 and maximum cross-channel fraction was below 0.0000067 (thresholds are 0.75 and 0.15). A real channel-swap negative control and silence control are rejected by `test_tone_fidelity_real.py`; the FFmpeg runtime workflow runs this calibration as experimental and non-gating. The source generator defines the expected frequencies, and the FFmpeg output is not an independent codec reference. Obtain reference PCM from a separate decoder and calibrate against additional damaged-output controls before considering a release gate.
 
 ## Decode fidelity diagnostics
 
@@ -37,6 +37,7 @@ The Linux FFmpeg runtime workflow runs two non-gating diagnostics on full sequen
 
 - `check_tone_fidelity.py` checks the known left/right tone content and cross-channel leakage.
 - `compare_pcm_fidelity.py` reports MAE, RMSE, correlation, RMS levels, and frame-count differences against `wav/input.wav`.
+- `test_tone_fidelity_real.py` checks all six real FFmpeg-decoded outputs and verifies that channel-swapped and silent negative controls fail the experimental thresholds.
 
 These reports do not replace independent listening tests and are not release gates. DirectShow's duration-normalized WAVE copies are only parser/seek-mechanics fixtures: changing `nAvgBytesPerSec` can also change decoder behavior (observed for 674f and 6751). Do not use those copies for audio-fidelity conclusions; unchanged canonical WAVs are separately decoded and compared with the source PCM. The ACM experiment uses `raw_pcm16_to_wav.py` to wrap raw DriverProc output before running the same PCM comparison. Keep these diagnostics separate from random-access seek correctness.
 
