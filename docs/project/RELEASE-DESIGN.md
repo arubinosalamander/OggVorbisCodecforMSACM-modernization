@@ -1,6 +1,6 @@
 # Coordinated three-product release design
 
-Tags: MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Updated: 2026-12-26
+Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Updated: 2026-12-26
 
 ## Current release state
 
