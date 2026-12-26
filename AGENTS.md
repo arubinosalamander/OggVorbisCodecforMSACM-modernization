@@ -38,27 +38,36 @@
 - Perform routine implementation, maintenance, and CI fixes on `development`. Create a separate branch only when the task genuinely requires isolation or the user requests it; record it in the branch register.
 
 ## Documentation ownership
-- docs/project/PROJECT-STATUS.md: current cross-repository snapshot, priorities, blockers and next actions.
-- GitHub Issues: individual tasks, acceptance criteria, discussion and evidence; #2 is the integration tracker, #3 the DirectShow segment-stop investigation.
-- Component READMEs/design documents: stable specifications and build/use instructions.
-- ffmpeg/INTEGRATION-STATUS.md: detailed technical evidence and historical experiments.
-- docs/project/CI-OPERATIONS.md: CI policy and operational procedures, not the global project tracker.
+
+- `docs/project/PROJECT-STATUS.md`: the single concise cross-repository hand-off and verified status snapshot (HND/STS/SCP). Never append dated diaries.
+- `docs/development/README.md`: canonical document taxonomy, ownership, and update rules (HND/MNG/STS/SCP/CHG/DES/EXP/CI/SEC/USR).
+- `docs/development/SEEKING-DESIGN.md`: cross-component seeking design and verified behavior; component implementation remains with its owner.
+- `docs/development/ACM-SEEK-EXPERIMENT.md`: non-release original ACM baseline/restart experiment.
+- `docs/development/history/`: superseded snapshots and detailed experiment/CI logs only; never use as current hand-off.
+- `docs/project/BRANCH-REGISTER.md`: branch lifecycle and hand-off.
+- `docs/project/CI-OPERATIONS.md`: current CI policy and workflow map; live run state must be checked in Actions.
+- Component READMEs: stable component build/use instructions.
+- `ffmpeg/INTEGRATION-STATUS.md`: concise current FFmpeg-specific status only.
+- `CHANGELOG.md`: user-facing release changes; keep aligned with GitHub Releases.
+- GitHub Issues: individual tasks, acceptance criteria, discussion, and evidence; #2 is the integration tracker.
 
 ## End of session / handoff
 Update docs/project/PROJECT-STATUS.md only when branch, verified commit/run IDs, blockers, next action, or user decisions change. Keep it concise; put detailed experiment/failed-run evidence in the owning document or docs/development/history/. Update affected issues with evidence and link to the status file; do not duplicate the entire log. Mark stale results as historical. Record any unverified result as unverified. Update CHANGELOG.md only for user-visible changes. Keep README and docs indexes current. Never rely on chat memory alone.
 
-## Reusable status template
-- Snapshot date and branch:
-- Objective and scope:
-- Component status (verified / in progress / blocked):
-- Latest verified commit and CI run links:
-- Open issues and acceptance criteria:
-- Next actions in priority order:
-- Operational constraints / pending decisions:
-- Evidence and design links:
+## Reusable hand-off template
+
+- Snapshot date, branch, and exact HEAD:
+- Objective and affected components (SCP):
+- Verified status and evidence links (STS):
+- Current blocker / pending decision:
+- Next one to three actions (HND):
+- Canonical design / experiment / CI references:
+
+Do not include full run inventories, completed task diaries, or old experiment output. Archive useful detail under `docs/development/history/` and link to it.
 
 ## Release continuity rule
-- Treat the top Alpha 5 release decision and live handoff section in docs/project/PROJECT-STATUS.md as the authoritative current decision record; older dated sections are historical evidence and may be superseded.
-- Do not re-open user-deferred acceptance items (physical FFplay audio, live network input, DirectShow capture) or demand exhaustive player-specific seeking tests for Alpha 5.
-- Do not ask the user to repeat host tests already recorded as completed. Clearly separate automated CI, user-confirmed manual tests, deferred scope, and genuine release blockers.
-- Every continuation must begin by reading the repository handoff documents and checking the actual branch head, open issues, and latest Actions runs. Every session must end by committing updated progress/decisions/blockers to docs/project/PROJECT-STATUS.md and the relevant issue. Chat history is not the project ledger.
+
+- Treat the current top section of `docs/project/PROJECT-STATUS.md` as the only live cross-repository hand-off. Older release decisions and dated snapshots belong in `docs/development/history/` or `docs/releases/`.
+- Do not re-open user-deferred acceptance items without new evidence or an explicit request. Clearly separate automated CI, user-confirmed manual tests, deferred scope, and genuine release blockers.
+- Do not ask the user to repeat host tests already recorded as completed. Never describe a normalized-fixture test as proof for the unchanged original file.
+- Every continuation must check the actual branch head, open Issues/PRs, and latest relevant Actions runs. Update the concise status and relevant Issue after material progress; chat history is not the project ledger.
