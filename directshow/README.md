@@ -51,7 +51,7 @@ This remains an **α preview**, not a stable release. Pause→Run, repeated rapi
 
 The filter accepts the six legacy compressed WAVE tags and outputs signed 16-bit PCM. The original fixed Mode 3+ header has been restored for the tested format tuple **mono / 22050 Hz / 21000 bytes/sec**. Other Mode 3/Mode 3+ format tuples still need their matching original header-table entries; do not assume they decode correctly. Confirm in the player's filter/graph information that this filter is actually in use when testing.
 
-The detailed comparison with the original ACM source, the relevant Ogg/Vorbis rules, identified defects, and the seek-recovery design are documented in [SEEKING_DESIGN.md](SEEKING_DESIGN.md).
+The cross-component comparison with the original ACM source, Ogg/Vorbis rules, seek-recovery design, and current WAV/AVI verification boundaries are documented in [docs/development/SEEKING-DESIGN.md](../docs/development/SEEKING-DESIGN.md). The old [SEEKING_DESIGN.md](SEEKING_DESIGN.md) path remains as a compatibility pointer.
 
 ## Implementation and build
 
