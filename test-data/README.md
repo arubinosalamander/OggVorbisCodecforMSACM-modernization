@@ -41,3 +41,5 @@ Run `python test-data/tools/validate_test_data.py test-data` when `test-data/**`
 ### AVI header and packet-clock invariants
 
 Mode 1 (674f/676f) identification, comment, and setup pages must stay in the indexed `##wb` audio stream; moving them to `JUNK` makes the legacy ACM decoder unable to initialize. Mode 3 (6751/6771) rebuilds Vorbis setup headers from `WAVEFORMATEX.nAvgBytesPerSec`, so that field must retain the canonical compressed-WAV codec configuration. The AVI `strh.dwLength` counts indexed audio chunks and `dwScale`/`dwRate` define their cadence; these must not overwrite the codec's average byte rate. The repair utility `tools/repair_avi_corpus.py` applies these invariants to the committed corpus; the authoring utility `directshow/tests/avi_blockalign_experiment.py` preserves them for future regeneration.
+
+The AVI packet clock is validated independently from the WAVEFORMATEX codec byte rate: `strh.dwLength` must equal the indexed audio-chunk count, and `dwScale`/`dwRate` must produce the AVI duration. The committed AVI fixtures have been repaired and revalidated against this rule.
