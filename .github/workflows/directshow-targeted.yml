@@ -80,12 +80,21 @@ jobs:
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
           $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
+          $seekExit = 0
+          $syncExit = 0
+          $unregisterExit = 0
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_seek_
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow six-tag graph matrix failed: $LASTEXITCODE" }
+          $seekExit = $LASTEXITCODE
+          Write-Host "Six-tag playback/seek matrix exit code: $seekExit"
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_av_sync_
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow audio/video sync matrix failed: $LASTEXITCODE" }
+          $syncExit = $LASTEXITCODE
+          Write-Host "Six-tag A/V sync matrix exit code: $syncExit"
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
+          $unregisterExit = $p.ExitCode
+          Write-Host "DirectShow unregistration exit code: $unregisterExit"
+          if ($seekExit -ne 0 -or $syncExit -ne 0 -or $unregisterExit -ne 0) {
+            throw "DirectShow matrix failures: playback/seek=$seekExit A/V-sync=$syncExit unregister=$unregisterExit"
+          }
       - name: Package DirectShow preview
         shell: pwsh
         run: |
