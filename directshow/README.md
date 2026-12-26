@@ -15,7 +15,7 @@ The GitHub Release asset `vorbis-directshow-x64.zip` is a standalone DirectShow 
 
 - `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
 - `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it rebuilds decoder state (recreating the decoder for Modes 2/3 and reinitializing transport/synthesis in place for Mode 1), then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
-- `install.ps1` / `uninstall.ps1` — register or unregister this filter
+- `install.ps1` / `uninstall.ps1` — register or unregister both filters by default
 - This README, project/libogg/libvorbis license texts, and the Microsoft DirectShow BaseClasses MIT license
 - `NOTICE.txt` and `MANIFEST.json` with runtime and source provenance
 
@@ -26,7 +26,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\install.ps1
 ```
 
-To uninstall, run `.\uninstall.ps1` from the extracted folder before deleting it. By default, the scripts register or unregister both DirectShow CLSIDs using the 64-bit `regsvr32.exe`. To operate on only one DLL, pass its path as the first argument, for example `.\\install.ps1 .\\vorbis_dshow_asc_s.dll`. The two filters have independent CLSIDs and friendly names; select either decoder in MPC-HC's filter configuration. These scripts do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete a registered DLL.
+To uninstall, run `.\uninstall.ps1` from the extracted folder before deleting it. By default, the scripts register or unregister both DirectShow CLSIDs using the 64-bit `regsvr32.exe`. To operate on only one DLL, pass its path as the first argument, for example `.\install.ps1 .\vorbis_dshow_asc_s.dll`. The two filters have independent CLSIDs and friendly names; select either decoder in MPC-HC's filter configuration. These scripts do not install the Media Foundation Transform or modify the original ACM codec. Do not move or delete a registered DLL.
 
 ## Decoder variants
 
