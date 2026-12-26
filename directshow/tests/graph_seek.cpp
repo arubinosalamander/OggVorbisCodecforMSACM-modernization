@@ -14,7 +14,7 @@ const CLSID capture_id = {0x87994aa0,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x8
 class Capture final : public CBaseRenderer {
 public:
     std::vector<BYTE> pcm;
-    unsigned bytes_per_second = 0, frame_bytes = 0;
+    unsigned bytes_per_second = 0, frame_bytes = 0, channels = 0;
     REFERENCE_TIME last_end = 0;
     bool have_time = false;
     std::vector<REFERENCE_TIME> sample_starts;
@@ -53,9 +53,35 @@ public:
         HRESULT hr=CBaseRenderer::SetMediaType(mt);
         if (SUCCEEDED(hr)) {
             const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
-            bytes_per_second=w->nAvgBytesPerSec; frame_bytes=w->nBlockAlign;
+            bytes_per_second=w->nAvgBytesPerSec; frame_bytes=w->nBlockAlign; channels=w->nChannels;
         }
         return hr;
+    }
+    bool has_stereo_signal() const {
+        if (channels!=2 || frame_bytes!=4 || pcm.empty() || pcm.size()%frame_bytes) return false;
+        uint64_t sum_squares[2]={0,0};
+        uint64_t nonzero[2]={0,0};
+        unsigned peak[2]={0,0};
+        const size_t frames=pcm.size()/frame_bytes;
+        for (size_t frame=0;frame<frames;++frame) {
+            for (unsigned channel=0;channel<2;++channel) {
+                const size_t offset=frame*frame_bytes+channel*2;
+                const uint16_t raw=uint16_t(pcm[offset]) | (uint16_t(pcm[offset+1])<<8);
+                const int value=static_cast<int16_t>(raw);
+                const unsigned magnitude=static_cast<unsigned>(value<0?-value:value);
+                if (magnitude) ++nonzero[channel];
+                if (magnitude>peak[channel]) peak[channel]=magnitude;
+                sum_squares[channel]+=static_cast<uint64_t>(value*value);
+            }
+        }
+        std::fprintf(stderr,"PCM signal frames=%zu left_peak=%u right_peak=%u left_mean_square=%llu right_mean_square=%llu\n",
+            frames,peak[0],peak[1],static_cast<unsigned long long>(sum_squares[0]/frames),
+            static_cast<unsigned long long>(sum_squares[1]/frames));
+        for (unsigned channel=0;channel<2;++channel) {
+            if (nonzero[channel]<frames/100 || peak[channel]<512 ||
+                sum_squares[channel]<static_cast<uint64_t>(frames)*16384) return false;
+        }
+        return true;
     }
 };
 const CLSID video_capture_id = {0x87994aa1,0x7f62,0x41ab,{0x9a,0x81,0x24,0x77,0x93,0x88,0x30,0x02}};
@@ -299,6 +325,10 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         if (FAILED(hr)) goto cleanup;
         hr = ctl->Stop(); if (FAILED(hr)) goto cleanup;
         if (capture->pcm.empty() || !capture->bytes_per_second || !capture->frame_bytes) { hr=E_FAIL; goto cleanup; }
+        if (!capture->has_stereo_signal()) {
+            std::fprintf(stderr,"Full-playback PCM is silent, incomplete, or not stereo PCM16\n");
+            hr=E_FAIL; goto cleanup;
+        }
         baseline = capture->pcm;
         if (assert_av_sync) {
             if (!video_capture || video_capture->sample_starts.empty() || capture->sample_starts.empty()) {
