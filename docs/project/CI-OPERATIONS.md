@@ -23,6 +23,7 @@ This document defines the current operating policy for the workflows on `develop
 
 - Canonical shared corpus: `wav/input.wav`, six compressed WAVE fixtures under `wav/`, six tagged video+audio AVI fixtures under `avi/`, and `manifest.json`. The corpus is committed; do not describe the tree as containing only legacy `OVCM.AVI`. All consumers read these committed inputs unchanged.
 - DirectShow validation must not depend on a generated FFmpeg artifact or an FFmpeg build succeeding.
+- DirectShow WAVE Parser seek diagnostics may derive temporary copies in the build directory with `nAvgBytesPerSec` normalized to the PCM reference duration. The checked-in corpus remains immutable; this does not authorize modifying or packaging the canonical WAV files.
 - Corpus validation is separate from component output validation. Run it when `test-data/**` changes and during the explicit refresh operation; do not run it before every ordinary component test.
 - Each component remains responsible for validating its own generated output. Do not fold component-output checks into the input-corpus validator.
 - Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses pinned FFmpeg as an authoring tool. It must generate and validate PCM encode input, six compressed-WAVE decode inputs, and six video+audio AVI fixtures in `avi/` and compressed WAVE fixtures in `wav/`; write a manifest with corpus-relative paths; commit the complete corpus; then start a fresh full consumer-validation run. The six compressed WAVE decoder fixtures are committed; independent reference/quality checks remain outstanding.
@@ -35,6 +36,14 @@ This document defines the current operating policy for the workflows on `develop
 - Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
 - The supplied original ACM binary is committed at `legacy/vorbis.acm` as historical reference material. It is not part of `test-data/` and must not enter release packages.
 
+## Build and dependency cache policy
+
+- FFmpeg upstream is pinned to commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`. Linux and Windows cache the bare Git object database by that exact commit, create a clean worktree, and apply OVCM-owned patches separately. Do not vendor a duplicate FFmpeg source tree into Git.
+- Linux and MinGW FFmpeg compilation use `ccache`; MSVC DirectShow/BaseClasses compilation uses `sccache`. Compiler caches key actual compiler arguments and source content, so unchanged translation units can be reused while changed files rebuild.
+- Windows FFmpeg jobs use `msys2/setup-msys2` with package caching enabled. `pacman` checks repository metadata and installs/updates packages as needed; the package cache avoids downloading identical package archives repeatedly. Keep the required package list explicit.
+- The pinned Microsoft DirectShow BaseClasses source is cached by commit. `sccache` handles recompilation of BaseClasses and the DirectShow filter.
+- Cache restore/save steps should preserve successfully fetched source and compiled objects even if a later test fails. A cache hit skips eligible downloads/compilation only; configure, linking, package assembly, and tests still run.
+- Record cache hit/miss and compiler statistics in CI logs. Do not claim build-time savings until a subsequent run demonstrates cache hits for the same toolchain and source inputs.
 ## Historical operating record
 
 The following dated sections preserve earlier CI designs, inventories, and execution evidence. Consult the current workflow files and the policy above for today's behavior.
