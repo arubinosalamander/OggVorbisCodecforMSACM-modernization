@@ -17,7 +17,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/ffmpeg-patch-check.yml` | Patch application/idempotency and targeted compile checks |
 | `.github/workflows/ffmpeg-fate.yml` | Upstream FFmpeg FATE qualification |
 | `.github/workflows/actions-history-audit.yml` | Read-only workflow-run/artifact retention audit |
-| `.github/workflows/acm-seek-experiment.yml` | Manual-only reference build of ACM baseline and opt-in START variant; never installs or packages them |
+| `.github/workflows/acm-seek-experiment.yml` | Manual-only x86 ACM baseline/START build and six-tag direct-DriverProc replay comparison; never registers, installs, or packages a driver |
 
 ## Validation scope
 
@@ -44,7 +44,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 - Windows FFmpeg jobs use `msys2/setup-msys2` package caching. Package metadata is checked and only missing/outdated packages are fetched; cached package archives avoid repeated downloads. Keep the package list explicit.
 - DirectShow BaseClasses source is cached by immutable revision; `sccache` handles recompilation.
 - Cache restore/save must preserve fetched sources and compiled objects even if later tests fail. Report actual hit/miss statistics; do not claim savings from cache configuration alone.
-- Measured reuse: DirectShow run [51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705) reported 59/59 sccache hits (100%). FFmpeg Linux run [51905105817](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905105817) reported 252/324 calls cacheable (77.78%). These are observed figures for those exact runs/toolchains.
+- Measured reuse: DirectShow run [51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705) reported 59/59 sccache hits (100%). FFmpeg Linux run [51905105817](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905105817) reported 252/324 calls cacheable (77.78%). Windows FFmpeg package run [51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) reported 64/84 ccache calls cacheable (76.19%). These are observed figures for those exact runs/toolchains.
 
 ## Triggers, concurrency and run history
 
