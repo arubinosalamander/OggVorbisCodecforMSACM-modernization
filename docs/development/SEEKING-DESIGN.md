@@ -52,6 +52,12 @@ FFmpeg uses its own demuxer, codec adapter, timestamp model, and seek APIs. WAV/
 
 The upstream FFmpeg source is pinned to 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`; see [upstream source/cache policy](../../ffmpeg/upstream/README.md).
 
+## Player comparison kit
+
+The manual [WAV seek diagnostic copies workflow](../../.github/workflows/wav-seek-diagnostics.yml) also runs on changes to its generator. Download the `wav-seek-diagnostic-copies` artifact from a successful run. It contains six diagnostic WAVs, not replacement corpus files or release assets. Only the four-byte `nAvgBytesPerSec` field is changed, using the canonical 12-second fact sample count and data size. The generator refuses noncanonical format tuples and existing output paths.
+
+For a first player comparison use the original `test-data/wav/ovcm-674f.wav`, its `ovcm-674f-normalized.wav` copy, the plus `ovcm-676f.wav`, and `test-data/avi/ovcm-674f.avi`. Seek to about 8 seconds during playback and record the player, decoder path if known, displayed duration, whether the seek is accepted, and whether audio resumes correctly. Repeat after stopping and restarting playback. Keep the originals unchanged. A successful normalized copy does not establish arbitrary-time ACM decoder restart behavior.
+
 ## Next experiments
 
 1. Reproduce the user's WAV seek failure with the exact original file and player. Capture whether the application uses the original ACM driver, a system WAVE Parser path, or another decoder.
