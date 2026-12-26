@@ -84,30 +84,59 @@ jobs:
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
       - name: Use canonical PCM test data
         run: cp test-data/wav/input.wav input.wav
-      - name: Test shared six-tag compressed WAVE decoder corpus
+      - name: Validate every shared WAV fixture (continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
+          failures=0
+          check() {
+            label="$1"; shift
+            if "$@"; then
+              echo "PASS: $label"
+            else
+              rc=$?
+              echo "FAIL: $label (exit $rc)"
+              failures=$((failures + 1))
+            fi
+          }
+          check "wav/input.wav PCM fixture" python3 test-data/tools/validate_pcm_output.py test-data/wav/input.wav
           for name in 674f 6750 6751 676f 6770 6771; do
             input="test-data/wav/ovcm-$name.wav"
             output="shared-wav-decoded-$name.wav"
-            ffmpeg-src/ffmpeg -y -v error -i "$input" -c:a pcm_s16le "$output"
-            python3 test-data/tools/validate_pcm_output.py "$output"
+            check "WAV $name decode" ffmpeg-src/ffmpeg -y -v error -i "$input" -c:a pcm_s16le "$output"
+            check "WAV $name decoded PCM validation" python3 test-data/tools/validate_pcm_output.py "$output"
           done
-      - name: Test shared six-tag AVI corpus decode and seek
+          echo "WAV fixture failures: $failures"
+          test "$failures" -eq 0
+      - name: Validate every shared AVI fixture (decode and all seeks; continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
+          failures=0
+          check() {
+            label="$1"; shift
+            if "$@"; then
+              echo "PASS: $label"
+            else
+              rc=$?
+              echo "FAIL: $label (exit $rc)"
+              failures=$((failures + 1))
+            fi
+          }
           for name in 674f 6750 6751 676f 6770 6771; do
             fixture="test-data/avi/ovcm-$name.avi"
-            ffmpeg-src/ffmpeg -y -v error -i "$fixture" -map 0:a:0 -c:a pcm_s16le "fixture-decoded-$name.wav"
-            test -s "fixture-decoded-$name.wav"
+            decoded="fixture-decoded-$name.wav"
+            check "AVI $name full decode" ffmpeg-src/ffmpeg -y -v error -i "$fixture" -map 0:a:0 -c:a pcm_s16le "$decoded"
+            check "AVI $name decoded output exists" test -s "$decoded"
             for seek_at in 5 9; do
-              ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "$fixture" -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$name-$seek_at.wav"
-              test -s "fixture-seek-$name-$seek_at.wav"
-              python3 ffmpeg/tests/compare_seek.py "fixture-decoded-$name.wav" "fixture-seek-$name-$seek_at.wav" "$seek_at" 0.20
+              sought="fixture-seek-$name-$seek_at.wav"
+              check "AVI $name seek $seek_at s decode" ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "$fixture" -map 0:a:0 -t 2 -c:a pcm_s16le "$sought"
+              check "AVI $name seek $seek_at s output exists" test -s "$sought"
+              check "AVI $name seek $seek_at s comparison" python3 ffmpeg/tests/compare_seek.py "$decoded" "$sought" "$seek_at" 0.20
             done
           done
+          echo "AVI fixture/check failures: $failures"
+          test "$failures" -eq 0
       - name: Test WAV, Wave64, AVI, seek and OVCM WAVE pipe matrix
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
