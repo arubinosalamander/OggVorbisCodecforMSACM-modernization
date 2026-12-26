@@ -1,6 +1,6 @@
 # CI and Actions operations policy
 
-Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-26
+Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-27
 
 This document defines current CI behavior and policy. It is not a run diary. GitHub Actions is the source of truth for live run state; link relevant run IDs from the project hand-off.
 
@@ -10,7 +10,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 |---|---|
 | `.github/workflows/release.yml` | Component-aware coordinator, release package assembly, explicit corpus refresh/validation, full tag qualification |
 | `.github/workflows/mf-transform.yml` | Targeted MFT/CLI build and tests |
-| `.github/workflows/directshow-targeted.yml` | Isolated DirectShow graph/seek/A/V validation on relevant development pushes or manual dispatch; full package gate remains owned by `release.yml` |
+| `.github/workflows/directshow-targeted.yml` | Isolated DirectShow graph/seek/A/V validation for both baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll` targets on relevant development pushes or manual dispatch; full package gate remains owned by `release.yml` |
 | `.github/workflows/ffmpeg-windows-package.yml` | Manual-only isolated FFmpeg Windows package/runtime matrix; automatic package gate is owned by `release.yml` |
 | `.github/workflows/ffmpeg-runtime-linux.yml` | Automatic push-only Linux runtime matrix plus manual dispatch; no duplicate PR run |
 | `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regressions |
