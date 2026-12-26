@@ -21,6 +21,12 @@ The isolated x86 workflow passed on [run 51920010332](https://github.com/arubino
 
 This was a one-call full-input DriverProc test at the time of the run. It demonstrates that the direct ACM decoder can decode the six fixtures in this probe configuration; it does not establish that WMP's ACM manager call pattern or the player's source parser behaves identically. Follow-up [run 51920350020](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51920350020) passed the same six tags with 4,096-byte compressed chunks, START on the first call, and END on the last. Each tag required 41–166 conversion calls; the baseline/START/replay checks passed and all six source-fidelity metrics remained identical. The broader chunk-size sweep passed on [run 51920596967](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51920596967): 1,024 / 4,096 / 16,384-byte input chunks all produced identical PCM SHA-256 hashes for every tag (`352812EB2979B165AD83221A5DE62F12B6A0B77F5D60A8EB8505712957E1F902`). Each output was 529,200 frames and matched the canonical source metrics. This covers input chunk-boundary sensitivity for these three sizes, not small destination buffers or the exact ACM Manager callback pattern.
 
+## Bounded-output finding and header-sync fix
+
+A 4 KiB PCM destination-buffer stress run exposed a real Mode-1 issue: 674f produced 1,264 fewer PCM frames with 1,024- and 4,096-byte compressed input chunks than with a 16,384-byte chunk. The direct cause was identified in `PrepareHeader`: while the first in-band Ogg page was incomplete, each conversion call returned for more input, but the next call re-ran `ogg_sync_init` and discarded the partial page. A new `DECODE_FLAGS_SYNC_INITIALIZED` state bit now initializes the Ogg sync layer only once per stream. The probe also sends a zero-length END flush when a small destination buffer requires multiple drain calls.
+
+The regression matrix is being rerun at 1,024 / 4,096 / 16,384-byte source chunks with a 4 KiB destination buffer. The expected result is identical 529,200-frame PCM for all tags and chunk sizes; do not treat the fix as verified until that run passes.
+
 ## Important API constraint
 
 The original driver explicitly rejects `ACM_STREAMOPENF_ASYNC` in `dmStreamOpen`. It is therefore a synchronous-only codec.
