@@ -87,6 +87,8 @@ jobs:
           cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
+      - name: Prepare duration-corrected temporary WAVE seek fixtures
+        run: python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-dshow/wav-seek-normalized
       - name: Run full DirectShow graph and A/V sync matrices
         shell: pwsh
         run: |
