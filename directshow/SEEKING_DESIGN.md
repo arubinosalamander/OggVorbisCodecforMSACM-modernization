@@ -86,6 +86,26 @@ Reference: https://learn.microsoft.com/en-us/windows/win32/directshow/new-segmen
 - Expand tests to cover a continued packet at the seek boundary, a missing page, pseudo-CBR padding interleaving, and timestamp monotonicity/absolute sample alignment. The round-trip test now checks contiguous absolute PCM positions during normal playback and recovery after starting partway through a physical Ogg page.
 - The DirectShow graph regression covers a nonzero seek while the graph is running: it checks the graph's current media position, the first post-seek PCM discontinuity marker, and PCM correspondence with uninterrupted playback. It also verifies Stop→Run source-position retention and PCM realignment within one 1024-sample Vorbis block. The supplied legacy fixture and all six FFmpeg-generated tags (`0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, `0x6771`) pass the graph matrix. The six-tag AVI segment-stop path is diagnostic rather than a hard pass/fail assertion: AVI Splitter derives compressed VBR audio timestamps from byte count and `nAvgBytesPerSec`, so a requested five-second segment can deliver less than five seconds of decoded PCM even though full playback and nonzero seeking work. The graph regression continues to assert actual PCM delivery, loop-to-zero identity, active-seek PCM correspondence, discontinuity signaling, and Stop/Run alignment. Exact VBR segment-stop duration is not treated as a reliable AVI compatibility requirement. The earlier segment-stop failure was traced to FFmpeg's generic RIFF/WAVE writer changing OVCM's variable-size `nBlockAlign=0` to 4, causing AVI Splitter timestamps to be derived from compressed byte count. The FFmpeg patcher now preserves `nBlockAlign=0`, and the six-tag segment-stop regression verifies the correction. Truncated final chunks remain covered separately by the shared decoder and bridge tests.
 
+## WAVE Parser seek diagnostics — 2026-12-26
+
+The first DirectShow WAVE Parser matrix did not pass. The decoder builds and connects to all six WAVE outputs, but all six graph tests failed at runtime. The six AVI graph tests in the same run passed.
+
+The WAV failures revealed a source-container timing mismatch:
+
+| Tag | WAVE data bytes | WAVEFORMATEX avg bytes/sec | Byte-clock duration | `fact` duration |
+|---|---:|---:|---:|---:|
+| 0x674f | 169,250 | 56,250 | 3.009 s | 12.000 s |
+| 0x6750 | 165,781 | 56,250 | 2.947 s | 12.000 s |
+| 0x6751 | 165,781 | 56,250 | 2.947 s | 12.000 s |
+| 0x676f | 678,514 | 56,250 | 12.062 s | not reliable in this fixture |
+| 0x6770 | 675,017 | 56,250 | 12.000 s | not reliable in this fixture |
+| 0x6771 | 675,017 | 56,250 | 12.000 s | not reliable in this fixture |
+
+The 56,250-byte/s field is the original ACM format table's nominal 450 kb/s setting for 44.1 kHz stereo. For non-pseudo-CBR VBR files, it is roughly four times the actual average payload rate. The Windows WAVE Parser reports the resulting 2.95–3.01 second duration, despite the first three files' `fact` chunk indicating 529,200 samples / 12 seconds. This explains why time-based WAVE seeking can map to an incorrect compressed byte offset or be clamped to an incorrect duration. The pseudo-CBR plus variants contain padding pages and their payload byte clock is close to the nominal rate.
+
+This is an upstream parser/container issue, not evidence that the DirectShow decoder's `NewSegment` reset is wrong. A decoder reset cannot repair a source filter that seeks to the wrong byte offset.
+
+Next: keep the canonical corpus unchanged; create temporary WAVE copies with `nAvgBytesPerSec` recalculated from data size and a trustworthy duration source, then run the same WAVE Parser graph matrix against both original and normalized copies. The first three files' `fact` sample count is usable for this comparison; the plus variants' `fact` count is not reliable in this corpus. Also separate WAVE-specific seek assertions from AVI Splitter Stop/Run and segment-stop assertions. No WAV graph seek pass is claimed yet.
 ## Stop/Run and decoder lifetime
 
 `CTransformFilter::Stop` deactivates the pins and invokes `StopStreaming`; it does not itself seek the upstream source back to zero. The filter therefore retains its decoder and PCM clock in `StopStreaming` / `StartStreaming`. A stop followed by Run at the current source position must continue with the same Ogg packet sequence and Vorbis overlap state.
