@@ -187,28 +187,36 @@ def main() -> int:
     if len(decoded_by_tag) != len(args.decoded_wavs):
         raise ValueError("decoded output names must end in their four-character OVCM tag")
 
+    failures = 0
     for format_tag, path in parsed.items():
         tag = f"{format_tag:04x}"
-        decoded_path = decoded_by_tag.get(tag.lower())
-        if decoded_path is None:
-            raise ValueError(f"no decoded PCM output supplied for tag {tag}")
-        _, ogg, header_source = build_ogg_stream(path, format_chunks)
-        reference = decode_native_vorbis(args.ffmpeg, ogg)
-        metrics = compare(reference, read_decoded_wav(decoded_path))
-        passed = (
-            metrics["max_abs"] <= args.max_abs
-            and metrics["rmse"] <= args.max_rmse
-            and metrics["correlation"] >= args.min_correlation
-        )
-        print(
-            f"{'PASS' if passed else 'FAIL'} {tag} ({header_source}): "
-            f"frames={metrics['frames']} MAE={metrics['mae']:.6f} "
-            f"RMSE={metrics['rmse']:.6f} max_abs={metrics['max_abs']} "
-            f"correlation={metrics['correlation']:.12f} "
-            f"exact={metrics['exact_fraction']:.6f}"
-        )
-        if not passed:
-            return 1
+        try:
+            decoded_path = decoded_by_tag.get(tag.lower())
+            if decoded_path is None:
+                raise ValueError(f"no decoded PCM output supplied for tag {tag}")
+            _, ogg, header_source = build_ogg_stream(path, format_chunks)
+            reference = decode_native_vorbis(args.ffmpeg, ogg)
+            metrics = compare(reference, read_decoded_wav(decoded_path))
+            passed = (
+                metrics["max_abs"] <= args.max_abs
+                and metrics["rmse"] <= args.max_rmse
+                and metrics["correlation"] >= args.min_correlation
+            )
+            print(
+                f"{'PASS' if passed else 'FAIL'} {tag} ({header_source}): "
+                f"frames={metrics['frames']} MAE={metrics['mae']:.6f} "
+                f"RMSE={metrics['rmse']:.6f} max_abs={metrics['max_abs']} "
+                f"correlation={metrics['correlation']:.12f} "
+                f"exact={metrics['exact_fraction']:.6f}"
+            )
+            if not passed:
+                failures += 1
+        except Exception as error:
+            failures += 1
+            print(f"FAIL {tag}: {error}", file=sys.stderr)
+    if failures:
+        print(f"Independent reference comparison failures: {failures}", file=sys.stderr)
+        return 1
     return 0
 
 
