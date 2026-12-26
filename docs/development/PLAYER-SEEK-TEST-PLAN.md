@@ -38,6 +38,56 @@ Do not use `wav-seek-parser-only-copies` for audio-fidelity judgments. Adjusting
 6. Repeat with the matching AVI to separate AVI demuxer/index behavior from the WAVE Parser path.
 7. Compare any captured post-seek PCM against a reference decode at the requested sample position, accounting for Vorbis preroll and granule trimming. Do not infer fidelity from playback resuming alone.
 
+## One-batch user procedure: canonical WMP WAV matrix
+
+This is the single consolidated manual task for the Windows operator. Do not send one-fixture follow-ups. It is intended to characterize the stock WMP/WAVE Parser behavior across the complete canonical WAV set before requesting API traces.
+
+### Objective
+
+Determine whether WMP reports/traverses the expected 12-second duration and seeks consistently across the six unchanged canonical WAV fixtures, with the known-good 6770 result as the within-session control. This is an observational baseline only; it does not prove which ACM module WMP loaded or qualify a development driver.
+
+### Exact targets
+
+Download and test these six files directly, without conversion:
+
+- `test-data/wav/ovcm-674f.wav`
+- `test-data/wav/ovcm-6750.wav`
+- `test-data/wav/ovcm-6751.wav`
+- `test-data/wav/ovcm-676f.wav`
+- `test-data/wav/ovcm-6770.wav`
+- `test-data/wav/ovcm-6771.wav`
+
+Use the same Windows Media Player 32-bit installation (reported version 12.0.26100.10248). Open each file directly in WMP. Do not use MPC-HC for this batch, do not use AVI or normalized diagnostic copies, and do not change codec registration, install drivers, or modify files.
+
+### Steps for each file
+
+1. Open the exact file in WMP and start playback from the beginning. Record whether audio starts and the total duration WMP displays.
+2. Attempt seeks to **3 s, 6 s, 9 s, and 11 s**, in that order. After each attempt, record whether the playhead reaches the requested time and whether audio resumes normally, is silent, is noisy/corrupt, or playback stops. If WMP's displayed duration makes a target unavailable, record `unavailable (duration clamp)`; do not substitute another target.
+3. For any failed or abnormal target, repeat that same seek once and record whether the result repeats. No need to repeat successful targets.
+4. Close the file before opening the next one. Keep the six original files unchanged.
+
+### One-time report format
+
+Return one completed row per fixture. Use `OK`, `silent`, `noise/corrupt`, `stopped`, or `unavailable (duration clamp)` for seek results; include a short note only when needed.
+
+| Fixture | Starts from 0 s | WMP duration | 3 s seek | 6 s seek | 9 s seek | 11 s seek | Repeat result / notes |
+|---|---|---:|---|---|---|---|---|
+| ovcm-674f.wav | | | | | | | |
+| ovcm-6750.wav | | | | | | | |
+| ovcm-6751.wav | | | | | | | |
+| ovcm-676f.wav | | | | | | | |
+| ovcm-6770.wav | | | | | | | |
+| ovcm-6771.wav | | | | | | | |
+
+Also include WMP version/bitness once at the top. If any file cannot be opened, record the exact error and continue with the remaining files. No screenshots or tracing tools are required for this first matrix.
+
+### How the result will be used
+
+- Non-plus tags 674f/6750/6751 reporting about 3 seconds while plus tags report about 12 seconds supports the known WAVE Parser byte-rate/duration diagnosis.
+- All six reporting 12 seconds but only some failing after a seek points away from duration estimation and toward seek/restart/preroll or a player-specific path.
+- 6770 failing in the same session means the earlier successful result was not reproducible and must be treated as variable.
+- This matrix alone does not prove ACM selection. Only if results leave a decoder-call question unresolved will a separate, fully specified trace task be issued.
+
 ## Capturing the actual WMP call sequence
 
 The goal is to observe the existing player/codec path without replacing, installing, or registering any driver. Use the unchanged canonical WAV as the input; do not use a normalized diagnostic copy for PCM judgments.
