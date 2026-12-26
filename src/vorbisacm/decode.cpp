@@ -117,11 +117,14 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 			TRACE("Continue Reading: %u/%u\n",cbSrcLengthUsed,0);
 			goto continue_read;
 		}
-		if(dwFlags & DECODE_FLAGS_EOF) {
-			dwFlags |= DECODE_FLAGS_EOS;
-		}
 		result = ogg_sync_pageout(&oy,&og);
-		if(result!=1) {
+		if(result==0) {
+			// END means no more input, not that all already-buffered Ogg pages
+			// have been consumed. Drain the sync buffer before declaring EOS.
+			if(dwFlags & DECODE_FLAGS_EOF) {
+				dwFlags |= DECODE_FLAGS_EOS;
+				break;
+			}
 		continue_read:
 			DWORD cbRead = ReadData(padsi,padsh);
 			if(cbRead==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
@@ -131,11 +134,12 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 					goto carry_read;		// 読み込み持ち越し
 				}
 			}
-			if(result<0) {
-				//※mode2,3の先頭で発生する可能性があるがそれは予期したエラーなので無視してよい
-				if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
-					TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\n", (long)(vd.sequence));
-				}
+			continue;
+		}
+		if(result<0) {
+			//※mode2,3の先頭で発生する可能性があるがそれは予期したエラーなので無視してよい
+			if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
+				TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\n", (long)(vd.sequence));
 			}
 			continue;
 		}
