@@ -262,7 +262,7 @@ jobs:
             for seek_at in 5 9; do
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -i "$fixture" -ss "$seek_at" -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$name-$seek_at.wav"
               test -s "fixture-seek-$name-$seek_at.wav"
-              python compare_seek.py "fixture-decoded-$name.wav" "fixture-seek-$name-$seek_at.wav" "$seek_at" 0.20
+              python compare_seek.py "fixture-decoded-$name.wav" "fixture-seek-$name-$seek_at.wav" "$seek_at" 0.05
             done
           done
           cp ../test-data/wav/input.wav input.wav
@@ -329,7 +329,7 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -c:a pcm_s16le "decoded-$name-avi.wav"
             test -s "decoded-$name-avi.wav"
             python -c 'import wave,sys; w=wave.open(sys.argv[1],"rb"); d=w.getnframes()/w.getframerate(); assert 10.0 <= d <= 13.0, (sys.argv[1],d)' "decoded-$name-avi.wav"
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0.1 -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -ss 0.1 -t 2 -c:a pcm_s16le "seek-near-zero-$name-avi.wav"
             test -s "seek-near-zero-$name-avi.wav"
             python compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.06
             for seek_at in 1 5 9; do
