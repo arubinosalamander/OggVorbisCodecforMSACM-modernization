@@ -46,3 +46,5 @@ The AVI byte clock is validated independently from the WAVEFORMATEX codec byte r
 
 
 The FFmpeg runtime gate performs a full decode, checks PCM duration/non-silence, and compares each AVI decode against its corresponding compressed-WAV decode. Random-access, segment-stop, and A/V synchronization behavior is exercised by the DirectShow graph matrix for all six AVI fixtures; FFmpeg's AVI demuxer is not used as the authority for VBR AVI seeking.
+
+The canonical corpus now retains all Mode-1 Ogg header pages in indexed audio chunks, preserves the source WAVEFORMATEX average byte rate for Mode 3, and stores the AVI stream's VBR byte clock separately (`dwLength` equals indexed audio payload bytes; `dwScale`/`dwRate` describe bytes per second). The structural validator enforces all three conditions.
