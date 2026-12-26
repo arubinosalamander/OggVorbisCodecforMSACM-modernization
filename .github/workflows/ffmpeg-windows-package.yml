@@ -21,6 +21,7 @@ on:
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - 'test-data/**'
+      - '!test-data/README.md'
   workflow_dispatch:
 
 permissions:
