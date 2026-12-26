@@ -57,8 +57,8 @@
     <TargetName>vorbis</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(OVCM_ACM_START_RESET)'=='true'">
-    <OutDir>ReleaseStartReset\\</OutDir>
-    <IntDir>ReleaseStartReset\\</IntDir>
+    <OutDir>ReleaseStartReset\</OutDir>
+    <IntDir>ReleaseStartReset\</IntDir>
     <TargetName>vorbis-startreset</TargetName>
     <OVCM_ACM_EXTRA_DEFINES>OVCM_ACM_ENABLE_STREAM_START_RESET</OVCM_ACM_EXTRA_DEFINES>
   </PropertyGroup>
