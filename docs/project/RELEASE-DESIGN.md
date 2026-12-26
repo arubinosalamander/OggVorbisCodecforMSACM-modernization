@@ -41,7 +41,7 @@ Use pinned third-party actions consistently with the repository's supply-chain p
 - Derive FFmpeg runtime DLL dependencies from the built executables and bridge, copy only required runtime DLLs, then validate on a Windows runner with MSYS2 runtime directories removed from PATH. Keep test fixtures, test outputs, debug diagnostics, and the build tree outside release staging. Include the exact corresponding-source archive as a separately named, explicitly required release file.
 - Include all applicable license texts and notices for every distributed binary. Confirm the exact license obligations for the FFmpeg configuration and each bundled runtime dependency before publishing.
 - The active FFmpeg package design uses `--enable-shared --disable-static` and ships the required FFmpeg 9.1 DLLs (`avcodec`, `avdevice`, `avfilter`, `avformat`, `avutil`, `swresample`, and `swscale`) alongside the OVCM bridge and other required runtime dependencies. The package includes the exact patched corresponding-source archive, OVCM patch, configure recipe/log, LGPL notice, and per-runtime-DLL license inventory. Recheck the actual PE import tables, source archive, and notices in the release candidate, and obtain independent LGPL 2.1 review (tracked in [issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)); do not carry forward the historical static-link conclusion.
-- Do not bundle `test-data/OVCM.AVI` or any other test fixture.
+- Do not bundle any canonical fixture from `test-data/wav/` or `test-data/avi/`.
 - Install/uninstall scripts and README files must match the actual files and registration behavior in each ZIP.
 
 ## 4. Qualification gates
