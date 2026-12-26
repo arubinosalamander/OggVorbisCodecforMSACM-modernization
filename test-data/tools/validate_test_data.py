@@ -120,6 +120,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
                         elif nn == b"JUNK":
                             movi_junk += 1
                             junk_payloads.append(data[nb:nb+min(ns, 4)])
+                            movi_audio_payloads.extend(data[nb:nb+ns])
         elif name == b"idx1":
             if size % 16: raise ValueError(f"{path}: malformed idx1")
             for off in range(body, body+size, 16):
