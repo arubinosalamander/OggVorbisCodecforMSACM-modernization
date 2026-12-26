@@ -87,7 +87,7 @@ A second, non-gating diagnostic compares each decoded PCM channel with the canon
 
 ## Remaining work and next actions
 
-1. **DirectShow two-variant validation:** implementation and the targeted two-variant test matrix are complete. Check the latest coordinated Windows x64 result linked from `docs/project/PROJECT-STATUS.md`; repair any actual regression it reports. Do not create a separate branch or backup for this work.
+1. **DirectShow two-variant validation:** implementation and the targeted two-variant test matrix are complete. Check the latest coordinated Windows x64 result linked from `docs/project/PROJECT-STATUS.md`; repair any actual regression it reports on `development`. The assistant must not independently create a branch or backup for this work; any branch creation requires the user's explicit authorization.
 2. **Player-level follow-up:** the user's MPC-HC comparison found no playback difference between baseline and ASC_S. If a specific seek scenario remains in question, reproduce it with unchanged canonical WAV/AVI inputs and record the selected CLSID, duration, seek position, resumed audio, and any silence/corruption. Do not treat normalized diagnostic WAV copies as fidelity references.
 3. **Container limitation:** keep the non-plus WAV duration/time-to-byte defect attributed to the upstream Windows WAVE Parser unless new evidence changes that diagnosis. Do not rewrite canonical fixture headers to conceal it.
 4. **Integration:** after all required PR checks finish successfully, present PR #19 for the user's merge decision. No merge, release, tag, or publication is implied by passing CI; do not perform those actions without explicit authorization.
