@@ -143,6 +143,14 @@ jobs:
               echo "TONE FAIL: $name (experimental; not a release gate)"
             fi
           done
+      - name: Calibrate tone validator on real decoded PCM and negative controls (experimental, non-gating)
+        if: ${{ !cancelled() }}
+        run: |
+          if python3 test-data/tools/test_tone_fidelity_real.py shared-wav-decoded-*.wav; then
+            echo "REAL PCM TONE CALIBRATION PASS"
+          else
+            echo "REAL PCM TONE CALIBRATION FAILED (experimental; not a release gate)"
+          fi
       - name: Validate every shared AVI fixture (decode and PCM fidelity; continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
