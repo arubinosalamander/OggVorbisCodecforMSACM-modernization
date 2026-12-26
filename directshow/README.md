@@ -9,9 +9,9 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 - 0x6770 — Mode 2+
 - 0x6771 — Mode 3+
 
-## Preview package
+## Coordinated package contents
 
-The GitHub Release asset `vorbis-directshow-x64.zip` is a standalone DirectShow package, separate from the MFT/CLI and FFmpeg ZIPs. All three packages are built from the same release-tag commit. It contains:
+The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The next coordinated package candidate is intended to contain both decoder variants described below. This source README does not imply that the already-published v0.1.1 release asset has been replaced; published release assets remain unchanged until a separately authorized release. The coordinated package candidate contains:
 
 - `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
 - `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it rebuilds decoder state (recreating the decoder for Modes 2/3 and reinitializing transport/synthesis in place for Mode 1), then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
