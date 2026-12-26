@@ -11,11 +11,12 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 ## Verified results
 
 - **Linux runtime:** [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425), source `fff9616`, passed. The bridge and FFmpeg CLI built; all six WAV/Wave64/AVI fixtures passed decode and seek checks; 22.05 kHz mono cases and non-seekable pipe round trips passed. No WAV/AVI fixture failures. ccache reported 252/324 cacheable calls (77.78%).
-- **Windows portable package:** [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579), source `2051a6e`, passed. It validated all six WAVE/Wave64 seek cases, all six AVI headers and full decodes, and execution without the MSYS2 runtime PATH. ccache reported 64/84 cacheable calls (76.19%); pinned source objects and compiler outputs were restored successfully.
+- **Windows standalone package:** [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579), source `2051a6e`, passed. It validated all six WAVE/Wave64 seek cases, all six AVI headers and full decodes, and execution without the MSYS2 runtime PATH. ccache reported 64/84 cacheable calls (76.19%).
 - **Patch check:** [run 51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585), source `5eb22c3`, passed patch application, idempotency, adapter compilation, registration and six-tag checks.
-- **DirectShow Windows package in coordinated run:** [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed its DirectShow package job. CTest reported 19/19 passed: six AVI graph seeks, six normalized-WAV graph seeks, six A/V-sync tests, and one additional test. The same job reported 59/59 sccache hits (100%).
-- **MFT/CLI Windows package in coordinated run:** [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed.
-- The FFmpeg package job in coordinated run 51907701620 is still building. A newer coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) is queued; its DirectShow CTest command uses `--parallel 6` to avoid the sequential 11-minute test stage.
+- **Coordinated Windows packages:** [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) built and validated the MFT/CLI and FFmpeg packages, and passed the DirectShow package job. The FFmpeg package was staged and passed its clean-PATH runtime test; all six compressed-WAVE and AVI fixtures were decoded, and all six tags were encoded. Windows ccache reported 84/108 cacheable calls (77.78%).
+- **DirectShow Windows matrix:** in run 51907701620, CTest passed 19/19: six AVI graph seeks, six temporary duration-normalized WAV graph seeks, six A/V-sync tests, and one additional test. sccache reported 59/59 hits (100%).
+- The coordinated workflow's overall conclusion was `cancelled` because its upstream FATE job did not complete and tag-only publication jobs were not applicable to this branch run. Do not treat this as an FATE pass or a published release.
+- A newer coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) is pending. Its DirectShow CTest command uses `--parallel 6` to avoid the sequential 11-minute test stage.
 
 ## Validation boundaries
 
@@ -25,9 +26,10 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 
 ## Next actions
 
-1. Confirm the coordinated Windows FFmpeg package build and clean-PATH test in run 51907701620; then check the newer parallelized run 51909497299.
+1. Check the newer coordinated Windows run 51909497299 after it starts; verify the parallelized DirectShow test stage and package assembly.
 2. Keep Windows AVI random-seek work separate from the FFmpeg 9.1 demuxer follow-up.
 3. Reproduce the user's unchanged-WAV seek behavior in the actual player; the ACM START experiment is a separate synchronous restart test.
+4. Complete upstream FFmpeg FATE in a run where the FATE job is not cancelled.
 
 Last updated: 2026-12-26
 Working branch: `development`
