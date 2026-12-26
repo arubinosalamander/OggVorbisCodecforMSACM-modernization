@@ -68,8 +68,11 @@ for movi_entry, index_entry in zip(movi_audio, audio_entries):
 # some Mode 2/3 AVIs are pseudo-CBR padding pages and are ignored by the decoder.
 header_entries = audio_entries[:2]
 header_bytes = sum(entry[3] for entry in header_entries)
-timed_audio_bytes = audio_bytes
+timed_audio_bytes = audio_bytes - header_bytes if tag == 0x674f else audio_bytes
 assert timed_audio_bytes > 0
+if tag == 0x674f:
+    for entry in header_entries:
+        struct.pack_into("<I", data, entry[0]+4, 0x100)  # AVIIF_NO_TIME: deliver headers without consuming stream time
 
 found = 0
 for name, p, size in list(chunks(12, end)):
