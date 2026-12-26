@@ -40,12 +40,14 @@ jobs:
         with:
           msystem: UCRT64
           update: true
+          cache: true
           install: >-
             git
             make
             diffutils
             pkgconf
             mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
@@ -61,13 +63,29 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
-      - name: Fetch and patch FFmpeg
+      - name: Cache pinned FFmpeg 9.1 source objects
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4
+        with:
+          path: .cache/ffmpeg-n9.1.git
+          key: windows-ffmpeg-74e4393595cf2b5857f0da925c4e0dd74ea306e5
+      - name: Cache FFmpeg compiler outputs
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4
+        with:
+          path: ~/.cache/ccache
+          key: windows-ffmpeg-ccache-${{ hashFiles('.github/workflows/ffmpeg-windows-package.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
+          restore-keys: |
+            windows-ffmpeg-ccache-
+      - name: Fetch cached FFmpeg 9.1 source and apply OVCM patch
         run: |
           set -euo pipefail
-          git init ffmpeg-src
-          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
-          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
-          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          mkdir -p .cache
+          if [ ! -d .cache/ffmpeg-n9.1.git/objects ]; then
+            git init --bare .cache/ffmpeg-n9.1.git
+            git --git-dir=.cache/ffmpeg-n9.1.git remote add origin https://github.com/FFmpeg/FFmpeg.git
+            git --git-dir=.cache/ffmpeg-n9.1.git fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          fi
+          git clone --no-checkout .cache/ffmpeg-n9.1.git ffmpeg-src
+          git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
           python ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Verify FFmpeg configure component names
@@ -81,7 +99,11 @@ jobs:
           grep -Eq '^#define SDL_AUDIO_DRIVER_DUMMY[[:space:]]+1' "$config"
       - name: Build FFmpeg
         working-directory: ffmpeg-src
+        env:
+          CC: ccache gcc
+          CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
         run: |
+          ccache --show-stats || true
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc --enable-shared --disable-static \
                       --enable-network --enable-schannel --enable-avdevice --enable-ffmpeg --enable-ffplay --enable-ffprobe --enable-sdl2 \
                       --enable-indev=dshow \
