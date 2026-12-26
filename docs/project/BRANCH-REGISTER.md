@@ -54,7 +54,7 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 | `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate ref created without a prior registry entry; it contained no work distinct from `development`. Last verified HEAD while present: `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | No successor needed; its contents were already present on `development`. | `deleted` (verified absent from GitHub branch search on 2026-12-27). The deletion actor and mechanism are unknown and are not attributed. |
 
 
-## Current verified ref snapshot — 2026-12-26
+## Current verified ref snapshot — 2026-12-27
 
 Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The development branch now contains master as a second parent at merge commit `9deba4810f9e71b77af4bc6819425db753c2c727`; the working tree remained the development tree. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
 
@@ -72,6 +72,6 @@ Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The develop
 
 2026-12-26 branch-history note: commit `5c743b830f07127e8fb1427191caa746dca19a09` briefly added the ACM Manager probe file to `master` because the creation operation omitted the target branch. Commit `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` immediately deleted that file. The file is absent from the current `master` tree; the add/delete commits remain in history, and no force rewrite was performed. The development branch now contains master as a second parent through the PR #19 synchronization merge.
 
-2026-12-27 corrective record: the backup ref above was created without the required pre-creation registry entry. GitHub comparison confirmed it was identical to `development` at `a6c7ccc12c3640bee00216f7fa514640c2d553` (zero ahead/behind commits); no PR targeted it, and no development work was moved to it. A later GitHub branch search verified the ref absent on 2026-12-27. The deletion actor and mechanism are unknown; this record does not attribute the deletion.
+2026-12-27 corrective record: the backup ref above was created without the required pre-creation registry entry. GitHub comparison confirmed it was identical to `development` at `a6c7ccc12c3640bee00216f7fa51464074c2d553` (zero ahead/behind commits); no PR targeted it, and no development work was moved to it. A later GitHub branch search verified the ref absent on 2026-12-27. The deletion actor and mechanism are unknown; this record does not attribute the deletion.
 
 Refresh this table whenever a branch is created, deleted, or promoted. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).
