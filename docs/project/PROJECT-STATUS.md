@@ -53,7 +53,7 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 ## Next actions
 
-1. Review PR #19. The PR body now reflects current evidence, but GitHub reports the branch as diverged/dirty: master is five commits ahead of development. Resolve the base-branch divergence and complete all required PR checks before considering a merge. Do not merge without explicit approval.
+1. PR #19 base synchronization is complete: merge commit [9deba481](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/9deba4810f9e71b77af4bc6819425db753c2c727) brought master into development while retaining the development tree. GitHub now reports the PR mergeable/clean. Re-check required status checks on the new head; keep the PR open and do not merge it without explicit approval.
 2. Reproduce nonzero seeks in MPC-HC and WMP using the unchanged canonical WAV/AVI fixtures. Capture WAVE Parser byte offsets, duration estimates, ACM START/END flags, and source/destination buffer sizes. Keep parser-duration diagnosis separate from decoder restart and Vorbis preroll.
 3. Complete independent real decoded-audio fidelity calibration for all six tags. The current tone validator's synthetic tests are not a substitute for reference comparisons against independently decoded PCM.
 4. Obtain legal review or explicit rights-holder permission for distribution of modified ACM-derived binaries. The original ACM attribution notice alone does not establish derivative-distribution permission.
