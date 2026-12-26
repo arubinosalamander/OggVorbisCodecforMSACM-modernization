@@ -106,7 +106,6 @@ jobs:
           grep -Eq '^#define SDL_AUDIO_DRIVER_DUMMY[[:space:]]+1' "$config"
       - name: Build FFmpeg
         working-directory: ffmpeg-src
-        env:
         run: |
           ccache --show-stats || true
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --disable-doc --enable-shared --disable-static \
