@@ -13,10 +13,10 @@ Build both without installation or registration:
 .\src\vorbisacm\experiments\build_seek_variants.ps1
 ```
 
-The script builds the legacy x86 DLLs and the separate x86 `acm_seek_probe.exe`. The manual-only GitHub Actions workflow (`acm-seek-experiment.yml`) builds both variants, then runs the probe against all six canonical compressed-WAVE fixtures without installation or ACM registration. Override the defaults when building with a newer installed toolchain:
+The script defaults to Visual C++ v143 and Windows SDK 10.0.22621.0, and builds the legacy x86 DLLs plus the separate x86 `acm_seek_probe.exe`. The manual-only GitHub Actions workflow (`acm-seek-experiment.yml`) builds both variants, then runs the probe against all six canonical compressed-WAVE fixtures without installation or ACM registration. If only the older v140 toolset is installed, override the defaults:
 
 ```powershell
-.\src\vorbisacm\experiments\build_seek_variants.ps1 -PlatformToolset v143 -WindowsTargetPlatformVersion 10.0.22621.0
+.\src\vorbisacm\experiments\build_seek_variants.ps1 -PlatformToolset v140 -WindowsTargetPlatformVersion 8.1
 ```
 
 Outputs are copied to `experiments/artifacts/baseline/vorbis.acm`, `experiments/artifacts/stream-start/vorbis-startreset.acm`, and `experiments/artifacts/acm_seek_probe.exe`; the artifact directory is ignored by Git. The project file's `OVCM_ACM_EXPERIMENT=true` property disables its historical post-build driver installation step.
