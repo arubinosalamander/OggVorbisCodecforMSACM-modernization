@@ -1,39 +1,33 @@
 # FFmpeg integration status
 
-Tags: STS, SCP, CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2026-12-26
+Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2026-12-26
 
-## Current state
+## Current implementation
 
-- Upstream FFmpeg is fixed at 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`. The source is not vendored. CI caches the bare Git object database and compiler outputs, creates a clean worktree, then applies OVCM-owned integration patches.
-- OVCM changes are confined to `ffmpeg/patches/n9.1/`; this directory must not become a second copy of the full upstream source.
-- Product configuration keeps upstream FFmpeg defaults, adds OVCM, and excludes GPL/nonfree components according to the distribution policy. Minimal configurations are test-only.
-- The six canonical WAVE and AVI fixtures are consumed from `test-data/`; no per-run substitute corpus is generated for ordinary tests.
+- FFmpeg 9.1 is pinned to immutable upstream commit `74e4393595cf2b5857f0da925c4e0dd74ea306e`.
+- `ffmpeg/patches/n9.1/` contains only OVCM-owned integration patches and patch tooling. The upstream FFmpeg source is not vendored into the repository: Linux and Windows restore a bare Git object cache keyed by the exact commit, then create clean worktrees. Compiler outputs are reused through ccache.
+- The Windows package workflow also restores the MSYS2 package environment and FFmpeg compiler cache. Configure, linking, packaging, and tests still run; unchanged compilation units are reused.
 
 ## Verified results
 
-- Linux runtime run [51905105817](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905105817), source `574f9d3`, completed successfully. The bridge test passed; the workflow's six-tag decode/seek and pipe matrix completed. ccache reported 252/324 cacheable calls (77.78%).
-- FFmpeg patch-check run [51905105841](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905105841), source `574f9d3`, completed successfully.
-- Windows package run [51904587607](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904587607), source `af4f58f`, failed in `check_avi_header.py`, not in codec decode: the validator required two unindexed Mode-1 JUNK header chunks. A freshly encoded Mode-1 AVI may validly retain its header pages in indexed audio chunks. The validator now accepts either layout while still requiring valid audio index accounting. A fresh Windows package run is pending.
-- Windows FFmpeg random AVI seeking is not a passing claim. The FFmpeg 9.1 AVI demuxer has failed to map VBR index entries consistently to the OVCM timebase in prior tests. The Windows package gate validates AVI header metadata and full decode; DirectShow graph tests are the current Windows AVI seek authority.
-- WAVE/Wave64 random access remains in the FFmpeg matrix. Do not infer DirectShow WAVE Parser or ACM behavior from FFmpeg seek results.
+- **Linux runtime:** [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425), source `fff9616`, passed. The bridge and FFmpeg CLI built; all six WAV/Wave64/AVI fixtures passed decode and seek checks; 22.05 kHz mono cases and non-seekable pipe round trips passed. No WAV/AVI fixture failures. ccache reported 252/324 cacheable calls (77.78%).
+- **Windows portable package:** [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579), source `2051a6e`, passed. It validated all six WAVE/Wave64 seek cases, all six AVI headers and full decodes, and execution without the MSYS2 runtime PATH. ccache reported 64/84 cacheable calls (76.19%); pinned source objects and compiler outputs were restored successfully.
+- **Patch check:** [run 51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585), source `5eb22c3`, passed patch application, idempotency, adapter compilation, registration and six-tag checks.
+- **DirectShow Windows package in coordinated run:** [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed its DirectShow package job. CTest reported 19/19 passed: six AVI graph seeks, six normalized-WAV graph seeks, six A/V-sync tests, and one additional test. The same job reported 59/59 sccache hits (100%).
+- **MFT/CLI Windows package in coordinated run:** [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed.
+- The FFmpeg package job in coordinated run 51907701620 is still building. A newer coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) is queued; its DirectShow CTest command uses `--parallel 6` to avoid the sequential 11-minute test stage.
 
-## Current validation runs
+## Validation boundaries
 
-- Current-head Windows package: [51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) — queued when last checked.
-- Current-head FFmpeg patch check: [51905667487](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905667487) — queued when last checked.
-- Current-head Linux runtime: [51905667510](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905667510) — queued when last checked.
-- Current-head coordinated Windows: [51905667490](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905667490) — pending when last checked.
+- The Windows FFmpeg package gate validates WAVE/Wave64 random access, AVI header metadata, and AVI full decode. It does **not** claim FFmpeg 9.1 AVI random-seek success: the n9.1 AVI demuxer has shown inconsistent mapping of OVCM VBR index entries to the byte-clock. DirectShow graph tests are the current Windows AVI random-seek authority.
+- The canonical non-plus WAVE headers retain their legacy nominal `nAvgBytesPerSec`. Windows WAVE Parser seek tests use temporary duration-normalized copies because the unchanged header makes the parser estimate only about three seconds for a twelve-second stream. Passing the normalized test does not establish seek compatibility with the unchanged file.
+- Do not infer DirectShow or ACM behavior from FFmpeg CLI/API results. The original ACM driver is reference-only and is not part of this product integration.
 
-Check the live Actions page before treating any of these states as current.
+## Next actions
 
-## Scope boundaries
+1. Confirm the coordinated Windows FFmpeg package build and clean-PATH test in run 51907701620; then check the newer parallelized run 51909497299.
+2. Keep Windows AVI random-seek work separate from the FFmpeg 9.1 demuxer follow-up.
+3. Reproduce the user's unchanged-WAV seek behavior in the actual player; the ACM START experiment is a separate synchronous restart test.
 
-- FFmpeg encoder/decoder, demuxer/muxer integration, CLI/API tests and portable package are owned here.
-- DirectShow graph seeking is owned by `directshow/` and the cross-component design in [SEEKING-DESIGN.md](../docs/development/SEEKING-DESIGN.md).
-- Original ACM behavior is reference-only and is investigated separately in [ACM-SEEK-EXPERIMENT.md](../docs/development/ACM-SEEK-EXPERIMENT.md).
-- Build/cache operations are governed by [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md).
-- Detailed dated experiments and superseded run inventories are retained in [DevelopmentHistory](../docs/development/history/FFMPEG-INTEGRATION-LOG-2026-12-26.md).
-
-## Update rule
-
-Keep this file to current FFmpeg-specific facts, verified results, current blockers, and boundaries. Do not append run-by-run diaries. Link the current cross-repository next actions from [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md).
+Last updated: 2026-12-26
+Working branch: `development`
