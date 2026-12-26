@@ -58,6 +58,21 @@ The manual [WAV seek diagnostic copies workflow](../../.github/workflows/wav-see
 
 For a first player comparison use the original `test-data/wav/ovcm-674f.wav`, its `ovcm-674f-normalized.wav` copy, the plus `ovcm-676f.wav`, and `test-data/avi/ovcm-674f.avi`. Seek to about 8 seconds during playback and record the player, decoder path if known, displayed duration, whether the seek is accepted, and whether audio resumes correctly. Repeat after stopping and restarting playback. Keep the originals unchanged. A successful normalized copy does not establish arbitrary-time ACM decoder restart behavior.
 
+## Manual player observations (diagnostic WAV copies)
+
+User-reported results for the six normalized diagnostic WAVs (MPC-HC DirectShow / WMP Vorbis.acm):
+
+| Tag | MPC-HC | WMP | Observation |
+| --- | --- | --- | --- |
+| 674f | NG | OK | Audio corruption in MPC-HC |
+| 676f | Partial | OK | Intermittent silence after seek, then recovery |
+| 6750 | Partial | OK | Intermittent silence after seek, then recovery |
+| 6751 | NG | NG | Audio corruption in both players |
+| 6770 | OK | OK | Most stable |
+| 6771 | Mostly OK | OK | Occasional brief silence in MPC-HC, quick recovery |
+
+AVI: all files appeared to seek successfully, but the number of attempts was small; this is provisional. WMP recovered promptly in the reported tests, but player behavior and decoder path are confounded. Investigate 6751 as a possible fixture/data issue, and 674f as a playback-path discrepancy. Use 6770 as the first comparison baseline, followed by 6771. These observations are not proof of root cause or of general ACM superiority.
+
 ## Next experiments
 
 1. Reproduce the user's WAV seek failure with the exact original file and player. Capture whether the application uses the original ACM driver, a system WAVE Parser path, or another decoder.
