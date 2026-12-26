@@ -77,9 +77,15 @@ if(BUILD_TESTING)
     set_tests_properties(directshow_graph_av_sync_${tag} PROPERTIES TIMEOUT 120)
   endforeach()
   set(OVCM_TEST_WAV_DIR "${CMAKE_CURRENT_BINARY_DIR}/wav-seek-normalized")
+  set(OVCM_TEST_WAV_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav")
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_wav_${tag}
-      COMMAND directshow_graph_seek "${OVCM_TEST_WAV_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav)
+      COMMAND directshow_graph_seek "${OVCM_TEST_WAV_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
     set_tests_properties(directshow_graph_seek_wav_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_decode_wav_original_${tag}
+      COMMAND directshow_graph_seek "${OVCM_TEST_WAV_SOURCE_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_original_${tag} PROPERTIES TIMEOUT 120)
   endforeach()
 endif()
