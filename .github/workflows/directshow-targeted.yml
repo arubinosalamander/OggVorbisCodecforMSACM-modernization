@@ -56,9 +56,11 @@ jobs:
         shell: pwsh
         run: |
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
-            $file = "test-data/avi/ovcm-$tag.avi"
-            if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
-              throw "Missing canonical test-data AVI for OVCM tag 0x$tag"
+            foreach ($kind in @('avi','wav')) {
+              $file = "test-data/$kind/ovcm-$tag.$kind"
+              if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
+                throw "Missing canonical test-data $kind for OVCM tag 0x$tag"
+              }
             }
           }
       - name: Fetch pinned Microsoft DirectShow BaseClasses
