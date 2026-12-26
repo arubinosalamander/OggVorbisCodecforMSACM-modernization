@@ -31,6 +31,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
+| `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
 | `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs and dated evidence |
 | `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.
 | `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
