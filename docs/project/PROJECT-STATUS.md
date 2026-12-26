@@ -32,7 +32,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## ACM diagnostic build compatibility
 
-- The first automated no-install ACM experiment run (51919604019) exposed an obsolete MSVC include, `<typeinfo.h>`, in the preserved HMC support library. It was changed to the standard C++ header `<typeinfo>` and the isolated workflow rerun on `development` (run 51919697565). No driver installation or registration occurs.
+- The first automated no-install ACM experiment run (51919604019) exposed an obsolete MSVC include, `<typeinfo.h>`, in the preserved HMC support library. It was changed to the standard C++ header `<typeinfo>` and the isolated workflow rerun on `development` (run 51919697565). A second RTTI include in `com.cpp` was fixed as well. Successful run [51920010332](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51920010332) built both x86 variants and passed all six direct-DriverProc one-call decode/replay checks; all six ACM PCM outputs had identical source-fidelity metrics. A follow-up run now exercises 4,096-byte chunked conversion calls. No driver installation or registration occurs.
 
 ## WAV seeking diagnosis
 
