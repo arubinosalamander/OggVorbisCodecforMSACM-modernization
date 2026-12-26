@@ -144,18 +144,18 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     wave_fmt = next((wave_data[body:body+size] for name, body, size in iter_chunks(wave_data, 12, 8 + struct.unpack_from("<I", wave_data, 4)[0]) if name == b"fmt "), None)
     if wave_fmt is None or len(wave_fmt) < 8 or avg != struct.unpack_from("<I", wave_fmt, 8)[0]:
         raise ValueError(f"{path}: AVI WAVEFORMATEX average byte rate differs from canonical WAV codec configuration")
-    scale, byte_rate, start, timed_bytes, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", sh, 20)
-    if scale != 1 or byte_rate <= 0 or not timed_bytes or sample_size != 0:
-        raise ValueError(f"{path}: invalid prepared AVI VBR stream header")
-    duration = timed_bytes * scale / byte_rate
+    scale, packet_rate, start, packet_count, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", sh, 20)
+    if scale <= 0 or packet_rate <= 0 or not packet_count or sample_size != 0:
+        raise ValueError(f"{path}: invalid prepared AVI VBR packet timebase")
+    duration = packet_count * scale / packet_rate
     if not 10 <= duration <= 13:
         raise ValueError(f"{path}: unexpected duration {duration}")
     if not movi_audio_sizes or idx_audio != len(movi_audio_sizes) or not movi_video or idx_video != movi_video:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
     validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
-    if movi_junk != 0 or audio_bytes != timed_bytes:
-        raise ValueError(f"{path}: every audio page must remain indexed and included in the AVI byte clock (JUNK={movi_junk}, audio={audio_bytes}, length={timed_bytes})")
+    if movi_junk != 0 or len(movi_audio_sizes) != packet_count:
+        raise ValueError(f"{path}: every audio page must remain indexed and included in the AVI packet timebase (JUNK={movi_junk}, chunks={len(movi_audio_sizes)}, length={packet_count})")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "duration_seconds": round(duration, 3),
             "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
