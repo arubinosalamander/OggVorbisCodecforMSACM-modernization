@@ -365,20 +365,30 @@ jobs:
       - name: Register, test, and unregister DirectShow
         shell: pwsh
         run: |
-          $dll = (Resolve-Path build-dshow/vorbis_dshow.dll).Path
+          $dlls = @(
+            (Resolve-Path build-dshow/vorbis_dshow.dll).Path,
+            (Resolve-Path build-dshow/vorbis_dshow_asc_s.dll).Path
+          )
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
-          $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
+          foreach ($dll in $dlls) {
+            $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "DirectShow registration failed for $dll : $($p.ExitCode)" }
+          }
           ctest --test-dir build-dshow -C Release --output-on-failure --parallel 6
-          if ($LASTEXITCODE -ne 0) { throw "DirectShow CTest failed: $LASTEXITCODE" }
-          $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
+          $testExit = $LASTEXITCODE
+          $unregisterExit = 0
+          foreach ($dll in $dlls) {
+            $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
+            if ($p.ExitCode -ne 0) { $unregisterExit = $p.ExitCode }
+          }
+          if ($testExit -ne 0 -or $unregisterExit -ne 0) { throw "DirectShow tests=$testExit unregister=$unregisterExit" }
       - name: Stage clean DirectShow package
         shell: pwsh
         run: |
           $stage = "stage/directshow"
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item build-dshow/vorbis_dshow.dll $stage/
+          Copy-Item build-dshow/vorbis_dshow_asc_s.dll $stage/
           Copy-Item directshow/install.ps1 $stage/
           Copy-Item directshow/uninstall.ps1 $stage/
           Copy-Item directshow/README.md "$stage/README.txt"
