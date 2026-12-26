@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current integration target
 
 - Working branch: `development`. Product-validation source baseline: `31c2b61d42166ae24942f120e7faebe01a1b8625`. Comparison from that baseline to the current PR head contains only documentation changes; no product source or canonical fixture changes are present in the follow-up commits.
-- Current `development` / PR #19 head at this check: `de5ac3b7a9b908a5eaf2e4b7258386da235b28a1`.
+- Validated PR #19 head: `5fcc84a92770364cc883ab409e2b0d0ab091241e` (documentation-only follow-up to the product baseline).
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. It is open, unmerged, and GitHub reports it mergeable.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
 - All active development, including both DirectShow variants, remains on `development`. The assistant must not independently create any branch without the user's explicit authorization. A separate branch may be created only when the user explicitly authorizes that branch and its purpose/scope.
@@ -23,23 +23,23 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 | Build/test configuration | Implemented | CMake and targeted Windows workflow build both targets and run the six-tag matrices against each. |
 | Manual MPC-HC comparison | Performed; provisional | User observed no playback difference between the two variants. This does not establish that all seek scenarios are equivalent. |
 | Targeted automated validation | Passed | Run [51971724086](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51971724086): 48/48 playback/decode/seek tests and 12/12 six-tag A/V-sync tests across both variants. |
-| Latest coordinated Windows gate | Not yet verified on current PR | Run [51981822667](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822667) completed successfully, but all product/package jobs were skipped because the follow-up contained documentation changes only. Earlier coordinated PR runs [51980237863](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237863) and [51981412963](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981412963) were cancelled. A green workflow summary here is not a product-validation pass. |
+| Latest coordinated Windows gate | Passed | Run [51982171551](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171551): DirectShow package build, registration, tests and staging succeeded. |
 
 The implementation is present on `development`; it is not merged into `master`. The known unchanged non-plus WAV duration/time-to-byte limitation belongs to the upstream WAVE Parser and is distinct from the two decoder variants. Canonical fixture headers remain unchanged.
 
 ## Current PR checks
 
-Latest observed checks for PR #19 head `de5ac3b7a9b908a5eaf2e4b7258386da235b28a1`:
+Validated PR #19 head: `5fcc84a92770364cc883ab409e2b0d0ab091241e`.
 
-| Check | Result | Notes |
-|---|---|---|
-| Coordinated Windows x64 release and validation | Completed; product jobs skipped | Run [51981822667](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822667). Change detection and release-source verification passed; MFT, DirectShow, FFmpeg package, corpus, FATE, and assembly jobs were skipped for this documentation-only follow-up. |
-| Documentation check | Passed | Run [51981822599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822599). |
-| Experimental tone validator self-test | Passed | Run [51981822620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822620). |
-| FFmpeg 9.1 runtime integration | Pending | Run [51981822638](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822638) had not started any jobs at the latest poll. |
-| ACM seek experiment | Failed; non-gating | Run [51981822640](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822640). This isolated ACM experiment is outside PR #19 acceptance and does not indicate a DirectShow or product failure. |
+| Check | Result |
+|---|---|
+| Coordinated Windows x64 | [51982171551](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171551): source verification, change detection, canonical data, FFmpeg FATE, MFT/CLI, DirectShow, FFmpeg package and release assembly all passed. Release-validator check, test-data maintenance and publishing skipped. |
+| FFmpeg 9.1 runtime | [51982171602](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171602): Linux runtime passed, including shared WAV/AVI fixtures, seek, reference PCM and streaming. |
+| Documentation | [51982171575](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171575): passed. |
+| Experimental tone validator | [51982171579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171579): passed. |
+| ACM seek experiment | [51982171605](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171605): failed; isolated and non-gating, not part of PR #19 acceptance. |
 
-The previous FFmpeg runtime run [51980237874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237874) passed on the same product-source baseline; the seven commits from that baseline to the current PR head modify only documentation. Do not describe PR #19 as fully green while the latest FFmpeg run is pending and the coordinated Windows product jobs have not run on the current PR validation cycle.
+These results cover the product-validation cycle, not a release publication. The status-record update itself is documentation-only; check the new head's CI separately.
 
 ## Other product validation already completed
 
@@ -50,11 +50,10 @@ The previous FFmpeg runtime run [51980237874](https://github.com/arubinosalamand
 
 ## Remaining actions on development
 
-1. Poll FFmpeg runtime run [51981822638](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51981822638) and inspect its final job result.
-2. Obtain and inspect a fresh coordinated Windows product-validation result for the current product-source baseline; do not count run 51981822667 because its product jobs were skipped.
-3. Re-fetch PR #19 checks, diff, and mergeability after required product gates finish. Confirm both DirectShow targets and all three package contents remain represented.
-4. Present the validated PR for the user's merge decision. Do not merge autonomously.
-5. Keep ACM experiment repair and player-level WAV investigation deferred; neither blocks PR #19.
+1. Product validation completed at `5fcc84a`; see current PR checks above.
+2. Recheck PR #19 head, diff and mergeability after this status update. Documentation-only changes may skip product jobs; retain the validated product-source baseline and verify no product changes.
+3. Present the validated PR for the user's merge decision. Do not merge autonomously.
+4. Keep ACM experiment repair and player-level WAV investigation deferred; neither blocks PR #19.
 
 ## Release and legal boundaries
 
