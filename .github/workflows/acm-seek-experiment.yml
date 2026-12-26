@@ -1,0 +1,41 @@
+name: ACM seek experiment (manual only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform_toolset:
+        description: Visual C++ toolset installed on the runner
+        required: true
+        default: v143
+        type: choice
+        options:
+          - v143
+          - v140
+      windows_sdk:
+        description: Windows SDK version
+        required: true
+        default: 10.0.22621.0
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-acm-variants:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+      - name: Build baseline and stream-start variants without installation
+        shell: pwsh
+        run: |
+          .\src\vorbisacm\experiments\build_seek_variants.ps1 `
+            -PlatformToolset '${{ inputs.platform_toolset }}' `
+            -WindowsTargetPlatformVersion '${{ inputs.windows_sdk }}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: acm-seek-experiment-variants
+          path: src/vorbisacm/experiments/artifacts/
+          if-no-files-found: error
+          retention-days: 3
