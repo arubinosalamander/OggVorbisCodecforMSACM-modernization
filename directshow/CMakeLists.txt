@@ -87,9 +87,12 @@ if(BUILD_TESTING)
       COMMAND directshow_graph_seek "${OVCM_TEST_WAV_SOURCE_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
         --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
     set_tests_properties(directshow_graph_decode_wav_original_${tag} PROPERTIES TIMEOUT 120)
+    # A zero nBlockAlign is an intentionally malformed WAVE header. The
+    # stock WAVE Parser is expected to reject it before graph connection.
     add_test(NAME directshow_graph_decode_wav_blockalign_zero_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_WAV_BLOCKALIGN_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
         --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
-    set_tests_properties(directshow_graph_decode_wav_blockalign_zero_${tag} PROPERTIES TIMEOUT 120)
+    set_tests_properties(directshow_graph_decode_wav_blockalign_zero_${tag}
+      PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
   endforeach()
 endif()
