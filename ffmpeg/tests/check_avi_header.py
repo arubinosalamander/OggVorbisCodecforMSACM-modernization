@@ -30,6 +30,8 @@ idx1_audio_flags = []
 movi_audio_chunks = 0
 movi_audio_bytes = 0
 movi_audio_sizes = []
+movi_junk_sizes = []
+movi_junk_payloads = []
 
 def count_audio_chunks(start, end):
     sizes = []
@@ -40,6 +42,9 @@ def count_audio_chunks(start, end):
                 sizes.extend(count_audio_chunks(payload + 4, payload + size))
         elif name[2:4] == b"wb":
             sizes.append(size)
+        elif name == b"JUNK":
+            movi_junk_sizes.append(size)
+            movi_junk_payloads.append(data[payload:payload+min(size, 4)])
     return sizes
 
 for name, payload, size in chunks(12, riff_end):
@@ -80,13 +85,13 @@ assert sample_size == 0, ("OVCM AVI must use variable-size stream samples", samp
 duration = length * scale / rate
 assert 10.0 <= duration <= 13.0, (length, scale, rate, duration)
 assert movi_audio_chunks == idx1_audio_count, (movi_audio_chunks, idx1_audio_count)
-header_bytes = sum(movi_audio_sizes[:2]) if tag == 0x674f else 0
+header_bytes = sum(movi_junk_sizes) if tag == 0x674f else 0
 if tag == 0x674f:
-    assert idx1_audio_flags[:2] == [0x100, 0x100], idx1_audio_flags[:2]
-    assert not any(flags & 0x100 for flags in idx1_audio_flags[2:])
+    assert len(movi_junk_sizes) == 2 and movi_junk_payloads == [b"OggS", b"OggS"], movi_junk_payloads
 else:
-    assert not any(flags & 0x100 for flags in idx1_audio_flags)
-timed_audio_bytes = movi_audio_bytes - header_bytes
+    assert not movi_junk_sizes, movi_junk_sizes
+assert not any(flags & 0x100 for flags in idx1_audio_flags), idx1_audio_flags
+timed_audio_bytes = movi_audio_bytes
 assert movi_audio_bytes == idx1_audio_bytes, (movi_audio_bytes, idx1_audio_bytes)
 assert idx1_timed_bytes == length == timed_audio_bytes, (idx1_timed_bytes, length, timed_audio_bytes)
-print(f"OVCM AVI {hex(tag)}: nBlockAlign=1, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} timed bytes, {header_bytes} no-time header bytes, duration={duration:.3f}s")
+print(f"OVCM AVI {hex(tag)}: nBlockAlign=1, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} timed bytes, {header_bytes} unindexed header bytes, duration={duration:.3f}s")
