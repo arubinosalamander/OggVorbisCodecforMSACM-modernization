@@ -26,7 +26,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - Focused Markdown lint (MD018, MD019, MD047) is enabled in documentation CI and passed [run 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904), along with metadata and local-link checks.
 
-- Experimental spectral-content validator and synthetic self-tests added under `test-data/tools/`; real six-tag decoded-output calibration is still unverified. [Self-test run 51915524031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915524031) is the current CI evidence.
+- Experimental spectral-content validator and synthetic self-tests added under `test-data/tools/`; real six-tag decoded-output calibration is still unverified. [Self-test run 51915524031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915524031) passed synthetic self-tests (not real decoded-output calibration).
 
 ## WAV seeking diagnosis
 
