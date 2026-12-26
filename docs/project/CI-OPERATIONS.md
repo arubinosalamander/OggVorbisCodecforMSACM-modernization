@@ -10,12 +10,12 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 |---|---|
 | `.github/workflows/release.yml` | Component-aware coordinator, release package assembly, explicit corpus refresh/validation, full tag qualification |
 | `.github/workflows/mf-transform.yml` | Targeted MFT/CLI build and tests |
-| `.github/workflows/directshow-targeted.yml` | Standalone DirectShow validation against committed test-data |
-| `.github/workflows/ffmpeg-windows-package.yml` | FFmpeg Windows portable package and runtime matrix |
-| `.github/workflows/ffmpeg-runtime-linux.yml` | FFmpeg Linux runtime matrix |
+| `.github/workflows/directshow-targeted.yml` | Manual-only isolated DirectShow validation; automatic package gate is owned by `release.yml` |
+| `.github/workflows/ffmpeg-windows-package.yml` | Manual-only isolated FFmpeg Windows package/runtime matrix; automatic package gate is owned by `release.yml` |
+| `.github/workflows/ffmpeg-runtime-linux.yml` | Automatic push-only Linux runtime matrix plus manual dispatch; no duplicate PR run |
 | `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regressions |
-| `.github/workflows/ffmpeg-patch-check.yml` | Patch application/idempotency and targeted compile checks |
-| `.github/workflows/ffmpeg-fate.yml` | Upstream FFmpeg FATE qualification |
+| `.github/workflows/ffmpeg-patch-check.yml` | Automatic push-only patch application/idempotency and targeted compile checks plus manual dispatch |
+| `.github/workflows/ffmpeg-fate.yml` | Manual-only isolated FATE qualification; automatic FATE is part of release/tag validation |
 | `.github/workflows/actions-history-audit.yml` | Read-only workflow-run/artifact retention audit |
 | `.github/workflows/acm-seek-experiment.yml` | Manual-only x86 ACM baseline/START build and six-tag direct-DriverProc replay comparison; never registers, installs, or packages a driver |
 

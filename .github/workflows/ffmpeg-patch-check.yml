@@ -6,19 +6,15 @@ concurrency:
 
 on:
   push:
-    branches: [master, development]
+    branches:
+      - development
+      - master
     paths:
       - 'ffmpeg/patches/n9.1/**'
-      - '!ffmpeg/patches/n9.1/README.md'
+      - 'ffmpeg/tests/**'
       - 'ffmpeg/bridge/**'
       - '.github/workflows/ffmpeg-patch-check.yml'
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ffmpeg/patches/n9.1/**'
-      - '!ffmpeg/patches/n9.1/README.md'
-      - 'ffmpeg/bridge/**'
-      - '.github/workflows/ffmpeg-patch-check.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

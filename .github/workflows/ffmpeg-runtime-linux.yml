@@ -2,39 +2,20 @@ name: FFmpeg 9.1 runtime integration
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
-    branches: [master, development]
+    branches:
+      - development
+      - master
     paths:
       - 'ffmpeg/**'
-      - '!ffmpeg/INTEGRATION-STATUS.md'
-      - '!ffmpeg/README.md'
-      - '!ffmpeg/IMPLEMENTATION.md'
-      - '!ffmpeg/CI-OPERATIONS.md'
-      - '!ffmpeg/patches/n9.1/README.md'
-      - 'mf-transform/include/**'
-      - 'mf-transform/cmake/**'
-      - 'src/libogg/**'
-      - 'src/libvorbis/**'
       - 'test-data/**'
-      - '!test-data/README.md'
-      - '.github/workflows/ffmpeg-runtime-linux.yml'
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ffmpeg/**'
-      - '!ffmpeg/INTEGRATION-STATUS.md'
-      - '!ffmpeg/README.md'
-      - '!ffmpeg/IMPLEMENTATION.md'
-      - '!ffmpeg/CI-OPERATIONS.md'
-      - '!ffmpeg/patches/n9.1/README.md'
-      - '!ffmpeg/upstream/README.md'
-      - 'mf-transform/include/**'
-      - 'mf-transform/cmake/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
+      - '.github/workflows/ffmpeg-runtime-linux.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
