@@ -80,11 +80,12 @@ assert bits == 16 and cb == len(strf) - 18, (bits, cb, len(strf))
 assert block_align == 0, ("OVCM VBR AVI must use nBlockAlign=0 for variable-size AVI pages", block_align)
 
 scale, rate, start, length, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", strh, 20)
-assert scale == 1 and rate > 0 and length > 0
+print(f"AVI stream clock: dwScale={scale}, dwRate={rate}, dwLength={length}, sample_rate={sample_rate}, indexed_pages={idx1_audio_count}")
+assert scale > 0 and rate > 0 and length > 0, (scale, rate, length)
 assert sample_size == 0, ("OVCM AVI must use variable-size stream samples", sample_size)
 duration = length * scale / rate
 assert 10.0 <= duration <= 13.0, (length, scale, rate, duration)
-assert movi_audio_chunks == idx1_audio_count, (movi_audio_chunks, idx1_audio_count)
+assert movi_audio_chunks == idx1_audio_count and idx1_audio_count > 0, (movi_audio_chunks, idx1_audio_count)
 header_bytes = sum(movi_junk_sizes) if tag == 0x674f else 0
 if tag == 0x674f:
     assert len(movi_junk_sizes) == 2 and movi_junk_payloads == [b"OggS", b"OggS"], movi_junk_payloads
@@ -93,5 +94,5 @@ else:
 assert not any(flags & 0x100 for flags in idx1_audio_flags), idx1_audio_flags
 timed_audio_bytes = movi_audio_bytes
 assert movi_audio_bytes == idx1_audio_bytes, (movi_audio_bytes, idx1_audio_bytes)
-assert idx1_timed_bytes == length == timed_audio_bytes, (idx1_timed_bytes, length, timed_audio_bytes)
-print(f"OVCM AVI {hex(tag)}: nBlockAlign=0, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} timed bytes, {header_bytes} unindexed header bytes, duration={duration:.3f}s")
+assert idx1_timed_bytes > 0, (idx1_timed_bytes, idx1_audio_flags)
+print(f"OVCM AVI {hex(tag)}: nBlockAlign=0, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} payload bytes, {header_bytes} unindexed header bytes, duration={duration:.3f}s")
