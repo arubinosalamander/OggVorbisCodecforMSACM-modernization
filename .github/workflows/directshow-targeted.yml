@@ -126,7 +126,7 @@ jobs:
           $seekExit = 0
           $syncExit = 0
           $unregisterExit = 0
-          ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_seek_
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_graph_(seek_|decode_wav_original_)'
           $seekExit = $LASTEXITCODE
           Write-Host "Six-tag playback/seek matrix exit code: $seekExit"
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
