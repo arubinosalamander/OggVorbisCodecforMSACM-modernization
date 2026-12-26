@@ -5,7 +5,7 @@
 
 #include "util.h"
 #include <initguid.h>
-#include <typeinfo>
+#include <typeinfo.h>
 #include "com.h"
 
 /*****************************************************************
