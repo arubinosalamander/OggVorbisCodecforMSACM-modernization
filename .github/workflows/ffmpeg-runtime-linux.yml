@@ -158,7 +158,7 @@ jobs:
         run: |
           if python3 test-data/tools/compare_independent_ogg_reference.py \
             --ffmpeg ffmpeg-src/ffmpeg \
-            --reference-wavs test-data/wav/ovcm-674f.wav test-data/wav/ovcm-676f.wav \
+            --reference-wavs test-data/wav/ovcm-674f.wav test-data/wav/ovcm-6750.wav test-data/wav/ovcm-6751.wav test-data/wav/ovcm-676f.wav test-data/wav/ovcm-6770.wav test-data/wav/ovcm-6771.wav \
             --decoded-wavs shared-wav-decoded-*.wav; then
             echo "INDEPENDENT NATIVE VORBIS REFERENCE PASS"
           else
