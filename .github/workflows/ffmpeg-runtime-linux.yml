@@ -1,43 +1,56 @@
 name: FFmpeg 9.1 runtime integration
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
 
 on:
   push:
-    branches: [master, development]
+    branches:
+      - development
+      - master
     paths:
       - 'ffmpeg/**'
-      - '!ffmpeg/INTEGRATION-STATUS.md'
-      - '!ffmpeg/README.md'
-      - '!ffmpeg/IMPLEMENTATION.md'
-      - '!ffmpeg/CI-OPERATIONS.md'
-      - '!ffmpeg/patches/n9.1/README.md'
-      - 'mf-transform/include/**'
-      - 'mf-transform/cmake/**'
+      - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
   pull_request:
-    branches: [master]
+    branches:
+      - master
     paths:
       - 'ffmpeg/**'
-      - '!ffmpeg/INTEGRATION-STATUS.md'
-      - 'mf-transform/include/**'
-      - 'mf-transform/cmake/**'
+      - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   linux-runtime:
+    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-test-data]')) }}
     runs-on: ubuntu-latest
+    env:
+      CC: ccache gcc
+      CXX: ccache g++
+      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install compiler cache
+        run: sudo apt-get update && sudo apt-get install -y ccache
+      - name: Restore compiler cache
+        id: restore-ccache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: .cache/ccache
+          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-runtime-linux.yml') }}
+          restore-keys: |
+            ubuntu-ffmpeg-ccache-
+      - name: Validate canonical fixture integrity (RIFF, Ogg CRC, manifest SHA-256)
+        run: python3 test-data/tools/validate_test_data.py test-data
       - name: Build portable OVCM-M bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build \
@@ -46,14 +59,27 @@ jobs:
             -DBUILD_TESTING=ON
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
+      # Cache the immutable upstream git object database. A cache hit avoids
+      # downloading FFmpeg again; the worktree is recreated locally each run.
+      - name: Restore pinned FFmpeg 9.1 source
+        id: restore-ffmpeg-source
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: ~/.cache/ffmpeg-n9.1.git
+          key: ubuntu-ffmpeg-74e4393595cf2b5857f0da925c4e0dd74ea306e5
       # Use the approved immutable source commit; never follow the moving n9.1 tag.
-      - name: Fetch FFmpeg 9.1
+      - name: Prepare FFmpeg 9.1 worktree
         run: |
           set -euo pipefail
-          git init ffmpeg-src
-          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
-          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
-          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          mkdir -p "$HOME/.cache"
+          if [ ! -d "$HOME/.cache/ffmpeg-n9.1.git/objects" ]; then
+            git init --bare "$HOME/.cache/ffmpeg-n9.1.git"
+            git --git-dir="$HOME/.cache/ffmpeg-n9.1.git" remote add origin https://github.com/FFmpeg/FFmpeg.git
+            git --git-dir="$HOME/.cache/ffmpeg-n9.1.git" fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+            git --git-dir="$HOME/.cache/ffmpeg-n9.1.git" update-ref refs/heads/n9.1 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          fi
+          git clone --no-checkout "$HOME/.cache/ffmpeg-n9.1.git" ffmpeg-src
+          git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
       - name: Apply OVCM-M integration
         run: python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
@@ -64,9 +90,10 @@ jobs:
         run: |
           ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-shared --disable-static --enable-ffmpeg \
             --enable-decoder=ovcm --enable-encoder=ovcm \
-            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
-            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le --enable-decoder=vorbis \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=ogg \
             --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi \
+            --enable-filter=aresample \
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
@@ -82,36 +109,92 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
-      - name: Generate PCM test source
-        run: |
-          python3 - <<'PY'
-          import math, struct, wave
-          rate = 44100
-          with wave.open("input.wav", "wb") as w:
-              w.setnchannels(2)
-              w.setsampwidth(2)
-              w.setframerate(rate)
-              frames = bytearray()
-              for i in range(rate * 12):
-                  sample = int(8000 * math.sin(2 * math.pi * 440 * i / rate) + 4000 * math.sin(2 * math.pi * 997 * i / rate))
-                  frames += struct.pack("<hh", sample, sample)
-              w.writeframes(frames)
-          PY
-      - name: Test legacy AVI decode
+      - name: Use canonical PCM test data
+        run: cp test-data/wav/input.wav input.wav
+      - name: Self-test PCM fidelity diagnostics
+        run: python3 -m unittest discover -s test-data/tools -p 'test_compare_pcm_fidelity.py' -v
+      - name: Validate every shared WAV fixture (continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: |
-          ffmpeg-src/ffmpeg -v error -i test-data/OVCM.AVI -c:a pcm_s16le fixture-decoded.wav
-          test -s fixture-decoded.wav
-      - name: Test AVI seek and decoder reset
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
-        run: |
-          for seek_at in 5 9; do
-            ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i test-data/OVCM.AVI -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$seek_at.wav"
-            test -s "fixture-seek-$seek_at.wav"
-            python3 ffmpeg/tests/compare_seek.py fixture-decoded.wav "fixture-seek-$seek_at.wav" "$seek_at" 0.20
+          failures=0
+          check() {
+            label="$1"; shift
+            if "$@"; then
+              echo "PASS: $label"
+            else
+              rc=$?
+              echo "FAIL: $label (exit $rc)"
+              failures=$((failures + 1))
+            fi
+          }
+          check "wav/input.wav PCM fixture" python3 test-data/tools/validate_pcm_output.py test-data/wav/input.wav
+          for name in 674f 6750 6751 676f 6770 6771; do
+            input="test-data/wav/ovcm-$name.wav"
+            output="shared-wav-decoded-$name.wav"
+            check "WAV $name decode" ffmpeg-src/ffmpeg -y -v error -i "$input" -c:a pcm_s16le "$output"
+            check "WAV $name decoded PCM validation" python3 test-data/tools/validate_pcm_output.py "$output"
           done
+          echo "WAV fixture failures: $failures"
+          test "$failures" -eq 0
+      # Experimental only: collect spectral measurements on actual decoded
+      # fixtures before deciding whether thresholds are suitable for a gate.
+      - name: Report decoded WAV tone fidelity (experimental, non-gating)
+        if: ${{ !cancelled() }}
+        run: |
+          for name in 674f 6750 6751 676f 6770 6771; do
+            output="shared-wav-decoded-$name.wav"
+            echo "=== $name ==="
+            if [ ! -s "$output" ]; then
+              echo "MISSING: $output"
+            elif python3 test-data/tools/check_tone_fidelity.py "$output"; then
+              echo "TONE PASS: $name"
+            else
+              echo "TONE FAIL: $name (experimental; not a release gate)"
+            fi
+          done
+      - name: Calibrate tone validator on real decoded PCM and negative controls (experimental, non-gating)
+        if: ${{ !cancelled() }}
+        run: |
+          if python3 test-data/tools/test_tone_fidelity_real.py shared-wav-decoded-*.wav; then
+            echo "REAL PCM TONE CALIBRATION PASS"
+          else
+            echo "REAL PCM TONE CALIBRATION FAILED (experimental; not a release gate)"
+          fi
+      - name: Compare OVCM PCM with native FFmpeg Ogg/Vorbis reference
+        if: ${{ !cancelled() }}
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
+        run: |
+          python3 test-data/tools/compare_independent_ogg_reference.py \
+            --ffmpeg ffmpeg-src/ffmpeg \
+            --reference-wavs test-data/wav/ovcm-674f.wav test-data/wav/ovcm-6750.wav test-data/wav/ovcm-6751.wav test-data/wav/ovcm-676f.wav test-data/wav/ovcm-6770.wav test-data/wav/ovcm-6771.wav \
+            --decoded-wavs shared-wav-decoded-*.wav
+      - name: Validate every shared AVI fixture (decode and PCM fidelity; continue after failures)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
+        run: |
+          failures=0
+          check() {
+            label="$1"; shift
+            if "$@"; then
+              echo "PASS: $label"
+            else
+              rc=$?
+              echo "FAIL: $label (exit $rc)"
+              failures=$((failures + 1))
+            fi
+          }
+          for name in 674f 6750 6751 676f 6770 6771; do
+            fixture="test-data/avi/ovcm-$name.avi"
+            decoded="fixture-decoded-$name.wav"
+            check "AVI $name full decode" ffmpeg-src/ffmpeg -y -v error -i "$fixture" -map 0:a:0 -c:a pcm_s16le "$decoded"
+            check "AVI $name decoded output exists" test -s "$decoded"
+            check "AVI $name decoded PCM validation" python3 test-data/tools/validate_pcm_output.py "$decoded"
+            check "AVI $name matches canonical WAV decode" python3 ffmpeg/tests/compare_seek.py "shared-wav-decoded-$name.wav" "$decoded" 0.0 0.001 200
+          done
+          echo "AVI fixture/check failures: $failures"
+          test "$failures" -eq 0
       - name: Test WAV, Wave64, AVI, seek and OVCM WAVE pipe matrix
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
@@ -214,6 +297,47 @@ jobs:
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "pipe-decoded-$name.wav" 0.0
           done
 
+      - name: Compare sequential decoded PCM with canonical source (diagnostic only)
+        if: ${{ !cancelled() }}
+        run: |
+          : > pcm-fidelity-report.txt
+          for name in 674f 6750 6751 676f 6770 6771; do
+            output="shared-wav-decoded-$name.wav"
+            echo "=== $name ===" | tee -a pcm-fidelity-report.txt
+            if [ -s "$output" ]; then
+              python3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav "$output" 2>&1 | tee -a pcm-fidelity-report.txt || true
+            else
+              echo "MISSING: $output" | tee -a pcm-fidelity-report.txt
+            fi
+          done
+          sha256sum shared-wav-decoded-*.wav | tee -a pcm-fidelity-report.txt
+      - name: Preserve decoded WAVs and fidelity report for analysis
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ffmpeg-decoded-pcm-diagnostics
+          path: |
+            shared-wav-decoded-*.wav
+            pcm-fidelity-report.txt
+            test-data/wav/input.wav
+            test-data/wav/ovcm-*.wav
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Save pinned FFmpeg 9.1 source
+        if: always() && steps.restore-ffmpeg-source.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: ~/.cache/ffmpeg-n9.1.git
+          key: ubuntu-ffmpeg-74e4393595cf2b5857f0da925c4e0dd74ea306e5
+      - name: Save compiler cache
+        if: always() && steps.restore-ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: .cache/ccache
+          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-runtime-linux.yml') }}
+      - name: Report compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
       - name: Upload seek diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

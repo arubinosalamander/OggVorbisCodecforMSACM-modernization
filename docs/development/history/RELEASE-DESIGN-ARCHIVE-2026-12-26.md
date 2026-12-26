@@ -1,13 +1,17 @@
+Superseded release design and dated implementation/audit notes, preserved before replacing the append-only design record with a concise current specification. The operator checklist is RELEASING.md.
+
+---
+
 # Coordinated three-product release design
 
-Status: Alpha 5 release candidate; qualification and release preparation are active on `development`. No tag or publication has been created. The release code tree at `2b9d85b9` is shared by `master` and `ffmpeg-v0.1.1-20261226`; `development` contains the active operating-documentation and CI branch-management updates.
+Status: Coordinated three-product release architecture. The v0.1.1 GitHub prerelease is published. Its tag is immutable; any replacement asset operation must use binaries built from that exact tag commit. If corrected source has advanced, publish under a newly approved version instead. Alpha 5 remains an unpublished historical draft.
 Release source branch: `master` (release/entry-point branch).
-Active work branch: `development`; current release snapshot: `ffmpeg-v0.1.1-20261226`; older frozen snapshot: `ffmpeg-v0.1.0-20261225`.
-Target version: `v0.1.0-alpha.5` (the tag was not found at the 2026-12-26 check; verify again immediately before release).
+Active work branch: `development`; current published preview: `v0.1.1`.
+Next publication action: complete current-head validation and ZIP inspection, then determine whether the approved candidate is source-identical to v0.1.1 or requires a new version. Do not overwrite v0.1.1 assets or move its tag without explicit approval.
 
 ## 0. Repository startup and branch roles
 
-A fresh repository session starts from `master` (the default/entry-point branch): read `README.md`, `PROJECT-STATUS.md`, `AGENTS.md`, and `BRANCH-REGISTER.md`. Then inspect the live refs and Actions state and switch to `development` before any routine implementation, maintenance, documentation, or CI work. Keep the same startup instructions and current handoff documents on `master` so a fresh clone is self-directing. Promote the reviewed operating-documentation/CI updates to `master` through a history-preserving PR; do not make routine edits directly on `master`.
+A fresh repository session starts from `master` (the default/entry-point branch): read `../../README.md`, `PROJECT-STATUS.md`, `../../AGENTS.md`, and `BRANCH-REGISTER.md`. Then inspect the live refs and Actions state and switch to `development` before any routine implementation, maintenance, documentation, or CI work. Keep the same startup instructions and current handoff documents on `master` so a fresh clone is self-directing. Promote the reviewed operating-documentation/CI updates to `master` through a history-preserving PR; do not make routine edits directly on `master`.
 
 ## 1. Release objective
 
@@ -19,11 +23,11 @@ Publish one GitHub prerelease containing three independent Windows x64 ZIP downl
 | `vorbis-directshow-x64.zip` | DirectShow filter | `vorbis_dshow.dll`, install/uninstall scripts, usage documentation, Ogg/Vorbis and project license texts |
 | `vorbis-ffmpeg-x64.zip` | FFmpeg 9.1 integration | portable `ffmpeg.exe`, OVCM bridge DLL, only the runtime DLL dependencies required on a clean Windows PATH, usage/compatibility documentation, FFmpeg/Ogg/Vorbis/project and bundled-runtime license notices, pinned source/patch attribution |
 
-These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, comparison scripts, or build-only diagnostics to the end-user ZIP. The FFmpeg package must include `FFmpeg-n9.1-source.tar.gz`: the complete corresponding FFmpeg 9.1 source tree with the exact OVCM patch applied (excluding only `.git` metadata), matching the binaries in that ZIP. Also include the exact patch, immutable upstream commit attribution, and configure recipe. This is the corresponding-source delivery path for the dynamically linked LGPL build; retain the independent legal review gate.
+These are separate packages, not a combined installer. Do not add the DirectShow AVI fixtures, test media, CI logs, comparison scripts, or build-only diagnostics to the end-user ZIP. The FFmpeg package must include `FFmpeg-n9.1-source.tar.gz`: the complete corresponding FFmpeg 9.1 source tree with the exact OVCM patch applied (excluding only `.git` metadata), matching the binaries in that ZIP. Also include the exact patch, immutable upstream commit attribution, and configure recipe. This is the corresponding-source delivery path for the dynamically linked LGPL build; retain the source and dependency-license inventory with the package. The repository does not claim independent legal approval or blanket compliance certification.
 
 ## 2. Workflow architecture
 
-The tag-triggered `.github/workflows/release.yml` must be a fail-closed fan-in pipeline:
+The tag-triggered `../../.github/workflows/release.yml` must be a fail-closed fan-in pipeline:
 
 1. **mft-cli-package** (Windows x64): configure, build, run the MFT/CLI CTest suite, stage a clean package, create `vorbis-mf-transform-x64.zip`, upload it as a workflow artifact.
 2. **directshow-package** (Windows x64): fetch the pinned Microsoft DirectShow BaseClasses revision, configure/build, register and unregister the filter, run the DirectShow CTest suite, stage a clean package, create `vorbis-directshow-x64.zip`, upload it.
@@ -41,7 +45,7 @@ Use pinned third-party actions consistently with the repository's supply-chain p
 - Derive FFmpeg runtime DLL dependencies from the built executables and bridge, copy only required runtime DLLs, then validate on a Windows runner with MSYS2 runtime directories removed from PATH. Keep test fixtures, test outputs, debug diagnostics, and the build tree outside release staging. Include the exact corresponding-source archive as a separately named, explicitly required release file.
 - Include all applicable license texts and notices for every distributed binary. Confirm the exact license obligations for the FFmpeg configuration and each bundled runtime dependency before publishing.
 - The active FFmpeg package design uses `--enable-shared --disable-static` and ships the required FFmpeg 9.1 DLLs (`avcodec`, `avdevice`, `avfilter`, `avformat`, `avutil`, `swresample`, and `swscale`) alongside the OVCM bridge and other required runtime dependencies. The package includes the exact patched corresponding-source archive, OVCM patch, configure recipe/log, LGPL notice, and per-runtime-DLL license inventory. Recheck the actual PE import tables, source archive, and notices in the release candidate, and obtain independent LGPL 2.1 review (tracked in [issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)); do not carry forward the historical static-link conclusion.
-- Do not bundle `test-data/OVCM.AVI` or any other test fixture.
+- Do not bundle any canonical fixture from `test-data/wav/` or `test-data/avi/`.
 - Install/uninstall scripts and README files must match the actual files and registration behavior in each ZIP.
 
 ## 4. Qualification gates
@@ -71,9 +75,11 @@ A green CI run that only uploads a test artifact is not equivalent to a release 
 
 ## 6. Version and publication rules
 
-`v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. `v0.1.0-alpha.3` is the provisional first coordinated three-package release. Re-check that the tag is unused and that no release already exists immediately before creating it. Do not create or move a tag until every gate above is satisfied.
+`v0.1.0-alpha.2` is already published and immutable; it contains only the MFT/CLI and DirectShow packages and must not be overwritten. The coordinated three-product preview `v0.1.1` is already published. Do not create or move its tag. The current `development` candidate has advanced beyond the release tag; therefore binaries built from the current candidate are not eligible to replace v0.1.1 assets. First determine the exact source commit for the intended binaries. Same-tag asset replacement is permitted only for binaries built from the tag's exact commit and after explicit approval. Otherwise select a new unused version, promote the reviewed source, run the complete gate, inspect all three ZIPs, and obtain explicit publication approval. Preserve existing assets until any approved replacement artifacts are verified.
 
 After publication, verify the workflow conclusion and the exact three asset names, download each ZIP, inspect its manifest and file list, and test extraction/use. If a release workflow fails, fix the source on `master` and use a new incremented tag; never move or reuse a published tag.
+
+> **Historical implementation notes:** Sections 8–11 below preserve earlier pipeline design and execution records. They are not the current workflow map. The current coordinator, shared-corpus policy, and release state are defined in Sections 1–7 and the live workflow files. In particular, older descriptions of DirectShow fixtures generated from FFmpeg artifacts are superseded by the committed shared corpus under `test-data/`.
 
 ## 8. FATE workflow correction (2026-12-25)
 
@@ -83,20 +89,20 @@ The workflow was corrected to build and CTest the bridge first, pass its library
 
 ## 9. Implementation state and remaining validation
 
-The canonical `master/.github/workflows/release.yml` still has one combined Windows job and publishes only the MFT/CLI and DirectShow ZIPs. The feature branch now has the replacement three-job package pipeline plus a fourth success-only publish job. This is implemented code, not yet a validated release: no release tag has been created, and the workflow must be exercised on a non-published validation path before it is considered ready for master.
+The canonical `master/../../.github/workflows/release.yml` still has one combined Windows job and publishes only the MFT/CLI and DirectShow ZIPs. The feature branch now has the replacement three-job package pipeline plus a fourth success-only publish job. This is implemented code, not yet a validated release: no release tag has been created, and the workflow must be exercised on a non-published validation path before it is considered ready for master.
 
 The existing `ffmpeg-windows-package.yml` remains a CI test workflow and its `ovcm-ffmpeg-windows-x64` artifact is not a clean release ZIP. The new release job builds a separate FFmpeg package from an empty staging directory, omits fixtures and build diagnostics, records a manifest, bundles detected runtime DLLs and their license texts, and includes the exact FFmpeg source commit and OVCM patch. The FFmpeg source is pinned to commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5` (FFmpeg 9.1).
 
 
 ## 10. Implementation audit and validation state (2026-12-25)
 
-The three-package pipeline was originally developed on the now-legacy `ffmpeg-integration` branch in `.github/workflows/release.yml`; ongoing work continues on `development`:
+The three-package pipeline was originally developed on the now-legacy `ffmpeg-integration` branch in `../../.github/workflows/release.yml`; ongoing work continues on `development`:
 
 - `mft-cli-package` configures, builds, runs CTest, stages the MFT/CLI binaries and scripts into an initially empty directory, and includes the project, Ogg, and Vorbis license texts plus a source/version/runtime manifest.
 - `directshow-package` depends on the FFmpeg package artifact, fetches the pinned BaseClasses revision, generates the six moving-picture AVI fixtures from the tested FFmpeg executable, builds, registers/tests/unregisters the filter, and stages a separate ZIP with scripts, documentation, license texts, and a manifest.
 - `ffmpeg-package` builds/tests the OVCM bridge, fetches immutable FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`, applies the OVCM patch, builds the portable executable, detects runtime DLLs, bundles their package license texts, and creates a clean ZIP with a manifest, source attribution, and exact patch. Test fixtures, generated media, configure logs, comparison scripts, and the complete source tree are not staged.
 - `ffmpeg-fate` builds the full FFmpeg tree and runs the upstream sample-backed FATE suite against the same immutable source commit.
-- `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and runs `.github/scripts/verify_release_packages.py` to enforce the exact three-ZIP set, required files, safe archive paths, absence of test/build payloads, identical source commit/version/architecture across manifests, and complete FFmpeg DLL/runtime-license inventories.
+- `release-assembly-check` depends on all three package jobs plus FATE, downloads the artifacts, and runs `../../.github/scripts/verify_release_packages.py` to enforce the exact three-ZIP set, required files, safe archive paths, absence of test/build payloads, identical source commit/version/architecture across manifests, and complete FFmpeg DLL/runtime-license inventories.
 - `publish-release` depends on all package jobs, FATE, and the assembly check; it publishes only after the default success-only dependency gate. It has no `always()` path.
 
 The corrected non-publishing branch validation [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379) completed successfully: all three package jobs, 14/14 DirectShow CTests, the upstream FFmpeg FATE job, and the three-ZIP assembly check passed. The FFmpeg package smoke test ran without MSYS2 runtime PATH, identified the OVCM codec, and decoded the legacy AVI to a non-empty WAV. The tag-only publish job was correctly skipped on a branch push. This validates the package pipeline at source commit `21aa0fe0728471f811606e7eccd772e3a3a5a08e`, but it is not a published release and does not validate the current stricter ZIP-content checker or the eventual master integration. The next revision adds that checker and corrects MSYS2 runtime license-owner lookup; a follow-up CI run must pass before promotion. The canonical `master` workflow remains the older two-package implementation until the reviewed integration reaches master.
@@ -136,7 +142,7 @@ The reusable master-side requirement to run Windows/component CI on active branc
 
 ## 12. Release ZIP structural and provenance validation
 
-The release assembly and publish jobs both run `.github/scripts/verify_release_packages.py` after downloading the three product ZIPs. The validator enforces:
+The release assembly and publish jobs both run `../../.github/scripts/verify_release_packages.py` after downloading the three product ZIPs. The validator enforces:
 
 - Exactly the three named ZIPs, with no extra ZIPs in the release asset directory.
 - Required product binaries, install/uninstall scripts, README, NOTICE, manifest, and license texts for MFT/CLI and DirectShow.
@@ -154,12 +160,8 @@ The DirectShow package also includes the Microsoft DirectShow BaseClasses MIT li
 
 ## FFmpeg live playback scope correction
 
-The Windows FFmpeg package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for speaker playback; the bundled SDL2 Windows configuration includes WASAPI and DirectSound audio drivers, selectable with `SDL_AUDIODRIVER`. FFmpeg enables DirectShow capture, HTTP/HTTPS/TCP/UDP/RTP/RTSP/SDP input, and native Ogg/Vorbis decoding. CI checks the SDL2 backend build flags and protocol/demuxer/decoder registration, then exercises FFplay with SDL's dummy audio backend. Physical speaker playback and actual capture-device operation remain Windows hardware acceptance tests documented in `ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md`. Upstream n9.1 `libavdevice` has no Windows `dsound`/`wasapi` output muxer and no SDL output muxer; these are not standard configure switches. The correct stock live playback command is `ffplay.exe -i ...`, with SDL audio backend selection through `SDL_AUDIODRIVER`, not `ffmpeg.exe -f dsound/wasapi`.
+The Windows FFmpeg package includes `ffmpeg.exe`, `ffplay.exe`, and `ffprobe.exe`. FFplay uses SDL2 directly for speaker playback; the bundled SDL2 Windows configuration includes WASAPI and DirectSound audio drivers, selectable with `SDL_AUDIODRIVER`. FFmpeg enables DirectShow capture, HTTP/HTTPS/TCP/UDP/RTP/RTSP/SDP input, and native Ogg/Vorbis decoding. CI checks the SDL2 backend build flags and protocol/demuxer/decoder registration, then exercises FFplay with SDL's dummy audio backend. Physical speaker playback and actual capture-device operation remain Windows hardware acceptance tests documented in `../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md`. Upstream n9.1 `libavdevice` has no Windows `dsound`/`wasapi` output muxer and no SDL output muxer; these are not standard configure switches. The correct stock live playback command is `ffplay.exe -i ...`, with SDL audio backend selection through `SDL_AUDIODRIVER`, not `ffmpeg.exe -f dsound/wasapi`.
 
-## Alpha 5 release scope amendment — 2026-12-26
+## Historical Alpha 5 scope note
 
-The active release target is **Alpha 5 (v0.1.0-alpha.5)**, as explicitly identified by the user after multiple withdrawn near-release attempts. This supersedes the provisional Alpha 3 note at the top of this document. The three-package release architecture remains unchanged.
-
-For this Alpha 5 candidate, physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance are deferred and are **not qualification gates**. The user's confirmed MPC-HC, MPC-BE, and WMP 32/64-bit DirectShow playback is accepted as the manual host evidence. Do not require exhaustive player compatibility or player-specific seek equivalence; document those as known limitations. Do not add tests of the historical ACM driver: it is not a maintained product.
-
-The release still requires the automated three-package/FATE/assembly pipeline and exact ZIP inspection on the final release candidate, plus the independent LGPL 2.1 and bundled-dependency compliance review tracked in issue #10. The active work branch is `development`; promote the validated candidate to release-only `master` through a history-preserving merge before creating the release tag. The intended tag is v0.1.0-alpha.5, subject to confirming it is unused. No merge, tag, or publication is authorized merely by this scope amendment.
+The previous Alpha 5 scope amendment is retained in `docs/releases/v0.1.0-alpha.5.md` as an unpublished historical draft. It is not the current release target. The currently published preview is v0.1.1; the next version and any replacement/publication operation require an explicit decision after source/tag alignment and validation.

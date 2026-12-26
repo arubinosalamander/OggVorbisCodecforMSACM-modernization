@@ -20,7 +20,7 @@
 	Ogg Vorbis CODEC for MSACM
 *****************************************************************/
 /*****************************************************************
-	Ogg Vorbis ƒfƒR[ƒh•”
+	Ogg Vorbis ãƒ‡ã‚³ãƒ¼ãƒ‰éƒ¨
 *****************************************************************/
 class COggVorbisDecode : public COggVorbisStreamInstance
 {
@@ -51,6 +51,7 @@ private:
 		DECODE_FLAGS_MODE1			= 0x00000001,
 		DECODE_FLAGS_MODE2			= 0x00000002,
 		DECODE_FLAGS_MODE3			= 0x00000004,
+		DECODE_FLAGS_SYNC_INITIALIZED	= 0x00000008,
 		DECODE_FLAGS_HEADERPHASE1	= 0x10000000,
 		DECODE_FLAGS_HEADERPHASE2	= 0x20000000,
 		DECODE_FLAGS_HEADERPHASE3	= 0x40000000,
@@ -59,23 +60,23 @@ private:
 		DECODE_FLAGS_EOF			= 0x04000000,
 	};
 private:
-	// ƒhƒ‰ƒCƒoƒCƒ“ƒXƒ^ƒ“ƒX
+	// ãƒ‰ãƒ©ã‚¤ãƒã‚¤ãƒ³ã‚¹ã‚¿ãƒ³ã‚¹
 	CacmDriverOggVorbis *pDriver;
-	// ƒR[ƒ‹ƒoƒbƒNˆ——p
-	DWORD dwFlags;				// Šeíƒtƒ‰ƒO
-	DWORD cbSrcLengthUsed;		// PCM“ü—Íƒoƒbƒtƒ@ˆ—ÏƒoƒCƒg”
-	DWORD cbDstLengthUsed;		// Bito—Íƒoƒbƒtƒ@ˆ—ÏƒoƒCƒg”
-	// ƒrƒbƒgƒŒ[ƒg‘ª’è—p
-	float flCurBitrate;			// uŠÔƒrƒbƒgƒŒ[ƒg
-	float flMaxBitrate;			// Å‘åƒrƒbƒgƒŒ[ƒg
-	float flEstBitrate;			// ÏZƒrƒbƒgƒŒ[ƒg
-	DWORD cbSrcPrepared;		// ‘ˆ—Ï“ü—ÍƒoƒCƒg”
-	DWORD cbDstPrepared;		// ‘ˆ—Ïo—ÍƒoƒCƒg”
-	DWORD cbPadPrepared;		// ‘ˆ—ÏPado—ÍƒoƒCƒg”
-	DWORD cbSrcLastPrepared;	// ‘ˆ—Ï“ü—ÍƒoƒCƒg”
-	DWORD cbDstLastPrepared;	// ‘ˆ—Ïo—ÍƒoƒCƒg”
-	DWORD cbPadLastPrepared;	// ‘ˆ—ÏPado—ÍƒoƒCƒg”
-	// OggVorbisƒXƒgƒŠ[ƒ€ˆ——p
+	// ã‚³ãƒ¼ãƒ«ãƒãƒƒã‚¯å‡¦ç†ç”¨
+	DWORD dwFlags;				// å„ç¨®ãƒ•ãƒ©ã‚°
+	DWORD cbSrcLengthUsed;		// PCMå…¥åŠ›ãƒãƒƒãƒ•ã‚¡å‡¦ç†æ¸ˆãƒã‚¤ãƒˆæ•°
+	DWORD cbDstLengthUsed;		// Bitå‡ºåŠ›ãƒãƒƒãƒ•ã‚¡å‡¦ç†æ¸ˆãƒã‚¤ãƒˆæ•°
+	// ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆæ¸¬å®šç”¨
+	float flCurBitrate;			// ç¬é–“ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆ
+	float flMaxBitrate;			// æœ€å¤§ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆ
+	float flEstBitrate;			// ç©ç®—ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆ
+	DWORD cbSrcPrepared;		// ç·å‡¦ç†æ¸ˆå…¥åŠ›ãƒã‚¤ãƒˆæ•°
+	DWORD cbDstPrepared;		// ç·å‡¦ç†æ¸ˆå‡ºåŠ›ãƒã‚¤ãƒˆæ•°
+	DWORD cbPadPrepared;		// ç·å‡¦ç†æ¸ˆPadå‡ºåŠ›ãƒã‚¤ãƒˆæ•°
+	DWORD cbSrcLastPrepared;	// ç·å‡¦ç†æ¸ˆå…¥åŠ›ãƒã‚¤ãƒˆæ•°
+	DWORD cbDstLastPrepared;	// ç·å‡¦ç†æ¸ˆå‡ºåŠ›ãƒã‚¤ãƒˆæ•°
+	DWORD cbPadLastPrepared;	// ç·å‡¦ç†æ¸ˆPadå‡ºåŠ›ãƒã‚¤ãƒˆæ•°
+	// OggVorbisã‚¹ãƒˆãƒªãƒ¼ãƒ å‡¦ç†ç”¨
 	ogg_sync_state   oy;		// sync and verify incoming physical bitstream
 	ogg_stream_state os;		// take physical pages, weld into a logical stream of packets
 	ogg_page         og;		// one Ogg bitstream page.  Vorbis packets are inside

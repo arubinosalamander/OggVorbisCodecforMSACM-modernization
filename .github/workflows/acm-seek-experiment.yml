@@ -1,0 +1,194 @@
+name: ACM seek experiment (isolated, no installation)
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'src/vorbisacm/*.cpp'
+      - 'src/vorbisacm/*.h'
+      - 'src/vorbisacm/*.vcxproj'
+      - 'src/vorbisacm/*.def'
+      - 'src/vorbisacm/*.rc'
+      - 'src/vorbisacm/experiments/*.cpp'
+      - 'src/vorbisacm/experiments/*.vcxproj'
+      - 'src/vorbisacm/experiments/*.ps1'
+      - 'src/hmc/**'
+      - 'test-data/tools/compare_pcm_fidelity.py'
+      - 'test-data/tools/raw_pcm16_to_wav.py'
+      - 'test-data/wav/**'
+      - '.github/workflows/acm-seek-experiment.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/vorbisacm/*.cpp'
+      - 'src/vorbisacm/*.h'
+      - 'src/vorbisacm/*.vcxproj'
+      - 'src/vorbisacm/*.def'
+      - 'src/vorbisacm/*.rc'
+      - 'src/vorbisacm/experiments/*.cpp'
+      - 'src/vorbisacm/experiments/*.vcxproj'
+      - 'src/vorbisacm/experiments/*.ps1'
+      - 'src/hmc/**'
+      - 'test-data/tools/compare_pcm_fidelity.py'
+      - 'test-data/tools/raw_pcm16_to_wav.py'
+      - 'test-data/wav/**'
+      - '.github/workflows/acm-seek-experiment.yml'
+  workflow_dispatch:
+    inputs:
+      platform_toolset:
+        description: Visual C++ toolset installed on the runner
+        required: true
+        default: v143
+        type: choice
+        options:
+          - v143
+          - v140
+      windows_sdk:
+        description: Windows SDK version
+        required: true
+        default: 10.0.22621.0
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acm-seek-experiment-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-acm-variants:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+      - name: Build baseline, stream-start variant, and x86 probe without installation
+        shell: pwsh
+        run: |
+          .\src\vorbisacm\experiments\build_seek_variants.ps1 `
+            -PlatformToolset '${{ inputs.platform_toolset || 'v143' }}' `
+            -WindowsTargetPlatformVersion '${{ inputs.windows_sdk || '10.0.22621.0' }}'
+      - name: Compare through the process-local Windows ACM Manager API
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Resolve-Path .).Path
+          $artifacts = Join-Path $root 'src/vorbisacm/experiments/artifacts'
+          $probe = Join-Path $artifacts 'acm_manager_probe.exe'
+          $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
+          $variant = Join-Path $artifacts 'stream-start/vorbis-startreset.acm'
+          $temp = Join-Path $env:RUNNER_TEMP 'acm-manager-comparison'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          $results = Join-Path $artifacts 'manager-probe-results.txt'
+          $failures = 0
+          "Windows ACM Manager comparison (ACM_DRIVERADDF_FUNCTION | LOCAL; no registry install)" | Set-Content $results
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $referenceHash = $null
+            foreach ($chunk in @(1024,4096,16384)) {
+              try {
+                $wav = Join-Path $root "test-data/wav/ovcm-$tag.wav"
+                $baseInitial = Join-Path $temp "${tag}-${chunk}-baseline-initial.pcm"
+                $baseReplay = Join-Path $temp "${tag}-${chunk}-baseline-replay.pcm"
+                $variantInitial = Join-Path $temp "${tag}-${chunk}-start-initial.pcm"
+                $variantReplay = Join-Path $temp "${tag}-${chunk}-start-replay.pcm"
+
+                & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart' $chunk 4096
+                if ($LASTEXITCODE -ne 0) { throw "Baseline ACM Manager probe failed for $tag at chunk $chunk" }
+                & $probe $variant $wav $variantInitial $variantReplay 'expect-restart' $chunk 4096
+                if ($LASTEXITCODE -ne 0) { throw "START ACM Manager probe failed for $tag at chunk $chunk" }
+
+                $acmWave = Join-Path $artifacts "acm-manager-baseline-$tag-chunk-$chunk.wav"
+                py -3 test-data/tools/raw_pcm16_to_wav.py $baseInitial $acmWave
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap ACM Manager PCM output for $tag at chunk $chunk" }
+                py -3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav $acmWave |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "ACM Manager PCM fidelity comparison failed for $tag at chunk $chunk" }
+
+                $baseHash = (Get-FileHash $baseInitial -Algorithm SHA256).Hash
+                $variantHash = (Get-FileHash $variantInitial -Algorithm SHA256).Hash
+                $replayHash = (Get-FileHash $variantReplay -Algorithm SHA256).Hash
+                if ($baseHash -ne $variantHash) { throw "ACM Manager baseline and START differ for $tag at chunk $chunk" }
+                if ($variantHash -ne $replayHash) { throw "ACM Manager START replay differs for $tag at chunk $chunk" }
+                if ($null -eq $referenceHash) { $referenceHash = $baseHash }
+                elseif ($baseHash -ne $referenceHash) { throw "ACM Manager PCM differs across source chunk sizes for $tag" }
+                Add-Content $results "$tag chunk=$chunk sha256=$variantHash bytes=$((Get-Item $baseInitial).Length)"
+              }
+              catch {
+                $failures++
+                Add-Content $results "FAIL $tag chunk=$chunk - $($_.Exception.Message)"
+                Write-Host "FAIL ACM Manager $tag chunk=$chunk - $($_.Exception.Message)"
+              }
+            }
+          }
+          if ($failures -gt 0) { throw "$failures ACM Manager diagnostic(s) failed; see manager-probe-results.txt." }
+      - name: Compare sequential decode and replay-from-zero for all six tags
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Resolve-Path .).Path
+          $artifacts = Join-Path $root 'src/vorbisacm/experiments/artifacts'
+          $probe = Join-Path $artifacts 'acm_seek_probe.exe'
+          $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
+          $variant = Join-Path $artifacts 'stream-start/vorbis-startreset.acm'
+          $temp = Join-Path $env:RUNNER_TEMP 'acm-seek-comparison'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          $results = Join-Path $artifacts 'probe-results.txt'
+          $failures = 0
+          "ACM DriverProc comparison (no system install/registration)" | Set-Content $results
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            foreach ($destination in @(4096,8192,16384)) {
+              $referenceHash = $null
+              foreach ($chunk in @(1024,4096,16384)) {
+                try {
+                  $wav = Join-Path $root "test-data/wav/ovcm-$tag.wav"
+                  $baseInitial = Join-Path $temp "${tag}-${chunk}-${destination}-baseline-initial.pcm"
+                  $baseReplay = Join-Path $temp "${tag}-${chunk}-${destination}-baseline-replay.pcm"
+                  $variantInitial = Join-Path $temp "${tag}-${chunk}-${destination}-start-initial.pcm"
+                  $variantReplay = Join-Path $temp "${tag}-${chunk}-${destination}-start-replay.pcm"
+
+                  & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart' $chunk $destination
+                  if ($LASTEXITCODE -ne 0) { throw "Baseline ACM probe failed for $tag at chunk $chunk destination $destination" }
+                  & $probe $variant $wav $variantInitial $variantReplay 'expect-restart' $chunk $destination
+                  if ($LASTEXITCODE -ne 0) { throw "START-reset ACM probe failed for $tag at chunk $chunk destination $destination" }
+
+                  $acmWave = Join-Path $artifacts "acm-baseline-$tag-chunk-$chunk-dst-$destination.wav"
+                  py -3 test-data/tools/raw_pcm16_to_wav.py $baseInitial $acmWave
+                  if ($LASTEXITCODE -ne 0) { throw "Could not wrap ACM PCM output for $tag at chunk $chunk destination $destination" }
+                  py -3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav $acmWave |
+                    Tee-Object -FilePath $results -Append
+                  if ($LASTEXITCODE -ne 0) { throw "ACM PCM fidelity comparison failed for $tag at chunk $chunk destination $destination" }
+
+                  $baseHash = (Get-FileHash $baseInitial -Algorithm SHA256).Hash
+                  $variantHash = (Get-FileHash $variantInitial -Algorithm SHA256).Hash
+                  $replayHash = (Get-FileHash $variantReplay -Algorithm SHA256).Hash
+                  if ($baseHash -ne $variantHash) { throw "Initial decode differs between baseline and START variant for $tag at chunk $chunk destination $destination" }
+                  if ($variantHash -ne $replayHash) { throw "START replay differs from initial decode for $tag at chunk $chunk destination $destination" }
+                  if ($null -eq $referenceHash) { $referenceHash = $baseHash }
+                  elseif ($baseHash -ne $referenceHash) { throw "Decoded PCM differs across source chunk sizes for $tag at destination $destination" }
+
+                  $baseBytes = (Get-Item $baseInitial).Length
+                  $variantBytes = (Get-Item $variantInitial).Length
+                  $baseReplayBytes = (Get-Item $baseReplay).Length
+                  Add-Content $results "$tag chunk=$chunk dst=$destination baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+                  Write-Host "$tag chunk=$chunk dst=$destination baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+                  if ($baseReplayBytes -ne 0) { throw "Baseline unexpectedly replayed after EOS for $tag at chunk $chunk destination $destination" }
+                }
+                catch {
+                  $failures++
+                  Add-Content $results "FAIL $tag chunk=$chunk dst=$destination - $($_.Exception.Message)"
+                  Write-Host "FAIL $tag chunk=$chunk dst=$destination - $($_.Exception.Message)"
+                }
+              }
+            }
+          }
+          if ($failures -gt 0) { throw "$failures ACM chunk/destination diagnostic(s) failed; see probe-results.txt and available PCM artifacts." }
+      - name: Preserve ACM PCM diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: acm-seek-experiment-variants
+          path: src/vorbisacm/experiments/artifacts/
+          if-no-files-found: error
+          retention-days: 7
+

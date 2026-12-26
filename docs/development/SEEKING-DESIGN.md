@@ -1,0 +1,99 @@
+# Cross-component seeking design
+
+Tags: DES, STS, SCP | Owner: `docs/development/SEEKING-DESIGN.md` | Updated: 2026-12-26
+
+This document describes the shared format constraints and the different seeking contracts of the original ACM driver, DirectShow, and FFmpeg. It is the current design reference; detailed historical diagnostics are preserved in [DevelopmentHistory](history/SEEKING-DESIGN-ARCHIVE-2026-12-26.md).
+
+## Current diagnosis
+
+The reported user-visible behavior is: compressed WAV playback works, WAV seeking does not behave correctly, while AVI playback and seeking work in the user's tested player. Do not generalize that observation to every player or every file.
+
+The six canonical WAVE fixtures preserve the original codec's nominal `WAVEFORMATEX.nAvgBytesPerSec=56,250` value for the 44.1 kHz stereo / 450 kb/s profile. For non-pseudo-CBR tags `0x674f`, `0x6750`, and `0x6751`, the compressed data is only about 166–169 kB while `fact` reports 529,200 PCM samples (12 seconds). The Windows WAVE Parser therefore estimates only about 2.95–3.01 seconds from data size / average byte rate. The plus variants contain padding and their nominal byte clock is close to 12 seconds.
+
+This is a source-container time-to-byte mapping problem before it is a decoder reset problem. A decoder restart cannot make a WAVE Parser seek to the correct byte offset if the parser has estimated the wrong duration.
+
+## Verified boundaries
+
+- **User playback:** the user reports WAV playback works, WAV seeking is problematic, and AVI playback/seeking works in the tested player.
+- **DirectShow:** Latest coordinated Windows x64 PR validation [51934144552](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51934144552) passed. The headless graph tests cover six AVI seeks, six WAVE Parser graph cases, A/V-sync, and parser/graph negative controls. The WAVE Parser duration-normalized copies are parser/seek-mechanics diagnostics only; they do not prove that unchanged non-plus WAVE headers seek correctly. Canonical-file playback/fidelity and parser-duration tests are tracked separately.
+- **FFmpeg Linux:** Latest pinned FFmpeg 9.1 PR runtime validation [51934144502](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51934144502) passed. It covers all six tags across WAV/Wave64/AVI decode and seek matrices, same-context repeated seeks, 22.05 kHz mono normal/high-bitrate cases, non-seekable pipes, PCM diagnostics, and the required independent native-Vorbis waveform comparison.
+- **FFmpeg AVI seeking:** the Windows FFmpeg 9.1 demuxer has shown inconsistent VBR AVI random access. The package gate validates AVI headers and full decode; DirectShow is the current Windows AVI random-seek authority. Do not infer FFmpeg demuxer behavior from DirectShow results.
+- **ACM:** original source inspection confirms the synchronous conversion restart flag is `ACM_STREAMCONVERTF_START`; `ACMDM_STREAM_RESET` is not a synchronous seek fix. The isolated, non-installing x86 workflow passed in [run 51928466787](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928466787): all six tags passed process-local ACM Manager tests at 4 KiB output buffers and DriverProc tests across 4/8/16 KiB output buffers × 1/4/16 KiB compressed input chunks. Baseline and START-variant initial PCM matched, START replay matched, and all outputs were 529,200 frames. This verifies segmented sequential conversion and bounded-output draining, not arbitrary nonzero seeking or WMP's player-specific call sequence.
+
+## Format invariants
+
+- Mode 1 (`0x674f` / `0x676f`) stores the Vorbis headers in-band in the Ogg stream.
+- Mode 2 (`0x6750` / `0x6770`) carries header data in WAVEFORMATEX extra data.
+- Mode 3 (`0x6751` / `0x6771`) reconstructs the header from the legacy codebook/header configuration.
+- Plus modes include a pseudo-CBR padding logical stream. Padding pages are not audio and must not enter Vorbis synthesis.
+- Ogg pages and Vorbis packets are not interchangeable. Packets can span pages; page granule positions are sample-position landmarks. A decoder that starts at an arbitrary page must rebuild overlap history and align output to a valid granule/sample position.
+- The original codec's `nAvgBytesPerSec` value is a nominal format parameter. It must not be silently rewritten as the actual VBR payload rate in canonical compatibility fixtures.
+- For Mode 3, `nAvgBytesPerSec` also selects the reconstructed Vorbis encoder/setup quality index used to synthesize out-of-band headers. Therefore a duration-normalized Mode-3 WAV copy changes both WAVE Parser byte-clock behavior and decoder header reconstruction; it is not a pure parser-only experiment. Compare its decoded PCM against the canonical source and test unchanged canonical files separately before drawing conclusions.
+- AVI stream timing metadata is distinct from the source WAVEFORMATEX codec parameters. See [test-data corpus invariants](../../test-data/README.md).
+
+## Component contracts
+
+### Original ACM reference
+
+The original driver keeps Ogg/Vorbis state across synchronous conversion calls. Its decoder does not handle `ACM_STREAMCONVERTF_START` and does not provide a robust arbitrary-time compressed seek. The original developer notes recommend decoding to PCM for accurate seeking. The original binary and source remain reference-only; no ACM product installation or release is in scope.
+
+The baseline-versus-START experiment and its exact procedure are documented in [ACM seek experiment](ACM-SEEK-EXPERIMENT.md).
+
+### DirectShow
+
+The DirectShow filter handles source graph seeks through `NewSegment` / discontinuity, Ogg resynchronization, Vorbis synthesis preroll, granule-derived PCM positions, segment-relative timestamps, and discontinuity signalling. Stop/Run is not itself a seek; it must preserve the live synthesis overlap and packet sequence.
+
+The current automated graph tests cover six AVI fixtures and six duration-normalized WAVE Parser inputs. They establish decoder graph behavior under those inputs, not behavior of the unchanged non-plus WAVE Parser duration estimate or every third-party player.
+
+Implementation ownership remains in `directshow/`; the cross-component design stays here.
+
+### FFmpeg
+
+FFmpeg uses its own demuxer, codec adapter, timestamp model, and seek APIs. WAV/Wave64 seek tests and AVI full-decode/header checks are separate from DirectShow graph tests. A failure in FFmpeg's AVI demuxer is not evidence of a DirectShow decoder failure, and vice versa.
+
+The upstream FFmpeg source is pinned to 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`; see [upstream source/cache policy](../../ffmpeg/upstream/README.md).
+
+## Player comparison kit
+
+The manual [WAV seek diagnostic copies workflow](../../.github/workflows/wav-seek-diagnostics.yml) also runs on changes to its generator. Download the `wav-seek-parser-only-copies` artifact from a successful run. It contains six temporary WAVs plus a README warning, not replacement corpus files or release assets. Only the four-byte `nAvgBytesPerSec` field is changed, using the known 12-second corpus duration and data size; plus-mode fact values are legacy values (9792), not the 529200-sample count of non-plus fixtures. This field also affects decoder setup reconstruction for some modes: normalized 674f and 6751 copies produce corrupted PCM in DirectShow. Do not use these copies for audio-fidelity or general player-compatibility judgments.
+
+For player audio-fidelity checks, use the unchanged canonical WAV files only. The normalized copies are parser-timing diagnostics and can alter decoded audio. In particular, disregard the reported 674f/6751 corruption on those copies as evidence about the canonical files until retested with the originals. For seek timing, record the displayed duration, seek acceptance, and whether audio resumes; identify the decoder path if possible. Keep the originals unchanged. A successful full decode does not establish arbitrary-time ACM decoder restart behavior. The DirectShow graph matrix has been strengthened to compare both normalized-copy and unchanged-canonical WAVE Parser PCM against `test-data/wav/input.wav`; the unchanged-file tests decode without assuming the parser's reported duration is correct. This specifically checks whether normalization changes Mode 3 header reconstruction quality as well as seek mapping. The first DirectShow fidelity run confirmed that the normalized copies are not safe audio-quality references: 674f and 6751 decoded to PCM with RMSE 6295 and correlation -0.0034, while 6750/6770/6771 matched the source; 676f was one frame short. The normalized-copy seek tests are therefore parser/seek-mechanics diagnostics only, not decoder-fidelity tests. The matrix now runs separate decode-only checks on the unchanged canonical WAVs and compares those against the source PCM. The unchanged-canonical-file checks passed in [DirectShow run 51922173111](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51922173111): the first decoded PCM matched the source for all six tags. However, the WAVE Parser delivered only 132,693 frames (~3.01 s) for 674f, and 129,973 frames (~2.95 s) for 6750 and 6751, instead of 529,200 frames (12 s). The plus tags delivered all 529,200 frames. Thus the canonical non-plus WAV audio is valid over the decoded prefix, but the stock WAVE Parser truncates playback because its duration estimate is wrong. The normalized-copy corruption and original-file truncation are two distinct effects.
+
+## Manual player observations (diagnostic WAV copies)
+
+User-reported results for the six normalized diagnostic WAVs (MPC-HC DirectShow / WMP Vorbis.acm):
+
+| Tag | MPC-HC | WMP | Observation |
+| --- | --- | --- | --- |
+| 674f | NG | OK | Audio corruption in MPC-HC |
+| 676f | Partial | OK | Intermittent silence after seek, then recovery |
+| 6750 | Partial | OK | Intermittent silence after seek, then recovery |
+| 6751 | NG | NG | Audio corruption in both players |
+| 6770 | OK | OK | Most stable |
+| 6771 | Mostly OK | OK | Occasional brief silence in MPC-HC, quick recovery |
+
+AVI: all files appeared to seek successfully, but the number of attempts was small; this is provisional. WMP recovered promptly in the reported tests, but player behavior and decoder path are confounded. Investigate 6751 as a possible fixture/data issue, and 674f as a playback-path discrepancy. Use 6770 as the first comparison baseline, followed by 6771. These observations are not proof of root cause or of general ACM superiority.
+
+## Sequential decode fidelity diagnostics
+
+The Linux FFmpeg runtime job now reports spectral-content measurements for each full sequential WAV decode. Run [51917732705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51917732705) passed all six tags: the expected tone fractions were 1.000 in both channels and cross-channel fractions were 0.000. This rules out gross tone/channel corruption in that FFmpeg decode path, but the synthetic tone check is not a perceptual or player-compatibility test. The source-comparison metrics were also identical across all six tags, and all six decoded WAV artifacts had the same SHA-256 (`072fe49e614dee63f36f61c1fee86fc416a9bdb5e920c76ae8c7b4777c087cd1`). Thus FFmpeg's six sequential decode outputs are byte-identical for this corpus.
+
+A second, non-gating diagnostic compares each decoded PCM channel with the canonical PCM source, reporting MAE, RMSE, correlation, RMS levels, and frame-count difference. The Linux workflow preserves the six decoded WAVs and report as `ffmpeg-decoded-pcm-diagnostics`. The isolated ACM workflow also reports the original driver's decoded PCM against the same source. These measurements are intended to distinguish a decoder-output defect from a WAVE Parser/player issue; do not infer root cause from one decoder alone.
+
+## Next experiments
+
+1. Reproduce the user's WAV seek failure with the exact original file and player. Capture whether the application uses the original ACM driver, a system WAVE Parser path, or another decoder.
+2. Compare unchanged canonical WAV files with temporary copies whose `nAvgBytesPerSec` is duration-consistent. Record parser-reported duration and actual output alignment. Never replace the canonical fixtures merely to make a parser test pass.
+3. Build the original ACM baseline and the opt-in `ACM_STREAMCONVERTF_START` variant separately. First compare sequential decode and replay from byte zero after EOS. Then reproduce the actual application's seek call sequence. This isolates stream restart behavior from source-parser byte mapping.
+4. Only if evidence shows a decoder-state defect, test a restart/preroll design. Arbitrary nonzero Vorbis seek requires a valid earlier page and overlap preroll; START alone is not sufficient.
+5. Keep FFmpeg AVI demuxer timestamp repair as a separate task from DirectShow and ACM seeking.
+
+## References
+
+- [ACM seek experiment](ACM-SEEK-EXPERIMENT.md)
+- [Shared test-data invariants](../../test-data/README.md)
+- [DirectShow component instructions](../../directshow/README.md)
+- [FFmpeg integration](../../ffmpeg/README.md)
+- [Ogg/Vorbis framing specification](https://xiph.org/vorbis/doc/framing.html)
+- [Microsoft ACM stream reset](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamreset)
+- [Microsoft ACM stream convert](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamconvert)

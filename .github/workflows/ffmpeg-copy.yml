@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/ffmpeg-copy.yml'
       - 'ffmpeg/patches/n9.1/**'
+      - '!ffmpeg/patches/n9.1/README.md'
+      - '!ffmpeg/upstream/README.md'
       - 'ffmpeg/bridge/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'

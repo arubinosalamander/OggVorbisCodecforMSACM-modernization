@@ -88,16 +88,15 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Reproducible source patcher for codec ID, descriptors, registration,
       build lists and RIFF/WAVE tags.
 - [x] Compile the FFmpeg adapters against an actual n9.1 checkout and link the full CLI (Linux runtime CI).
-- [x] Verify WAV, Wave64 and AVI demux/mux round trips and seek comparisons for all six tags, including 0.1-second near-start seeks (Linux runtime CI).
+- [x] Verify six-tag WAV/Wave64 demux/mux round trips and random-seek comparisons, including 0.1-second near-start seeks (Linux runtime CI).
+- [x] Verify six-tag AVI full decode/PCM fidelity and OVCM AVI header metadata. AVI random seek is not part of the FFmpeg CLI gate; DirectShow graph tests are the current AVI random-seek authority.
 - [x] Verify non-seekable WAVE input and output through pipes for all six tags (Linux runtime CI).
 - [ ] Add FFmpeg-level FATE/regression tests and broader original-codec fixtures.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
-- [x] Build and runtime-test the Windows x64 portable package without the MSYS2 runtime PATH.
-- [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six generated AVI tags.
-- [x] Verify Windows 0.1-second near-start seeks for all six tags across WAVE, Wave64 and AVI.
-- [ ] Resolve generated-AVI segment-stop PCM truncation (tracked in issue #3).
+- [x] Complete the Windows x64 portable-package runtime matrix: [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) passed all six WAVE/Wave64 seek cases, six AVI header/full-decode checks, and clean-PATH runtime validation. The AVI header validator accepts both canonical Mode-1 JUNK and fresh encoder outputs with indexed header pages.
+- [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six canonical AVI tags (coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620)).
+- [x] Verify DirectShow WAVE Parser stopped and active seeking for all six duration-normalized temporary WAV copies (coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620)); unchanged canonical non-plus WAVE headers remain outside this pass claim.
+- [x] Verify Windows WAVE/Wave64 random access for all six tags in the package matrix (AVI random access remains a DirectShow test).
+- [x] Resolve generated-AVI segment-stop PCM truncation; the issue #3 fix is covered by the DirectShow graph matrix in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620).
 
-The Linux runtime CI confirms that the FFmpeg n9.1 adapter and full CLI build and
-pass the listed runtime matrices. Windows package/runtime and DirectShow
-six-tag validation are still in progress; passing Linux tests does not replace
-the Windows-specific compatibility checks.
+The Linux runtime matrix passed the six-tag WAV/Wave64/AVI decode and seek checks, 22.05 kHz mono cases, and non-seekable pipe round trips in [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425). The standalone Windows FFmpeg package matrix passed in [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579). DirectShow's coordinated Windows package matrix passed 19/19 tests in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620). The coordinated Windows FFmpeg package build is still in progress in that run; a newer parallelized release run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) is queued.

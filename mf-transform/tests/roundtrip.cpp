@@ -34,9 +34,9 @@ void collect_movi_audio(const Bytes& b,size_t begin,size_t end,
   p=next;
  }
 }
-void avi_fixture_test() {
- std::ifstream file("test-data/OVCM.AVI",std::ios::binary);
- require(bool(file),"cannot open test-data/OVCM.AVI");
+void avi_fixture_test(uint16_t expected_tag, const char* path) {
+ std::ifstream file(path,std::ios::binary);
+ if(!file) throw std::runtime_error(std::string("cannot open ")+path);
  Bytes b((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
  require(b.size()>=12 && avi_fourcc(b,0)=="RIFF" && avi_fourcc(b,8)=="AVI ",
          "invalid AVI fixture");
@@ -89,8 +89,12 @@ void avi_fixture_test() {
  require(movi_end<=riff_end,"AVI movi LIST exceeds RIFF boundary");
  collect_movi_audio(b,movi+12,movi_end,audio_id,audio);
  require(!audio.empty(),"AVI audio chunks not found");
- require(tag==0x6771 && channels==2 && rate==44100 && avg==56250 &&
-         bits==16 && cb_size==8,"unexpected OVCM AVI WAVEFORMATEX");
+ const bool mode2_extra = tag==0x6750 || tag==0x6770;
+ const bool extra_valid = mode2_extra
+     ? cb_size>8 && extra.size()>=12 && std::equal(extra.begin()+8,extra.begin()+12,"OggS")
+     : cb_size==8;
+ require(tag==expected_tag && channels==2 && rate==44100 && avg>0 &&
+         bits==16 && extra_valid,"unexpected OVCM AVI WAVEFORMATEX");
  const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown AVI Vorbis tag");
  Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
  Decoder decoder(rate,channels,headers);
@@ -136,7 +140,10 @@ void avi_fixture_test() {
 
 int main() {
  try {
-  avi_fixture_test();
+  for (const auto& fixture : {std::pair<uint16_t,const char*>{0x674f,"test-data/avi/ovcm-674f.avi"},
+       {0x6750,"test-data/avi/ovcm-6750.avi"}, {0x6751,"test-data/avi/ovcm-6751.avi"},
+       {0x676f,"test-data/avi/ovcm-676f.avi"}, {0x6770,"test-data/avi/ovcm-6770.avi"},
+       {0x6771,"test-data/avi/ovcm-6771.avi"}}) avi_fixture_test(fixture.first,fixture.second);
   {
    Bytes legacy=decoder_headers(*find_mode(0x6771),22050,1,21000,
                                 make_extra(*find_mode(0x6771),22050,1,21000).data(),8);

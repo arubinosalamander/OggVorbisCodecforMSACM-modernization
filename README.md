@@ -6,16 +6,20 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Repository startup
 
-When opening this repository, read [Project status and next actions](PROJECT-STATUS.md) first for the current task queue, then [Working agreement](AGENTS.md) and [Branch register](BRANCH-REGISTER.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+When opening this repository, read [Project status and hand-off](docs/project/PROJECT-STATUS.md), [Working agreement](AGENTS.md), [Documentation index](docs/README.md), and [Development document map](docs/development/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
 
 ## Repository-wide handoff
 
-- [Project status and next actions](PROJECT-STATUS.md) — current cross-component status and validation evidence.
-- [Release design](RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
+- [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.
+- [Project status and next actions](docs/project/PROJECT-STATUS.md) — current cross-component status and validation evidence.
+- [Branch register](docs/project/BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
+- [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
-- [Working agreement](AGENTS.md) — repository-wide contributor and handoff rules.\n- [Local test command reference](LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
-- [Branch register](BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
-- [CI operations](ffmpeg/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+- [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
+- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.
+- [Local test command reference](docs/project/LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
+- [Cross-component seeking design](docs/development/SEEKING-DESIGN.md) — WAV/AVI, ACM, DirectShow, and FFmpeg seeking boundaries.
+- [User-facing changelog](CHANGELOG.md) — changes by release.
 
 ## Current integration handoff
 
@@ -35,10 +39,9 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Published releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).  
-**Prepared next prerelease:** [Alpha 5 release notes](RELEASE-NOTES-alpha.5.md) — draft notes for the coordinated three-package release; Alpha 5 has not been published.
+**Latest published preview:** [v0.1.1 — OVCM-M Windows x64 Three-Product Preview](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1). It contains three independent Windows x64 packages: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1 integration. This is a prerelease preview; review its release notes and known limitations before deployment.
 
-The published `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs. It predates the FFmpeg integration and is unchanged. The three-package tag-triggered workflow was integrated into master by PR #6; subsequent fixes are on `development`. Master validation run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, the upstream FFmpeg FATE gate, and the three-ZIP assembly check; publication was correctly skipped because this was a branch push, not a release tag. The generated ZIPs are temporary CI artifacts, not official GitHub Release assets. The published `v0.1.0-alpha.2` release remains unchanged.
+**All releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases). The older `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs and remains unchanged.
 
 ### Quick CLI examples
 
@@ -52,7 +55,7 @@ Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI docume
 
 ## DirectShow
 
-The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and [seeking design](directshow/SEEKING_DESIGN.md).
+The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and the [cross-component seeking design](docs/development/SEEKING-DESIGN.md).
 
 ## FFmpeg
 
@@ -60,17 +63,18 @@ The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 so
 
 - [FFmpeg usage and build instructions](ffmpeg/README.md)
 - [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md)
-- [Current cross-component validation and next actions](PROJECT-STATUS.md)
+- [Current cross-component validation and next actions](docs/project/PROJECT-STATUS.md)
 - [FFmpeg seek regression #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12), [stream copy #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13), [feature preservation #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)
 
-The independent six-tag CLI seek matrix and DirectShow regression passed in [run 51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241). The same-process FFmpeg API test passed on Linux [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173): all six WAVE tags passed 9→1→5→1 second seeks with mean absolute PCM error 0.00. The coordinated release pipeline [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140) passed source verification, all three packages, upstream FATE, DirectShow 14/14 CTests, and final assembly. The publish job was skipped on this feature-branch push; no release was published. Issues #12 and #14 are closed; independent LGPL review remains open in #10. See the status file for the latest results. CI artifacts are not published release assets.
+Current FFmpeg validation and limitations are tracked in [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md). The FFmpeg 9.1 upstream source is pinned; Linux runtime validation has passed, while current Windows package and coordinated validation runs are linked from the status hand-off. FFmpeg AVI demuxer seeking is tracked separately from DirectShow graph seeking. CI artifacts are not published release assets.
 
 ## Original ACM codec
 
 The original ACM driver source, installation files, and documentation remain in the repository.
 
-- [Original Japanese README](readme.txt)
-- [Original English README](readme-eng.txt)
+- [Original Japanese README](legacy/readme.txt)
+- [Original English README](legacy/readme-eng.txt)
+- [Original codec copyright and distribution terms](docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md) — records H. Mutsuki's 2001 copyright declaration, the original freeware/unmodified-content condition, and the separate libVorbis terms. The three Windows release packages now carry this attribution and the same summary in NOTICE.txt.
 
 ## Build and validation
 
@@ -82,8 +86,10 @@ The coordinated release workflow is maintained from `development`; the target re
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-The release pipeline must publish only after all three package/test jobs succeed. See [RELEASE-DESIGN.md](RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
+Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis and shared decoder-header changes run all affected components. All three components consume the committed WAV/AVI corpus in `test-data/`; they do not generate test inputs from another component's build. Changes under `test-data/` trigger independent corpus validation and all three consumer test suites. The corpus is regenerated only through the explicit `refresh_test_data` maintenance workflow. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all three package/test jobs and publish only after the complete gate succeeds.
 
-## License
+See [RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
-See [LICENSE](LICENSE) and [COPYING.txt](COPYING.txt). Retain all applicable license and copyright notices when redistributing.
+## License and attribution
+
+The root [LICENSE](LICENSE) contains the Xiphophorus BSD license text; it is not a blanket license declaration for every file in this repository. See the [license scope and notice map](docs/legal/LICENSE-SCOPE.md), the [original ACM attribution and distribution terms](docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md), and the component-specific third-party notices. Preserve all applicable notices when redistributing.

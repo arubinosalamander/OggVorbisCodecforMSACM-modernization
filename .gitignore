@@ -14,3 +14,13 @@ src/vorbisacm/Release/
 src/vorbisacm/Release_exe/
 src/vorbisacm/vorbis.exe
 *.suo
+
+# Local-only reference binaries and manual test inputs
+.local/
+
+src/vorbisacm/ReleaseStartReset/
+src/vorbisacm/experiments/artifacts/
+
+# Manual ACM DriverProc probe build outputs
+src/vorbisacm/experiments/Release/
+src/vorbisacm/experiments/obj/

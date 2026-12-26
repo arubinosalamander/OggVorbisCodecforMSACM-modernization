@@ -56,11 +56,17 @@
     <TargetExt>.acm</TargetExt>
     <TargetName>vorbis</TargetName>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(OVCM_ACM_START_RESET)'=='true'">
+    <OutDir>ReleaseStartReset\</OutDir>
+    <IntDir>ReleaseStartReset\</IntDir>
+    <TargetName>vorbis-startreset</TargetName>
+    <OVCM_ACM_EXTRA_DEFINES>OVCM_ACM_ENABLE_STREAM_START_RESET</OVCM_ACM_EXTRA_DEFINES>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>./../;./../libogg/include/;./../libvorbis/include/;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;_HAVE_DUMPEDFORMATDETAILS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;_HAVE_DUMPEDFORMATDETAILS;$(OVCM_ACM_EXTRA_DEFINES);%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -72,7 +78,7 @@
       <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
     </ClCompile>
     <CustomBuildStep>
-      <Command>set InstallDir=%25SystemRoot%25\system32
+      <Command Condition="'$(OVCM_ACM_EXPERIMENT)'!='true'">set InstallDir=%25SystemRoot%25\system32
 set InstallInf=$(ProjectDir)\$(ProjectName).inf
 del /f "$(ProjectDir)\$(TargetFileName)"
 del /f "%25InstallDir%25\$(TargetFileName)"
@@ -84,7 +90,7 @@ rundll32.exe setupapi,InstallHinfSection DefaultInstall 132 %25InstallInf%25
       <Outputs>$(ProjectDir)\$(TargetFileName);%(Outputs)</Outputs>
     </CustomBuildStep>
     <Link>
-      <OutputFile>$(OutDir)vorbis.acm</OutputFile>
+      <OutputFile>$(OutDir)$(TargetName).acm</OutputFile>
       <Version>4.0</Version>
       <ModuleDefinitionFile>$(ProjectName).def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -105,7 +111,7 @@ rundll32.exe setupapi,InstallHinfSection DefaultInstall 132 %25InstallInf%25
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>true</OmitFramePointers>
       <AdditionalIncludeDirectories>./../;./../libogg/include/;./../libvorbis/include/;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;_HAVE_DUMPEDFORMATDETAILS;RELEASEDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;_HAVE_DUMPEDFORMATDETAILS;RELEASEDEBUG;$(OVCM_ACM_EXTRA_DEFINES);%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
@@ -129,7 +135,7 @@ rundll32.exe setupapi,InstallHinfSection DefaultInstall 132 %25InstallInf%25
       <Outputs>$(ProjectDir)\$(TargetFileName);%(Outputs)</Outputs>
     </CustomBuildStep>
     <Link>
-      <OutputFile>$(OutDir)vorbis.acm</OutputFile>
+      <OutputFile>$(OutDir)$(TargetName).acm</OutputFile>
       <Version>4.0</Version>
       <ModuleDefinitionFile>$(ProjectName).def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>

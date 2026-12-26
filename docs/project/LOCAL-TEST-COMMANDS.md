@@ -85,6 +85,7 @@ git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b3338
 $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
 cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
 cmake --build build-dshow --config Release
+python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-dshow/wav-seek-normalized
 ```
 
 ### CTest
@@ -93,18 +94,15 @@ cmake --build build-dshow --config Release
 ctest --test-dir build-dshow -C Release --output-on-failure
 ```
 
-レガシー AVI fixture を使う graph test:
-
-```powershell
-ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R directshow_graph_seek_legacy
-```
-
-6タグの seek / A/V sync テストは、`directshow-avi-fixtures/OVCM-674f.avi` などの6つの fixture が必要です。これらは FFmpeg Windows package workflow が生成するテスト用ファイルです。fixture が存在する環境では:
+DirectShow の6タグ AVI graph / A/V sync test は、共通 corpus の `test-data/avi/ovcm-674f.avi` など6ファイルを直接使用します。WAVE Parser seek test は `prepare_wav_seek_fixtures.py` が `test-data/wav/` から作成した一時コピーを使います。非plus VBR WAVの `nAvgBytesPerSec` が公称値のまま実データ平均と大きく異なり、WAVE Parserのduration/seek byte offsetが誤る問題を分離するためです。canonical corpus自体は変更しません。
 
 ```powershell
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(674f|6750|6751|676f|6770|6771)"
+ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_wav_(674f|6750|6751|676f|6770|6771)"
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(674f|6750|6751|676f|6770|6771)"
 ```
+
+共通入力 WAV は `test-data/wav/input.wav` です。MFT/CLI と FFmpeg はこれを encode source として使い、`test-data/wav/ovcm-674f.wav` など6つの圧縮WAVE fixtureを decoder input として使います。AVI 6ファイルは各タグの AVI demux / seek / playback regression に共用します。デコード出力は component test 内で検査し、PCM形式・長さ・非無音を確認する共通補助スクリプトは `python test-data/tools/validate_pcm_output.py decoded.wav` です。source corpus validator は corpus 更新時だけ実行します。
 
 COM 登録が必要な graph test は、管理者権限の 64-bit PowerShell で実行します。登録解除も必ず行ってください。
 
@@ -157,7 +155,7 @@ test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74e
 python3 ffmpeg/patches/n9.1/apply.py ffmpeg-src
 ```
 
-patch の適用だけで、FFmpeg のビルド・FATE 実行まで完了したことにはなりません。フルの FFmpeg regression matrix は Linux runtime workflow、Windows portable build / runtime / DirectShow fixture 作成は Windows package workflow を基準にしてください。
+patch の適用だけで、FFmpeg のビルド・FATE 実行まで完了したことにはなりません。FFmpeg の regression matrix は Linux runtime / Windows portable-package workflows、DirectShow graph matrix は `.github/workflows/directshow-targeted.yml` を基準にしてください。DirectShow は committed `test-data/` を直接使い、FFmpeg package artifact から fixture を生成しません。
 
 ## 5. FFmpeg portable package の動作確認 (Windows)
 
@@ -166,8 +164,10 @@ CI が生成する portable package の展開先で実行します。DLL を exe
 ```powershell
 .\ffmpeg.exe -hide_banner -codecs | findstr /i ovcm
 .\ffprobe.exe -hide_banner -formats
-.\ffmpeg.exe -v error -i ..\test-data\OVCM.AVI -map 0:a:0 -c:a pcm_s16le decoded-fixture.wav
-if ($LASTEXITCODE -ne 0) { throw "Legacy AVI decode failed" }
+foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+  .\ffmpeg.exe -v error -i "..\test-data\avi\ovcm-$tag.avi" -map 0:a:0 -c:a pcm_s16le "decoded-$tag.wav"
+  if ($LASTEXITCODE -ne 0) { throw "Canonical AVI decode failed: $tag" }
+}
 ```
 
 手元に PCM WAVE (`input.wav`) がある場合、6タグの encode/decode を実行:
@@ -188,11 +188,11 @@ foreach ($tag in $tags) {
 FFplay の実音声出力 (SDL2 が使用可能な Windows audio backend を選択):
 
 ```powershell
-.\ffplay.exe -i ..\test-data\OVCM.AVI
+.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
 $env:SDL_AUDIODRIVER = 'wasapi'
-.\ffplay.exe -i ..\test-data\OVCM.AVI
+.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
 $env:SDL_AUDIODRIVER = 'directsound'
-.\ffplay.exe -i ..\test-data\OVCM.AVI
+.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
 Remove-Item Env:SDL_AUDIODRIVER -ErrorAction SilentlyContinue
 ```
 
@@ -215,8 +215,8 @@ DirectShow capture デバイスの列挙と入力確認:
 
 - `build-mf`、`build-dshow`、`bridge-build` は例示の build directory です。既存 build と混在させないでください。
 - CTest の成功は、実機のスピーカー出力、WASAPI / DirectSound の実デバイス動作、HTTP(S) / RTSP の実ネットワーク入力、DirectShow capture デバイスの互換性を保証しません。
-- DirectShow の6タグ graph/A/V テストは、生成済み fixture がないと実行できません。legacy fixture だけの成功を6タグ matrix の成功として扱わないでください。
+- DirectShow の6タグ graph/A/V テストは `test-data/avi/` の6つの canonical fixture を使います。WAVE Parser seek matrix は build directory に作る duration-normalized temporary WAV copies を使います。両方の実行結果を混同しないでください。
 - MFT / DirectShow の COM 登録は管理者権限とシステム変更を伴います。テスト後は必ず登録解除してください。
 - テスト入力・出力ファイルは作業用ディレクトリに置き、元 fixture や canonical test artifact を上書きしないでください。
 - FFmpeg Windows product package は通常の upstream configure feature set を基礎にする一方、Linux runtime workflow は最小構成の regression build です。両者の configure profile を同一視しないでください。
-- 実機 acceptance の記録項目と PASS / FAIL / NOT TESTED の判定は [Windows live playback test guide](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md) を参照してください。
+- 実機 acceptance の記録項目と PASS / FAIL / NOT TESTED の判定は [Windows live playback test guide](../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md) を参照してください。

@@ -1,0 +1,62 @@
+# Development documentation
+
+This directory owns cross-component engineering decisions, active investigations, and their evidence. It is not the user manual and not the project-wide task tracker.
+
+## Classification vocabulary
+
+Use these tags in document metadata or headings when useful. A document may have multiple tags, but each fact must have one canonical home.
+
+| Tag | Name | Purpose | Canonical content |
+|---|---|---|---|
+| HND | Hand-off | Resume work with minimal context | Current task, exact next action, blockers, live evidence |
+| MNG | Management | Govern repository/document/process ownership | Document map, update rules, branch/issue/PR process |
+| STS | Status | Describe verified current state | Current behavior, supported scope, verified/unverified boundaries |
+| SCP | Scope | Make impact visible | Components, consumers, interfaces, compatibility surface |
+| CHG | Change history | Explain changes over time | User-facing release notes and notable engineering changes |
+| DES | Design | Explain stable technical decisions | Architecture, invariants, rejected alternatives, rationale |
+| EXP | Experiment | Record a bounded investigation | Hypothesis, controls, variables, method, results, conclusion |
+| BLD | Build system | Describe how products and dependencies are configured and built | Toolchains, CMake targets, source pins, compiler options, package assembly |
+| TST | Test strategy | Define what is tested and what constitutes evidence | Test matrix, fixture provenance, oracles, tolerances, negative cases |
+| CI | Continuous integration | Automate and operate the validation strategy | Workflow map, triggers, caches, artifacts, failure triage |
+| SEC | Security and supply chain | Track trust and distribution risks | Vulnerabilities, dependency provenance, licenses, signing, reporting |
+| REL | Release | Define release lifecycle and publication gates | Versioning, release process, promotion and publication |
+| USR | User documentation | Help users install and operate products | Installation, configuration, supported use, known limitations |
+
+## Canonical document map
+
+| Document | Tags | Canonical responsibility |
+|---|---|---|
+| `../project/PROJECT-STATUS.md` | HND / STS / SCP | One current repository-wide hand-off and verified status snapshot |
+| `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor and retention |
+| `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
+| `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
+| `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
+| `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
+| `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs and dated evidence |
+| `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.
+| `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
+| `../../SECURITY.md` and `../legal/` | SEC | Vulnerability handling and license/attribution scope |
+| Component `README.md` files | USR / DES | Component-specific build, usage and stable interfaces |
+
+## Update contract
+
+1. **One fact, one owner.** Project status lives only in `PROJECT-STATUS.md`; CI policy only in `CI-OPERATIONS.md`; detailed experiment logs only in their experiment/history document. Other files link to the owner instead of copying its live state.
+2. **Hand-off is short and actionable.** It contains the current branch/HEAD, latest relevant verified run IDs, what is in progress or blocked, and the next one to three concrete actions. Do not append dated diary entries.
+3. **Status is evidence-qualified.** Label results as `verified`, `in progress`, `blocked`, `historical`, or `unverified`. Record platform and exact run/commit. A test on a normalized temporary file does not establish behavior on the unchanged canonical file.
+4. **Experiments are separate from current specification.** Record hypothesis, baseline/control, changed variable, reproducible procedure, observations, conclusion, and follow-up. Once an experiment concludes, move its detailed log to `history/` and promote only the conclusion to the design/status document.
+5. **Scope is explicit.** Every material change identifies affected components: MFT/CLI, DirectShow, FFmpeg, shared codec, test-data, docs/repository management, CI, and security/supply-chain as applicable.
+6. **No stale live run lists.** Use GitHub Actions as the source of truth for live run state. The hand-off links the latest relevant runs and is refreshed after validation, not used as a substitute for polling.
+7. **Release history is user-facing.** Update `CHANGELOG.md` for user-visible behavior, compatibility, installation, packaging, or known-limit changes. Internal experiments and CI-only changes belong in history or PR descriptions, not the public changelog.
+8. **Archive rather than delete useful evidence.** Old run inventories and failed experiments are retained under `history/` when they explain a decision or prevent repeating work. They must be labelled historical and excluded from current hand-off reading.
+
+## Recommended document metadata
+
+Use a compact line near the top of substantial engineering documents:
+
+`Tags: DES, STS, SCP | Owner: docs/development/SEEKING-DESIGN.md | Updated: YYYY-MM-DD`
+
+Do not add metadata to every short README or user guide. The canonical map above is sufficient for small documents.
+
+## History archive
+
+Files under `history/` are immutable snapshots or preserved logs; see the [history archive index](history/README.md). Do not append new status updates to them. If a historical conclusion is superseded, add a link from the current document explaining what changed; do not rewrite the old observation.

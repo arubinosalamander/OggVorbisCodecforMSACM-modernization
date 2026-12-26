@@ -1,0 +1,62 @@
+name: WAV seek diagnostic copies
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'test-data/tools/make_seek_diagnostic_copy.py'
+      - '.github/workflows/wav-seek-diagnostics.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Create and verify diagnostic copies
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'test-data/tools')
+          from make_seek_diagnostic_copy import normalize
+          import struct
+          for tag in ('674f','6750','6751','676f','6770','6771'):
+              src = Path(f'test-data/wav/ovcm-{tag}.wav').read_bytes()
+              dst = normalize(src)
+              assert len(src) == len(dst)
+              pos = 12
+              while src[pos:pos+4] != b'fmt ':
+                  size = struct.unpack_from('<I', src, pos+4)[0]
+                  pos += 8 + size + (size & 1)
+                  assert pos < len(src)
+              offset = pos + 8 + 8
+              assert src[:offset] == dst[:offset] and src[offset+4:] == dst[offset+4:]
+              out = Path(f'diagnostic-wav/ovcm-{tag}-normalized.wav')
+              out.parent.mkdir(exist_ok=True)
+              out.write_bytes(dst)
+              print(tag, struct.unpack_from('<I', dst, offset)[0])
+          PY
+      - name: Explain diagnostic-copy limitations
+        run: |
+          @'
+          WAVE PARSER TIMING DIAGNOSTICS ONLY
+
+          These copies change WAVEFORMATEX.nAvgBytesPerSec to make the WAVE Parser's
+          duration estimate consistent with the 12-second PCM source. This field can
+          also affect decoder setup reconstruction. DirectShow PCM checks found that
+          normalized copies of tags 674f and 6751 decode to unrelated audio.
+
+          Do not use these copies to judge audio fidelity or general player compatibility.
+          Use the unchanged canonical WAV files for audio-quality comparisons. These
+          copies are retained only for controlled WAVE Parser duration/seek experiments.
+          '@ | Set-Content -Encoding utf8 diagnostic-wav/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wav-seek-parser-only-copies
+          path: diagnostic-wav/
+          if-no-files-found: error
+          retention-days: 7

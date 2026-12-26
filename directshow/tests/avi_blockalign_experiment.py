@@ -1,6 +1,7 @@
-"""DirectShow-only AVI fixture experiment for the 0x674f segment-stop probe.
+"""Prepare an encoded OVCM AVI for the canonical cross-component test corpus.
 
-The canonical FFmpeg VBR fixtures are downloaded afresh and are never changed.
+This is run only during corpus authoring. The prepared AVI is then committed
+and consumed unchanged by FFmpeg, Media Foundation/CLI, and DirectShow tests.
 """
 import struct
 import sys
@@ -20,6 +21,22 @@ def chunks(start, end):
         assert payload+size <= end, (name, size)
         yield name, payload, size
         pos = payload+size+(size & 1)
+
+tag = None
+for name, p, size in chunks(12, end):
+    if name == b"LIST" and data[p:p+4] == b"hdrl":
+        for hn, hb, hs in chunks(p+4, p+size):
+            if hn != b"LIST" or data[hb:hb+4] != b"strl":
+                continue
+            parts = {n: (q, z) for n, q, z in chunks(hb+4, hb+hs)}
+            h, hn = parts[b"strh"]
+            if data[h:h+4] == b"auds":
+                f, fn = parts[b"strf"]
+                tag, = struct.unpack_from("<H", data, f)
+                break
+        if tag is not None:
+            break
+assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
 
 audio_entries = []
 idx1_payload = None
@@ -61,17 +78,31 @@ assert len(movi_audio) == len(audio_entries), (len(movi_audio), len(audio_entrie
 for movi_entry, index_entry in zip(movi_audio, audio_entries):
     assert movi_entry[1] == index_entry[1] and movi_entry[2] == index_entry[3], (movi_entry, index_entry)
 
-# The first two Mode-1 Ogg chunks are duplicate Vorbis setup headers. The
-# DirectShow decoder already reconstructs those headers from WAVEFORMATEX.
-# Remove them from the indexed audio stream (keep their bytes as JUNK chunks)
-# so AVI Splitter does not spend segment time on data that produces no PCM.
-header_entries = audio_entries[:2]
+# Mode 1 (674f) carries duplicate setup pages at the head of the AVI stream.
+# The DirectShow decoder reconstructs these headers from WAVEFORMATEX, so keep
+# their bytes as JUNK (not indexed audio) and exclude them from the byte clock.
+header_entries = audio_entries[:2] if tag == 0x674f else []
 header_bytes = sum(entry[3] for entry in header_entries)
 timed_audio_bytes = audio_bytes - header_bytes
 assert timed_audio_bytes > 0
+if tag == 0x674f:
+    assert len(movi_audio) >= 3
+    for pos, _, _ in movi_audio[:2]:
+        data[pos:pos+4] = b"JUNK"
+    header_index_positions = {entry[0] for entry in header_entries}
+    new_index = b"".join(
+        bytes(data[pos:pos+16])
+        for pos in range(idx1_payload, idx1_payload+idx1_size, 16)
+        if pos not in header_index_positions
+    )
+    idx1_header = bytearray(data[idx1_payload-8:idx1_payload])
+    struct.pack_into("<I", idx1_header, 4, len(new_index))
+    suffix = data[idx1_payload+idx1_size:]
+    data = data[:idx1_payload-8] + idx1_header + new_index + suffix
+    struct.pack_into("<I", data, 4, len(data)-8)
 
 found = 0
-for name, p, size in list(chunks(12, end)):
+for name, p, size in list(chunks(12, len(data))):
     if name != b"LIST" or data[p:p+4] != b"hdrl":
         continue
     for name, q, n in chunks(p+4, p+size):
@@ -86,39 +117,16 @@ for name, p, size in list(chunks(12, end)):
         tag, channels, rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", data, f)
         assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
         assert avg > 0
-        strip_headers = tag == 0x674f
         scale, stream_rate, _, length, _, _, _ = struct.unpack_from("<IIIIIII", data, h+20)
         assert scale > 0 and stream_rate > 0 and length > 0
         byte_rate = round(timed_audio_bytes * stream_rate / (length * scale))
         assert byte_rate > 0
         before = struct.unpack_from("<IIIIIII", data, h+20)
-        removed_index_entries = 0
-        if strip_headers:
-            for movi_entry, index_entry in zip(movi_audio[:2], header_entries):
-                chunk_offset, chunk_id, chunk_size = movi_entry
-                index_offset, index_id, _, index_size = index_entry
-                assert chunk_size == index_size and chunk_id == index_id
-                assert data[chunk_offset+8:chunk_offset+12] == b"OggS"
-                data[chunk_offset:chunk_offset+4] = b"JUNK"
-            # Drop the corresponding idx1 entries. They are at the end of the
-            # RIFF file, so remaining movi-relative offsets stay valid.
-            removed_index_offsets = {entry[0] for entry in header_entries}
-            new_index = bytearray()
-            for offset in range(idx1_payload, idx1_payload+idx1_size, 16):
-                if offset not in removed_index_offsets:
-                    new_index.extend(data[offset:offset+16])
-            assert len(new_index) == idx1_size - 32
-            data[idx1_payload:idx1_payload+idx1_size] = new_index
-            struct.pack_into("<I", data, idx1_payload-4, len(new_index))
-            struct.pack_into("<I", data, 4, struct.unpack_from("<I", data, 4)[0] - 32)
-            removed_index_entries = 2
         struct.pack_into("<H", data, f+12, 1)
-        struct.pack_into("<I", data, f+8, byte_rate)
-        struct.pack_into("<II", data, h+20, 1, byte_rate)
-        struct.pack_into("<I", data, h+32, timed_audio_bytes)
+        struct.pack_into("<IIII", data, h+20, 1, byte_rate, 0, timed_audio_bytes)
         struct.pack_into("<I", data, h+44, 0)
         after = struct.unpack_from("<IIIIIII", data, h+20)
-        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} header_bytes={header_bytes} stripped_mode1_headers={strip_headers} removed_index_entries={removed_index_entries} timed_audio_bytes={timed_audio_bytes} byte_rate={byte_rate} strh={before}->{after}", flush=True)
+        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} preserved_header_bytes={header_bytes} timed_audio_bytes={timed_audio_bytes} format_avg_bytes_per_sec={avg} avi_byte_clock={byte_rate} strh={before}->{after}", flush=True)
         found += 1
 assert found == 1, f"Expected one audio stream, found {found}"
 path.write_bytes(data)

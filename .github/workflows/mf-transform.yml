@@ -4,18 +4,13 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  push:
-    branches: [master, mf-transform, 'directshow-v*', development]
-    paths:
-      - 'mf-transform/**'
-      - 'src/libogg/**'
-      - 'src/libvorbis/**'
-      - '.github/workflows/mf-transform.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
   build:
+    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-test-data]')) }}
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -26,6 +21,31 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Test CLI WAV encode and shared compressed-WAVE decode matrix
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path build/Release/vorbis.exe).Path
+          $modes = @(
+            @{ Tag = '674f'; Mode = '1' },
+            @{ Tag = '6750'; Mode = '2' },
+            @{ Tag = '6751'; Mode = '3' },
+            @{ Tag = '676f'; Mode = '1p' },
+            @{ Tag = '6770'; Mode = '2p' },
+            @{ Tag = '6771'; Mode = '3p' }
+          )
+          foreach ($item in $modes) {
+            $encoded = "cli-encoded-$($item.Tag).wav"
+            $decoded = "cli-roundtrip-$($item.Tag).wav"
+            & $exe -e -i test-data/wav/input.wav -o $encoded -m $item.Mode -q 5
+            if ($LASTEXITCODE -ne 0) { throw "CLI encode failed for $($item.Tag)" }
+            & $exe -d -i $encoded -o $decoded
+            if ($LASTEXITCODE -ne 0) { throw "CLI round-trip decode failed for $($item.Tag)" }
+            python test-data/tools/validate_pcm_output.py $decoded
+            $fixtureOutput = "cli-fixture-decoded-$($item.Tag).wav"
+            & $exe -d -i "test-data/wav/ovcm-$($item.Tag).wav" -o $fixtureOutput
+            if ($LASTEXITCODE -ne 0) { throw "CLI canonical WAVE decode failed for $($item.Tag)" }
+            python test-data/tools/validate_pcm_output.py $fixtureOutput
+          }
       - name: COM registration smoke test
         shell: pwsh
         run: |

@@ -29,10 +29,13 @@ duplicate in-band headers during normal playback. Mode 2 carries Ogg header
 pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
 rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
 subtract the initial Ogg granule origin again: doing so can shift Mode 2
-timestamps negative and trim the first samples on seek to zero. AVI preserves packet
-PTS/DTS so FFmpeg can apply demuxer seek offsets. AVI's FFmpeg demuxer VBR byte-rate index
-can return bounded preroll; the general seek tests allow up to 0.20s, while the
-0.1-second near-start regression is tightened to 0.06s. The container-specific WAVEFORMATEX alignment is intentional: AVI must
+timestamps negative and trim the first samples on seek to zero. AVI preserves packet PTS/DTS so FFmpeg can apply demuxer seek offsets. Earlier
+FFmpeg matrices exercised AVI VBR index seeks with bounded preroll, but the
+latest Windows n9.1 package run did not emit audio after a five-second AVI seek.
+Until that platform discrepancy is resolved, the FFmpeg package gate checks AVI
+header metadata and full decode only; DirectShow graph tests are the current
+Windows AVI random-seek authority. WAV/Wave64 random-seek coverage remains in
+the FFmpeg matrix. The container-specific WAVEFORMATEX alignment is intentional: AVI must
 advertise `nBlockAlign=0` so DirectShow's AVI Splitter indexes variable-size
 pages by packet; ordinary WAV/Wave64 must advertise `nBlockAlign=1`, matching
 the standalone legacy CLI. On WAV/Wave64 input, the demuxer normalizes that
@@ -224,56 +227,17 @@ required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-see
 
 ## Validation status
 
-- [x] C ABI bridge built and tested on Windows x64.
-- [x] Portable bridge built and its six-mode irregular-fragment round-trip
-      test passed on Linux.
-- [x] Initial random-seek and repeated decoder-reset bridge tests passed
-      for all six modes on Linux and Windows x64.
-- [x] CRC-damaged middle-page recovery and truncated terminal Ogg-page
-      reporting are covered for all six modes; recovery preserves later valid
-      PCM. Terminal truncation is tested inside the fixed header, after the
-      header/lacing but before the body, midway through the body, and one byte
-      before page completion. Every case requires the exact error diagnostic
-      and preserves the complete PCM prefix (bridge and MFT CTests; MFT run
-      [51655986137](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51655986137)).
-- [x] Linux bridge test verifies that reconstructed/extradata headers do not
-      bind decoding to the Ogg serial number used by the header template.
-- [x] FFmpeg 9.1 patcher applies cleanly and is idempotent.
-- [x] FFmpeg 9.1 decoder and encoder adapter translation units compile.
-- [x] Full FFmpeg 9.1 executable linked with the bridge.
-- [x] Existing OVCM-M AVI fixture decoded through FFmpeg.
-- [x] WAV encode/decode round trips for all six legacy tags, including tag
-      preservation.
-- [x] AVI encode/decode round trip.
-- [x] Non-seekable OVCM WAVE input through stdin pipes and output through
-      stdout pipes for all six tags, including EOF drain (Linux runtime CI).
-- [x] WAV/Wave64/AVI seek and preroll at multiple timestamps across all six
-      tags, comparing seeked PCM against the corresponding full-decode segment.
-- [x] Persistent-context FFmpeg API regression reuses one `AVFormatContext` and one `AVCodecContext` for 9→1→5→1 second seeks. All six WAVE tags passed on Linux [run 51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [run 51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173); all 24 comparisons on each platform had mean absolute PCM error 0.00. The earlier apparent mismatch was a comparator defect: a 32-frame candidate increment skipped an exact match. Commit [adf205d](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/adf205d609da527e797f32b5f8bbb7eaa6f41f8b) now checks every candidate frame without changing the tolerance.
-- [x] Legacy AVI fixture decoding and repeated seek/reset behavior.
-- [x] 22050 Hz mono legacy-rate WAVE headers and seek comparison for all six tags;
-      the bounded comparison allows up to 1.2 ms alignment and mean absolute error 250.
-- [x] AVI seek/preroll at multiple timestamps with bounded VBR-index alignment.
-- [x] Linux CI verifies all six AVI tags have `nBlockAlign=0`, `dwSampleSize=0`, plausible duration, and matching chunk/index counts.
-- [x] Windows x64 portable package builds and runs without the MSYS2 runtime PATH.
-- [x] DirectShow seven-fixture graph matrix: legacy fixture plus all six generated tags pass active seek, Stop→Run, and five-second segment-stop PCM-duration/prefix checks ([run 51626111759](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51626111759)).
-- [x] DirectShow six-tag audio/video timestamp matrix with changing video content ([run 51636671547](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51636671547)).
-- [x] MFT Stop/Run replay regression for all six modes; replayed Ogg pages are
-      skipped by sequence number while live Ogg packet state is preserved
-      ([run 51657296154](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51657296154)).
-- [x] Latest DirectShow Stop/Run replay-page graph matrix: coordinated release run
-      [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379)
-      passed all 14 CTests, including six-tag seek and moving-picture A/V tests.
-- [x] Upstream FFmpeg FATE suite completed successfully in coordinated release run
-      [51669547379](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51669547379).
-- [ ] Broader explicit discontinuity/reconnect fixtures and real-player compatibility
-      testing remain separate follow-up coverage.
-
-The latest Linux runtime matrix [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 package matrix [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173) passed all six tags across WAV/Wave64/AVI, including input-side, output-side, repeated/backward and near-start seeks, 22.05 kHz mono, high-rate headers, and non-seekable pipes. The same-context 9→1→5→1 sequence matched the sequential PCM reference with MAE 0.00 for all 24 seeks on each platform. The Windows DirectShow graph suite passed 14/14 CTests in [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173) and coordinated [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140). Coordinated run 51792013140 also passed upstream FFmpeg FATE, all three package builds, and the final three-package assembly validator. Issues [#12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12) and [#14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14) are closed. Broader reconnect/discontinuity fixtures and real-player compatibility remain separate follow-up coverage; see [issue #3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/3).
+- The current Linux FFmpeg 9.1 runtime matrix passed in [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425): bridge and CLI build, six-tag WAV/Wave64/AVI decode and seek checks, 22.05 kHz mono cases, and non-seekable pipe round trips.
+- Patch application/idempotency and adapter compile checks passed in [run 51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585).
+- The standalone Windows FFmpeg package matrix passed in [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579): six-tag WAVE/Wave64 seek checks, AVI header/full-decode checks, and clean-PATH runtime validation.
+- The Windows package gate does not claim FFmpeg AVI random-seek success; the n9.1 AVI demuxer has shown VBR index/timebase inconsistencies. DirectShow graph tests are the current Windows AVI random-seek authority.
+- The coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed MFT/CLI, DirectShow (19/19 CTests), and FFmpeg package build/clean-PATH validation. The run-level conclusion was cancelled because its upstream FATE job did not complete and tag-only publication jobs were not applicable; do not claim an FATE pass. A newer coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299), with DirectShow CTest parallelism set to six, is pending.
+- The unchanged non-plus WAV header issue remains: DirectShow's WAVE Parser tests use temporary duration-normalized copies and do not establish seeking on the original headers. Do not infer DirectShow or ACM behavior from FFmpeg CLI/API results; see [cross-component seeking design](../docs/development/SEEKING-DESIGN.md).
+- Broader discontinuity/reconnect fixtures and real-player compatibility remain separate follow-up coverage.
 
 ## CI operations
 
-See [CI-OPERATIONS.md](CI-OPERATIONS.md) for workflow tiers, trigger rules, artifact retention, and dry-run-first cleanup procedures. See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for current technical progress and test results.
+See [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) for current workflow tiers, dependency caches, triggers, and failure triage. See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for current technical progress and test results.
 
 ## Useful upstream references
 

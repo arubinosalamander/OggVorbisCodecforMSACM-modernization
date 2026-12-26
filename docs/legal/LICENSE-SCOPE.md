@@ -1,0 +1,32 @@
+# License scope and notice map
+
+This document records where the repository's existing license texts originate and how they are used in the source tree and release packages. It is an engineering inventory, not an independent legal opinion or a determination that every file has been fully reviewed.
+
+## Repository license files
+
+| Path | Text / origin | Known role | Important limitation |
+|---|---|---|---|
+| `LICENSE` | Xiphophorus BSD-style license, copyright (c) 2001 | Root-level copy of the Xiphophorus notice used by the bundled Vorbis/Ogg source. | Do not describe this file as proving that every repository file is BSD-licensed. |
+| `src/libogg/COPYING` | Same Xiphophorus text | License notice retained with the libogg source. | Keep with the corresponding source. |
+| `src/libvorbis/COPYING` | Same Xiphophorus text | License notice retained with the libvorbis source. | Keep with the corresponding source. |
+| `legacy/COPYING.txt` | Byte-identical Xiphophorus text | Historical copy referenced by the original ACM `readme.txt`. | Preserve the legacy filename and location so the original documentation's reference remains meaningful. |
+| `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Summary of the original Japanese `legacy/readme.txt` declaration | Records H. Mutsuki's separate 2001 ACM copyright and original freeware/unmodified-content distribution condition. | The original declaration does not identify itself as BSD, MIT, or LGPL. Do not relabel it. |
+
+## Component and release-package notices
+
+- **Original ACM source:** retain the original Japanese declaration and the accompanying libVorbis notice. The original Japanese README is the controlling source where the mechanical English translation differs.
+- **libogg / libvorbis:** retain the corresponding Xiphophorus notice with source and binary distributions.
+- **FFmpeg:** its release package must retain the applicable LGPL notice, corresponding-source materials, and license inventory for bundled runtime dependencies. The package validator and release workflow define the actual staged files.
+- **DirectShow:** the release package includes the Microsoft DirectShow BaseClasses MIT notice because the filter statically incorporates BaseClasses code. Keep this notice in the package; do not infer that it applies to unrelated repository files.
+- **Media Foundation Transform / CLI:** retain the project, libogg, libvorbis, and original ACM attribution notices required by the package staging and validation rules.
+
+The package-specific requirements are enforced by `.github/workflows/release.yml` and `.github/scripts/verify_release_packages.py`. Update both when a package's code or dependency inventory changes.
+
+## Maintenance rules
+
+1. Do not treat the root `LICENSE` as a repository-wide blanket license without a source-level ownership audit.
+2. Keep original copyright headers and upstream license files with their respective source trees.
+3. Keep the legacy `COPYING.txt` because the original Japanese README refers to that filename.
+4. Preserve the original ACM declaration separately from the Xiphophorus license text.
+5. For each newly bundled dependency, record its exact version, source, license text, and affected package before release.
+6. If ownership or license scope is uncertain, mark it unresolved and obtain appropriate review; do not guess or silently broaden a license grant.

@@ -68,7 +68,7 @@ if(BUILD_TESTING)
   target_include_directories(mft_host PRIVATE include)
   target_link_libraries(mft_host PRIVATE mfplat mfuuid ole32)
   add_dependencies(mft_host vorbis_mf)
-  add_test(NAME mft_host COMMAND mft_host $<TARGET_FILE:vorbis_mf>)
+  add_test(NAME mft_host COMMAND mft_host $<TARGET_FILE:vorbis_mf> "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/input.wav")
 endif()
 
 add_executable(vorbis_cli tests/interop_wav.cpp)

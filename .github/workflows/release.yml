@@ -1,4 +1,4 @@
-# Pull requests run the same three-package and FATE gates as release tags.
+# Release tags run all gates; branch/PR runs select only affected components.
 name: Coordinated Windows x64 release and validation
 
 on:
@@ -17,9 +17,22 @@ on:
       - ".github/workflows/mf-transform.yml"
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
+      - "test-data/**"
+      - '!test-data/README.md'
+      - "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
+      - "!mf-transform/README.md"
+      - "!mf-transform/IMPLEMENTATION.md"
       - "directshow/**"
+      - "!directshow/README.md"
+      - "!directshow/SEEKING_DESIGN.md"
       - "ffmpeg/**"
+      - "!ffmpeg/README.md"
+      - "!ffmpeg/IMPLEMENTATION.md"
+      - "!ffmpeg/CI-OPERATIONS.md"
+      - "!ffmpeg/INTEGRATION-STATUS.md"
+      - "!ffmpeg/patches/n9.1/README.md"
+      - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "LICENSE"
@@ -35,13 +48,32 @@ on:
       - ".github/workflows/mf-transform.yml"
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
+      - "test-data/**"
+      - '!test-data/README.md'
+      - "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
+      - "!mf-transform/README.md"
+      - "!mf-transform/IMPLEMENTATION.md"
       - "directshow/**"
+      - "!directshow/README.md"
+      - "!directshow/SEEKING_DESIGN.md"
       - "ffmpeg/**"
+      - "!ffmpeg/README.md"
+      - "!ffmpeg/IMPLEMENTATION.md"
+      - "!ffmpeg/CI-OPERATIONS.md"
+      - "!ffmpeg/INTEGRATION-STATUS.md"
+      - "!ffmpeg/patches/n9.1/README.md"
+      - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "LICENSE"
   workflow_dispatch:
+    inputs:
+      refresh_test_data:
+        description: "Regenerate and validate PCM, compressed-WAVE, and AVI corpus inputs, then commit them to development"
+        required: false
+        type: boolean
+        default: false
 
   workflow_call:
 
@@ -49,11 +81,146 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.workflow }}-${{ github.ref }}
-  # Superseded branch/PR validation can be cancelled; published tag runs are never cancelled.
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: release-${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  # Finish active package validation; GitHub retains only the newest pending run per group.
+  # A docs-only PR synchronize is classified below and skips product package jobs.
+  cancel-in-progress: false
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      run_mft: ${{ steps.classify.outputs.run_mft }}
+      run_directshow: ${{ steps.classify.outputs.run_directshow }}
+      run_ffmpeg: ${{ steps.classify.outputs.run_ffmpeg }}
+      build_ffmpeg: ${{ steps.classify.outputs.build_ffmpeg }}
+      any_package: ${{ steps.classify.outputs.any_package }}
+      validator_only: ${{ steps.classify.outputs.validator_only }}
+      validate_test_data: ${{ steps.classify.outputs.validate_test_data }}
+      refresh_test_data: ${{ steps.classify.outputs.refresh_test_data }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed paths by component
+        id: classify
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_ACTION: ${{ github.event.action }}
+        run: |
+          set -euo pipefail
+          run_mft=false
+          run_directshow=false
+          run_ffmpeg=false
+          validator_only=false
+          validate_test_data=false
+          refresh_test_data=false
+          head_ref="$GITHUB_SHA"
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_HEAD_SHA" ]]; then
+            head_ref="$PR_HEAD_SHA"
+          fi
+          head_subject="$(git log -1 --format=%s "$head_ref")"
+          if [[ "$EVENT_NAME" == "pull_request" && "$PR_ACTION" == "synchronize" && "$head_subject" == "[docs-only]"* ]]; then
+            echo "Documentation-only follow-up on an already validated PR; component package jobs are skipped."
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "workflow_call" || "$GITHUB_REF" == refs/tags/* ]]; then
+            run_mft=true
+            run_directshow=true
+            run_ffmpeg=true
+          else
+            base="$PUSH_BEFORE_SHA"
+            if [[ "$EVENT_NAME" == "pull_request" ]]; then
+              base="$PR_BASE_SHA"
+            fi
+            if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+              run_mft=true
+              run_directshow=true
+              run_ffmpeg=true
+            else
+              mapfile -t changed < <(git diff --name-only "$base" "$GITHUB_SHA")
+              validator_changed=false
+              full_pipeline=false
+              shared_changed=false
+              for path in "${changed[@]}"; do
+                case "$path" in
+                  .github/scripts/verify_release_packages.py)
+                    validator_changed=true
+                    ;;
+                  .github/workflows/release.yml|.github/scripts/*|LICENSE|docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md)
+                    full_pipeline=true
+                    ;;
+                  src/libogg/*|src/libvorbis/*|mf-transform/include/*)
+                    shared_changed=true
+                    ;;
+                  .github/workflows/mf-transform.yml|mf-transform/*)
+                    run_mft=true
+                    ;;
+                  .github/workflows/directshow-targeted.yml|directshow/*)
+                    run_directshow=true
+                    ;;
+                  test-data/*)
+                    validate_test_data=true
+                    run_mft=true
+                    run_directshow=true
+                    run_ffmpeg=true
+                    ;;
+                  .github/workflows/ffmpeg-*|ffmpeg/*)
+                    run_ffmpeg=true
+                    ;;
+                esac
+              done
+              if [[ "$shared_changed" == true || "$full_pipeline" == true ]]; then
+                run_mft=true
+                run_directshow=true
+                run_ffmpeg=true
+              fi
+              if [[ "$validator_changed" == true && "$run_mft" == false && "$run_directshow" == false && "$run_ffmpeg" == false && "$full_pipeline" == false ]]; then
+                validator_only=true
+              fi
+            fi
+          fi
+          build_ffmpeg="$run_ffmpeg"
+          refresh_test_data=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]] || [[ "$head_subject" == *"[refresh-test-data]"* ]]; then
+            refresh_test_data=true
+            # Build FFmpeg as a one-time authoring tool only; do not run consumers
+            # against the old corpus while it is being replaced.
+            run_mft=false
+            run_directshow=false
+            run_ffmpeg=false
+            validate_test_data=false
+            build_ffmpeg=true
+            if [[ "$EVENT_NAME" == "pull_request" ]]; then
+              # The push-side maintenance job owns corpus creation; PR checks
+              # wait for the committed corpus and must not build it again.
+              build_ffmpeg=false
+            fi
+          fi
+          any_package=false
+          if [[ "$run_mft" == true || "$run_directshow" == true || "$build_ffmpeg" == true ]]; then
+            any_package=true
+          fi
+          {
+            echo "run_mft=$run_mft"
+            echo "run_directshow=$run_directshow"
+            echo "run_ffmpeg=$run_ffmpeg"
+            echo "build_ffmpeg=$build_ffmpeg"
+            echo "any_package=$any_package"
+            echo "validator_only=$validator_only"
+            echo "validate_test_data=$validate_test_data"
+            echo "refresh_test_data=$refresh_test_data"
+          } >> "$GITHUB_OUTPUT"
+          printf 'Changed paths:\n%s\n' "${changed[*]:-<none>}"
+          echo "MFT/CLI: $run_mft"
+          echo "DirectShow: $run_directshow"
+          echo "FFmpeg package/FATE: $run_ffmpeg"
+          echo "Shared test-data validation: $validate_test_data"
+          echo "Test-data refresh mode: $refresh_test_data"
+          echo "Validator-only: $validator_only"
+
   verify-release-source:
     runs-on: ubuntu-24.04
     steps:
@@ -71,7 +238,8 @@ jobs:
           fi
 
   mft-cli-package:
-    needs: verify-release-source
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_mft == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -82,6 +250,32 @@ jobs:
         run: cmake --build build-mf --config Release
       - name: Test MFT/CLI
         run: ctest --test-dir build-mf -C Release --output-on-failure
+      - name: Exercise shared PCM encode source and six compressed-WAVE decoder fixtures
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path build-mf/Release/vorbis.exe).Path
+          $input = (Resolve-Path test-data/wav/input.wav).Path
+          $modes = @(
+            @{ Tag = '674f'; Mode = '1' },
+            @{ Tag = '6750'; Mode = '2' },
+            @{ Tag = '6751'; Mode = '3' },
+            @{ Tag = '676f'; Mode = '1p' },
+            @{ Tag = '6770'; Mode = '2p' },
+            @{ Tag = '6771'; Mode = '3p' }
+          )
+          foreach ($item in $modes) {
+            $encoded = "mft-test-$($item.Tag).wav"
+            $decoded = "mft-test-$($item.Tag)-decoded.wav"
+            & $exe -e -i $input -o $encoded -m $item.Mode -q 5
+            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI fixture encode failed: $($item.Tag)" }
+            & $exe -d -i $encoded -o $decoded
+            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI round-trip decode failed: $($item.Tag)" }
+            python test-data/tools/validate_pcm_output.py $decoded
+            $fixtureDecoded = "mft-shared-fixture-$($item.Tag).wav"
+            & $exe -d -i "test-data/wav/ovcm-$($item.Tag).wav" -o $fixtureDecoded
+            if ($LASTEXITCODE -ne 0) { throw "MFT/CLI canonical WAVE decode failed: $($item.Tag)" }
+            python test-data/tools/validate_pcm_output.py $fixtureDecoded
+          }
       - name: Stage clean MFT/CLI package
         shell: pwsh
         run: |
@@ -94,10 +288,14 @@ jobs:
           Copy-Item mf-transform/install.ps1 $stage/
           Copy-Item mf-transform/uninstall.ps1 $stage/
           Copy-Item LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
           Copy-Item src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           Copy-Item src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
           @'
-          OVCM project code is distributed under the BSD 3-Clause license (LICENSE-project.txt).
+          This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
+          The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           Bundled libogg and libvorbis components retain their upstream license texts.
           The Media Foundation Transform package requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
           '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
@@ -117,58 +315,61 @@ jobs:
           retention-days: 7
 
   directshow-package:
-    needs: [verify-release-source, ffmpeg-package]
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_directshow == 'true'
     runs-on: windows-2022
+    env:
+      SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Restore pinned DirectShow BaseClasses source
+        id: restore-directshow-baseclasses
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: external/Windows-classic-samples
+          key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
       - name: Fetch pinned Microsoft DirectShow BaseClasses
         shell: pwsh
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
-          git -C external/Windows-classic-samples config core.longpaths true
-          git -C external/Windows-classic-samples sparse-checkout init --cone
-          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
-          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
-      - name: Download and extract the tested FFmpeg package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-vorbis-ffmpeg-x64
-          path: ffmpeg-package
-      - name: Generate six-tag DirectShow AVI fixtures
-        shell: pwsh
-        run: |
-          Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
-          New-Item -ItemType Directory -Force directshow-avi-fixtures | Out-Null
-          python -c 'import wave,math,struct; w=wave.open("input.wav","wb"); w.setparams((2,2,44100,0,"NONE","not compressed")); w.writeframes(b"".join(struct.pack("<hh", int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100)), int(8000*math.sin(2*math.pi*440*i/44100)+4000*math.sin(2*math.pi*997*i/44100))) for i in range(44100*12))); w.close()'
-          if ($LASTEXITCODE -ne 0) { throw "Input WAV generation failed" }
-          python directshow/tests/make_moving_video_avi.py moving-video.avi
-          if ($LASTEXITCODE -ne 0) { throw "Moving-picture AVI generation failed" }
-          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          foreach ($tag in $tags) {
-            $outputFile = "directshow-avi-fixtures/OVCM-$tag.avi"
-            & $ffmpeg -y -v error -i moving-video.avi -i input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $outputFile
-            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI encoding failed for 0x$tag" }
-            python .github/scripts/check_video_avi_header.py $outputFile "0x$tag"
-            if ($LASTEXITCODE -ne 0) { throw "Video-bearing AVI header check failed for 0x$tag" }
-            python directshow/tests/avi_blockalign_experiment.py $outputFile
-            if ($LASTEXITCODE -ne 0) { throw "DirectShow AVI byte-clock preparation failed for 0x$tag" }
+          if (-not (Test-Path external/Windows-classic-samples/.git)) {
+            git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+            git -C external/Windows-classic-samples config core.longpaths true
+            git -C external/Windows-classic-samples sparse-checkout init --cone
+            git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
           }
+          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Configure MSVC developer environment for Ninja
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+      - name: Enable MSVC compiler cache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: Configure DirectShow
         shell: pwsh
         run: |
           $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
-          cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
+          cmake -S directshow -B build-dshow -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
       - name: Build DirectShow
         run: cmake --build build-dshow --config Release
+      - name: Report MSVC compiler cache statistics
+        if: always()
+        run: sccache --show-stats
+      - name: Prepare duration-corrected temporary WAVE seek fixtures
+        run: python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-dshow/wav-seek-normalized --block-align-probe-dir build-dshow/wav-seek-blockalign-zero
+      - name: Save pinned DirectShow BaseClasses source
+        if: always() && steps.restore-directshow-baseclasses.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: external/Windows-classic-samples
+          key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
       - name: Register, test, and unregister DirectShow
         shell: pwsh
         run: |
-          $dll = (Resolve-Path build-dshow/Release/vorbis_dshow.dll).Path
+          $dll = (Resolve-Path build-dshow/vorbis_dshow.dll).Path
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
           $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
-          ctest --test-dir build-dshow -C Release --output-on-failure
+          ctest --test-dir build-dshow -C Release --output-on-failure --parallel 6
           if ($LASTEXITCODE -ne 0) { throw "DirectShow CTest failed: $LASTEXITCODE" }
           $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "DirectShow unregistration failed: $($p.ExitCode)" }
@@ -177,16 +378,20 @@ jobs:
         run: |
           $stage = "stage/directshow"
           New-Item -ItemType Directory -Force $stage | Out-Null
-          Copy-Item build-dshow/Release/vorbis_dshow.dll $stage/
+          Copy-Item build-dshow/vorbis_dshow.dll $stage/
           Copy-Item directshow/install.ps1 $stage/
           Copy-Item directshow/uninstall.ps1 $stage/
           Copy-Item directshow/README.md "$stage/README.txt"
           Copy-Item LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
           Copy-Item src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           Copy-Item src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
           Copy-Item external/Windows-classic-samples/LICENSE "$stage/LICENSE-DirectShow-BaseClasses-MIT.txt"
           @'
-          OVCM project code is distributed under the BSD 3-Clause license (LICENSE-project.txt).
+          This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
+          The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           Bundled libogg and libvorbis components retain their upstream license texts.
           Microsoft DirectShow BaseClasses sample code is under the MIT license (LICENSE-DirectShow-BaseClasses-MIT.txt).
           The DirectShow filter requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
@@ -208,23 +413,30 @@ jobs:
           retention-days: 7
 
   ffmpeg-package:
-    needs: verify-release-source
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.build_ffmpeg == 'true'
     runs-on: windows-latest
     defaults:
       run:
         shell: msys2 {0}
+    env:
+      CC: ccache gcc
+      CXX: ccache g++
+      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         with:
           msystem: UCRT64
           update: true
+          cache: true
           install: >-
             git
             make
             diffutils
             pkgconf
             mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
@@ -232,6 +444,21 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL2
             zip
             unzip
+      - name: Restore pinned FFmpeg 9.1 source objects
+        id: restore-ffmpeg-source
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: .cache/ffmpeg-n9.1.git
+          key: windows-ffmpeg-74e4393595cf2b5857f0da925c4e0dd74ea306e5
+      - name: Restore FFmpeg compiler outputs
+        id: restore-ccache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: .cache/ccache
+          key: windows-ffmpeg-release-ccache-${{ hashFiles('.github/workflows/release.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
+          restore-keys: |
+            windows-ffmpeg-release-ccache-
+            windows-ffmpeg-ccache-
       - name: Build and test OVCM bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build -G Ninja \
@@ -241,12 +468,18 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
-      - name: Fetch immutable FFmpeg 9.1 source and apply OVCM patch
+      - name: Fetch cached FFmpeg 9.1 source and apply OVCM patch
         run: |
-          git init ffmpeg-src
-          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
-          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
-          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          set -euo pipefail
+          mkdir -p .cache
+          if [ ! -d .cache/ffmpeg-n9.1.git/objects ]; then
+            git init --bare .cache/ffmpeg-n9.1.git
+            git --git-dir=.cache/ffmpeg-n9.1.git remote add origin https://github.com/FFmpeg/FFmpeg.git
+            git --git-dir=.cache/ffmpeg-n9.1.git fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+            git --git-dir=.cache/ffmpeg-n9.1.git update-ref refs/heads/n9.1 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          fi
+          git clone --no-checkout .cache/ffmpeg-n9.1.git ffmpeg-src
+          git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
           python ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Verify FFmpeg configure component names against pinned n9.1 source
@@ -269,6 +502,7 @@ jobs:
             --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
             --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
+          ccache --show-stats
       - name: Stage clean FFmpeg package and dependency notices
         run: |
           stage="$GITHUB_WORKSPACE/stage/ffmpeg"
@@ -298,13 +532,17 @@ jobs:
           cp ffmpeg/README.md "$stage/README.txt"
           cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
           cp LICENSE "$stage/LICENSE-project.txt"
+          cp docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
           cp src/libogg/COPYING "$stage/LICENSE-libogg.txt"
           cp src/libvorbis/COPYING "$stage/LICENSE-libvorbis.txt"
           cp ffmpeg-src/COPYING.LGPLv2.1 "$stage/LICENSE-FFmpeg-LGPLv2.1.txt"
           cp ffmpeg-src/README.md "$stage/FFmpeg-README.md"
           cp ffmpeg-src/LICENSE.md "$stage/FFmpeg-LICENSE.md"
           cat > "$stage/NOTICE.txt" <<'EOF'
-          OVCM project code is distributed under the BSD 3-Clause license.
+          This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
+          The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           This software uses FFmpeg 9.1 libraries licensed under the GNU Lesser General Public License (LGPL) v2.1.
           FFmpeg libraries are dynamically linked from replaceable DLLs. The complete corresponding FFmpeg source,
           exact OVCM modifications, configure recipe, and build configuration log are included in this package.
@@ -432,6 +670,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/stage/ffmpeg"
           zip -qr "$GITHUB_WORKSPACE/vorbis-ffmpeg-x64.zip" .
       - name: Test extracted FFmpeg package without MSYS2 runtime PATH
+        if: needs.detect-changes.outputs.refresh_test_data != 'true'
         timeout-minutes: 3
         run: |
           set -x
@@ -459,12 +698,32 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -codecs | grep -i ovcm
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -decoders | grep -E " vorbis "
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers | grep -E " ogg "
-          env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$GITHUB_WORKSPACE/test-data/OVCM.AVI" | grep -i ovcm
-          env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/OVCM.AVI" -t 2 -c:a pcm_s16le legacy-decoded.wav
-          test -s legacy-decoded.wav
+          # Shared canonical corpus: decode all six compressed WAVE and AVI tags, then encode the PCM source.
+          for tag in 674f 6750 6751 676f 6770 6771; do
+            wave_input="$GITHUB_WORKSPACE/test-data/wav/ovcm-$tag.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$wave_input" -c:a pcm_s16le "decoded-wave-$tag.wav"
+            python "$GITHUB_WORKSPACE/test-data/tools/validate_pcm_output.py" "decoded-wave-$tag.wav"
+            input="$GITHUB_WORKSPACE/test-data/avi/ovcm-$tag.avi"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$input" | grep -i ovcm
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-avi-$tag.wav"
+            test -s "decoded-avi-$tag.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/wav/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
+            test -s "encoded-$tag.wav"
+          done
           # Exercise the ffplay decode/render path with SDL's headless audio backend.
-          # Physical speaker playback remains a manual Windows-host acceptance test.
-          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback legacy-decoded.wav
+          python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback decoded-6771.wav
+      - name: Save pinned FFmpeg 9.1 source objects
+        if: always() && steps.restore-ffmpeg-source.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: .cache/ffmpeg-n9.1.git
+          key: windows-ffmpeg-74e4393595cf2b5857f0da925c4e0dd74ea306e5
+      - name: Save FFmpeg compiler outputs
+        if: always() && steps.restore-ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0
+        with:
+          path: .cache/ccache
+          key: windows-ffmpeg-release-ccache-${{ hashFiles('.github/workflows/release.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-vorbis-ffmpeg-x64
@@ -473,7 +732,8 @@ jobs:
           retention-days: 7
 
   ffmpeg-fate:
-    needs: verify-release-source
+    needs: [verify-release-source, detect-changes]
+    if: needs.detect-changes.outputs.run_ffmpeg == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -528,20 +788,91 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  release-assembly-check:
-    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+  test-data-validation:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.validate_test_data == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate canonical test data and SHA-256 manifest
+        run: python3 test-data/tools/validate_test_data.py test-data
+
+  test-data-maintenance:
+    needs: [detect-changes, ffmpeg-package]
+    if: always() && needs.detect-changes.result == 'success' && needs.ffmpeg-package.result == 'success' && needs.detect-changes.outputs.refresh_test_data == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.refresh_test_data) || (github.event_name == 'push' && github.ref == 'refs/heads/development'))
+    runs-on: windows-2022
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: development
+          fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          path: ffmpeg-package
+      - name: Generate canonical PCM source, six compressed WAVE fixtures, and six tagged AVIs
+        shell: pwsh
+        run: |
+          Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
+          python test-data/tools/generate_test_data.py test-data/wav/input.wav
+          if ($LASTEXITCODE -ne 0) { throw "Canonical PCM WAV generation failed" }
+          $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $waveOutput = "test-data/wav/ovcm-$tag.wav"
+            & $ffmpeg -y -v error -i test-data/wav/input.wav -map 0:a:0 -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $waveOutput
+            if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE generation failed for $tag" }
+            python ffmpeg/tests/check_wave_header.py $waveOutput "0x$tag"
+            if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE header validation failed for $tag" }
+          }
+          python directshow/tests/make_moving_video_avi.py moving-video.avi
+          if ($LASTEXITCODE -ne 0) { throw "Moving video generation failed" }
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $output = "test-data/avi/ovcm-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i test-data/wav/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
+            if ($LASTEXITCODE -ne 0) { throw "AVI generation failed for $tag" }
+            python directshow/tests/avi_blockalign_experiment.py $output
+            if ($LASTEXITCODE -ne 0) { throw "Canonical AVI byte-clock preparation failed for $tag" }
+          }
+          Remove-Item moving-video.avi
+          python test-data/tools/validate_test_data.py test-data --write-manifest
+          if ($LASTEXITCODE -ne 0) { throw "Test-data validation/manifest generation failed" }
+          python test-data/tools/validate_test_data.py test-data
+          if ($LASTEXITCODE -ne 0) { throw "Test-data reproducibility validation failed" }
+      - name: Commit corpus and trigger component validation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A test-data
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { throw "No test-data changes were generated" }
+          git commit -m "Refresh shared AVI and WAV test data"
+          git push origin HEAD:development
+          gh workflow run release.yml --ref development -f refresh_test_data=false
+
+  release-assembly-check:
+    needs: [verify-release-source, detect-changes, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    if: always() && needs.detect-changes.outputs.any_package == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: needs.detect-changes.outputs.run_mft == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-mf-transform-x64
           path: release-assets
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - if: needs.detect-changes.outputs.run_directshow == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-directshow-x64
           path: release-assets
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - if: needs.detect-changes.outputs.build_ffmpeg == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-ffmpeg-x64
           path: release-assets
@@ -549,13 +880,29 @@ jobs:
       - name: Verify exact release asset set
         run: |
           set -euo pipefail
+          packages=()
+          [[ "${{ needs.detect-changes.outputs.run_mft }}" == "true" ]] && packages+=(mft)
+          [[ "${{ needs.detect-changes.outputs.run_directshow }}" == "true" ]] && packages+=(directshow)
+          [[ "${{ needs.detect-changes.outputs.build_ffmpeg }}" == "true" ]] && packages+=(ffmpeg)
           python3 .github/scripts/verify_release_packages.py release-assets \
             --source-commit "$GITHUB_SHA" \
-            --version "$GITHUB_REF_NAME"
+            --version "$GITHUB_REF_NAME" \
+            --packages "${packages[@]}"
+
+  release-validator-check:
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.validator_only == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate release package checker syntax and CLI
+        run: |
+          python3 -m py_compile .github/scripts/verify_release_packages.py
+          python3 .github/scripts/verify_release_packages.py --help
 
   publish-release:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: [verify-release-source, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    if: startsWith(github.ref, 'refs/tags/') && needs.detect-changes.outputs.any_package == 'true'
+    needs: [verify-release-source, detect-changes, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
