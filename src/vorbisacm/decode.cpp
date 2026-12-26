@@ -76,17 +76,6 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 {
 	LRESULT lRes = MMSYSERR_NOERROR;
 
-#if defined(OVCM_ACM_ENABLE_STREAM_START_RESET)
-	// Experimental synchronous restart: the caller starts a new conversion sequence.
-	if(padsh->fdwConvert & ACM_STREAMCONVERTF_START) {
-		TRACE("ACM_STREAMCONVERTF_START: reinitializing Ogg/Vorbis decoder state\n");
-		lRes = Create(padsi->pwfxSrc,padsi->pwfxDst);
-		if(lRes!=MMSYSERR_NOERROR) {
-			goto end;
-		}
-	}
-#endif
-
 	// ヘッダ読み込み処理
 	if(!(dwFlags & DECODE_FLAGS_HEADERPREPARED)) {
 		lRes = PrepareHeader(padsi,padsh);
@@ -108,41 +97,51 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 
 	// 読み込み、解析、書き出しループ
 	while(!(dwFlags&DECODE_FLAGS_EOS)) {
-		// Drain PCM already produced before reading or parsing more input.
+		int result = 0;
 		if(0<cbDstLengthUsed) {
-			while(1) {
-				DWORD cbWrote = WriteData(padsi,padsh);
-				if(padsh->cbDstLength==padsh->cbDstLengthUsed) {
-					goto carry_write;
-				}
-				if(cbWrote==0) {
-					break;
-				}
-			}
-			continue;
+			TRACE("Continue Writing: %u/%u\n",cbDstLengthUsed,0);
+			goto continue_write;
 		}
 		if(0<cbSrcLengthUsed) {
+			TRACE("Continue Reading: %u/%u\n",cbSrcLengthUsed,0);
+			goto continue_read;
+		}
+		if(dwFlags & DECODE_FLAGS_EOF) {
+			dwFlags |= DECODE_FLAGS_EOS;
+		}
+		result = ogg_sync_pageout(&oy,&og);
+		if(result!=1) {
+		continue_read:
 			DWORD cbRead = ReadData(padsi,padsh);
 			if(cbRead==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
 				if(padsh->fdwConvert & ACM_STREAMCONVERTF_END) {
 					dwFlags |= DECODE_FLAGS_EOF;
 				} else {
-					goto carry_read;
+					goto carry_read;		// 読み込み持ち越し
+				}
+			}
+			if(result<0) {
+				//※mode2,3の先頭で発生する可能性があるがそれは予期したエラーなので無視してよい
+				if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
+					TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\n", (long)(vd.sequence));
 				}
 			}
 			continue;
 		}
-
-		// Drain packets already queued by ogg_stream_pagein before asking
-		// the sync layer for another page. Otherwise a full destination buffer
-		// can return from this callback with packets still queued in os; at EOF
-		// those packets must be decoded before EOS is declared.
-		int result = ogg_stream_packetout(&os,&op);
-		if(result==1) {
+		ogg_stream_pagein(&os,&og);	// can safely ignore errors at this point
+		while(1) {
+			result = ogg_stream_packetout(&os,&op);
+			if(result==0) {
+				break;		// need more data
+			}
+			if(result<0) {
+				continue;	// missing or corrupt data at this page position
+			}
 			if(vorbis_synthesis(&vb,&op)==0) {
 				vorbis_synthesis_blockin(&vd,&vb);
 			}
-			while(1) {
+		continue_write:
+			while(1) {		// 単一ページRAWPCM展開
 				DWORD cbWrote = WriteData(padsi,padsh);
 				if(padsh->cbDstLength==padsh->cbDstLengthUsed) {
 					goto carry_write;
@@ -151,38 +150,7 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 					break;
 				}
 			}
-			continue;
 		}
-		if(result<0) {
-			continue; // missing or corrupt data at this packet position
-		}
-
-		result = ogg_sync_pageout(&oy,&og);
-		if(result==0) {
-			// Do not declare EOS until both the sync buffer and logical
-			// packet queue have been drained.
-			if(dwFlags & DECODE_FLAGS_EOF) {
-				dwFlags |= DECODE_FLAGS_EOS;
-				break;
-			}
-			DWORD cbRead = ReadData(padsi,padsh);
-			if(cbRead==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
-				if(padsh->fdwConvert & ACM_STREAMCONVERTF_END) {
-					dwFlags |= DECODE_FLAGS_EOF;
-				} else {
-					goto carry_read;
-				}
-			}
-			continue;
-		}
-		if(result<0) {
-			//※mode2,3の先頭で発生する可能性があるがそれは予期したエラーなので無視してよい
-			if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
-				TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\n", (long)(vd.sequence));
-			}
-			continue;
-		}
-		ogg_stream_pagein(&os,&og); // queued packets are drained at the top of the next iteration
 	}
 
  carry_read:
@@ -228,10 +196,7 @@ LRESULT COggVorbisDecode::PrepareHeader(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVST
 	LRESULT lRes = MMSYSERR_NOERROR;
 	// ヘッダ読み込み処理(phase1)
 	if(!(dwFlags & DECODE_FLAGS_HEADERPHASE1)) {
-		if(!(dwFlags & DECODE_FLAGS_SYNC_INITIALIZED)) {
-			ogg_sync_init(&oy);
-			dwFlags |= DECODE_FLAGS_SYNC_INITIALIZED;
-		}
+		ogg_sync_init(&oy);
 		if(dwFlags & DECODE_FLAGS_MODE1) {
 			ReadData(padsi,padsh);
 		} else if(dwFlags & DECODE_FLAGS_MODE2) {
