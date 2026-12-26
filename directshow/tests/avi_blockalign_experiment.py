@@ -68,8 +68,8 @@ for movi_entry, index_entry in zip(movi_audio, audio_entries):
 # some Mode 2/3 AVIs are pseudo-CBR padding pages and are ignored by the decoder.
 header_entries = audio_entries[:2]
 header_bytes = sum(entry[3] for entry in header_entries)
-packet_count = len(audio_entries)
-assert packet_count > 0
+timed_audio_bytes = audio_bytes
+assert timed_audio_bytes > 0
 
 found = 0
 for name, p, size in list(chunks(12, end)):
@@ -89,15 +89,14 @@ for name, p, size in list(chunks(12, end)):
         assert avg > 0
         scale, stream_rate, _, length, _, _, _ = struct.unpack_from("<IIIIIII", data, h+20)
         assert scale > 0 and stream_rate > 0 and length > 0
-        packet_scale = 1000
-        packet_rate = round(packet_count * packet_scale * stream_rate / (length * scale))
-        assert packet_rate > 0
+        byte_rate = round(timed_audio_bytes * stream_rate / (length * scale))
+        assert byte_rate > 0
         before = struct.unpack_from("<IIIIIII", data, h+20)
         struct.pack_into("<H", data, f+12, 1)
-        struct.pack_into("<IIII", data, h+20, packet_scale, packet_rate, 0, packet_count)
+        struct.pack_into("<IIII", data, h+20, 1, byte_rate, 0, timed_audio_bytes)
         struct.pack_into("<I", data, h+44, 0)
         after = struct.unpack_from("<IIIIIII", data, h+20)
-        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} preserved_header_bytes={header_bytes} packet_count={packet_count} format_avg_bytes_per_sec={avg} avi_packet_clock={packet_scale}/{packet_rate} strh={before}->{after}", flush=True)
+        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} preserved_header_bytes={header_bytes} timed_audio_bytes={timed_audio_bytes} format_avg_bytes_per_sec={avg} avi_byte_clock={byte_rate} strh={before}->{after}", flush=True)
         found += 1
 assert found == 1, f"Expected one audio stream, found {found}"
 path.write_bytes(data)
