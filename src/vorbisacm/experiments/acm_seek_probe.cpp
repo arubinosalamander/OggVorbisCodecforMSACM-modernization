@@ -81,38 +81,66 @@ static std::vector<uint8_t> convert(
     const WaveInput& wave,
     WAVEFORMATEX& pcm_format,
     bool require_full_input)
-    {
+{
     const auto* source_format = reinterpret_cast<const WAVEFORMATEX*>(wave.format.data());
     const uint64_t capacity64 = uint64_t(source_format->nSamplesPerSec) *
                                 source_format->nChannels * 2u * 16u;
     if (capacity64 > 0xffffffffu)
         throw std::runtime_error("PCM output buffer too large");
 
-    std::vector<uint8_t> output(static_cast<size_t>(capacity64));
-    ACMDRVSTREAMHEADER header{};
-    header.cbStruct = sizeof(header);
-    header.pbSrc = const_cast<LPBYTE>(wave.data.data());
-    header.cbSrcLength = static_cast<DWORD>(wave.data.size());
-    header.pbDst = output.data();
-    header.cbDstLength = static_cast<DWORD>(output.size());
-    header.fdwConvert = ACM_STREAMCONVERTF_START | ACM_STREAMCONVERTF_END;
-
-    const LRESULT result = driver_proc(
-        driver_id, driver_handle, ACMDM_STREAM_CONVERT,
-        reinterpret_cast<LPARAM>(&stream), reinterpret_cast<LPARAM>(&header));
-    if (result != MMSYSERR_NOERROR)
-        throw std::runtime_error("ACMDM_STREAM_CONVERT failed: " + std::to_string(result));
-    if (require_full_input && header.cbSrcLengthUsed != header.cbSrcLength)
-        throw std::runtime_error("driver did not consume the complete compressed input");
-
-    output.resize(header.cbDstLengthUsed);
-    if (!output.empty())
+    // Exercise the synchronous ACM streaming contract rather than passing the
+    // entire compressed file in one conversion call. START is sent only on
+    // the first chunk and END only on the final chunk.
+    constexpr size_t source_chunk_bytes = 4096;
+    std::vector<uint8_t> decoded;
+    size_t source_offset = 0;
+    bool first_call = true;
+    do
     {
-        const uint64_t frame_bytes = uint64_t(pcm_format.nChannels) * 2u;
-        if (output.size() % frame_bytes != 0)
-            throw std::runtime_error("decoder returned a partial PCM frame");
-    }
-    return output;
+        const size_t remaining = wave.data.size() - source_offset;
+        const size_t chunk_size = std::min(source_chunk_bytes, remaining);
+        const bool last_chunk = source_offset + chunk_size == wave.data.size();
+        std::vector<uint8_t> output(static_cast<size_t>(capacity64));
+
+        ACMDRVSTREAMHEADER header{};
+        header.cbStruct = sizeof(header);
+        header.pbSrc = chunk_size
+            ? const_cast<LPBYTE>(wave.data.data() + source_offset)
+            : nullptr;
+        header.cbSrcLength = static_cast<DWORD>(chunk_size);
+        header.pbDst = output.data();
+        header.cbDstLength = static_cast<DWORD>(output.size());
+        header.fdwConvert = (first_call ? ACM_STREAMCONVERTF_START : 0) |
+                            (last_chunk ? ACM_STREAMCONVERTF_END : 0);
+
+        const LRESULT result = driver_proc(
+            driver_id, driver_handle, ACMDM_STREAM_CONVERT,
+            reinterpret_cast<LPARAM>(&stream), reinterpret_cast<LPARAM>(&header));
+        if (result != MMSYSERR_NOERROR)
+            throw std::runtime_error("ACMDM_STREAM_CONVERT failed: " + std::to_string(result));
+        if (header.cbSrcLengthUsed > chunk_size)
+            throw std::runtime_error("driver reported consuming more input than supplied");
+        if (header.cbSrcLengthUsed == 0 && header.cbDstLengthUsed == 0)
+            throw std::runtime_error("ACM conversion made no progress");
+
+        source_offset += header.cbSrcLengthUsed;
+        first_call = false;
+        output.resize(header.cbDstLengthUsed);
+        if (!output.empty())
+        {
+            const uint64_t frame_bytes = uint64_t(pcm_format.nChannels) * 2u;
+            if (output.size() % frame_bytes != 0)
+                throw std::runtime_error("decoder returned a partial PCM frame");
+            decoded.insert(decoded.end(), output.begin(), output.end());
+        }
+
+        if (source_offset < wave.data.size() && header.cbSrcLengthUsed == 0)
+            throw std::runtime_error("driver produced output without consuming compressed input");
+    } while (source_offset < wave.data.size());
+
+    if (require_full_input && source_offset != wave.data.size())
+        throw std::runtime_error("driver did not consume the complete compressed input");
+    return decoded;
 }
 
 static void write_file(const std::string& path, const std::vector<uint8_t>& bytes)
