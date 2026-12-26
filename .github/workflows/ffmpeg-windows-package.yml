@@ -257,7 +257,7 @@ jobs:
           for name in 674f 6750 6751 676f 6770 6771; do
             fixture="ovcm-$name.avi"
             ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$fixture" | grep -i ovcm
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -v error -i "$fixture" -map 0:a:0 -t 15 -c:a pcm_s16le "fixture-decoded-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$fixture" -map 0:a:0 -t 15 -c:a pcm_s16le "fixture-decoded-$name.wav"
             test -s "fixture-decoded-$name.wav"
             for seek_at in 5 9; do
               env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -debug_ts -v info -i "$fixture" -ss "$seek_at" -map 0:a:0 -t 2 -c:a pcm_s16le "fixture-seek-$name-$seek_at.wav"
