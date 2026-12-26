@@ -38,6 +38,26 @@ Do not use `wav-seek-parser-only-copies` for audio-fidelity judgments. Adjusting
 6. Repeat with the matching AVI to separate AVI demuxer/index behavior from the WAVE Parser path.
 7. Compare any captured post-seek PCM against a reference decode at the requested sample position, accounting for Vorbis preroll and granule trimming. Do not infer fidelity from playback resuming alone.
 
+## Capturing the actual WMP call sequence
+
+The goal is to observe the existing player/codec path without replacing, installing, or registering any driver. Use the unchanged canonical WAV as the input; do not use a normalized diagnostic copy for PCM judgments.
+
+1. **Identify the process and codec.** Record the exact player executable, process bitness, Windows version, input path, and fixture tag. In Process Explorer, inspect the player's loaded modules and record the full path and bitness of the loaded ACM codec module, if present. A missing ACM module or missing ACM API activity means this run has not established that WMP used the ACM path; do not infer codec selection from the file extension.
+2. **Trace ACM API calls.** With an API tracing tool that supports the player's bitness, capture entry and return data for `acmStreamOpen`, `acmStreamConvert`, and `acmStreamReset`. For each `acmStreamConvert`, record timestamp, stream handle, `fdwConvert`, source/destination pointers, `cbSrcLength`, `cbSrcLengthUsed`, `cbDstLength`, and `cbDstLengthUsed`. Capture the header both before and after the call so the used lengths are not mistaken for input capacities. Record `acmStreamOpen` source/destination formats and open flags. Record `acmStreamReset` if it occurs, but do not treat its success as proof of a synchronous seek reset.
+3. **Trace file positioning independently.** In Process Monitor, filter to the exact player process and canonical WAV path. Capture `CreateFile`, `ReadFile`, and relevant file-information events; retain timestamps and event details. For every `ReadFile`, record the file offset and requested/resulting length from the event properties. If the tracing tool can observe `mmioSeek`/`mmioRead` or `SetFilePointerEx`, capture those calls too. Include call stacks where practical to distinguish the WAVE Parser from unrelated reads.
+4. **Correlate, but do not assume one-to-one reads.** Align the ACM conversion timestamps with file-read/seek events. The parser may read ahead or buffer data, so one ACM call need not correspond to one file read. Report the parser/file offsets as a separate sequence from ACM source-buffer lengths and consumed-byte counts. A discontinuous file offset followed by a new conversion sequence is stronger evidence of a real source seek than a playhead movement alone.
+5. **Repeat controlled seeks.** Start with sequential playback, then seek to 25%, 50%, 75%, and near-end positions, repeating each target three times. For non-plus tags, explicitly record the duration shown by WMP and whether it clamps the seek near the parser's approximately three-second estimate. Repeat with the matching AVI as a separate container control.
+6. **Preserve the trace.** Save the API trace and Process Monitor capture together with a short text manifest containing player/process bitness, Windows build, codec module path, fixture SHA-256, target time, and observed result. Remove personal paths/usernames before sharing. Do not include audio buffers or unrelated process activity unless needed to explain a finding.
+
+Interpretation:
+- No `acmStreamConvert` calls: the tested playback path did not establish ACM use; identify the actual decoder before changing ACM code.
+- Correct file seek offset but no `ACM_STREAMCONVERTF_START`: investigate the player's synchronous ACM conversion sequence and compare with the documented START experiment.
+- Incorrect/clamped file offset or duration before conversion: prioritize WAVE Parser time-to-byte mapping; decoder restart cannot repair it.
+- Plausible file offset and START, but invalid/silent PCM: investigate Mode 1 header availability, Mode 2/3 setup, Ogg page boundaries, Vorbis overlap preroll, and granule/sample trimming.
+- A call to `acmStreamReset` alone is not evidence of a synchronous decoder reset.
+
+This capture is observational only. Do not install the experimental baseline/START DLL, change system codec registration, or alter `legacy/vorbis.acm` to obtain the trace.
+
 ## Interpretation
 
 - If the host reports a roughly 3-second duration for non-plus tags 674f/6750/6751, but plus tags report 12 seconds, investigate the stock WAVE Parser's use of nominal average byte rate before changing the ACM decoder.
