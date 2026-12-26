@@ -1,48 +1,55 @@
 # Project status and hand-off
 
-Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-26
+Tags: HND / STS / SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-26
 
 ## Current hand-off
 
 - Working branch: `development`.
-- Product scope: MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM source/binary are reference-only; ACM variants are opt-in experiments, never installed or packaged.
-- Latest HEAD when this hand-off was written: `2051a6efb0d4aedc46d70b55f0f7729c815abbca`.
+- Implementation/code HEAD before this status-only documentation update: `4e8749ec1a62e7ca49dab708b23578a85906542e`. The commit that updates this file changes documentation only.
+- Product scope: MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM source/binary remain reference-only; ACM variants are opt-in experiments and are never installed or packaged.
 - Canonical `test-data/` WAV/AVI fixtures and manifest remain immutable during ordinary tests.
-- The user's observed behavior remains the acceptance target: WAV playback works but WAV seeking is problematic; AVI playback and seeking work in the tested player.
+- User-observed acceptance target: WAV playback works but WAV seeking is problematic; AVI playback and seeking work in the tested player.
 
 ## Verified state
 
 | Area | State | Evidence / boundary |
 |---|---|---|
-| DirectShow build + graph | Verified | Windows run [51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705): 12/12 graph seek tests passed (six AVI, six temporary duration-normalized WAV copies); 6/6 A/V sync tests passed. sccache: 59/59 compile requests hit (100%). |
-| MFT/CLI | Verified on latest targeted run | Windows run [51904577166](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904577166) succeeded. |
-| FFmpeg Linux | Verified at prior code state | Run [51905105817](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905105817) succeeded; bridge CTest passed and ccache reported 252/324 calls cacheable (77.78%). A fresh run is queued for current HEAD. |
-| FFmpeg patch check | In progress | Run [51905667487](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905667487), current HEAD. |
-| FFmpeg Windows package | In progress | Run [51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579), current HEAD. The previous run [51904587607](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904587607) failed because the AVI header validator required two unindexed Mode-1 JUNK header chunks, while a freshly encoded AVI correctly kept its header pages in the indexed audio stream. The validator now accepts either valid layout; this correction is awaiting a fresh Windows result. |
-| Coordinated Windows validation | Pending | Run [51905667490](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905667490), current HEAD. |
-| FFmpeg upstream | Pinned | FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`; bare Git objects and compiler caches are reused. Do not vendor a duplicate upstream source tree. |
+| MFT/CLI Windows package | Verified | Coordinated run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed the MFT/CLI package job. |
+| DirectShow Windows package | Verified | Same coordinated run passed 19/19 CTests: six AVI graph seeks, six temporary duration-normalized WAV graph seeks, six A/V-sync tests, and one additional test. The source corpus was not modified. |
+| DirectShow compiler cache | Verified | sccache reported 59/59 compile requests hit (100%) in run 51907701620. |
+| FFmpeg Linux runtime | Verified | Run [51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425) passed six-tag WAV/Wave64/AVI decode and seek matrices, 22.05 kHz mono cases, and non-seekable pipe round trips. ccache: 252/324 cacheable calls (77.78%). |
+| FFmpeg patch check | Verified | Run [51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585) passed patch application, idempotency, adapter compile, registration, and six-tag checks. No FFmpeg patch source changed after that run. |
+| FFmpeg Windows portable package | Verified | Run [51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579) passed six-tag WAVE/Wave64 seeking, six AVI header/full-decode checks, and clean-PATH runtime validation. ccache: 64/84 cacheable calls (76.19%). |
+| Coordinated Windows validation | In progress | Run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620): MFT/CLI and DirectShow package jobs passed; the FFmpeg package build is still running. Its FATE job did not complete, so no FATE pass is claimed. |
+| Parallelized coordinated run | Pending | Run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) includes `ctest --parallel 6` for the DirectShow release suite. |
+| FFmpeg upstream | Pinned | FFmpeg 9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`; bare Git objects, compiler outputs, and MSYS2 packages are cached. Do not vendor a duplicate upstream source tree. |
 
 ## WAV seeking diagnosis
 
-- The non-plus canonical WAVE tags `0x674f`, `0x6750`, and `0x6751` retain the legacy nominal `nAvgBytesPerSec=56,250`, but their compressed data sizes imply only about 2.95–3.01 seconds. Their `fact` chunks indicate 12 seconds. The Windows WAVE Parser therefore estimates the wrong duration/time-to-byte mapping.
-- DirectShow WAV graph tests pass only on temporary copies whose average byte rate is normalized to the 12-second PCM reference. This isolates the decoder graph path; it does not establish seeking on the unchanged canonical headers.
-- The canonical corpus must remain unchanged. The next user-level diagnostic is an original-file versus normalized-copy comparison in the actual player, while identifying whether it uses ACM or a WAVE Parser/other decoder.
-- The original ACM's synchronous restart flag is `ACM_STREAMCONVERTF_START`. `ACMDM_STREAM_RESET` is not a synchronous seek fix. The baseline and opt-in START-reset variants exist but have not yet been built and behaviorally compared.
+- Non-plus canonical tags `0x674f`, `0x6750`, and `0x6751` retain legacy `nAvgBytesPerSec=56,250`, while their compressed data implies about 2.95–3.01 seconds and their `fact` chunks indicate 12 seconds. Windows WAVE Parser therefore estimates an incorrect duration/time-to-byte mapping.
+- DirectShow WAVE Parser tests pass on temporary copies normalized to the 12-second PCM reference. They do not prove seeking on the unchanged canonical files.
+- The canonical corpus must remain unchanged. Reproduce the issue in the actual player with the original file and a temporary normalized copy, and identify whether the path uses ACM or a WAVE Parser/other decoder.
+- The original ACM baseline and opt-in `ACM_STREAMCONVERTF_START` variant now have a manual-only x86 DriverProc comparison workflow. It checks sequential decode and replay-from-byte-zero across all six tags without ACM registration or installation. It has not yet been run; no behavioral result is claimed.
+- `ACMDM_STREAM_RESET` is not a synchronous restart fix. The legacy HMC dispatcher does not implement a decoder-state reset handler for that message.
 
 See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM experiment protocol](../development/ACM-SEEK-EXPERIMENT.md).
 
+## Release and security status
+
+- Published preview: [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1), with three product ZIPs. Its tag is immutable; do not replace assets with binaries built from a newer source commit. The next version is not selected.
+- Issue #10's independent external LGPL/dependency review request was declined and closed. No independent legal opinion or blanket compliance clearance is claimed.
+
 ## Next actions
 
-1. Poll the current-head FFmpeg patch check, Linux runtime, Windows package, and coordinated Windows runs. Record results only after completion.
-2. If the corrected Windows AVI header validator passes, inspect the rest of the package matrix and close any remaining runtime failure rather than weakening checks.
-3. Build the original ACM baseline and opt-in `ACM_STREAMCONVERTF_START` variant in the manual-only workflow; compare sequential decode and replay-from-zero after EOS, then reproduce the actual application's seek call sequence.
-4. Reproduce the user's WAV seek issue with the exact player and unchanged file; compare against a temporary duration-normalized copy. Do not infer a player fix from DirectShow's normalized-copy test.
-5. Keep FFmpeg AVI demuxer seeking separate from DirectShow and ACM. DirectShow remains the current Windows AVI seek test authority.
-6. Update this file only when the verified state or next action changes. Keep detailed failed-run diagnostics in `docs/development/history/`, not appended here.
+1. Finish the coordinated Windows FFmpeg package build in run 51907701620 and verify the queued parallelized run 51909497299.
+2. Run the [manual ACM seek experiment workflow](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/acm-seek-experiment.yml); inspect all six tag results before drawing conclusions about START-reset behavior.
+3. Reproduce WAV seeking in the actual player with the unchanged canonical file and a temporary normalized copy. Capture the actual seek/restart call sequence if the player uses ACM.
+4. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking; DirectShow remains the Windows AVI seek test authority.
+5. Resolve source/tag alignment and obtain explicit approval before any new release or asset replacement.
 
 ## Ownership and operating references
 
-- [Documentation map and classification](../README.md)
+- [Documentation map and classification](../development/README.md)
 - [Branch lifecycle](BRANCH-REGISTER.md)
 - [CI policy and workflow map](CI-OPERATIONS.md)
 - [Build/test commands](LOCAL-TEST-COMMANDS.md)
