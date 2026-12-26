@@ -49,14 +49,15 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 - Published preview: [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1), with three product ZIPs. Its tag is immutable; do not replace assets with binaries built from a newer source commit. The next version is not selected.
 - Issue #10's independent external LGPL/dependency review request was declined and closed. No independent legal opinion or blanket compliance clearance is claimed.
+- The original H. Mutsuki ACM declaration conditions redistribution/reproduction on unmodified contents and does not name an OSI license for the ACM implementation. The attribution notice is not permission to distribute modified derivatives. Obtain appropriate legal review or explicit rights-holder permission before publishing ACM-derived binaries; package validation only checks notice presence.
 
 ## Next actions
 
-1. Review PR #19 and its successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [focused Markdown lint check 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904).
-2. Finish the ACM destination-buffer stress test, then test the exact ACM Manager call pattern and player-side source parser behavior.
-3. Complete unchanged-canonical-WAV DirectShow decode-fidelity tests. Ask for a player retest using original canonical WAVs, not the duration-normalized diagnostic copies. Manual AVI results remain provisional.
-4. Calibrate the experimental tone-content validator on all six decoded fixtures and negative controls before considering a mandatory gate. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking.
-5. Resolve source/tag alignment and obtain explicit approval before any new release or asset replacement.
+1. Review PR #19. The PR body now reflects current evidence, but GitHub reports the branch as diverged/dirty: master is five commits ahead of development. Resolve the base-branch divergence and complete all required PR checks before considering a merge. Do not merge without explicit approval.
+2. Reproduce nonzero seeks in MPC-HC and WMP using the unchanged canonical WAV/AVI fixtures. Capture WAVE Parser byte offsets, duration estimates, ACM START/END flags, and source/destination buffer sizes. Keep parser-duration diagnosis separate from decoder restart and Vorbis preroll.
+3. Complete independent real decoded-audio fidelity calibration for all six tags. The current tone validator's synthetic tests are not a substitute for reference comparisons against independently decoded PCM.
+4. Obtain legal review or explicit rights-holder permission for distribution of modified ACM-derived binaries. The original ACM attribution notice alone does not establish derivative-distribution permission.
+5. Preserve the existing v0.1.1 assets and obtain explicit approval before any new release, tag, or asset replacement.
 
 ## Ownership and operating references
 
