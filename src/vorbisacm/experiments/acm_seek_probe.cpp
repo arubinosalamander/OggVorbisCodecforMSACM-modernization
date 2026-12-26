@@ -160,7 +160,7 @@ static void write_file(const std::string& path, const std::vector<uint8_t>& byte
 
 int main(int argc, char** argv)
 {
-    if (argc != 6)
+    if (argc != 6 && argc != 7)
     {
         std::cerr << "Usage: acm_seek_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> <expect-restart|expect-no-restart>\n";
         return 2;
