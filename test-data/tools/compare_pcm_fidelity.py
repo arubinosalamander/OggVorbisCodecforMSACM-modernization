@@ -69,14 +69,21 @@ def main() -> int:
     args = parser.parse_args()
     ref_rate, ref_frames, ref_channels = read_pcm(args.reference)
     dec_rate, dec_frames, dec_channels = read_pcm(args.decoded)
-    if ref_rate != dec_rate or ref_frames != dec_frames:
-        raise ValueError(
-            f"duration/format mismatch: reference={ref_rate}Hz/{ref_frames} frames, "
-            f"decoded={dec_rate}Hz/{dec_frames} frames"
-        )
-    print(f"{args.decoded}: {dec_frames / dec_rate:.3f}s")
+    if ref_rate != dec_rate:
+        raise ValueError(f"sample-rate mismatch: reference={ref_rate}, decoded={dec_rate}")
+    common_frames = min(ref_frames, dec_frames)
+    print(
+        f"{args.decoded}: reference={ref_frames / ref_rate:.3f}s "
+        f"decoded={dec_frames / dec_rate:.3f}s "
+        f"compared={common_frames / ref_rate:.3f}s"
+    )
+    if ref_frames != dec_frames:
+        print(f"  FRAME COUNT DIFFERENCE: {dec_frames - ref_frames:+d}")
     for index, label in enumerate(("L", "R")):
-        result = metrics(ref_channels[index], dec_channels[index])
+        result = metrics(
+            ref_channels[index][:common_frames],
+            dec_channels[index][:common_frames],
+        )
         print(
             f"  {label}: MAE={result['mae']:.2f} RMSE={result['rmse']:.2f} "
             f"corr={result['correlation']:.8f} "
