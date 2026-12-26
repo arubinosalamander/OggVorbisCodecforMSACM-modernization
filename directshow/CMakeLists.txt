@@ -65,7 +65,7 @@ if(BUILD_TESTING)
   target_include_directories(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
   target_link_libraries(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
   # All components consume the same immutable corpus from test-data.
-  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data")
+  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi")
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")

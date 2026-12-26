@@ -139,7 +139,7 @@ def main() -> int:
     p.add_argument("--write-manifest", action="store_true")
     args = p.parse_args()
     root = Path(args.root)
-    wav_path = root / "input.wav"
+    wav_path = root / "wav" / "input.wav"
     with wave.open(str(wav_path), "rb") as wav:
         info = {"channels": wav.getnchannels(), "sample_width": wav.getsampwidth(),
                 "sample_rate": wav.getframerate(), "frames": wav.getnframes()}
@@ -151,9 +151,9 @@ def main() -> int:
     report = {"schema": 2, "wav": {**info, "bytes": wav_path.stat().st_size},
               "compressed_wav": {}, "avi": {}, "sha256": {}}
     for tag in TAGS:
-        wave_path = root / f"ovcm-{tag}.wav"
+        wave_path = root / "wav" / f"ovcm-{tag}.wav"
         report["compressed_wav"][tag] = inspect_compressed_wave(wave_path, int(tag, 16))
-        path = root / f"ovcm-{tag}.avi"
+        path = root / "avi" / f"ovcm-{tag}.avi"
         report["avi"][tag] = inspect_avi(path, int(tag, 16))
     video_hashes = {item["video_sha256"] for item in report["avi"].values()}
     audio_formats = {(item["channels"], item["sample_rate"], item["bits_per_sample"]) for item in report["avi"].values()}
@@ -165,7 +165,7 @@ def main() -> int:
     if max(durations) - min(durations) > 0.05:
         raise ValueError(f"six AVI durations are not aligned: {durations}")
     for path in [wav_path, *(root / f"ovcm-{tag}.wav" for tag in TAGS), *(root / f"ovcm-{tag}.avi" for tag in TAGS)]:
-        report["sha256"][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        report["sha256"][path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest = root / "manifest.json"
     if args.write_manifest:
         manifest.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

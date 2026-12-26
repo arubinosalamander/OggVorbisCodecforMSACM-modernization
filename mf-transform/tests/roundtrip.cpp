@@ -136,10 +136,10 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
 
 int main() {
  try {
-  for (const auto& fixture : {std::pair<uint16_t,const char*>{0x674f,"test-data/ovcm-674f.avi"},
-       {0x6750,"test-data/ovcm-6750.avi"}, {0x6751,"test-data/ovcm-6751.avi"},
-       {0x676f,"test-data/ovcm-676f.avi"}, {0x6770,"test-data/ovcm-6770.avi"},
-       {0x6771,"test-data/ovcm-6771.avi"}}) avi_fixture_test(fixture.first,fixture.second);
+  for (const auto& fixture : {std::pair<uint16_t,const char*>{0x674f,"test-data/avi/ovcm-674f.avi"},
+       {0x6750,"test-data/avi/ovcm-6750.avi"}, {0x6751,"test-data/avi/ovcm-6751.avi"},
+       {0x676f,"test-data/avi/ovcm-676f.avi"}, {0x6770,"test-data/avi/ovcm-6770.avi"},
+       {0x6771,"test-data/avi/ovcm-6771.avi"}}) avi_fixture_test(fixture.first,fixture.second);
   {
    Bytes legacy=decoder_headers(*find_mode(0x6771),22050,1,21000,
                                 make_extra(*find_mode(0x6771),22050,1,21000).data(),8);

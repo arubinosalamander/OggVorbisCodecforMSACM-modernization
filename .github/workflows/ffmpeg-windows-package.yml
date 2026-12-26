@@ -126,7 +126,7 @@ jobs:
           } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" ovcm-ffmpeg-test/
           done
-          cp test-data/input.wav test-data/ovcm-*.avi ovcm-ffmpeg-test/
+          cp test-data/wav/input.wav test-data/avi/ovcm-*.avi ovcm-ffmpeg-test/
           cp ffmpeg/README.md ovcm-ffmpeg-test/OVCM-README.md
           cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md ovcm-ffmpeg-test/WINDOWS-LIVE-PLAYBACK-TEST.txt
           # Preserve all licenses required by the bundled project, codec libraries, and FFmpeg.
@@ -230,10 +230,10 @@ jobs:
               python compare_seek.py "fixture-decoded-$name.wav" "fixture-seek-$name-$seek_at.wav" "$seek_at" 0.20
             done
           done
-          cp ../test-data/input.wav input.wav
+          cp ../test-data/wav/input.wav input.wav
           # Decode the six committed compressed-WAVE fixtures independently of this job's encoder output.
           for name in 674f 6750 6751 676f 6770 6771; do
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "../test-data/ovcm-$name.wav" -c:a pcm_s16le "shared-wav-decoded-$name.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "../test-data/wav/ovcm-$name.wav" -c:a pcm_s16le "shared-wav-decoded-$name.wav"
             python ../test-data/tools/validate_pcm_output.py "shared-wav-decoded-$name.wav"
           done
           # Exercise all six legacy WAVE tags, WAV/AVI round trips and WAV seek.

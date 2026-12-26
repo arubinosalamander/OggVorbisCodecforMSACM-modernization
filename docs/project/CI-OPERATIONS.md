@@ -21,11 +21,11 @@ This document defines the current operating policy for the workflows on `develop
 
 ## Canonical test-data policy
 
-- Intended shared corpus: a deterministic PCM WAV encode source, six tagged AVI decode fixtures, and dedicated compressed-WAVE decode fixtures for all six tags. All consumers must read committed inputs unchanged. Current tree is incomplete: only legacy `OVCM.AVI` plus generator/validator scripts exist; the PCM WAV and six new AVIs are not yet committed.
+- Canonical shared corpus: `wav/input.wav`, six compressed WAVE fixtures under `wav/`, six tagged video+audio AVI fixtures under `avi/`, and `manifest.json`. The corpus is committed; do not describe the tree as containing only legacy `OVCM.AVI`. All consumers read these committed inputs unchanged.
 - DirectShow validation must not depend on a generated FFmpeg artifact or an FFmpeg build succeeding.
 - Corpus validation is separate from component output validation. Run it when `test-data/**` changes and during the explicit refresh operation; do not run it before every ordinary component test.
 - Each component remains responsible for validating its own generated output. Do not fold component-output checks into the input-corpus validator.
-- Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses pinned FFmpeg as an authoring tool. It must generate and validate PCM encode input, six compressed-WAVE decode inputs, and six video+audio AVI fixtures; write a manifest; commit the complete corpus; then start a fresh full consumer-validation run. Do not treat the current WAV/AVI-only workflow as complete until the WAVE decoder fixtures and reference/quality checks are implemented.
+- Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses pinned FFmpeg as an authoring tool. It must generate and validate PCM encode input, six compressed-WAVE decode inputs, and six video+audio AVI fixtures in `avi/` and compressed WAVE fixtures in `wav/`; write a manifest with corpus-relative paths; commit the complete corpus; then start a fresh full consumer-validation run. Do not treat the current WAV/AVI-only workflow as complete until the WAVE decoder fixtures and reference/quality checks are implemented.
 - Never modify checked-in test inputs during ordinary component tests. Never delete the previous corpus until the replacement has passed corpus validation.
 
 ## Change scope and retention

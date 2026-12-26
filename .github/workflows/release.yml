@@ -228,7 +228,7 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Resolve-Path build-mf/Release/vorbis.exe).Path
-          $input = (Resolve-Path test-data/input.wav).Path
+          $input = (Resolve-Path test-data/wav/input.wav).Path
           $modes = @(
             @{ Tag = '674f'; Mode = '1' },
             @{ Tag = '6750'; Mode = '2' },
@@ -246,7 +246,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "MFT/CLI round-trip decode failed: $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $decoded
             $fixtureDecoded = "mft-shared-fixture-$($item.Tag).wav"
-            & $exe -d -i "test-data/ovcm-$($item.Tag).wav" -o $fixtureDecoded
+            & $exe -d -i "test-data/wav/ovcm-$($item.Tag).wav" -o $fixtureDecoded
             if ($LASTEXITCODE -ne 0) { throw "MFT/CLI canonical WAVE decode failed: $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $fixtureDecoded
           }
@@ -619,14 +619,14 @@ jobs:
           env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -demuxers | grep -E " ogg "
           # Shared canonical corpus: decode all six compressed WAVE and AVI tags, then encode the PCM source.
           for tag in 674f 6750 6751 676f 6770 6771; do
-            wave_input="$GITHUB_WORKSPACE/test-data/ovcm-$tag.wav"
+            wave_input="$GITHUB_WORKSPACE/test-data/wav/ovcm-$tag.wav"
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$wave_input" -c:a pcm_s16le "decoded-wave-$tag.wav"
             python "$GITHUB_WORKSPACE/test-data/tools/validate_pcm_output.py" "decoded-wave-$tag.wav"
-            input="$GITHUB_WORKSPACE/test-data/ovcm-$tag.avi"
+            input="$GITHUB_WORKSPACE/test-data/avi/ovcm-$tag.avi"
             env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$input" | grep -i ovcm
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-avi-$tag.wav"
             test -s "decoded-avi-$tag.wav"
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
+            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/wav/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
             test -s "encoded-$tag.wav"
           done
           # Exercise the ffplay decode/render path with SDL's headless audio backend.
@@ -724,12 +724,12 @@ jobs:
         shell: pwsh
         run: |
           Expand-Archive -Path ffmpeg-package/vorbis-ffmpeg-x64.zip -DestinationPath ffmpeg-package/extracted
-          python test-data/tools/generate_test_data.py test-data/input.wav
+          python test-data/tools/generate_test_data.py test-data/wav/input.wav
           if ($LASTEXITCODE -ne 0) { throw "Canonical PCM WAV generation failed" }
           $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
-            $waveOutput = "test-data/ovcm-$tag.wav"
-            & $ffmpeg -y -v error -i test-data/input.wav -map 0:a:0 -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $waveOutput
+            $waveOutput = "test-data/wav/ovcm-$tag.wav"
+            & $ffmpeg -y -v error -i test-data/wav/input.wav -map 0:a:0 -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $waveOutput
             if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE generation failed for $tag" }
             python ffmpeg/tests/check_wave_header.py $waveOutput "0x$tag"
             if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE header validation failed for $tag" }
@@ -737,8 +737,8 @@ jobs:
           python directshow/tests/make_moving_video_avi.py moving-video.avi
           if ($LASTEXITCODE -ne 0) { throw "Moving video generation failed" }
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
-            $output = "test-data/ovcm-$tag.avi"
-            & $ffmpeg -y -v error -i moving-video.avi -i test-data/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
+            $output = "test-data/avi/ovcm-$tag.avi"
+            & $ffmpeg -y -v error -i moving-video.avi -i test-data/wav/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
             if ($LASTEXITCODE -ne 0) { throw "AVI generation failed for $tag" }
             python directshow/tests/avi_blockalign_experiment.py $output
             if ($LASTEXITCODE -ne 0) { throw "Canonical AVI byte-clock preparation failed for $tag" }

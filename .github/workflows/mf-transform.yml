@@ -43,13 +43,13 @@ jobs:
           foreach ($item in $modes) {
             $encoded = "cli-encoded-$($item.Tag).wav"
             $decoded = "cli-roundtrip-$($item.Tag).wav"
-            & $exe -e -i test-data/input.wav -o $encoded -m $item.Mode -q 5
+            & $exe -e -i test-data/wav/input.wav -o $encoded -m $item.Mode -q 5
             if ($LASTEXITCODE -ne 0) { throw "CLI encode failed for $($item.Tag)" }
             & $exe -d -i $encoded -o $decoded
             if ($LASTEXITCODE -ne 0) { throw "CLI round-trip decode failed for $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $decoded
             $fixtureOutput = "cli-fixture-decoded-$($item.Tag).wav"
-            & $exe -d -i "test-data/ovcm-$($item.Tag).wav" -o $fixtureOutput
+            & $exe -d -i "test-data/wav/ovcm-$($item.Tag).wav" -o $fixtureOutput
             if ($LASTEXITCODE -ne 0) { throw "CLI canonical WAVE decode failed for $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $fixtureOutput
           }

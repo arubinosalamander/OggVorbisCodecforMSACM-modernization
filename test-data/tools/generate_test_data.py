@@ -9,7 +9,7 @@ from pathlib import Path
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", nargs="?", default="test-data/input.wav")
+    parser.add_argument("output", nargs="?", default="test-data/wav/input.wav")
     parser.add_argument("--seconds", type=int, default=12)
     parser.add_argument("--sample-rate", type=int, default=44100)
     args = parser.parse_args()

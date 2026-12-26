@@ -18,9 +18,9 @@ Important distinction: tag-triggered Actions run [51819162477](https://github.co
 
 ## Latest PR #19 validation snapshot — 2026-12-26
 
-The current `development` HEAD at the time of this update is `6c9795634b4da4b0b09f1f1890d147578773df54`. PR #19 remains open and unmerged. The earlier Linux FFmpeg runtime run [51837813137](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837813137) failed after the FFmpeg build and codec registration checks because `test-data/input.wav` was absent. The coordinated Windows run [51837813069](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837813069) was cancelled before producing job results. The first marker-triggered corpus-generation attempt [51839572978](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51839572978) was also cancelled by later branch updates before jobs produced results. The marker-triggered coordinator run [51839782024](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51839782024) was cancelled by subsequent development-branch updates before producing job results. A new marker-triggered coordinator run [51840005710](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51840005710) is pending with no job records yet. The current generation implementation has not yet completed an Actions run. No green full validation exists for the current branch.
+The earlier PR #19 validation snapshot below is historical. The canonical corpus has since been generated and committed; current validation runs and their results are recorded in the current handoff section above.
 
-The committed `test-data/` still contains only the old `OVCM.AVI`, documentation, and generator/validator scripts. The new maintenance path is implemented to generate the deterministic PCM encode source, six compressed-WAVE decode fixtures, and six tagged video+audio AVIs; the corpus validator checks compressed-WAVE tags/payload signatures and includes every fixture in the SHA-256 manifest. FFmpeg Linux/Windows and MFT/CLI workflows now include decode tests against the six committed compressed-WAVE fixtures. These are implementation changes only: the binary corpus has not yet been generated or committed. The common PCM output checker currently verifies format, duration, and non-silence; an independent decoded-audio fidelity/reference gate remains outstanding. Keep the old AVI until a replacement corpus has passed validation and all consumers.
+The canonical corpus is committed as `wav/input.wav`, six compressed WAV fixtures under `wav/`, six AVI fixtures under `avi/`, and `manifest.json`. The old single-file `OVCM.AVI` is not part of the canonical corpus. The independent decoded-audio fidelity/reference gate remains outstanding.
 
 ## Repository documentation reorganization — 2026-12-26
 
@@ -39,7 +39,7 @@ The user-supplied original ACM binary is preserved in the current source tree at
 
 The license inventory records that the root `LICENSE`, `src/libogg/COPYING`, `src/libvorbis/COPYING`, and `legacy/COPYING.txt` contain the same Xiphophorus license text. This is not a blanket license declaration for every repository file. The original ACM author's separate declaration remains documented independently.
 
-The shared WAV/AVI corpus generation is still pending. No new media files are committed yet; the legacy `test-data/OVCM.AVI` must remain until the replacement corpus is generated and validated.
+The shared WAV/AVI corpus is committed under `test-data/wav/` and `test-data/avi/`; remaining work is consumer validation and independent fidelity checks.
 
 ## Original codec attribution correction — 2026-12-26
 

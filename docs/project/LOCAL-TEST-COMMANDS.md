@@ -93,14 +93,14 @@ cmake --build build-dshow --config Release
 ctest --test-dir build-dshow -C Release --output-on-failure
 ```
 
-DirectShow の6タグ graph / A/V sync test は、共通 corpus の `test-data/ovcm-674f.avi` など6ファイルを直接使用します。FFmpeg のビルドや fixture 生成は不要です。
+DirectShow の6タグ graph / A/V sync test は、共通 corpus の `test-data/avi/ovcm-674f.avi` など6ファイルを直接使用します。FFmpeg のビルドや fixture 生成は不要です。
 
 ```powershell
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(674f|6750|6751|676f|6770|6771)"
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(674f|6750|6751|676f|6770|6771)"
 ```
 
-共通入力 WAV は `test-data/input.wav` です。MFT/CLI と FFmpeg はこれを encode source として使い、`test-data/ovcm-674f.wav` など6つの圧縮WAVE fixtureを decoder input として使います。AVI 6ファイルは各タグの AVI demux / seek / playback regression に共用します。デコード出力は component test 内で検査し、PCM形式・長さ・非無音を確認する共通補助スクリプトは `python test-data/tools/validate_pcm_output.py decoded.wav` です。source corpus validator は corpus 更新時だけ実行します。
+共通入力 WAV は `test-data/wav/input.wav` です。MFT/CLI と FFmpeg はこれを encode source として使い、`test-data/wav/ovcm-674f.wav` など6つの圧縮WAVE fixtureを decoder input として使います。AVI 6ファイルは各タグの AVI demux / seek / playback regression に共用します。デコード出力は component test 内で検査し、PCM形式・長さ・非無音を確認する共通補助スクリプトは `python test-data/tools/validate_pcm_output.py decoded.wav` です。source corpus validator は corpus 更新時だけ実行します。
 
 COM 登録が必要な graph test は、管理者権限の 64-bit PowerShell で実行します。登録解除も必ず行ってください。
 
@@ -163,7 +163,7 @@ CI が生成する portable package の展開先で実行します。DLL を exe
 .\ffmpeg.exe -hide_banner -codecs | findstr /i ovcm
 .\ffprobe.exe -hide_banner -formats
 foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
-  .\ffmpeg.exe -v error -i "..\test-data\ovcm-$tag.avi" -map 0:a:0 -c:a pcm_s16le "decoded-$tag.wav"
+  .\ffmpeg.exe -v error -i "..\test-data\avi\ovcm-$tag.avi" -map 0:a:0 -c:a pcm_s16le "decoded-$tag.wav"
   if ($LASTEXITCODE -ne 0) { throw "Canonical AVI decode failed: $tag" }
 }
 ```
@@ -186,11 +186,11 @@ foreach ($tag in $tags) {
 FFplay の実音声出力 (SDL2 が使用可能な Windows audio backend を選択):
 
 ```powershell
-.\ffplay.exe -i ..\test-data\ovcm-674f.avi
+.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
 $env:SDL_AUDIODRIVER = 'wasapi'
-.\ffplay.exe -i ..\test-data\ovcm-674f.avi
+.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
 $env:SDL_AUDIODRIVER = 'directsound'
-.\ffplay.exe -i ..\test-data\ovcm-674f.avi
+.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
 Remove-Item Env:SDL_AUDIODRIVER -ErrorAction SilentlyContinue
 ```
 
