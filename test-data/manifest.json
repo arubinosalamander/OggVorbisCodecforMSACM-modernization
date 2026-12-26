@@ -63,7 +63,7 @@
       "channels": 2,
       "sample_rate": 44100,
       "bits_per_sample": 16,
-      "duration_seconds": 12.05,
+      "duration_seconds": 12.051,
       "audio_chunks": 519,
       "video_frames": 300,
       "video_sha256": "44675747b0ea3063f40546c581146568d1a234fe32883db9c13c3f2702a1c3d5",
@@ -139,11 +139,11 @@
     "wav/ovcm-676f.wav": "b427c5fc5854f7ae6b390807e8e49704ae494ec5f34ab29d1b67721326d327e1",
     "wav/ovcm-6770.wav": "46a0bae68a106ab0c0fc7481497e24d65962de776323fb010d35150caf2411e9",
     "wav/ovcm-6771.wav": "b411984906e64bf1ab5e2eaa931f012e6b9378c50bed8dbb864716ed4de1e722",
-    "avi/ovcm-674f.avi": "a09133c90472f6c1f2958785da20d2fe25c147c5aa1f7cd7af4aa7a3f1cc7351",
-    "avi/ovcm-6750.avi": "838911b7503ad8a32609ba7513d21824e77d986bf600b04c36ed7fa40f47f846",
-    "avi/ovcm-6751.avi": "c01f09cf1cf6bc6a9d6d886e76980af84e1e71c690bf1f9a6f0dfc62211bdf32",
-    "avi/ovcm-676f.avi": "8708253a64d059dc25d3488ef2bb36b0a5e3ff323e5a2d5fde635309e8b9cce2",
-    "avi/ovcm-6770.avi": "f9a76bde7a6191c5d97a2a2024e5d0205b86fad70233b5bb5620771333824a00",
-    "avi/ovcm-6771.avi": "c5a9458a8904cab534cfaebe4c90f48a1116fe293a6ece737c8f181293750366"
+    "avi/ovcm-674f.avi": "b0077e4affe6429d72fda55fa8971ddf2794fb1b2f07058017ed09f029a1ac71",
+    "avi/ovcm-6750.avi": "69f9147b1b8cb838ed6c9295951fa9981eca31ca11f67029f58d6006434858a7",
+    "avi/ovcm-6751.avi": "a652a10fec8cb484366a3a4fd71b6c97d7db103961965e4d7770cb4b1a614315",
+    "avi/ovcm-676f.avi": "102d56175ab8e81d8b9270040c6f5566a122a3b9fd08bc3bffd08683797a12cc",
+    "avi/ovcm-6770.avi": "b29d94df7008aaa6fd2b13b4f6f732b77286a4ec0a6749f046d68c3c0277b9af",
+    "avi/ovcm-6771.avi": "e323d3dc2d95ada6557e24003f3bbc43e966103c540f72820f95d639ac3ac34f"
   }
 }
