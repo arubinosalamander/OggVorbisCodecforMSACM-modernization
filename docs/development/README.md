@@ -29,7 +29,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs and dated evidence |
-| `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
+| `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.\n| `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
 | `../../SECURITY.md` and `../legal/` | SEC | Vulnerability handling and license/attribution scope |
 | Component `README.md` files | USR / DES | Component-specific build, usage and stable interfaces |
 
