@@ -4,13 +4,11 @@ on:
   push:
     branches: [master, development]
     paths:
-      - '.github/workflows/ffmpeg-fate.yml'
       - 'ffmpeg/patches/n9.1/**'
       - 'ffmpeg/bridge/**'
   pull_request:
     branches: [master]
     paths:
-      - '.github/workflows/ffmpeg-fate.yml'
       - 'ffmpeg/patches/n9.1/**'
       - 'ffmpeg/bridge/**'
   workflow_dispatch:
