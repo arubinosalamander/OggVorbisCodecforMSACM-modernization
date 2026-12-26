@@ -413,6 +413,10 @@ jobs:
             architecture = "Windows x64"
             runtime = "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
             baseclasses_commit = "434f6002bdf9cf9829406c3ff2b33387982d6168"
+            decoder_variants = @(
+              @{ dll = "vorbis_dshow.dll"; clsid = "8c6c71a1-9c7b-4f2a-915d-366a2f704311"; mode = "baseline" },
+              @{ dll = "vorbis_dshow_asc_s.dll"; clsid = "6d4a2f91-3b87-4e12-a56c-718e229d40b3"; mode = "ASC_S" }
+            )
           } | ConvertTo-Json | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
           Compress-Archive -Path "$stage/*" -DestinationPath vorbis-directshow-x64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
