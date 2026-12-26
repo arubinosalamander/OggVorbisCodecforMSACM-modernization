@@ -17,3 +17,6 @@ src/vorbisacm/vorbis.exe
 
 # Local-only reference binaries and manual test inputs
 .local/
+
+src/vorbisacm/ReleaseStartReset/
+src/vorbisacm/experiments/artifacts/
