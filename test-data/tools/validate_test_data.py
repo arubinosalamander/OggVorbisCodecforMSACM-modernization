@@ -23,7 +23,7 @@ def iter_chunks(data: bytes, start: int, end: int):
     if pos != end and pos + 1 != end:
         raise ValueError(f"invalid RIFF padding at {pos}, expected {end}")
 
-def validate_ogg_stream(data: bytes, label: str) -> dict:
+def validate_ogg_stream(data: bytes, label: str, allow_initial_non_bos: bool = False) -> dict:
     """Validate Ogg page boundaries, CRCs, and each multiplexed logical stream."""
     pos = 0
     streams = {}
@@ -56,9 +56,9 @@ def validate_ogg_stream(data: bytes, label: str) -> dict:
 
         state = streams.get(serial)
         if state is None:
-            if not flags & 0x02:
+            if not flags & 0x02 and not allow_initial_non_bos:
                 raise ValueError(f"{label}: logical stream {serial} does not begin with BOS")
-            state = {"next_sequence": 0, "granule": -1, "open": True, "pages": 0}
+            state = {"next_sequence": sequence, "granule": -1, "open": True, "pages": 0}
             streams[serial] = state
         elif not state["open"]:
             raise ValueError(f"{label}: page follows EOS for logical stream {serial}")
@@ -196,8 +196,8 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: unexpected WAVEFORMATEX extra data size {cb}")
     if len(payload) < 64 or payload[:4] != b"OggS":
         raise ValueError(f"{path}: compressed WAVE data does not begin with an Ogg page")
-    ogg_data = fmt[26:] + payload if tag in (0x6750, 0x6770) else payload
-    validate_ogg_stream(ogg_data, f"{path}: compressed WAVE Ogg stream")
+    validate_ogg_stream(payload, f"{path}: compressed WAVE Ogg stream",
+                         allow_initial_non_bos=tag in (0x6750, 0x6770))
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "compressed_bytes": len(payload), "bytes": len(data)}
 
