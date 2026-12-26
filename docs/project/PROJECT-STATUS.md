@@ -28,6 +28,8 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - Experimental spectral-content validator and synthetic self-tests added under `test-data/tools/`; real six-tag decoded-output calibration is still unverified. [Self-test run 51915524031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915524031) passed synthetic self-tests (not real decoded-output calibration).
 
+- A non-destructive WAV seek diagnostic copy generator and artifact workflow were added. [Initial run](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915766858) failed during action resolution; the upload action reference was corrected in 06076c2. Verify the replacement run before distributing the kit. The copies change only the nominal average byte rate, not the compressed payload or canonical corpus.
+
 ## WAV seeking diagnosis
 
 - Non-plus canonical tags `0x674f`, `0x6750`, and `0x6751` retain legacy `nAvgBytesPerSec=56,250`, while their compressed data implies about 2.95–3.01 seconds and their `fact` chunks indicate 12 seconds. Windows WAVE Parser therefore estimates an incorrect duration/time-to-byte mapping.
