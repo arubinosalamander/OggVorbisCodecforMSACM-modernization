@@ -87,14 +87,12 @@ for name, p, size in list(chunks(12, end)):
         tag, channels, rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", data, f)
         assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
         assert avg > 0
-        strip_headers = False
         scale, stream_rate, _, length, _, _, _ = struct.unpack_from("<IIIIIII", data, h+20)
         assert scale > 0 and stream_rate > 0 and length > 0
         packet_scale = 1000
         packet_rate = round(packet_count * packet_scale * stream_rate / (length * scale))
         assert packet_rate > 0
         before = struct.unpack_from("<IIIIIII", data, h+20)
-        removed_index_entries = 0
         struct.pack_into("<H", data, f+12, 1)
         struct.pack_into("<IIII", data, h+20, packet_scale, packet_rate, 0, packet_count)
         struct.pack_into("<I", data, h+44, 0)
