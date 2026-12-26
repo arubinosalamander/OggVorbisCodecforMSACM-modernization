@@ -227,6 +227,8 @@ jobs:
           for name in 674f 6750 6751 676f 6770 6771; do
             avi="ovcm-$name.avi"
             baseline="fixture-decoded-$name.wav"
+            wavout="shared-wav-decoded-$name.wav"
+            check "AVI $name canonical WAV reference exists" test -s "$wavout"
             check "AVI $name full decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$avi" -map 0:a:0 -c:a pcm_s16le "$baseline"
             check "AVI $name decoded output exists" test -s "$baseline"
             check "AVI $name decoded PCM validation" python ../test-data/tools/validate_pcm_output.py "$baseline"
