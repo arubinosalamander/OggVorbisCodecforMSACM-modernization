@@ -62,13 +62,13 @@ assert len(movi_audio) == len(audio_entries), (len(movi_audio), len(audio_entrie
 for movi_entry, index_entry in zip(movi_audio, audio_entries):
     assert movi_entry[1] == index_entry[1] and movi_entry[2] == index_entry[3], (movi_entry, index_entry)
 
-# The first two Mode-1 Ogg chunks are duplicate Vorbis setup headers. The
-# DirectShow decoder already reconstructs those headers from WAVEFORMATEX.
-# Remove them from the indexed audio stream (keep their bytes as JUNK chunks)
-# so AVI Splitter does not spend segment time on data that produces no PCM.
+# Keep every audio page indexed. Mode 1 needs its identification/comment/setup
+# pages in-band; Mode 2 carries them in WAVEFORMATEX; Mode 3 reconstructs them
+# from the original WAVEFORMATEX average byte rate. The first two packets in
+# some Mode 2/3 AVIs are pseudo-CBR padding pages and are ignored by the decoder.
 header_entries = audio_entries[:2]
 header_bytes = sum(entry[3] for entry in header_entries)
-timed_audio_bytes = audio_bytes - header_bytes
+timed_audio_bytes = audio_bytes
 assert timed_audio_bytes > 0
 
 found = 0
@@ -87,39 +87,19 @@ for name, p, size in list(chunks(12, end)):
         tag, channels, rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", data, f)
         assert tag in (0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771)
         assert avg > 0
-        strip_headers = tag == 0x674f
+        strip_headers = False
         scale, stream_rate, _, length, _, _, _ = struct.unpack_from("<IIIIIII", data, h+20)
         assert scale > 0 and stream_rate > 0 and length > 0
         byte_rate = round(timed_audio_bytes * stream_rate / (length * scale))
         assert byte_rate > 0
         before = struct.unpack_from("<IIIIIII", data, h+20)
         removed_index_entries = 0
-        if strip_headers:
-            for movi_entry, index_entry in zip(movi_audio[:2], header_entries):
-                chunk_offset, chunk_id, chunk_size = movi_entry
-                index_offset, index_id, _, index_size = index_entry
-                assert chunk_size == index_size and chunk_id == index_id
-                assert data[chunk_offset+8:chunk_offset+12] == b"OggS"
-                data[chunk_offset:chunk_offset+4] = b"JUNK"
-            # Drop the corresponding idx1 entries. They are at the end of the
-            # RIFF file, so remaining movi-relative offsets stay valid.
-            removed_index_offsets = {entry[0] for entry in header_entries}
-            new_index = bytearray()
-            for offset in range(idx1_payload, idx1_payload+idx1_size, 16):
-                if offset not in removed_index_offsets:
-                    new_index.extend(data[offset:offset+16])
-            assert len(new_index) == idx1_size - 32
-            data[idx1_payload:idx1_payload+idx1_size] = new_index
-            struct.pack_into("<I", data, idx1_payload-4, len(new_index))
-            struct.pack_into("<I", data, 4, struct.unpack_from("<I", data, 4)[0] - 32)
-            removed_index_entries = 2
         struct.pack_into("<H", data, f+12, 1)
-        struct.pack_into("<I", data, f+8, byte_rate)
         struct.pack_into("<II", data, h+20, 1, byte_rate)
         struct.pack_into("<I", data, h+32, timed_audio_bytes)
         struct.pack_into("<I", data, h+44, 0)
         after = struct.unpack_from("<IIIIIII", data, h+20)
-        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} header_bytes={header_bytes} stripped_mode1_headers={strip_headers} removed_index_entries={removed_index_entries} timed_audio_bytes={timed_audio_bytes} byte_rate={byte_rate} strh={before}->{after}", flush=True)
+        print(f"{path}: tag={tag:04x} align={align}->1 audio_bytes={audio_bytes} preserved_header_bytes={header_bytes} timed_audio_bytes={timed_audio_bytes} format_avg_bytes_per_sec={avg} avi_byte_clock={byte_rate} strh={before}->{after}", flush=True)
         found += 1
 assert found == 1, f"Expected one audio stream, found {found}"
 path.write_bytes(data)
