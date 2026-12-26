@@ -19,6 +19,7 @@ on:
       - 'src/libogg/**'
       - 'src/libvorbis/**'
       - 'test-data/**'
+      - '!test-data/README.md'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
   pull_request:
     branches: [master]
