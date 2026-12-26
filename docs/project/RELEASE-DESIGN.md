@@ -41,7 +41,7 @@ Component-aware branch CI may skip unaffected products; release-tag qualificatio
 - Record toolchain identity, source revision, dependency versions, and bundled runtime DLL ownership/licenses in manifests.
 - FFmpeg upstream is pinned to immutable n9.1 commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`. The package must include the corresponding source with the exact OVCM patch, the patch itself, configure recipe/log, and dependency license inventory.
 - FFmpeg package validation must run without MSYS2 runtime directories on PATH and confirm the actual PE imports are satisfied by shipped DLLs.
-- Do not claim legal approval from build success. License scope, original ACM attribution, bundled dependency notices, and LGPL obligations require separate review.
+- Do not claim legal approval from build success. License scope, original ACM attribution, bundled dependency notices, and LGPL obligations must be documented accurately. The request for independent external review in issue #10 was declined and closed; no independent legal opinion or blanket compliance conclusion is claimed. If qualified legal sign-off becomes a release requirement, obtain explicit approval to reopen that work.
 
 ## Qualification gates
 
