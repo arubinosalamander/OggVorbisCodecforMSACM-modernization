@@ -122,7 +122,7 @@ if(BUILD_TESTING)
       PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
   endforeach()
 
-  # Run the same six-tag AVI/WAVE matrices against the separately registered
+  # The ASC_S executable is compiled with its own CLSID; run the same six-tag AVI/WAVE matrices against the separately registered
   # ASC_S decoder, not merely against the baseline CLSID.
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_asc_s_${tag}
