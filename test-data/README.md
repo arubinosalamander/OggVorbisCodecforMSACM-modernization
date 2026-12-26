@@ -31,6 +31,15 @@ This is a legacy metadata limitation, not a decoder-state reset issue. `ACMDM_ST
 
 The thresholds are provisional. The self-test covers synthetic expected tones and silence; it does not establish results on real lossy decodes. Before making this a release gate, run it on all six independently decoded fixtures, inspect the measured values, and calibrate thresholds against known-good and deliberately damaged outputs. The source generator defines the expected frequencies; this check is not an independent codec reference.
 
+## Decode fidelity diagnostics
+
+The Linux FFmpeg runtime workflow runs two non-gating diagnostics on full sequential decodes:
+
+- `check_tone_fidelity.py` checks the known left/right tone content and cross-channel leakage.
+- `compare_pcm_fidelity.py` reports MAE, RMSE, correlation, RMS levels, and frame-count differences against `wav/input.wav`.
+
+These reports do not replace independent listening tests and are not release gates. The ACM experiment uses `raw_pcm16_to_wav.py` to wrap raw DriverProc output before running the same PCM comparison. Keep these diagnostics separate from random-access seek correctness.
+
 ## Regenerating the corpus
 
 Only use the explicit maintenance operation when intentionally replacing canonical inputs:
