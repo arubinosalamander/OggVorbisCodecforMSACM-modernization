@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - 'src/vorbisacm/experiments/**'
+      - 'src/hmc/**'
       - 'test-data/tools/compare_pcm_fidelity.py'
       - 'test-data/tools/raw_pcm16_to_wav.py'
       - 'test-data/wav/**'
