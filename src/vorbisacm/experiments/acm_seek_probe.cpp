@@ -1,0 +1,231 @@
+#include <windows.h>
+#include <mmreg.h>
+#include <msacm.h>
+#include <msacmdrv.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using DriverProcFn = LRESULT(WINAPI*)(DWORD, HDRVR, UINT, LPARAM, LPARAM);
+
+struct WaveInput {
+    std::vector<uint8_t> format;
+    std::vector<uint8_t> data;
+};
+
+static uint32_t read_u32(const uint8_t* p)
+{
+    return uint32_t(p[0]) | (uint32_t(p[1]) << 8) |
+           (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
+}
+
+static WaveInput read_wave(const std::string& path)
+{
+    std::ifstream file(path.c_str(), std::ios::binary);
+    if (!file)
+        throw std::runtime_error("cannot open WAV: " + path);
+
+    std::vector<uint8_t> bytes(
+        (std::istreambuf_iterator<char>(file)),
+        std::istreambuf_iterator<char>());
+
+    if (bytes.size() < 12 || std::string(reinterpret_cast<const char*>(bytes.data()), 4) != "RIFF" ||
+        std::string(reinterpret_cast<const char*>(bytes.data() + 8), 4) != "WAVE")
+        throw std::runtime_error("not a RIFF/WAVE file: " + path);
+
+    const size_t riff_end = std::min<size_t>(bytes.size(), size_t(read_u32(bytes.data() + 4)) + 8);
+    WaveInput wave;
+    size_t pos = 12;
+    while (pos + 8 <= riff_end) {
+        const uint8_t* name = bytes.data() + pos;
+        const uint32_t size = read_u32(bytes.data() + pos + 4);
+        const size_t payload = pos + 8;
+        if (size > riff_end - payload)
+            throw std::runtime_error("truncated RIFF chunk in " + path);
+
+        if (std::memcmp(name, "fmt ", 4) == 0)
+            wave.format.assign(bytes.begin() + payload, bytes.begin() + payload + size);
+        else if (std::memcmp(name, "data", 4) == 0)
+            wave.data.assign(bytes.begin() + payload, bytes.begin() + payload + size);
+
+        pos = payload + size + (size & 1);
+    }
+
+    if (wave.format.size() < sizeof(WAVEFORMATEX) || wave.data.empty())
+        throw std::runtime_error("missing fmt/data chunk in " + path);
+
+    const auto* fmt = reinterpret_cast<const WAVEFORMATEX*>(wave.format.data());
+    if (size_t(fmt->cbSize) > wave.format.size() - sizeof(WAVEFORMATEX))
+        throw std::runtime_error("invalid WAVEFORMATEX cbSize in " + path);
+    if (fmt->wBitsPerSample != 16 || fmt->nChannels == 0 || fmt->nSamplesPerSec == 0)
+        throw std::runtime_error("unsupported fixture PCM tuple in " + path);
+
+    return wave;
+}
+
+static std::vector<uint8_t> convert(
+    DriverProcFn driver_proc,
+    DWORD driver_id,
+    HDRVR driver_handle,
+    ACMDRVSTREAMINSTANCE& stream,
+    const WaveInput& wave,
+    WAVEFORMATEX& pcm_format)
+{
+    const auto* source_format = reinterpret_cast<const WAVEFORMATEX*>(wave.format.data());
+    const uint64_t capacity64 = uint64_t(source_format->nSamplesPerSec) *
+                                source_format->nChannels * 2u * 16u;
+    if (capacity64 > 0xffffffffu)
+        throw std::runtime_error("PCM output buffer too large");
+
+    std::vector<uint8_t> output(static_cast<size_t>(capacity64));
+    ACMDRVSTREAMHEADER header{};
+    header.cbStruct = sizeof(header);
+    header.pbSrc = const_cast<LPBYTE>(wave.data.data());
+    header.cbSrcLength = static_cast<DWORD>(wave.data.size());
+    header.pbDst = output.data();
+    header.cbDstLength = static_cast<DWORD>(output.size());
+    header.fdwConvert = ACM_STREAMCONVERTF_START | ACM_STREAMCONVERTF_END;
+
+    const LRESULT result = driver_proc(
+        driver_id, driver_handle, ACMDM_STREAM_CONVERT,
+        reinterpret_cast<LPARAM>(&stream), reinterpret_cast<LPARAM>(&header));
+    if (result != MMSYSERR_NOERROR)
+        throw std::runtime_error("ACMDM_STREAM_CONVERT failed: " + std::to_string(result));
+    if (header.cbSrcLengthUsed != header.cbSrcLength)
+        throw std::runtime_error("driver did not consume the complete compressed input");
+
+    output.resize(header.cbDstLengthUsed);
+    if (!output.empty()) {
+        const uint64_t frame_bytes = uint64_t(pcm_format.nChannels) * 2u;
+        if (output.size() % frame_bytes != 0)
+            throw std::runtime_error("decoder returned a partial PCM frame");
+    }
+    return output;
+}
+
+static void write_file(const std::string& path, const std::vector<uint8_t>& bytes)
+{
+    std::ofstream file(path.c_str(), std::ios::binary);
+    if (!file)
+        throw std::runtime_error("cannot create output: " + path);
+    if (!bytes.empty())
+        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!file)
+        throw std::runtime_error("failed writing output: " + path);
+}
+
+int main(int argc, char** argv)
+{
+    if (argc != 6) {
+        std::cerr << "Usage: acm_seek_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> <expect-restart|expect-no-restart>\n";
+        return 2;
+    }
+
+    try {
+        const std::string driver_path = argv[1];
+        const std::string input_path = argv[2];
+        const std::string initial_path = argv[3];
+        const std::string replay_path = argv[4];
+        const bool expect_restart = std::string(argv[5]) == "expect-restart";
+        if (!expect_restart && std::string(argv[5]) != "expect-no-restart")
+            throw std::runtime_error("invalid restart expectation");
+
+        WaveInput wave = read_wave(input_path);
+        auto* source_format = reinterpret_cast<WAVEFORMATEX*>(wave.format.data());
+
+        WAVEFORMATEX pcm{};
+        pcm.wFormatTag = WAVE_FORMAT_PCM;
+        pcm.nChannels = source_format->nChannels;
+        pcm.nSamplesPerSec = source_format->nSamplesPerSec;
+        pcm.wBitsPerSample = 16;
+        pcm.nBlockAlign = static_cast<WORD>(pcm.nChannels * 2);
+        pcm.nAvgBytesPerSec = pcm.nSamplesPerSec * pcm.nBlockAlign;
+        pcm.cbSize = 0;
+
+        HMODULE module = LoadLibraryA(driver_path.c_str());
+        if (!module)
+            throw std::runtime_error("LoadLibrary failed: " + std::to_string(GetLastError()));
+
+        DriverProcFn driver_proc = reinterpret_cast<DriverProcFn>(GetProcAddress(module, "DriverProc"));
+        if (!driver_proc) {
+            FreeLibrary(module);
+            throw std::runtime_error("DriverProc export not found");
+        }
+
+        HDRVR driver_handle = reinterpret_cast<HDRVR>(static_cast<ULONG_PTR>(0x1234));
+        if (driver_proc(0, driver_handle, DRV_LOAD, 0, 0) == 0) {
+            FreeLibrary(module);
+            throw std::runtime_error("DRV_LOAD failed");
+        }
+
+        ACMDRVOPENDESC open_desc{};
+        open_desc.cbStruct = sizeof(open_desc);
+        open_desc.fccType = ACMDRIVERDETAILS_FCCTYPE_AUDIOCODEC;
+        const LRESULT opened = driver_proc(
+            0, driver_handle, DRV_OPEN, 0, reinterpret_cast<LPARAM>(&open_desc));
+        if (opened == 0) {
+            FreeLibrary(module);
+            throw std::runtime_error("DRV_OPEN failed: " + std::to_string(open_desc.dwError));
+        }
+        const DWORD driver_id = static_cast<DWORD>(opened);
+
+        ACMDRVSTREAMINSTANCE stream{};
+        stream.cbStruct = sizeof(stream);
+        stream.pwfxSrc = source_format;
+        stream.pwfxDst = &pcm;
+        stream.fdwOpen = 0;
+
+        const LRESULT stream_opened = driver_proc(
+            driver_id, driver_handle, ACMDM_STREAM_OPEN,
+            reinterpret_cast<LPARAM>(&stream), 0);
+        if (stream_opened != MMSYSERR_NOERROR) {
+            driver_proc(driver_id, driver_handle, DRV_CLOSE, 0, 0);
+            FreeLibrary(module);
+            throw std::runtime_error("ACMDM_STREAM_OPEN failed: " + std::to_string(stream_opened));
+        }
+
+        std::vector<uint8_t> initial = convert(
+            driver_proc, driver_id, driver_handle, stream, wave, pcm);
+        const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
+        const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
+        if (duration < 10.0 || duration > 13.0)
+            throw std::runtime_error("unexpected decoded duration: " + std::to_string(duration));
+
+        std::vector<uint8_t> replay = convert(
+            driver_proc, driver_id, driver_handle, stream, wave, pcm);
+
+        if (expect_restart) {
+            if (replay != initial)
+                throw std::runtime_error("START replay PCM differs from the initial sequential decode");
+        } else if (!replay.empty()) {
+            throw std::runtime_error("baseline unexpectedly restarted after EOS when START was sent");
+        }
+
+        write_file(initial_path, initial);
+        write_file(replay_path, replay);
+
+        std::cout << "PASS " << input_path
+                  << " initial_bytes=" << initial.size()
+                  << " replay_bytes=" << replay.size()
+                  << " duration_seconds=" << duration
+                  << " restart_variant=" << (expect_restart ? "START" : "baseline") << "\n";
+
+        const LRESULT closed = driver_proc(
+            driver_id, driver_handle, ACMDM_STREAM_CLOSE,
+            reinterpret_cast<LPARAM>(&stream), 0);
+        if (closed != MMSYSERR_NOERROR)
+            throw std::runtime_error("ACMDM_STREAM_CLOSE failed: " + std::to_string(closed));
+        driver_proc(driver_id, driver_handle, DRV_CLOSE, 0, 0);
+        driver_proc(0, driver_handle, DRV_FREE, 0, 0);
+        FreeLibrary(module);
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "FAIL: " << e.what() << "\n";
+        return 1;
+    }
+}
