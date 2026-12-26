@@ -696,12 +696,14 @@ int wmain(int argc, wchar_t** argv) {
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
     if (argc==3 || (argc==4 && (std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0 ||
-                                      std::wcscmp(argv[3],L"--av-sync")==0))) {
+                                      std::wcscmp(argv[3],L"--av-sync")==0 ||
+                                      std::wcscmp(argv[3],L"--wav")==0))) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
         const bool assert_segment_stop=!(argc==4 && std::wcscmp(argv[3],L"--diagnostic-segment-stop")==0);
         const bool assert_av_sync=argc==4 && std::wcscmp(argv[3],L"--av-sync")==0;
-        std::wprintf(L"DirectShow fixture tag=0x%04x running-seek: %ls\n",expected_tag,argv[1]);
-        hr=test(argv[1],expected_tag,assert_segment_stop,assert_av_sync);
+        const bool wav_source=argc==4 && std::wcscmp(argv[3],L"--wav")==0;
+        std::wprintf(L"DirectShow %ls fixture tag=0x%04x running-seek: %ls\n",wav_source?L"WAV":L"AVI",expected_tag,argv[1]);
+        hr=test(argv[1],expected_tag,assert_segment_stop,assert_av_sync,wav_source);
         if (FAILED(hr))
             std::fwprintf(stderr,L"DirectShow graph seek test failed for %ls: 0x%08lx\n",argv[1],static_cast<unsigned long>(hr));
     } else {
