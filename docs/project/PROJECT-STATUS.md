@@ -28,7 +28,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - Experimental spectral-content validator and synthetic self-tests added under `test-data/tools/`; real six-tag decoded-output calibration is still unverified. [Self-test run 51915524031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915524031) passed synthetic self-tests (not real decoded-output calibration).
 
-- A non-destructive WAV seek diagnostic kit is available from [successful run 51915899816](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915899816), artifact `wav-seek-diagnostic-copies`. The initial attempts failed on action resolution and legacy plus-mode fact values; both were corrected. All six copies differ from the originals only in the nominal average byte rate. Player comparison remains pending.
+- A non-destructive WAV seek diagnostic kit is available from [successful run 51915899816](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915899816), artifact `wav-seek-diagnostic-copies`. The initial attempts failed on action resolution and legacy plus-mode fact values; both were corrected. All six copies differ from the originals only in the nominal average byte rate. Manual player comparison is recorded in [seeking design](../development/SEEKING-DESIGN.md): 6770 was most stable; 6751 produced corrupted audio in both players; 674f differed by playback path.
 
 ## WAV seeking diagnosis
 
@@ -49,7 +49,7 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 
 1. Review PR #19 and its successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [focused Markdown lint check 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904).
 2. Run the [manual ACM seek experiment workflow](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/acm-seek-experiment.yml); inspect all six tag results before drawing conclusions about START-reset behavior.
-3. Reproduce WAV seeking in the actual player with the unchanged canonical file and a temporary normalized copy. Capture the actual seek/restart call sequence if the player uses ACM.
+3. Investigate 6751 corruption in the normalized copy first, then 674f playback-path differences. Compare decoded PCM against 6770 and the source; separately compare canonical vs normalized WAVs and capture actual seek/restart behavior. Manual AVI results are provisional.
 4. Calibrate the experimental tone-content validator on all six decoded fixtures and negative controls before considering a mandatory gate. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking.
 5. Resolve source/tag alignment and obtain explicit approval before any new release or asset replacement.
 
