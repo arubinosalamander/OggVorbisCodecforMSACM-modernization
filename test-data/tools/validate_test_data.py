@@ -24,14 +24,10 @@ def iter_chunks(data: bytes, start: int, end: int):
         raise ValueError(f"invalid RIFF padding at {pos}, expected {end}")
 
 def validate_ogg_stream(data: bytes, label: str) -> dict:
-    """Validate Ogg page boundaries and CRCs, including chained logical streams."""
+    """Validate Ogg page boundaries, CRCs, and each multiplexed logical stream."""
     pos = 0
-    serial = None
-    expected_sequence = None
-    previous_granule = -1
-    pages = streams = 0
-    stream_open = False
-    stream_pages = 0
+    streams = {}
+    pages = 0
     while pos < len(data):
         if pos + 27 > len(data) or data[pos:pos+4] != b"OggS":
             raise ValueError(f"{label}: invalid/truncated Ogg page at byte {pos}")
@@ -39,7 +35,7 @@ def validate_ogg_stream(data: bytes, label: str) -> dict:
         if version != 0 or flags & ~0x07:
             raise ValueError(f"{label}: unsupported Ogg version/flags at byte {pos}")
         granule = struct.unpack_from("<q", data, pos+6)[0]
-        page_serial, sequence, checksum = struct.unpack_from("<III", data, pos+14)
+        serial, sequence, checksum = struct.unpack_from("<III", data, pos+14)
         segments = data[pos+26]
         header_end = pos + 27 + segments
         if header_end > len(data):
@@ -58,37 +54,34 @@ def validate_ogg_stream(data: bytes, label: str) -> dict:
         if crc != checksum:
             raise ValueError(f"{label}: Ogg CRC mismatch on page {pages} (expected {checksum:08x}, got {crc:08x})")
 
-        if not stream_open:
+        state = streams.get(serial)
+        if state is None:
             if not flags & 0x02:
-                raise ValueError(f"{label}: logical stream {streams} does not begin with BOS")
-            if serial == page_serial:
-                raise ValueError(f"{label}: chained Ogg streams reuse serial {page_serial}")
-            serial = page_serial
-            expected_sequence = 0
-            previous_granule = -1
-            stream_pages = 0
-            stream_open = True
-            streams += 1
-        elif page_serial != serial:
-            raise ValueError(f"{label}: Ogg serial changed before previous logical stream EOS")
+                raise ValueError(f"{label}: logical stream {serial} does not begin with BOS")
+            state = {"next_sequence": 0, "granule": -1, "open": True, "pages": 0}
+            streams[serial] = state
+        elif not state["open"]:
+            raise ValueError(f"{label}: page follows EOS for logical stream {serial}")
         elif flags & 0x02:
-            raise ValueError(f"{label}: unexpected BOS page inside logical stream")
+            raise ValueError(f"{label}: unexpected BOS page inside logical stream {serial}")
 
-        if sequence != expected_sequence:
-            raise ValueError(f"{label}: Ogg page sequence discontinuity at page {pages}")
-        expected_sequence = (sequence + 1) & 0xffffffff
+        if sequence != state["next_sequence"]:
+            raise ValueError(f"{label}: Ogg sequence discontinuity for serial {serial} at page {pages}")
+        state["next_sequence"] = (sequence + 1) & 0xffffffff
         if granule >= 0:
-            if previous_granule >= 0 and granule < previous_granule:
-                raise ValueError(f"{label}: Ogg granule position moved backwards")
-            previous_granule = granule
-        stream_pages += 1
+            if state["granule"] >= 0 and granule < state["granule"]:
+                raise ValueError(f"{label}: granule position moved backwards for serial {serial}")
+            state["granule"] = granule
+        state["pages"] += 1
         if flags & 0x04:
-            stream_open = False
+            state["open"] = False
         pages += 1
         pos = page_end
-    if pages == 0 or stream_open:
-        raise ValueError(f"{label}: Ogg stream missing pages or final EOS")
-    return {"pages": pages, "logical_streams": streams, "final_granule": previous_granule}
+
+    if not streams or any(state["open"] for state in streams.values()):
+        raise ValueError(f"{label}: one or more Ogg logical streams lack BOS/EOS completion")
+    return {"pages": pages, "logical_streams": len(streams),
+            "page_counts": {str(serial): state["pages"] for serial, state in streams.items()}}
 
 
 def inspect_avi(path: Path, expected_tag: int) -> dict:
