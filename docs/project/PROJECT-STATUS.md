@@ -7,7 +7,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 - Working branch: `development`. Product-validation baseline for the latest observed checks: `31c2b61d42166ae24942f120e7faebe01a1b8625`; subsequent commits in this documentation-alignment pass are documentation-only. PR #19 reports the live branch head.
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. At the latest check it is open, unmerged, and mergeable. The latest documentation alignment commits are on the PR head.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
-- All active development, including both DirectShow variants, remains on `development`. Do not create a separate DirectShow development branch.
+- All active development, including both DirectShow variants, remains on `development`. The assistant must not independently create any branch (DirectShow-specific or otherwise) without the user's explicit authorization. A separate branch may be created only when the user explicitly authorizes that branch and its purpose/scope.
 - DirectShow scope is exactly two independently selectable filters: baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`. This is a two-target build from the same source tree, not two branch lines.
 - The original `vorbis.acm` is reference-only. ACM implementation and isolated ACM seek experiments are not acceptance gates for the DirectShow two-variant task or PR #19.
 - Do not modify `legacy/vorbis.acm` or canonical `test-data/` fixtures. Do not merge, publish, tag, install, or register drivers without explicit authorization.
