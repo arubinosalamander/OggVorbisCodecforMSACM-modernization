@@ -25,6 +25,12 @@ The former single-file `OVCM.AVI` fixture is not part of the canonical corpus. A
 The compressed WAVE fixtures intentionally preserve the legacy codec's nominal `WAVEFORMATEX.nAvgBytesPerSec` value (56,250 bytes/sec for the 44.1 kHz stereo / 450 kb/s profile). For non-pseudo-CBR VBR tags 674f/6750/6751, the actual data chunks are only about 166–169 kB and the `fact` chunk reports 529,200 samples (12 seconds). Dividing the data size by the nominal byte rate makes the Windows WAVE Parser estimate only about 2.95–3.01 seconds. Time-based seeks can therefore map to incorrect byte offsets or be clamped before the true end of the stream. The pseudo-CBR plus variants contain padding and their payload byte clock is about 12 seconds at the nominal rate.
 
 This is a legacy metadata limitation, not a decoder-state reset issue. `ACMDM_STREAM_RESET` cannot correct the WAVE Parser's time-to-byte mapping. Keep the canonical fixtures unchanged to preserve compatibility coverage. DirectShow's WAVE Parser seek diagnostics create temporary copies in the build directory with only `nAvgBytesPerSec` recalculated from the 12-second PCM reference; this isolates decoder seek behavior from the legacy header value. It is not a corpus repair and must not be packaged or committed as a replacement fixture.
+### Experimental tone-content check
+
+`python test-data/tools/check_tone_fidelity.py decoded.wav` checks the expected left-channel 440/997 Hz and right-channel 523.25/1201 Hz content in several one-second windows. It also measures cross-channel tone energy. This phase-independent check is intended to detect channel swaps, gross corruption, and wrong content in the deterministic fixture, not to establish perceptual quality or sample-accurate alignment. The existing PCM format/duration/non-silence validator remains necessary.
+
+The thresholds are provisional. The self-test covers synthetic expected tones and silence; it does not establish results on real lossy decodes. Before making this a release gate, run it on all six independently decoded fixtures, inspect the measured values, and calibrate thresholds against known-good and deliberately damaged outputs. The source generator defines the expected frequencies; this check is not an independent codec reference.
+
 ## Regenerating the corpus
 
 Only use the explicit maintenance operation when intentionally replacing canonical inputs:
