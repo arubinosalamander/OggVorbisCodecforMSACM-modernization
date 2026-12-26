@@ -1,11 +1,6 @@
 name: WAV seek diagnostic copies
 
 on:
-  push:
-    branches: [development]
-    paths:
-      - 'test-data/tools/make_seek_diagnostic_copy.py'
-      - '.github/workflows/wav-seek-diagnostics.yml'
   workflow_dispatch:
 
 permissions:
