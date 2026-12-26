@@ -6,7 +6,7 @@ The original ACM implementation and its documentation are retained. The MFT and 
 
 ## Repository startup
 
-When opening this repository, read [Project status and next actions](docs/project/PROJECT-STATUS.md) first, then [Working agreement](AGENTS.md) and the [Documentation index](docs/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+When opening this repository, read [Project status and hand-off](docs/project/PROJECT-STATUS.md), [Working agreement](AGENTS.md), [Documentation index](docs/README.md), and [Development document map](docs/development/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
 
 ## Repository-wide handoff
 
@@ -18,6 +18,8 @@ When opening this repository, read [Project status and next actions](docs/projec
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 - [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.
 - [Local test command reference](docs/project/LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
+- [Cross-component seeking design](docs/development/SEEKING-DESIGN.md) — WAV/AVI, ACM, DirectShow, and FFmpeg seeking boundaries.
+- [User-facing changelog](CHANGELOG.md) — changes by release.
 
 ## Current integration handoff
 
@@ -53,7 +55,7 @@ Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI docume
 
 ## DirectShow
 
-The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and [seeking design](directshow/SEEKING_DESIGN.md).
+The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and the [cross-component seeking design](docs/development/SEEKING-DESIGN.md).
 
 ## FFmpeg
 
@@ -64,7 +66,7 @@ The FFmpeg integration adds OVCM encode/decode support to a pinned FFmpeg 9.1 so
 - [Current cross-component validation and next actions](docs/project/PROJECT-STATUS.md)
 - [FFmpeg seek regression #12](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/12), [stream copy #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13), [feature preservation #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)
 
-The independent six-tag CLI seek matrix and DirectShow regression passed in [run 51772806241](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51772806241). The same-process FFmpeg API test passed on Linux [51792013146](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013146) and Windows x64 [51792013173](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013173): all six WAVE tags passed 9→1→5→1 second seeks with mean absolute PCM error 0.00. The coordinated release pipeline [51792013140](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51792013140) passed source verification, all three packages, upstream FATE, DirectShow 14/14 CTests, and final assembly. The publish job was skipped on this feature-branch push; no release was published. Issues #12 and #14 are closed. The independent external review request in #10 was declined; this is not represented as a legal opinion. See the status file for the latest results. CI artifacts are not published release assets.
+Current FFmpeg validation and limitations are tracked in [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md). The FFmpeg 9.1 upstream source is pinned; Linux runtime validation has passed, while current Windows package and coordinated validation runs are linked from the status hand-off. FFmpeg AVI demuxer seeking is tracked separately from DirectShow graph seeking. CI artifacts are not published release assets.
 
 ## Original ACM codec
 
