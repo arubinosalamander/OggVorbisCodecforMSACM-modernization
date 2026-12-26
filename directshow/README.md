@@ -14,7 +14,7 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 The GitHub Release asset `vorbis-directshow-x64.zip` is a standalone DirectShow package, separate from the MFT/CLI and FFmpeg ZIPs. All three packages are built from the same release-tag commit. It contains:
 
 - `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
-- `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it destroys and recreates its decoder instance, then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
+- `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it rebuilds decoder state (recreating the decoder for Modes 2/3 and reinitializing transport/synthesis in place for Mode 1), then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
 - `install.ps1` / `uninstall.ps1` — register or unregister this filter
 - This README, project/libogg/libvorbis license texts, and the Microsoft DirectShow BaseClasses MIT license
 - `NOTICE.txt` and `MANIFEST.json` with runtime and source provenance
