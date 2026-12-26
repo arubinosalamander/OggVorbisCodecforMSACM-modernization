@@ -283,6 +283,7 @@ jobs:
               echo "MISSING: $output" | tee -a pcm-fidelity-report.txt
             fi
           done
+          sha256sum shared-wav-decoded-*.wav | tee -a pcm-fidelity-report.txt
       - name: Preserve decoded WAVs and fidelity report for analysis
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
