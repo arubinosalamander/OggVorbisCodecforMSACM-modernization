@@ -5,6 +5,8 @@ on:
     branches: [master, development, 'directshow-v*']
     paths:
       - 'directshow/**'
+      - '!directshow/README.md'
+      - '!directshow/SEEKING_DESIGN.md'
       - 'test-data/**'
       - '!test-data/README.md'
       - 'mf-transform/include/decoder.h'
