@@ -334,7 +334,7 @@ jobs:
             python compare_seek.py "decoded-$name-avi.wav" "seek-near-zero-$name-avi.wav" 0.1 0.06
             for seek_at in 1 5 9; do
               echo "AVI seek: $tag at ${seek_at}s"
-              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.avi" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.avi" -ss "$seek_at" -t 2 -c:a pcm_s16le "seek-$name-avi-$seek_at.wav"
               test -s "seek-$name-avi-$seek_at.wav"
               python compare_seek.py "decoded-$name-avi.wav" "seek-$name-avi-$seek_at.wav" "$seek_at" 0.20
             done
