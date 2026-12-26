@@ -40,9 +40,23 @@ jobs:
               out.write_bytes(dst)
               print(tag, struct.unpack_from('<I', dst, offset)[0])
           PY
+      - name: Explain diagnostic-copy limitations
+        run: |
+          @'
+          WAVE PARSER TIMING DIAGNOSTICS ONLY
+
+          These copies change WAVEFORMATEX.nAvgBytesPerSec to make the WAVE Parser's
+          duration estimate consistent with the 12-second PCM source. This field can
+          also affect decoder setup reconstruction. DirectShow PCM checks found that
+          normalized copies of tags 674f and 6751 decode to unrelated audio.
+
+          Do not use these copies to judge audio fidelity or general player compatibility.
+          Use the unchanged canonical WAV files for audio-quality comparisons. These
+          copies are retained only for controlled WAVE Parser duration/seek experiments.
+          '@ | Set-Content -Encoding utf8 diagnostic-wav/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: wav-seek-diagnostic-copies
+          name: wav-seek-parser-only-copies
           path: diagnostic-wav/
           if-no-files-found: error
           retention-days: 7
