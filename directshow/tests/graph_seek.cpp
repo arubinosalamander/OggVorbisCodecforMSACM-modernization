@@ -155,6 +155,7 @@ bool pin_has_major_type(IPin* p, const GUID& major) {
     return found;
 }
 const CLSID decoder_id = {0x8c6c71a1,0x9c7b,0x4f2a,{0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11}};
+const CLSID wave_parser_id = {0xd51bd5a1,0x7548,0x11cf,{0xa5,0x20,0x00,0x80,0xc7,0x7e,0xf5,0x8a}};
 
 IPin* pin(IBaseFilter* f, PIN_DIRECTION dir, unsigned index = 0) {
     IEnumPins* e = nullptr;
@@ -225,7 +226,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     if (wav_source) {
         // AddSourceFilter supplies the asynchronous file reader. A WAV parser
         // is a separate transform and must sit between that reader and OVCM.
-        hr=CoCreateInstance(CLSID_WAVEParser,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
+        hr=CoCreateInstance(wave_parser_id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
         if (FAILED(hr)) { std::fprintf(stderr,"Create WAVE Parser failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
         hr=g->AddFilter(split,L"WAVE parser");
         if (FAILED(hr)) { std::fprintf(stderr,"Add WAVE Parser failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
