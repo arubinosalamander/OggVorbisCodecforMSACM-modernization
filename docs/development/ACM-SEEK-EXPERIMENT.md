@@ -94,10 +94,5 @@ Do not compare only whether a reset call returns success. Record the exact strea
 - Neither variant has yet been built and behaviorally compared in the current Windows experiment workflow.
 - `ACMDM_STREAM_RESET` is not a synchronous restart mechanism and is not an accepted alternative in this experiment.
 - The user's WAV seek failure is not yet reproduced through a controlled ACM harness; source-parser duration mapping is an independent confounding factor.
-
-
-
-- Baseline findings are confirmed by source inspection.
-- Baseline and `ACM_STREAMCONVERTF_START` build variants are implemented but have not yet been compiled or compared.
-- The next useful step is an instrumented Windows ACM harness that logs `acmStreamOpen` flags, `acmStreamConvert` flags (especially START/END), buffer offsets/lengths, file byte offsets, and the corresponding driver messages for the exact player or a minimal reproducer.
-- Keep this work outside the release CI and do not change the preserved original binary.
+- Next: build both variants without installing/registering either; compare sequential decode, EOS-to-byte-zero replay, and the exact seek sequence used by the affected player. Capture ACM flags, input/output lengths, source offsets and PCM alignment.
+- Keep this work outside release CI and do not change the preserved original binary.
