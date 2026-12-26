@@ -201,6 +201,14 @@ def main() -> int:
     p.add_argument("--write-manifest", action="store_true")
     args = p.parse_args()
     root = Path(args.root)
+    expected_wav = {"input.wav", *(f"ovcm-{tag}.wav" for tag in TAGS)}
+    expected_avi = {f"ovcm-{tag}.avi" for tag in TAGS}
+    actual_wav = {path.name for path in (root / "wav").glob("*") if path.is_file()}
+    actual_avi = {path.name for path in (root / "avi").glob("*") if path.is_file()}
+    if actual_wav != expected_wav:
+        raise ValueError(f"unexpected WAV corpus membership: missing={sorted(expected_wav-actual_wav)}, extra={sorted(actual_wav-expected_wav)}")
+    if actual_avi != expected_avi:
+        raise ValueError(f"unexpected AVI corpus membership: missing={sorted(expected_avi-actual_avi)}, extra={sorted(actual_avi-expected_avi)}")
     wav_path = root / "wav" / "input.wav"
     with wave.open(str(wav_path), "rb") as wav:
         info = {"channels": wav.getnchannels(), "sample_width": wav.getsampwidth(),
