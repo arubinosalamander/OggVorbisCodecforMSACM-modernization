@@ -50,6 +50,21 @@ Next experiment: create temporary copies of the non-plus WAVE files with `nAvgBy
 - Mode 1 carries Vorbis headers in the compressed WAVE data; Modes 2/3 reconstruct headers from format metadata or the built-in table. A nonzero seek cannot assume that Mode 1 headers will be present at the new file position.
 - Vorbis overlap state means an arbitrary Ogg page boundary is not automatically a valid decode restart point. A real random-access implementation needs an appropriate earlier page/preroll strategy and must trim PCM to the requested sample position.
 
+## Other confirmed differences from the original ACM driver
+
+| Area | Original `vorbis.acm` source | Modern components |
+|---|---|---|
+| Stream model | ACM stream instance; explicitly rejects `ACM_STREAMOPENF_ASYNC`. | MFT and DirectShow have their own flush/segment lifecycle; FFmpeg uses packet timestamps and demuxer seek. |
+| Restart signal | `COggVorbisDecode::ConvertCallback` handles END but ignores `ACM_STREAMCONVERTF_START`. | MFT handles `MFT_MESSAGE_COMMAND_FLUSH` and end-stream reset. DirectShow distinguishes seek `NewSegment` from Stop/Run resume and calls `reset_for_seek` with preroll rules. |
+| Reset message | Base ACM driver returns `MMSYSERR_NOTSUPPORTED` for `ACMDM_STREAM_RESET`; that message is not the synchronous seek mechanism. | Reset is implemented at each modern transport boundary, not through ACM driver messages. |
+| Seek/time mapping | ACM has no media timeline in the codec callback. The player/container parser chooses the source byte offset; the codec receives a new conversion sequence. | DirectShow uses `IMediaSeeking` / `NewSegment`; MFT uses sample times and discontinuity messages; FFmpeg uses packet PTS/DTS and demuxer seek. |
+| VBR WAVE header | Legacy format metadata advertises the nominal 56,250 bytes/sec profile. On the non-plus fixtures this makes the WAVE Parser estimate about three seconds despite a 12-second `fact` duration. | The modern decoders do not rewrite input WAVE headers. DirectShow tests isolate this parser issue using temporary duration-normalized copies; the canonical files stay unchanged. |
+| Random access state | No explicit restart/preroll path in the original ACM decoder callback. | Modern DirectShow/MFT decoder paths have explicit Ogg/Vorbis transport and synthesis reset logic, including optional preroll. |
+
+The six legacy tags and Modes 1/2/3 remain the compatibility target. The DirectShow matrix currently passes all six AVI graph-seek tests and all six normalized-WAVE graph-seek tests. That does not establish that every original ACM player sends START correctly, nor that a nonzero seek can restart Mode 1 without re-supplying in-band headers and Vorbis preroll.
+
+Not yet established by this source-level comparison: bit-exact differences between the historical binary and the modern decoder for every malformed/truncated packet case, the exact ACM flag sequence used by the user's player, and whether that player seeks by `nAvgBytesPerSec`, `fact`, or a private index. Those require the instrumented ACM probe and an actual-player trace; do not infer them from DirectShow or FFmpeg tests.
+
 ## Comparison protocol
 
 Do not compare only whether a reset call returns success. Record the exact stream-open flags, ACM calls, driver messages, source file offsets, and decoded PCM.
