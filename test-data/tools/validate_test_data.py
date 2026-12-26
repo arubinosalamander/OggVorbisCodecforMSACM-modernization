@@ -150,7 +150,8 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     if not movi_audio_sizes or idx_audio != len(movi_audio_sizes) or not movi_video or idx_video != movi_video:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
-    validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
+    validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream",
+                        allow_initial_non_bos=expected_tag in (0x6750, 0x6770))
     if tag == 0x674f:
         if movi_junk != 2 or junk_payloads != [b"OggS", b"OggS"]:
             raise ValueError(f"{path}: expected two preserved-but-unindexed Ogg header chunks as JUNK")
