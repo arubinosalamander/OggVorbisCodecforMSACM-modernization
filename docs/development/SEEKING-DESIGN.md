@@ -41,9 +41,14 @@ The baseline-versus-START experiment and its exact procedure are documented in [
 
 ### DirectShow
 
-The DirectShow filter handles source graph seeks through `NewSegment` / discontinuity, Ogg resynchronization, Vorbis synthesis preroll, granule-derived PCM positions, segment-relative timestamps, and discontinuity signalling. Stop/Run is not itself a seek; it must preserve the live synthesis overlap and packet sequence.
+The DirectShow component now builds two independently registered filters from the same implementation:
 
-The current automated graph tests cover six AVI fixtures and six duration-normalized WAVE Parser inputs. They establish decoder graph behavior under those inputs, not behavior of the unchanged non-plus WAVE Parser duration estimate or every third-party player.
+- **Baseline** `vorbis_dshow.dll`, CLSID `8c6c71a1-9c7b-4f2a-915d-366a2f704311`: preserves the existing behavior. A true Stop/Run resume retains live synthesis overlap and packet state; a non-resume `NewSegment` resets the existing decoder's Ogg transport and Vorbis synthesis state.
+- **ASC_S** `vorbis_dshow_asc_s.dll`, CLSID `6d4a2f91-3b87-4e12-a56c-718e229d40b3`: preserves true Stop/Run resume, but on a non-resume `NewSegment` destroys the decoder instance. The next compressed input lazily rebuilds codec setup and initializes fresh transport/synthesis state; the decoder consumes Vorbis preroll and the filter trims PCM to the requested segment using granule-derived sample positions.
+
+ASC_S is a DirectShow-side analogue of the restart intent behind `ACM_STREAMCONVERTF_START`. The ACM flag is not passed to DirectShow, and the implementation does not claim exact ACM call-semantic equivalence. A decoder restart alone cannot recover arbitrary Vorbis positions: the upstream splitter must deliver a usable earlier Ogg page, and synthesis preroll is still required.
+
+The targeted Windows workflow registers both CLSIDs simultaneously and runs the same six-tag AVI seek, A/V-sync, normalized-WAV seek, unchanged-canonical-WAV decode/fidelity, and malformed-header negative matrices against both executables. COM activation smoke tests cover both CLSIDs. The unchanged non-plus WAVE Parser duration issue remains upstream of the decoder and is not fixed by either mode. CI results are required before treating ASC_S as validated; no MPC-HC application-level result is implied by headless graph tests.
 
 Implementation ownership remains in `directshow/`; the cross-component design stays here.
 
@@ -82,10 +87,10 @@ A second, non-gating diagnostic compares each decoded PCM channel with the canon
 
 ## Next experiments
 
-1. Reproduce the user's WAV seek failure with the exact original file and player. Capture whether the application uses the original ACM driver, a system WAVE Parser path, or another decoder.
-2. Compare unchanged canonical WAV files with temporary copies whose `nAvgBytesPerSec` is duration-consistent. Record parser-reported duration and actual output alignment. Never replace the canonical fixtures merely to make a parser test pass.
-3. Build the original ACM baseline and the opt-in `ACM_STREAMCONVERTF_START` variant separately. First compare sequential decode and replay from byte zero after EOS. Then reproduce the actual application's seek call sequence. This isolates stream restart behavior from source-parser byte mapping.
-4. Only if evidence shows a decoder-state defect, test a restart/preroll design. Arbitrary nonzero Vorbis seek requires a valid earlier page and overlap preroll; START alone is not sufficient.
+1. Complete the two-variant DirectShow build and run the Windows x64 six-tag matrix against both registered CLSIDs. Fix build, COM activation, seek, A/V-sync, and PCM-fidelity regressions before merging.
+2. Compare baseline and ASC_S behavior in MPC-HC using the unchanged canonical WAV and AVI fixtures. Record the selected CLSID, duration, seek acceptance, resumed audio, and any silence/corruption. Headless graph CI is not a substitute for this application-level comparison.
+3. Keep the unchanged non-plus WAVE Parser duration defect distinct from decoder restart behavior. Do not rewrite canonical fixture headers to hide the parser's time-to-byte mapping.
+4. Only after both automated and player-level validation pass, create a repository backup, merge the development PR, and prepare the coordinated release artifacts under the repository's release policy.
 5. Keep FFmpeg AVI demuxer timestamp repair as a separate task from DirectShow and ACM seeking.
 
 ## References
