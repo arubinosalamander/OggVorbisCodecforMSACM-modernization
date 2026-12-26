@@ -119,10 +119,15 @@ jobs:
       - name: Run full DirectShow graph and A/V sync matrices
         shell: pwsh
         run: |
-          $dll = (Resolve-Path build-dshow/vorbis_dshow.dll).Path
+          $dlls = @(
+            (Resolve-Path build-dshow/vorbis_dshow.dll).Path,
+            (Resolve-Path build-dshow/vorbis_dshow_asc_s.dll).Path
+          )
           $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
-          $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "DirectShow registration failed: $($p.ExitCode)" }
+          foreach ($dll in $dlls) {
+            $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "DirectShow registration failed for $dll : $($p.ExitCode)" }
+          }
           $seekExit = 0
           $syncExit = 0
           $unregisterExit = 0
@@ -132,8 +137,10 @@ jobs:
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
           $syncExit = $LASTEXITCODE
           Write-Host "Six-tag A/V sync matrix exit code: $syncExit"
-          $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
-          $unregisterExit = $p.ExitCode
+          foreach ($dll in $dlls) {
+            $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
+            if ($p.ExitCode -ne 0) { $unregisterExit = $p.ExitCode }
+          }
           Write-Host "DirectShow unregistration exit code: $unregisterExit"
           if ($seekExit -ne 0 -or $syncExit -ne 0 -or $unregisterExit -ne 0) {
             throw "DirectShow matrix failures: playback/seek=$seekExit A/V-sync=$syncExit unregister=$unregisterExit"
@@ -143,6 +150,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force package/directshow | Out-Null
           Copy-Item build-dshow/vorbis_dshow.dll package/directshow/
+          Copy-Item build-dshow/vorbis_dshow_asc_s.dll package/directshow/
           Copy-Item directshow/install.ps1 package/directshow/
           Copy-Item directshow/uninstall.ps1 package/directshow/
           Copy-Item directshow/README.md package/directshow/README.txt
