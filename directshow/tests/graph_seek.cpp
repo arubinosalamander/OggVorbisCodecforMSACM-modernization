@@ -208,7 +208,15 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     if (!b) std::fprintf(stderr,"Decoder input pin not found\n");
     hr = E_FAIL;
     for (unsigned i=0; b && (a=pin(split,PINDIR_OUTPUT,i)) != nullptr; ++i) {
-        dump_pin("AVI splitter output",a);
+        // AVI Splitter exposes video and audio as separate output pins. Do not
+        // attempt to connect its video pin to the Vorbis decoder and report the
+        // expected type mismatch as an audio-connection failure.
+        if (!pin_has_major_type(a,MEDIATYPE_Audio)) {
+            std::fprintf(stderr,"Skipping non-audio AVI splitter output %u\n",i);
+            a->Release(); a=nullptr;
+            continue;
+        }
+        dump_pin("AVI splitter audio output",a);
         dump_pin("Decoder input",b);
         IEnumMediaTypes* types=nullptr;
         if (SUCCEEDED(a->EnumMediaTypes(&types))) {
