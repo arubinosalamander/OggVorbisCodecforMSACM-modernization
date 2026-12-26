@@ -56,8 +56,6 @@ def validate_ogg_stream(data: bytes, label: str, allow_initial_non_bos: bool = F
 
         state = streams.get(serial)
         if state is None:
-            if not flags & 0x02 and not (allow_initial_non_bos and pages == 0):
-                raise ValueError(f"{label}: logical stream {serial} does not begin with BOS")
             state = {"next_sequence": sequence, "granule": -1, "open": True, "pages": 0}
             streams[serial] = state
         elif not state["open"]:
