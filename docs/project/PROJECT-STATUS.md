@@ -1,6 +1,6 @@
 # Project status and hand-off
 
-Tags: HND / STS / SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-26
+Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-26
 
 ## Current hand-off
 
