@@ -55,7 +55,7 @@ Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI docume
 
 ## DirectShow
 
-The DirectShow filter is an independent Windows x64 package. CI covers the six legacy tags, active seek, Stop/Run, segment-stop PCM continuity, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and the [cross-component seeking design](docs/development/SEEKING-DESIGN.md).
+The DirectShow Windows x64 package contains two independently selectable filters built from the same source tree: baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`, each with its own CLSID. CI validates both variants across the six legacy tags, playback/decode/seek, Stop/Run, segment behavior, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and the [cross-component seeking design](docs/development/SEEKING-DESIGN.md).
 
 ## FFmpeg
 
