@@ -127,9 +127,11 @@ Therefore compare three distinct things: source parser positioning, decoder-stat
 
 ## Current status
 
-- The original ACM source baseline and opt-in `ACM_STREAMCONVERTF_START` variant are separate build targets. A 32-bit `DriverProc` probe now exercises synchronous open/convert/close messages without registering the DLL with the system ACM manager.
-- The manual-only workflow is configured to compare all six tags: baseline and START initial PCM must match; replay-from-byte-zero must produce no output for baseline and exactly reproduce initial PCM for the START variant. The workflow has not yet been run, so there is no behavioral result yet.
-- `ACMDM_STREAM_RESET` is not a synchronous restart mechanism and is not an accepted alternative in this experiment. The legacy HMC ACM dispatcher in `src/hmc/acmdrv.cpp` explicitly comments out its reset case; it does not implement a decoder-state reset handler.
-- The user's WAV seek failure is not yet reproduced through a controlled ACM harness; source-parser duration mapping is an independent confounding factor.
-- Next: build both variants without installing/registering either; compare sequential decode, EOS-to-byte-zero replay, and the exact seek sequence used by the affected player. Capture ACM flags, input/output lengths, source offsets and PCM alignment.
-- Keep this work outside release CI and do not change the preserved original binary.
+- The original ACM source baseline and opt-in `ACM_STREAMCONVERTF_START` variant are separate build targets. A 32-bit `DriverProc` probe exercises synchronous open/convert/close messages without registering the DLL with the system ACM manager.
+- The six-tag sequential and chunk-boundary checks passed in runs 51920010332, 51920350020, and 51920596967. The 1,024 / 4,096 / 16,384-byte source-chunk sweep produced identical PCM hashes across chunk sizes.
+- The 4 KiB destination-buffer regression is being rerun in the current `development` source. In addition to preserving partially buffered Mode-1 headers with `DECODE_FLAGS_SYNC_INITIALIZED`, the decoder now drains buffered Ogg pages before declaring EOS after an END flush. The run must pass all six tags and all three source-chunk sizes before these changes are considered verified.
+- The probe explicitly models bounded-output draining with a zero-length END flush. It is a direct-DriverProc harness, not the Windows ACM Manager callback implementation; its results do not establish the exact callback pattern used by WMP or another player.
+- `ACMDM_STREAM_RESET` is not a synchronous restart mechanism. The legacy HMC dispatcher does not implement a decoder-state reset handler.
+- The user's nonzero WAV seek failure is not yet reproduced through a controlled ACM Manager/player trace. The WAVE Parser's short duration estimate for canonical non-plus files is an independent upstream cause that must be kept separate from decoder restart behavior.
+- Next validation after the bounded-output regression: exercise the actual ACM Manager API call pattern (including stream open, convert flags, source chunking, destination-buffer exhaustion, END, and any restart) in a Windows harness, then compare the player's source-parser byte offsets against the canonical 12-second duration. Do not install or register the driver as part of these experiments.
+- Keep this work outside release qualification and do not change the preserved original binary.
