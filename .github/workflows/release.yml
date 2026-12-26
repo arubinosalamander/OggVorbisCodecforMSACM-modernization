@@ -748,8 +748,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Test-data validation/manifest generation failed" }
           python test-data/tools/validate_test_data.py test-data
           if ($LASTEXITCODE -ne 0) { throw "Test-data reproducibility validation failed" }
-          # Retire the old fixture only after the entire replacement corpus validates.
-          Remove-Item test-data/OVCM.AVI -ErrorAction SilentlyContinue
       - name: Commit corpus and trigger component validation
         shell: pwsh
         env:

@@ -164,7 +164,7 @@ def main() -> int:
         raise ValueError(f"six AVI audio formats are not consistent: {audio_formats}")
     if max(durations) - min(durations) > 0.05:
         raise ValueError(f"six AVI durations are not aligned: {durations}")
-    for path in [wav_path, *(root / f"ovcm-{tag}.wav" for tag in TAGS), *(root / f"ovcm-{tag}.avi" for tag in TAGS)]:
+    for path in [wav_path, *(root / "wav" / f"ovcm-{tag}.wav" for tag in TAGS), *(root / "avi" / f"ovcm-{tag}.avi" for tag in TAGS)]:
         report["sha256"][path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest = root / "manifest.json"
     if args.write_manifest:

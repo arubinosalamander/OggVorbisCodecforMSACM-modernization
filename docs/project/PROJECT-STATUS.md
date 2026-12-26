@@ -2,11 +2,11 @@
 
 ## Current handoff: corpus and ACM reference — 2026-12-26
 
-- Canonical PCM WAV, six compressed WAVs, six AVIs and manifest were generated and committed at `e1e060b16eaff727640591b88ecd2161c735e1cd`. The corpus is present, but not yet an accepted baseline.
+- Canonical corpus files are now organized as `test-data/wav/` (PCM source and six compressed WAVE fixtures) and `test-data/avi/` (six video+audio AVI fixtures), with corpus-relative SHA-256 entries in `manifest.json`. Layout and all consumer path updates were committed at `7460edf7e30f50d8d8c00475cc7645a6d27af503`; CI validation is pending.
 - Windows run [51877915758](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51877915758) exposed a stale MF CTest reference to the removed `test-data/OVCM.AVI`. Commit `4cb13b4d5f35ee1e7dc7f544899464f7fae2fbf7` replaces it with iteration over all six canonical AVIs. Validation of the fix is pending.
 - The independent audio-fidelity gate remains open. Format, duration and non-silence checks alone do not prove fidelity.
 - Original ACM reference generation is planned, not implemented or run. See [branch register](BRANCH-REGISTER.md). Create `feature/legacy-acm-reference` only after the canonical corpus, component tests, documentation and coordinated CI are accepted on a recorded development SHA. Record the exact SHA before creating the branch.
-- Continue on development: validate the committed corpus and FFmpeg/MF/CLI/DirectShow consumers, fix failures, verify Actions, then record the baseline. Do not block FFmpeg work on original ACM investigation.
+- Continue on development: validate the reorganized corpus and FFmpeg/MF/CLI/DirectShow consumers, fix failures, verify Actions, then record the baseline. Do not block FFmpeg work on original ACM investigation.
 
 ## Latest live release update — v0.1.1 (2026-12-26)
 
