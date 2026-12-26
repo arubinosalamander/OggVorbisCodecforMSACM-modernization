@@ -13,13 +13,25 @@ Build both without installation or registration:
 .\src\vorbisacm\experiments\build_seek_variants.ps1
 ```
 
-The script uses the legacy project defaults (VS v140 toolset and Windows 8.1 SDK). A manual-only GitHub Actions workflow (`acm-seek-experiment.yml`) can build and upload both variants without installation. Override the defaults when building with a newer installed toolchain:
+The script builds the legacy x86 DLLs and the separate x86 `acm_seek_probe.exe`. The manual-only GitHub Actions workflow (`acm-seek-experiment.yml`) builds both variants, then runs the probe against all six canonical compressed-WAVE fixtures without installation or ACM registration. Override the defaults when building with a newer installed toolchain:
 
 ```powershell
 .\src\vorbisacm\experiments\build_seek_variants.ps1 -PlatformToolset v143 -WindowsTargetPlatformVersion 10.0.22621.0
 ```
 
-Outputs are copied to `experiments/artifacts/baseline/vorbis.acm` and `experiments/artifacts/stream-start/vorbis-startreset.acm`; the artifact directory is ignored by Git. The project file's `OVCM_ACM_EXPERIMENT=true` property disables its historical post-build driver installation step.
+Outputs are copied to `experiments/artifacts/baseline/vorbis.acm`, `experiments/artifacts/stream-start/vorbis-startreset.acm`, and `experiments/artifacts/acm_seek_probe.exe`; the artifact directory is ignored by Git. The project file's `OVCM_ACM_EXPERIMENT=true` property disables its historical post-build driver installation step.
+
+## Behavioral comparison
+
+The probe loads each DLL with `LoadLibrary` and calls its exported `DriverProc` directly. It sends the normal synchronous ACM driver messages (`DRV_OPEN`, `ACMDM_STREAM_OPEN`, `ACMDM_STREAM_CONVERT`, `ACMDM_STREAM_CLOSE`, `DRV_CLOSE`) but does not register the driver with the system ACM manager.
+
+For each of the six WAVE tags, the workflow:
+
+1. Decodes the canonical compressed data to PCM with the baseline and START variant. The PCM outputs must match byte-for-byte.
+2. Sends a second conversion sequence from byte zero to the same still-open stream instance, with `ACM_STREAMCONVERTF_START | ACM_STREAMCONVERTF_END`.
+3. Requires the baseline to remain at EOS (zero replay bytes) and the START variant to reproduce the initial PCM exactly.
+
+This proves only synchronous decoder-state reinitialization on a replay from byte zero. It does **not** test the affected player's source parser, the Windows ACM manager's public `acmStream*` wrappers, arbitrary nonzero seeking, or Vorbis preroll from an arbitrary Ogg page. Those require separate tests.
 
 ## Why this is not an ACMDM_STREAM_RESET variant
 
