@@ -24,6 +24,7 @@ For synchronous streams, the relevant mechanism is `ACM_STREAMCONVERTF_START`, p
 References:
 
 - [Microsoft: acmStreamReset](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamreset)
+- [Microsoft: acmStreamConvert and ACM_STREAMCONVERTF_START](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamconvert)
 - [Microsoft: Driver messages](https://learn.microsoft.com/en-us/windows/win32/multimedia/driver-messages)
 - [Microsoft: ACM API overview](https://learn.microsoft.com/en-us/windows/win32/api/msacm/)
 
