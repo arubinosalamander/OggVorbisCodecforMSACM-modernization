@@ -85,13 +85,13 @@ The Linux FFmpeg runtime job now reports spectral-content measurements for each 
 
 A second, non-gating diagnostic compares each decoded PCM channel with the canonical PCM source, reporting MAE, RMSE, correlation, RMS levels, and frame-count difference. The Linux workflow preserves the six decoded WAVs and report as `ffmpeg-decoded-pcm-diagnostics`. The isolated ACM workflow also reports the original driver's decoded PCM against the same source. These measurements are intended to distinguish a decoder-output defect from a WAVE Parser/player issue; do not infer root cause from one decoder alone.
 
-## Next experiments
+## Remaining work and next actions
 
-1. Complete the two-variant DirectShow build and run the Windows x64 six-tag matrix against both registered CLSIDs. Fix build, COM activation, seek, A/V-sync, and PCM-fidelity regressions before merging.
-2. Compare baseline and ASC_S behavior in MPC-HC using the unchanged canonical WAV and AVI fixtures. Record the selected CLSID, duration, seek acceptance, resumed audio, and any silence/corruption. Headless graph CI is not a substitute for this application-level comparison.
-3. Keep the unchanged non-plus WAVE Parser duration defect distinct from decoder restart behavior. Do not rewrite canonical fixture headers to hide the parser's time-to-byte mapping.
-4. Only after both automated and player-level validation pass, create a repository backup, merge the development PR, and prepare the coordinated release artifacts under the repository's release policy.
-5. Keep FFmpeg AVI demuxer timestamp repair as a separate task from DirectShow and ACM seeking.
+1. **DirectShow two-variant validation:** implementation and the targeted two-variant test matrix are complete. Check the latest coordinated Windows x64 result linked from `docs/project/PROJECT-STATUS.md`; repair any actual regression it reports. Do not create a separate branch or backup for this work.
+2. **Player-level follow-up:** the user's MPC-HC comparison found no playback difference between baseline and ASC_S. If a specific seek scenario remains in question, reproduce it with unchanged canonical WAV/AVI inputs and record the selected CLSID, duration, seek position, resumed audio, and any silence/corruption. Do not treat normalized diagnostic WAV copies as fidelity references.
+3. **Container limitation:** keep the non-plus WAV duration/time-to-byte defect attributed to the upstream Windows WAVE Parser unless new evidence changes that diagnosis. Do not rewrite canonical fixture headers to conceal it.
+4. **Integration:** after all required PR checks finish successfully, present PR #19 for the user's merge decision. No merge, release, tag, or publication is implied by passing CI; do not perform those actions without explicit authorization.
+5. **Separate workstreams:** FFmpeg AVI demuxer timestamp repair and optional ACM experiment repair are separate from the requested DirectShow two-variant deliverable.
 
 ## References
 
