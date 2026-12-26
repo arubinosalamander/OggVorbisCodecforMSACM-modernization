@@ -97,12 +97,14 @@ static std::vector<uint8_t> convert(
     size_t source_offset = 0;
     size_t conversion_calls = 0;
     bool first_call = true;
+    bool end_flush_pending = false;
     bool drain_output = false;
-    while (source_offset < wave.data.size() || drain_output)
+    while (source_offset < wave.data.size() || end_flush_pending || drain_output)
     {
+        const bool flush_call = source_offset == wave.data.size();
         const size_t remaining = wave.data.size() - source_offset;
         const size_t chunk_size = remaining < source_chunk_bytes ? remaining : source_chunk_bytes;
-        const bool last_chunk = chunk_size != 0 && source_offset + chunk_size == wave.data.size();
+        const bool last_chunk = !flush_call && chunk_size != 0 && source_offset + chunk_size == wave.data.size();
         std::vector<uint8_t> output(destination_buffer_bytes);
 
         ACMDRVSTREAMHEADER header{};
@@ -114,7 +116,7 @@ static std::vector<uint8_t> convert(
         header.pbDst = output.data();
         header.cbDstLength = static_cast<DWORD>(output.size());
         header.fdwConvert = (first_call ? ACM_STREAMCONVERTF_START : 0) |
-                            (last_chunk ? ACM_STREAMCONVERTF_END : 0);
+                            ((last_chunk || (flush_call && end_flush_pending)) ? ACM_STREAMCONVERTF_END : 0);
 
         ++conversion_calls;
         const LRESULT result = driver_proc(
@@ -132,6 +134,8 @@ static std::vector<uint8_t> convert(
 
         source_offset += header.cbSrcLengthUsed;
         first_call = false;
+        if (source_offset == wave.data.size() && !flush_call)
+            end_flush_pending = true;
         const bool destination_full = header.cbDstLengthUsed == destination_buffer_bytes;
         output.resize(header.cbDstLengthUsed);
         if (!output.empty()) {
@@ -139,6 +143,8 @@ static std::vector<uint8_t> convert(
                 throw std::runtime_error("decoder returned a partial PCM frame");
             decoded.insert(decoded.end(), output.begin(), output.end());
         }
+        if (flush_call && !destination_full)
+            end_flush_pending = false;
         drain_output = source_offset == wave.data.size() && destination_full;
     }
 
