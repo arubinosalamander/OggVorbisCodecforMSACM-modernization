@@ -1,0 +1,26 @@
+name: Experimental tone validator self-test
+
+on:
+  push:
+    branches: [development, master]
+    paths:
+      - 'test-data/tools/check_tone_fidelity.py'
+      - 'test-data/tools/test_tone_fidelity.py'
+      - '.github/workflows/tone-validator-self-test.yml'
+  pull_request:
+    paths:
+      - 'test-data/tools/check_tone_fidelity.py'
+      - 'test-data/tools/test_tone_fidelity.py'
+      - '.github/workflows/tone-validator-self-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Test spectral checker
+        run: python3 -m unittest discover -s test-data/tools -p test_tone_fidelity.py
