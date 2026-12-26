@@ -105,6 +105,10 @@ The 56,250-byte/s field is the original ACM format table's nominal 450 kb/s sett
 
 This is an upstream parser/container issue, not evidence that the DirectShow decoder's `NewSegment` reset is wrong. A decoder reset cannot repair a source filter that seeks to the wrong byte offset.
 
+Follow-up validation: run [51901488226](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51901488226) passed all 6 AVI graph-seek tests, all 6 WAVE Parser graph-seek tests on the temporary normalized copies, and all 6 AVI A/V sync tests. The normalized WAVE Parser durations were 11.9999–12.0001 seconds. Both stopped and active seeks matched the uninterrupted PCM baseline within 4,096 frames (about 92.9 ms); the largest observed displacement was 3,308 frames (about 75.0 ms).
+
+This proves the decoder's WAVE Parser graph seek path works when the source byte-rate metadata is duration-consistent. It does not prove that the original non-plus canonical WAVE headers seek correctly. Those original files remain intentionally unchanged and still produce the 2.95–3.01 second WAVE Parser duration. A user file with the same nominal-rate mismatch needs a container/header correction or a source parser that uses reliable duration metadata.
+
 Next: keep the canonical corpus unchanged; create temporary WAVE copies with `nAvgBytesPerSec` recalculated from data size and a trustworthy duration source, then run the same WAVE Parser graph matrix against both original and normalized copies. The first three files' `fact` sample count is usable for this comparison; the plus variants' `fact` count is not reliable in this corpus. Also separate WAVE-specific seek assertions from AVI Splitter Stop/Run and segment-stop assertions. No WAV graph seek pass is claimed yet.
 ## Stop/Run and decoder lifetime
 
