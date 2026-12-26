@@ -27,12 +27,51 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
-      - name: Build baseline and stream-start variants without installation
+      - name: Build baseline, stream-start variant, and x86 probe without installation
         shell: pwsh
         run: |
           .\src\vorbisacm\experiments\build_seek_variants.ps1 `
             -PlatformToolset '${{ inputs.platform_toolset }}' `
             -WindowsTargetPlatformVersion '${{ inputs.windows_sdk }}'
+      - name: Compare sequential decode and replay-from-zero for all six tags
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Resolve-Path .).Path
+          $artifacts = Join-Path $root 'src/vorbisacm/experiments/artifacts'
+          $probe = Join-Path $artifacts 'acm_seek_probe.exe'
+          $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
+          $variant = Join-Path $artifacts 'stream-start/vorbis-startreset.acm'
+          $temp = Join-Path $env:RUNNER_TEMP 'acm-seek-comparison'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          $results = Join-Path $artifacts 'probe-results.txt'
+          "ACM DriverProc comparison (no system install/registration)" | Set-Content $results
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $wav = Join-Path $root "test-data/wav/ovcm-$tag.wav"
+            $baseInitial = Join-Path $temp "$tag-baseline-initial.pcm"
+            $baseReplay = Join-Path $temp "$tag-baseline-replay.pcm"
+            $variantInitial = Join-Path $temp "$tag-start-initial.pcm"
+            $variantReplay = Join-Path $temp "$tag-start-replay.pcm"
+
+            & $probe $baseline $wav $baseInitial $baseReplay 'expect-no-restart'
+            if ($LASTEXITCODE -ne 0) { throw "Baseline ACM probe failed for $tag" }
+            & $probe $variant $wav $variantInitial $variantReplay 'expect-restart'
+            if ($LASTEXITCODE -ne 0) { throw "START-reset ACM probe failed for $tag" }
+
+            $baseHash = (Get-FileHash $baseInitial -Algorithm SHA256).Hash
+            $variantHash = (Get-FileHash $variantInitial -Algorithm SHA256).Hash
+            $replayHash = (Get-FileHash $variantReplay -Algorithm SHA256).Hash
+            if ($baseHash -ne $variantHash) { throw "Initial decode differs between baseline and START variant for $tag" }
+            if ($variantHash -ne $replayHash) { throw "START replay differs from initial decode for $tag" }
+
+            $baseBytes = (Get-Item $baseInitial).Length
+            $variantBytes = (Get-Item $variantInitial).Length
+            $baseReplayBytes = (Get-Item $baseReplay).Length
+            Add-Content $results "$tag baseline_bytes=$baseBytes baseline_replay_bytes=$baseReplayBytes variant_bytes=$variantBytes sha256=$variantHash"
+            if ($baseReplayBytes -ne 0) { throw "Baseline unexpectedly replayed after EOS for $tag" }
+            Write-Host "PASS $tag: baseline/variant initial PCM identical; START replay identical; baseline replay empty."
+            Remove-Item $baseInitial,$baseReplay,$variantInitial,$variantReplay -Force
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: acm-seek-experiment-variants
