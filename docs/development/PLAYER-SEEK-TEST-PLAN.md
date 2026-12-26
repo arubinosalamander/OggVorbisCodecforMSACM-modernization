@@ -38,13 +38,13 @@ Do not use `wav-seek-parser-only-copies` for audio-fidelity judgments. Adjusting
 6. Repeat with the matching AVI to separate AVI demuxer/index behavior from the WAVE Parser path.
 7. Compare any captured post-seek PCM against a reference decode at the requested sample position, accounting for Vorbis preroll and granule trimming. Do not infer fidelity from playback resuming alone.
 
-## One-batch user procedure: canonical WMP WAV matrix
+## Deferred reference: canonical WMP WAV matrix
 
-This is the single consolidated manual task for the Windows operator. Do not send one-fixture follow-ups. It is intended to characterize the stock WMP/WAVE Parser behavior across the complete canonical WAV set before requesting API traces.
+Status: deferred and excluded from PR #19 acceptance. This is a future diagnostic reference only; do not request or schedule this manual test while completing the three-product integration promotion. Resume it only if WMP-specific compatibility work is explicitly prioritized in a later phase.
 
-### Objective
+### Objective (future work only)
 
-Determine whether WMP reports/traverses the expected 12-second duration and seeks consistently across the six unchanged canonical WAV fixtures, with the known-good 6770 result as the within-session control. This is an observational baseline only; it does not prove which ACM module WMP loaded or qualify a development driver.
+If WMP-specific compatibility work is resumed later, determine whether WMP reports/traverses the expected 12-second duration and seeks consistently across the six unchanged canonical WAV fixtures. This observational baseline does not prove which ACM module WMP loaded or qualify a development driver.
 
 ### Exact targets
 
@@ -81,7 +81,7 @@ Return one completed row per fixture. Use `OK`, `silent`, `noise/corrupt`, `stop
 
 Also include WMP version/bitness once at the top. If any file cannot be opened, record the exact error and continue with the remaining files. No screenshots or tracing tools are required for this first matrix.
 
-### How the result will be used
+### Future interpretation (not a current merge gate)
 
 - Non-plus tags 674f/6750/6751 reporting about 3 seconds while plus tags report about 12 seconds supports the known WAVE Parser byte-rate/duration diagnosis.
 - All six reporting 12 seconds but only some failing after a seek points away from duration estimation and toward seek/restart/preroll or a player-specific path.
