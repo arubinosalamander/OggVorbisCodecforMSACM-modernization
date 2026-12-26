@@ -142,7 +142,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     wave_path = path.parent.parent / "wav" / f"ovcm-{expected_tag:04x}.wav"
     wave_data = wave_path.read_bytes()
     wave_fmt = next((wave_data[body:body+size] for name, body, size in iter_chunks(wave_data, 12, 8 + struct.unpack_from("<I", wave_data, 4)[0]) if name == b"fmt "), None)
-    if wave_fmt is None or len(wave_fmt) < 8 or avg != struct.unpack_from("<I", wave_fmt, 4)[0]:
+    if wave_fmt is None or len(wave_fmt) < 8 or avg != struct.unpack_from("<I", wave_fmt, 8)[0]:
         raise ValueError(f"{path}: AVI WAVEFORMATEX average byte rate differs from canonical WAV codec configuration")
     scale, byte_rate, start, timed_bytes, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", sh, 20)
     if scale != 1 or byte_rate <= 0 or not timed_bytes or sample_size != 0:
