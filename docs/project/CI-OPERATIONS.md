@@ -50,6 +50,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 ## Triggers, concurrency and run history
 
 - Workflows listening to both `push` and `pull_request` key concurrency by the PR head repository/branch. This prevents the same branch update from compiling twice for push and PR synchronize events.
+- On a code PR whose component gates have already passed, use `[docs-only]` as the commit-subject prefix for documentation-only follow-ups. The release coordinator skips product packages for that PR synchronize event; do not use the marker for mixed changes or before code validation has passed. Active package runs are allowed to finish; only the newest pending run is retained.
 - Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
 - The history-audit workflow is read-only by default. A dry run must enumerate candidates and protections before any separately authorized deletion.
 - Keep workflow `uses:` references pinned to immutable commit SHAs. Dependabot may propose updates; review action runtime compatibility and all affected workflows.

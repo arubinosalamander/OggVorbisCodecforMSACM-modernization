@@ -16,6 +16,7 @@
 - DirectShow A/V timing tests must verify that the video samples contain changing frame content; timestamp alignment alone is not evidence of visible synchronization.
 - For video-bearing AVI fixtures, verify audio/video start and end timestamps during full playback and segment-stop within two video frames; do not infer graph synchronization from container metadata alone.
 - Use the GitHub connector and hosted CI when working remotely. Do not assume a local checkout or ask the user to run local Git/PowerShell commands.
+- On an already validated code PR, mark a documentation-only follow-up commit with the subject prefix `[docs-only]`. The release coordinator then skips product package jobs for that PR synchronize event without cancelling an active code-validation run. Use this marker only when the commit contains no product code, fixtures, licenses, or workflow changes, and only after the affected code gates have passed.
 - Do not delete workflow runs, artifacts, releases, branches or issues without explicit approval and a reviewed selection. Preserve linked evidence and active runs.
 - Follow docs/project/CI-OPERATIONS.md for CI scope, artifact retention and run-history policy. Documentation-only changes should not trigger full builds.
 

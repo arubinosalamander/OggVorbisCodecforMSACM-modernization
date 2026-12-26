@@ -32,6 +32,8 @@
 
 <!-- Mark every affected area. For documentation-only changes, say so explicitly. -->
 
+For documentation-only follow-up commits on a code PR, use a `[docs-only]` commit subject only after the affected code gates have passed. Do not use it for mixed code/documentation changes.
+
 ## Implementation notes
 
 <!-- Explain important design choices, alternatives rejected, and any behavior changes. -->
