@@ -23,7 +23,7 @@ def iter_chunks(data: bytes, start: int, end: int):
     if pos != end and pos + 1 != end:
         raise ValueError(f"invalid RIFF padding at {pos}, expected {end}")
 
-def validate_ogg_stream(data: bytes, label: str, allow_initial_non_bos: bool = False) -> dict:
+def validate_ogg_stream(data: bytes, label: str) -> dict:
     """Validate Ogg page boundaries, CRCs, and each multiplexed logical stream."""
     pos = 0
     streams = {}
@@ -148,7 +148,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     if not movi_audio_sizes or idx_audio != len(movi_audio_sizes) or not movi_video or idx_video != movi_video:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
-    validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream", allow_initial_non_bos=True)
+    validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
     if tag == 0x674f:
         if movi_junk != 2 or junk_payloads != [b"OggS", b"OggS"]:
             raise ValueError(f"{path}: expected two preserved-but-unindexed Ogg header chunks as JUNK")
@@ -194,7 +194,7 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: unexpected WAVEFORMATEX extra data size {cb}")
     if len(payload) < 64 or payload[:4] != b"OggS":
         raise ValueError(f"{path}: compressed WAVE data does not begin with an Ogg page")
-    validate_ogg_stream(payload, f"{path}: compressed WAVE Ogg stream", allow_initial_non_bos=True)
+    validate_ogg_stream(payload, f"{path}: compressed WAVE Ogg stream")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "compressed_bytes": len(payload), "bytes": len(data)}
 
