@@ -4,7 +4,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current integration target
 
-- Working branch: `development` (verified HEAD at this hand-off refresh: `31c2b61d42166ae24942f120e7faebe01a1b8625`; this refresh itself is documentation-only).
+- Working branch: `development`. Product-validation baseline for the latest observed checks: `31c2b61d42166ae24942f120e7faebe01a1b8625`; subsequent commits in this documentation-alignment pass are documentation-only. PR #19 reports the live branch head.
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. At the latest check it is open, unmerged, and mergeable. The latest documentation alignment commits are on the PR head.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
 - All active development, including both DirectShow variants, remains on `development`. Do not create a separate DirectShow development branch.
