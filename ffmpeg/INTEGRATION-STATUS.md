@@ -26,10 +26,11 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 
 ## Next actions
 
-1. Check the newer coordinated Windows run 51909497299 after it starts; verify the parallelized DirectShow test stage and package assembly.
-2. Keep Windows AVI random-seek work separate from the FFmpeg 9.1 demuxer follow-up.
-3. Reproduce the user's unchanged-WAV seek behavior in the actual player; the ACM START experiment is a separate synchronous restart test.
-4. Complete upstream FFmpeg FATE in a run where the FATE job is not cancelled.
+1. Finish the current PR #19 FFmpeg runtime check on the latest documentation-only head; confirm the canonical fixture integrity, FFmpeg build, six-tag/container/seek matrix, independent native-Vorbis PCM comparison, and preserved diagnostics.
+2. Keep this component's automated results linked from [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md). Do not create new WMP/ACM manual-test tasks for this integration candidate.
+3. After PR #19 is promoted, handle vulnerability/dependency review and additional FFmpeg features on a separate, explicitly scoped branch. Keep those changes out of the current integration PR.
 
-Last updated: 2026-12-26
+WMP-specific parser behavior and Vorbis ACM implementation/seek work are deferred; neither is an FFmpeg integration acceptance gate.
+
+Last updated: 2026-12-27
 Working branch: `development`
