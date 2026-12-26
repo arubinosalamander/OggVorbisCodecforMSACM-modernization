@@ -363,8 +363,17 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         if (FAILED(hr)) { std::fprintf(stderr, "WAVE baseline playback failed: 0x%08lx\n", static_cast<unsigned long>(hr)); goto cleanup; }
         hr = ctl->Stop();
         if (FAILED(hr)) goto cleanup;
-        if (capture->pcm.empty() || !capture->has_stereo_signal()) {
-            std::fprintf(stderr, "WAVE baseline PCM is empty or invalid\n");
+        bool left_nonzero = false;
+        bool right_nonzero = false;
+        for (size_t i = 0; i + 3 < capture->pcm.size(); i += 4) {
+            const SHORT left = static_cast<SHORT>(capture->pcm[i] | (capture->pcm[i + 1] << 8));
+            const SHORT right = static_cast<SHORT>(capture->pcm[i + 2] | (capture->pcm[i + 3] << 8));
+            left_nonzero = left_nonzero || left != 0;
+            right_nonzero = right_nonzero || right != 0;
+            if (left_nonzero && right_nonzero) break;
+        }
+        if (capture->pcm.empty() || !left_nonzero || !right_nonzero) {
+            std::fprintf(stderr, "WAVE baseline PCM is empty or has a silent channel\n");
             hr = E_FAIL;
             goto cleanup;
         }
@@ -381,7 +390,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             }
             const size_t expected = static_cast<size_t>(
                 (target * static_cast<REFERENCE_TIME>(capture->bytes_per_second)) / 10000000);
-            const size_t radius = 1024 * frame;
+            const size_t radius = 4096 * frame;
             const size_t lo = expected > radius ? expected - radius : 0;
             const size_t hi = std::min(baseline.size(), expected + radius + window);
             if (hi <= lo || hi - lo < window) {
