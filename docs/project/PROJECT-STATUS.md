@@ -18,9 +18,9 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 |---|---|---|
 | Documentation check | Passed | PR run [51967857421](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857421). |
 | Tone-validator self-test | Passed | PR run [51967857347](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857347). |
-| CodeQL | Passed | Current PR head; C/C++, Python, and Actions analyses succeeded. |
+| CodeQL | Passed | Latest-head run [51968397170](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968397170): C/C++, Python, and Actions analyses succeeded. |
 | Coordinated Windows x64 | Passed (component jobs intentionally skipped) | Run [51967857480](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857480). Change detection found no product paths in the latest documentation-only delta; release-source check passed. |
-| FFmpeg 9.1 runtime | In progress at last check | Run [51967857294](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857294). This is the remaining active product validation check; inspect its final result and diagnostics. |
+| FFmpeg 9.1 runtime | Passed; documentation-follow-up rerun in progress | Code-bearing candidate run [51967857294](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857294) passed. A redundant run after FFmpeg documentation-only edits, [51968327800](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51968327800), is rebuilding the same unchanged product code. |
 | ACM experiment | Passed, informational only | Run [51967857384](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51967857384). Not required for PR #19 and not a claim of arbitrary-time seeking. |
 
 ## Product validation already completed
@@ -33,11 +33,11 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Merge readiness / remaining actions
 
-1. Finish current-head FFmpeg runtime run 51967857294 and inspect any failure logs/artifacts.
-2. Re-fetch PR #19 checks and mergeability after that run. Confirm no failing or pending acceptance checks remain.
+1. Allow the redundant FFmpeg documentation-follow-up run 51968327800 to finish; the code-bearing candidate run 51967857294 already passed.
+2. Re-fetch PR #19 checks and mergeability after the in-progress documentation and CodeQL checks finish. Confirm no failing or pending acceptance checks remain.
 3. Confirm the PR diff and package/source provenance remain consistent. The latest docs-only changes must not be represented as new product-code qualification.
-4. After the checks are complete, the integration candidate is ready for explicit promotion approval. Do not merge autonomously.
-5. After promotion, create the next work branch from the promoted `master` for vulnerability/dependency review and additional features. Keep ACM implementation in its own later workstream.
+4. After checks complete, the integration candidate is ready for explicit promotion approval. Do not merge autonomously.
+5. After promotion, create the next work branch from promoted `master` for vulnerability/dependency review and additional features. Keep ACM implementation in its own later workstream.
 
 ## Release and legal boundaries
 
