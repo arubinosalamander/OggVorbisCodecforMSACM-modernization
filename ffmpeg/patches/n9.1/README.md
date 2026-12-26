@@ -88,16 +88,19 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Reproducible source patcher for codec ID, descriptors, registration,
       build lists and RIFF/WAVE tags.
 - [x] Compile the FFmpeg adapters against an actual n9.1 checkout and link the full CLI (Linux runtime CI).
-- [x] Verify WAV, Wave64 and AVI demux/mux round trips and seek comparisons for all six tags, including 0.1-second near-start seeks (Linux runtime CI).
+- [x] Verify six-tag WAV/Wave64 demux/mux round trips and random-seek comparisons, including 0.1-second near-start seeks (Linux runtime CI).
+- [x] Verify six-tag AVI full decode/PCM fidelity and OVCM AVI header metadata. AVI random seek is not part of the FFmpeg CLI gate; DirectShow graph tests are the current AVI random-seek authority.
 - [x] Verify non-seekable WAVE input and output through pipes for all six tags (Linux runtime CI).
 - [ ] Add FFmpeg-level FATE/regression tests and broader original-codec fixtures.
 - [ ] Verify explicit decoder discontinuity/reconnect, malformed/truncated input and flush behavior end to end.
-- [x] Build and runtime-test the Windows x64 portable package without the MSYS2 runtime PATH.
+- [ ] Complete the Windows x64 portable-package runtime matrix after the AVI header validator was corrected to expect the intentional `nBlockAlign=0`; current run [51903131797](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51903131797) is in progress.
 - [x] Verify DirectShow active-playback seeking and Stop→Run alignment for all six generated AVI tags.
-- [x] Verify Windows 0.1-second near-start seeks for all six tags across WAVE, Wave64 and AVI.
+- [x] Verify DirectShow WAVE Parser stopped and active seeking for all six duration-normalized temporary WAV copies (run [51902378255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902378255)).
+- [x] Verify Windows WAVE/Wave64 random access for all six tags in the package matrix (AVI random access remains a DirectShow test).
 - [ ] Resolve generated-AVI segment-stop PCM truncation (tracked in issue #3).
 
 The Linux runtime CI confirms that the FFmpeg n9.1 adapter and full CLI build and
-pass the listed runtime matrices. Windows package/runtime and DirectShow
-six-tag validation are still in progress; passing Linux tests does not replace
-the Windows-specific compatibility checks.
+pass the WAV/Wave64 seek and AVI full-decode matrices. DirectShow's Windows x64
+matrix has passed all six AVI and all six normalized-WAV graph seeks plus six
+A/V-sync tests. The Windows FFmpeg portable-package matrix is still in progress;
+passing Linux tests does not replace the Windows-specific compatibility checks.
