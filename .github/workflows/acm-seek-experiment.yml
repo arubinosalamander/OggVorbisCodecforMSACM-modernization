@@ -1,6 +1,14 @@
-name: ACM seek experiment (manual only)
+name: ACM seek experiment (isolated, no installation)
 
 on:
+  push:
+    branches: [development]
+    paths:
+      - 'src/vorbisacm/experiments/**'
+      - 'test-data/tools/compare_pcm_fidelity.py'
+      - 'test-data/tools/raw_pcm16_to_wav.py'
+      - 'test-data/wav/**'
+      - '.github/workflows/acm-seek-experiment.yml'
   workflow_dispatch:
     inputs:
       platform_toolset:
@@ -31,8 +39,8 @@ jobs:
         shell: pwsh
         run: |
           .\src\vorbisacm\experiments\build_seek_variants.ps1 `
-            -PlatformToolset '${{ inputs.platform_toolset }}' `
-            -WindowsTargetPlatformVersion '${{ inputs.windows_sdk }}'
+            -PlatformToolset '${{ inputs.platform_toolset || 'v143' }}' `
+            -WindowsTargetPlatformVersion '${{ inputs.windows_sdk || '10.0.22621.0' }}'
       - name: Compare sequential decode and replay-from-zero for all six tags
         shell: pwsh
         run: |
@@ -58,6 +66,13 @@ jobs:
             & $probe $variant $wav $variantInitial $variantReplay 'expect-restart'
             if ($LASTEXITCODE -ne 0) { throw "START-reset ACM probe failed for $tag" }
 
+            $acmWave = Join-Path $artifacts "acm-baseline-$tag.wav"
+            py -3 test-data/tools/raw_pcm16_to_wav.py $baseInitial $acmWave
+            if ($LASTEXITCODE -ne 0) { throw "Could not wrap ACM PCM output for $tag" }
+            py -3 test-data/tools/compare_pcm_fidelity.py test-data/wav/input.wav $acmWave |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "ACM PCM fidelity comparison failed for $tag" }
+
             $baseHash = (Get-FileHash $baseInitial -Algorithm SHA256).Hash
             $variantHash = (Get-FileHash $variantInitial -Algorithm SHA256).Hash
             $replayHash = (Get-FileHash $variantReplay -Algorithm SHA256).Hash
@@ -77,4 +92,4 @@ jobs:
           name: acm-seek-experiment-variants
           path: src/vorbisacm/experiments/artifacts/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
