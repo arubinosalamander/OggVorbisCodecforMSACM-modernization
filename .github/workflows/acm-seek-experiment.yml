@@ -17,6 +17,22 @@ on:
       - 'test-data/tools/raw_pcm16_to_wav.py'
       - 'test-data/wav/**'
       - '.github/workflows/acm-seek-experiment.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/vorbisacm/*.cpp'
+      - 'src/vorbisacm/*.h'
+      - 'src/vorbisacm/*.vcxproj'
+      - 'src/vorbisacm/*.def'
+      - 'src/vorbisacm/*.rc'
+      - 'src/vorbisacm/experiments/*.cpp'
+      - 'src/vorbisacm/experiments/*.vcxproj'
+      - 'src/vorbisacm/experiments/*.ps1'
+      - 'src/hmc/**'
+      - 'test-data/tools/compare_pcm_fidelity.py'
+      - 'test-data/tools/raw_pcm16_to_wav.py'
+      - 'test-data/wav/**'
+      - '.github/workflows/acm-seek-experiment.yml'
   workflow_dispatch:
     inputs:
       platform_toolset:
