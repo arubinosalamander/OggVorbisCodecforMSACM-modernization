@@ -51,6 +51,7 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 | `archive/ffmpeg-integration-20261226` | Backup of the pre-reconciliation development line at `ebb07879ac718839f7767f416419410bac1d939b`. | Superseded by `development`; read-only recovery point. | `archive`; retain. |
 | `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
 | `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `development`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
+| `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate ref created without a prior registry entry; it contains no work distinct from `development`. HEAD at inspection: `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | `development` at the identical SHA; no open PR targets this ref. The commit's active CI runs were triggered from `development`, not from this backup ref. | `pending-delete`; duplicate status and preservation are verified, but deletion awaits explicit approval for this exact ref. |
 
 
 ## Current verified ref snapshot — 2026-12-26
@@ -67,7 +68,10 @@ Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The develop
 | `archive/ffmpeg-integration-20261226` | `ebb07879ac718839f7767f416419410bac1d939b` | Immutable recovery snapshot |
 | `archive/master-20261226` | `19cf891aacf5a7e7738c40f4c314fdefbad493cf` | Immutable recovery snapshot |
 | `archive/master-legacy` | `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238` | Immutable historical baseline |
+| `backup/pre-directshow-asc-s-2026-12-27` | `a6c7ccc12c3640bee00216f7fa51464074c2d553` | Unplanned duplicate of `development`; pending deletion approval |
 
 2026-12-26 branch-history note: commit `5c743b830f07127e8fb1427191caa746dca19a09` briefly added the ACM Manager probe file to `master` because the creation operation omitted the target branch. Commit `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` immediately deleted that file. The file is absent from the current `master` tree; the add/delete commits remain in history, and no force rewrite was performed. The development branch now contains master as a second parent through the PR #19 synchronization merge.
+
+2026-12-27 corrective record: the backup ref above was created without the required pre-creation registry entry. GitHub comparison confirmed it is identical to `development` at `a6c7ccc12c3640bee00216f7fa51464074c2d553` (zero ahead/behind commits); branch search found no PR using it. The associated active Actions runs are attached to that commit from `development`, not triggered by the backup ref. The branch is therefore redundant; its deletion remains pending explicit approval for this exact ref. No development work was moved to it.
 
 Refresh this table whenever a branch is created, deleted, or promoted. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).
