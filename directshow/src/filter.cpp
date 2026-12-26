@@ -9,9 +9,17 @@
 #include <cstdio>
 
 using namespace vorbis_mf;
+#if defined(OVCM_ASC_S_VARIANT)
+DEFINE_GUID(CLSID_LegacyVorbisDirectShowDecoder,0x6d4a2f91,0x3b87,0x4e12,0xa5,0x6c,0x71,0x8e,0x22,0x9d,0x40,0xb3);
+#else
 DEFINE_GUID(CLSID_LegacyVorbisDirectShowDecoder,0x8c6c71a1,0x9c7b,0x4f2a,0x91,0x5d,0x36,0x6a,0x2f,0x70,0x43,0x11);
+#endif
 namespace {
+#if defined(OVCM_ASC_S_VARIANT)
+const WCHAR kFilterName[]=L"Legacy Vorbis ACM WAVE Decoder (ASC_S)";
+#else
 const WCHAR kFilterName[]=L"Legacy Vorbis ACM WAVE Decoder";
+#endif
 const AMOVIESETUP_MEDIATYPE kInputTypes[]={{&MEDIATYPE_Audio,&MEDIASUBTYPE_NULL}};
 const AMOVIESETUP_MEDIATYPE kOutputTypes[]={{&MEDIATYPE_Audio,&MEDIASUBTYPE_PCM}};
 const AMOVIESETUP_PIN kPins[]={
@@ -129,8 +137,19 @@ public:
   const bool resume=decoder_ && stream_origin_valid_ && last_output_end_valid_ &&
     delta<=resume_tolerance;
   if(decoder_) {
-   if(resume) decoder_->resume_from_segment();
-   else decoder_->reset_for_seek(start>0);
+   if(resume) {
+    decoder_->resume_from_segment();
+   } else {
+#if defined(OVCM_ASC_S_VARIANT)
+    // ASC_S models ACM_STREAMCONVERTF_START at a new seek segment: discard
+    // the previous decoder instance, rebuild its codec setup on first input,
+    // then consume Vorbis preroll before exposing PCM at the segment time.
+    decoder_.reset();
+    format_ready_=false;
+#else
+    decoder_->reset_for_seek(start>0);
+#endif
+   }
   } else format_ready_=false;
   if(!resume) last_output_end_valid_=false;
   pending_discontinuity_=true;
