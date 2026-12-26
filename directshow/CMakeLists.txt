@@ -120,6 +120,7 @@ if(BUILD_TESTING)
         --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
     set_tests_properties(directshow_graph_decode_wav_blockalign_zero_${tag}
       PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
+  endforeach()
 
   # Run the same six-tag AVI/WAVE matrices against the separately registered
   # ASC_S decoder, not merely against the baseline CLSID.
@@ -142,6 +143,5 @@ if(BUILD_TESTING)
         --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
     set_tests_properties(directshow_graph_decode_wav_blockalign_zero_asc_s_${tag}
       PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
-  endforeach()
   endforeach()
 endif()
