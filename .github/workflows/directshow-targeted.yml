@@ -115,7 +115,7 @@ jobs:
         if: always()
         run: sccache --show-stats
       - name: Prepare duration-corrected temporary WAVE seek fixtures
-        run: python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-dshow/wav-seek-normalized
+        run: python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-dshow/wav-seek-normalized --block-align-probe-dir build-dshow/wav-seek-blockalign-zero
       - name: Run full DirectShow graph and A/V sync matrices
         shell: pwsh
         run: |
@@ -126,7 +126,7 @@ jobs:
           $seekExit = 0
           $syncExit = 0
           $unregisterExit = 0
-          ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_graph_(seek_|decode_wav_original_)'
+          ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_graph_(seek_|decode_wav_original_|decode_wav_blockalign_zero_)'
           $seekExit = $LASTEXITCODE
           Write-Host "Six-tag playback/seek matrix exit code: $seekExit"
           ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
