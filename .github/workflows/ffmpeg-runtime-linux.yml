@@ -18,6 +18,7 @@ on:
       - 'mf-transform/cmake/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
+      - 'test-data/**'
       - '.github/workflows/ffmpeg-runtime-linux.yml'
   pull_request:
     branches: [master]
@@ -38,6 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate canonical fixture integrity (RIFF, Ogg CRC, manifest SHA-256)
+        run: python3 test-data/tools/validate_test_data.py test-data
       - name: Build portable OVCM-M bridge
         run: |
           cmake -S ffmpeg/bridge -B bridge-build \
