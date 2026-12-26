@@ -14,12 +14,17 @@ The WAV and AVI files are separated by container type to make fixture ownership 
 
 ## Test coverage and validation
 
-The PCM source is the encoder input for FFmpeg and MFT/CLI. The six compressed WAVs test RIFF/WAVE demuxing and decoding independently of AVI. The six AVIs test AVI demuxing, video/audio coexistence, indexes, seeking, and DirectShow graph behavior.
+The PCM source is the encoder input for FFmpeg and MFT/CLI. The six compressed WAVs test RIFF/WAVE demuxing and decoding independently of AVI. The six AVIs test AVI demuxing, video/audio coexistence, indexes, and DirectShow graph behavior. DirectShow's WAVE Parser seek matrix uses temporary duration-normalized copies of the compressed WAVs; the original canonical headers remain unchanged.
 
 The corpus validator checks exact manifest membership and SHA-256, RIFF/WAVE and RIFF/AVI chunk boundaries and declared lengths, WAV format/tag/payload signatures, AVI stream structure and indexes, and every Ogg page boundary, CRC, stream serial, sequence number, granule progression, BOS/EOS flag consistency, and multiplexed logical-stream handling. Legacy payloads may intentionally end without an EOS marker; page truncation and CRC errors still fail validation. AVI audio pages are reassembled across media chunks before Ogg validation, with all Mode-1 Vorbis header pages retained as indexed audio chunks. AVI stream byte-clock metadata (`dwLength` is the total indexed audio payload bytes and `dwScale`/`dwRate` define the byte cadence) is kept separate from the original WAVEFORMATEX average byte rate so Mode-3 header reconstruction uses the encoder's original configuration. Both FFmpeg Linux and Windows workflows run this integrity gate before codec runtime tests. It validates input fixtures only. Component-generated PCM output is checked separately by `tools/validate_pcm_output.py`, which currently verifies PCM16 stereo/44.1 kHz, duration, and non-silence; it does not establish decoded-audio fidelity. An independent reference-quality gate remains outstanding. Lossy Vorbis output is not expected to match source PCM byte-for-byte.
 
 The former single-file `OVCM.AVI` fixture is not part of the canonical corpus. All current tests should use the six tagged files under `avi/`; references to the old fixture should be treated as historical only.
 
+### VBR WAVE metadata and time-based seeking
+
+The compressed WAVE fixtures intentionally preserve the legacy codec's nominal `WAVEFORMATEX.nAvgBytesPerSec` value (56,250 bytes/sec for the 44.1 kHz stereo / 450 kb/s profile). For non-pseudo-CBR VBR tags 674f/6750/6751, the actual data chunks are only about 166–169 kB and the `fact` chunk reports 529,200 samples (12 seconds). Dividing the data size by the nominal byte rate makes the Windows WAVE Parser estimate only about 2.95–3.01 seconds. Time-based seeks can therefore map to incorrect byte offsets or be clamped before the true end of the stream. The pseudo-CBR plus variants contain padding and their payload byte clock is about 12 seconds at the nominal rate.
+
+This is a legacy metadata limitation, not a decoder-state reset issue. `ACMDM_STREAM_RESET` cannot correct the WAVE Parser's time-to-byte mapping. Keep the canonical fixtures unchanged to preserve compatibility coverage. DirectShow's WAVE Parser seek diagnostics create temporary copies in the build directory with only `nAvgBytesPerSec` recalculated from the 12-second PCM reference; this isolates decoder seek behavior from the legacy header value. It is not a corpus repair and must not be packaged or committed as a replacement fixture.
 ## Regenerating the corpus
 
 Only use the explicit maintenance operation when intentionally replacing canonical inputs:
@@ -45,7 +50,7 @@ Mode 1 (674f/676f) identification, comment, and setup pages are required by the 
 The AVI byte clock is validated independently from the WAVEFORMATEX codec byte rate: `strh.dwLength` must equal the indexed audio payload-byte total, and `dwScale`/`dwRate` must produce the AVI duration. The committed AVI fixtures are validated against this rule.
 
 
-The FFmpeg runtime gate performs a full decode, checks PCM duration/non-silence, and compares each AVI decode against its corresponding compressed-WAV decode. Random-access, segment-stop, and A/V synchronization behavior is exercised by the DirectShow graph matrix for all six AVI fixtures; FFmpeg's AVI demuxer is not used as the authority for VBR AVI seeking.
+The FFmpeg runtime gate performs a full decode, checks PCM duration/non-silence, and compares each AVI decode against its corresponding compressed-WAV decode. Random-access, segment-stop, and A/V synchronization behavior is exercised by the DirectShow graph matrix for all six AVI fixtures. WAVE Parser random-access is separately checked against temporary duration-normalized WAV copies. FFmpeg's AVI demuxer is not used as the authority for VBR AVI seeking.
 
 The canonical corpus now retains all Mode-1 Ogg header pages in indexed audio chunks, preserves the source WAVEFORMATEX average byte rate for Mode 3, and stores the AVI stream's VBR byte clock separately (`dwLength` equals indexed audio payload bytes (excluding the two unindexed 674f header chunks); `dwScale`/`dwRate` describe bytes per second). The structural validator enforces all three conditions.
 
