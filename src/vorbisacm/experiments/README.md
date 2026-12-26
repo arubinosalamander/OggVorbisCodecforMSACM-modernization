@@ -13,7 +13,7 @@ Build both without installation or registration:
 .\src\vorbisacm\experiments\build_seek_variants.ps1
 ```
 
-The script defaults to Visual C++ v143 and Windows SDK 10.0.22621.0, and builds the legacy x86 DLLs plus the separate x86 `acm_seek_probe.exe`. The GitHub Actions workflow (`acm-seek-experiment.yml`), which runs on relevant `development` pushes and can also be dispatched manually builds both variants, then runs the probe against all six canonical compressed-WAVE fixtures without installation or ACM registration. If only the older v140 toolset is installed, override the defaults:
+The script defaults to Visual C++ v143 and Windows SDK 10.0.22621.0, and builds the legacy x86 DLLs plus the separate x86 `acm_seek_probe.exe`. The GitHub Actions workflow (`acm-seek-experiment.yml`), which runs on relevant `development` pushes and can also be dispatched manually, builds both variants, then runs the probe against all six canonical compressed-WAVE fixtures without installation or ACM registration. If only the older v140 toolset is installed, override the defaults:
 
 ```powershell
 .\src\vorbisacm\experiments\build_seek_variants.ps1 -PlatformToolset v140 -WindowsTargetPlatformVersion 8.1
