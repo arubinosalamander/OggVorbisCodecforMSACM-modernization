@@ -85,6 +85,7 @@ git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b3338
 $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
 cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
 cmake --build build-dshow --config Release
+python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-dshow/wav-seek-normalized
 ```
 
 ### CTest
@@ -93,10 +94,11 @@ cmake --build build-dshow --config Release
 ctest --test-dir build-dshow -C Release --output-on-failure
 ```
 
-DirectShow の6タグ graph / A/V sync test は、共通 corpus の `test-data/avi/ovcm-674f.avi` など6ファイルを直接使用します。FFmpeg のビルドや fixture 生成は不要です。
+DirectShow の6タグ AVI graph / A/V sync test は、共通 corpus の `test-data/avi/ovcm-674f.avi` など6ファイルを直接使用します。WAVE Parser seek test は `prepare_wav_seek_fixtures.py` が `test-data/wav/` から作成した一時コピーを使います。非plus VBR WAVの `nAvgBytesPerSec` が公称値のまま実データ平均と大きく異なり、WAVE Parserのduration/seek byte offsetが誤る問題を分離するためです。canonical corpus自体は変更しません。
 
 ```powershell
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(674f|6750|6751|676f|6770|6771)"
+ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_wav_(674f|6750|6751|676f|6770|6771)"
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(674f|6750|6751|676f|6770|6771)"
 ```
 
