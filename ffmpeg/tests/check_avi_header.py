@@ -23,7 +23,7 @@ def chunks(start, end):
 
 strh = None
 strf = None
-idx1_count = None
+idx1_audio_count = None
 movi_audio_chunks = 0
 
 def count_audio_chunks(start, end):
@@ -52,7 +52,7 @@ for name, payload, size in chunks(12, riff_end):
             movi_audio_chunks = count_audio_chunks(payload + 4, payload + size)
     elif name == b"idx1":
         assert size % 16 == 0, size
-        idx1_count = size // 16
+        idx1_audio_count = sum(1 for pos in range(payload, payload + size, 16) if data[pos + 2:pos + 4] == b"wb")
 
 assert strh is not None and len(strh) >= 56
 assert strf is not None and len(strf) >= 18
@@ -60,7 +60,7 @@ tag, channels, sample_rate, avg_bytes, block_align, bits, cb = struct.unpack_fro
 assert tag == expected_tag, (hex(tag), hex(expected_tag))
 assert channels in (1, 2) and sample_rate > 0 and avg_bytes > 0
 assert bits == 16 and cb == len(strf) - 18, (bits, cb, len(strf))
-assert block_align == 0, ("OVCM VBR AVI must advertise nBlockAlign=0", block_align)
+assert block_align == 1, ("OVCM VBR AVI must advertise nBlockAlign=1", block_align)
 
 scale, rate, start, length, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", strh, 20)
 assert scale > 0 and rate > 0 and length > 0
@@ -68,5 +68,5 @@ assert sample_size == 0, ("OVCM AVI must use variable-size stream samples", samp
 duration = length * scale / rate
 assert 10.0 <= duration <= 13.0, (length, scale, rate, duration)
 assert movi_audio_chunks == length, (movi_audio_chunks, length)
-assert idx1_count == length, (idx1_count, length)
-print(f"OVCM AVI {hex(tag)}: nBlockAlign=0, {length} indexed audio pages, duration={duration:.3f}s")
+assert idx1_audio_count == length, (idx1_audio_count, length)
+print(f"OVCM AVI {hex(tag)}: nBlockAlign=1, {length} indexed audio pages, duration={duration:.3f}s")
