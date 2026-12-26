@@ -55,11 +55,11 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 
 ## Current verified ref snapshot — 2026-12-26
 
-Fetched from GitHub after the documentation consolidation commits. These are the extant refs; the SHA is the exact current tip at this snapshot.
+Fetched from GitHub after the documentation consolidation commits. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
 
 | Branch | HEAD SHA | Role |
 |---|---|---|
-| `development` | `98d5a588b9ac626bfd11acdebc8ff6882a9cca8e` | Sole routine work branch |
+| `development` | See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the current code HEAD | Sole routine work branch |
 | `master` | `ad2ebc4901c9a9527928ee7fbb2d5921413e8599` | Default / release branch |
 | `ffmpeg-v0.1.1-20261226` | `2b9d85b9fb350f6175425e67de009e53e57f035e` | Immutable v0.1.1 release snapshot |
 | `ffmpeg-v0.1.0-20261225` | `84037dd7820d8c670d327d9005ceeae5e7547987` | Immutable historical snapshot |
