@@ -125,6 +125,22 @@ jobs:
           done
           echo "WAV fixture failures: $failures"
           test "$failures" -eq 0
+      # Experimental only: collect spectral measurements on actual decoded
+      # fixtures before deciding whether thresholds are suitable for a gate.
+      - name: Report decoded WAV tone fidelity (experimental, non-gating)
+        if: ${{ !cancelled() }}
+        run: |
+          for name in 674f 6750 6751 676f 6770 6771; do
+            output="shared-wav-decoded-$name.wav"
+            echo "=== $name ==="
+            if [ ! -s "$output" ]; then
+              echo "MISSING: $output"
+            elif python3 test-data/tools/check_tone_fidelity.py "$output"; then
+              echo "TONE PASS: $name"
+            else
+              echo "TONE FAIL: $name (experimental; not a release gate)"
+            fi
+          done
       - name: Validate every shared AVI fixture (decode and PCM fidelity; continue after failures)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
