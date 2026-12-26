@@ -77,7 +77,7 @@ tag, channels, sample_rate, avg_bytes, block_align, bits, cb = struct.unpack_fro
 assert tag == expected_tag, (hex(tag), hex(expected_tag))
 assert channels in (1, 2) and sample_rate > 0 and avg_bytes > 0
 assert bits == 16 and cb == len(strf) - 18, (bits, cb, len(strf))
-assert block_align == 1, ("OVCM VBR AVI must advertise nBlockAlign=1", block_align)
+assert block_align == 0, ("OVCM VBR AVI must use nBlockAlign=0 for variable-size AVI pages", block_align)
 
 scale, rate, start, length, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", strh, 20)
 assert scale == 1 and rate > 0 and length > 0
@@ -94,4 +94,4 @@ assert not any(flags & 0x100 for flags in idx1_audio_flags), idx1_audio_flags
 timed_audio_bytes = movi_audio_bytes
 assert movi_audio_bytes == idx1_audio_bytes, (movi_audio_bytes, idx1_audio_bytes)
 assert idx1_timed_bytes == length == timed_audio_bytes, (idx1_timed_bytes, length, timed_audio_bytes)
-print(f"OVCM AVI {hex(tag)}: nBlockAlign=1, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} timed bytes, {header_bytes} unindexed header bytes, duration={duration:.3f}s")
+print(f"OVCM AVI {hex(tag)}: nBlockAlign=0, {movi_audio_chunks} indexed audio pages, {timed_audio_bytes} timed bytes, {header_bytes} unindexed header bytes, duration={duration:.3f}s")
