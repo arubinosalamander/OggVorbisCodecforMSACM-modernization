@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <streams.h>
 #include <dvdmedia.h>
+#include <uuids.h>
 #include <vector>
 #include <algorithm>
 #include <cstdint>
@@ -222,7 +223,18 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     b = pin(dec,PINDIR_INPUT);
     if (!b) std::fprintf(stderr,"Decoder input pin not found\\n");
     if (wav_source) {
-        a=pin(src,PINDIR_OUTPUT);
+        // AddSourceFilter supplies the asynchronous file reader. A WAV parser
+        // is a separate transform and must sit between that reader and OVCM.
+        hr=CoCreateInstance(CLSID_WAVEParser,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&split));
+        if (FAILED(hr)) { std::fprintf(stderr,"Create WAVE Parser failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+        hr=g->AddFilter(split,L"WAVE parser");
+        if (FAILED(hr)) { std::fprintf(stderr,"Add WAVE Parser failed: 0x%08lx\\n",static_cast<unsigned long>(hr)); goto cleanup; }
+        a=pin(src,PINDIR_OUTPUT); b=pin(split,PINDIR_INPUT);
+        hr=connect(g,a,b);
+        if (FAILED(hr)) std::fprintf(stderr,"Connect file source to WAVE parser failed: 0x%08lx\\n",static_cast<unsigned long>(hr));
+        if (a) a->Release(); if (b) b->Release(); a=b=nullptr;
+        if (FAILED(hr)) goto cleanup;
+        a=pin(split,PINDIR_OUTPUT); b=pin(dec,PINDIR_INPUT);
         if (!a || !pin_has_major_type(a,MEDIATYPE_Audio)) {
             std::fprintf(stderr,"WAVE parser audio output pin not found\\n");
             hr=VFW_E_NOT_FOUND;
