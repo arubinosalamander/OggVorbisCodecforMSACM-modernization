@@ -100,6 +100,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     movi_video = movi_junk = idx_audio = idx_video = 0
     idx_audio_entries = []
     junk_payloads = []
+    junk_sizes = []
     for name, body, size in iter_chunks(data, 12, riff_end):
         if name == b"LIST":
             kind = data[body:body+4]
@@ -128,6 +129,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
                         elif nn == b"JUNK":
                             movi_junk += 1
                             junk_payloads.append(data[nb:nb+min(ns, 4)])
+                            junk_sizes.append(ns)
                             movi_audio_payloads.extend(data[nb:nb+ns])
         elif name == b"idx1":
             if size % 16: raise ValueError(f"{path}: malformed idx1")
@@ -162,30 +164,32 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
     validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
-    if movi_junk != 0 or movi_type_pos is None:
-        raise ValueError(f"{path}: unexpected JUNK or missing movi list")
+    if movi_type_pos is None:
+        raise ValueError(f"{path}: missing movi list")
     movi_index_pairs = sorted(zip(movi_audio_positions, movi_audio_sizes))
     idx_index_pairs = sorted((movi_type_pos + offset, chunk_size) for offset, flags, chunk_size in idx_audio_entries)
     if movi_index_pairs != idx_index_pairs:
         raise ValueError(f"{path}: idx1 audio offsets/sizes do not map exactly to movi audio chunks")
     no_time = [bool(flags & 0x100) for _, flags, _ in sorted(idx_audio_entries)]
+    if any(no_time):
+        raise ValueError(f"{path}: duplicate Ogg headers must not be indexed with AVIIF_NO_TIME")
     if expected_tag == 0x674f:
-        if len(movi_audio_sizes) < 3 or no_time[:2] != [True, True] or any(no_time[2:]):
-            raise ValueError(f"{path}: Mode-1 header pages must be indexed with AVIIF_NO_TIME and only those pages")
-        header_bytes = sum(movi_audio_sizes[:2])
+        if movi_junk != 2 or junk_payloads != [b"OggS", b"OggS"]:
+            raise ValueError(f"{path}: Mode-1 requires exactly two unindexed Ogg header pages as JUNK")
+        header_bytes = sum(junk_sizes)
     else:
-        if any(no_time):
-            raise ValueError(f"{path}: AVIIF_NO_TIME is only valid for the two Mode-1 header pages")
+        if movi_junk != 0:
+            raise ValueError(f"{path}: unexpected unindexed JUNK chunks ({movi_junk})")
         header_bytes = 0
-    expected_timed_bytes = audio_bytes - header_bytes
-    idx_timed_bytes = sum(size for _, flags, size in idx_audio_entries if not (flags & 0x100))
+    expected_timed_bytes = audio_bytes
+    idx_timed_bytes = sum(size for _, flags, size in idx_audio_entries)
     if timed_bytes != expected_timed_bytes or idx_timed_bytes != expected_timed_bytes:
-        raise ValueError(f"{path}: AVI byte clock mismatch (timed={timed_bytes}, expected={expected_timed_bytes}, idx1={idx_timed_bytes})")
+        raise ValueError(f"{path}: AVI byte clock mismatch (timed={timed_bytes}, indexed={expected_timed_bytes}, idx1={idx_timed_bytes})")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "duration_seconds": round(duration, 3),
             "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
             "video_sha256": video_digest.hexdigest(),
-            "unindexed_header_chunks": movi_junk, "bytes": len(data)}
+            "unindexed_header_chunks": movi_junk, "header_bytes": header_bytes, "timed_audio_bytes": timed_bytes, "bytes": len(data)}
 
 def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
     data = path.read_bytes()
