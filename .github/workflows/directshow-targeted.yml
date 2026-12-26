@@ -1,4 +1,4 @@
-name: DirectShow targeted Windows x64
+name: DirectShow targeted Windows x64 # dual baseline/ASC_S validation
 
 on:
   push:
