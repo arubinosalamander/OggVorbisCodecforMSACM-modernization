@@ -28,6 +28,7 @@ This is a source-container time-to-byte mapping problem before it is a decoder r
 - Plus modes include a pseudo-CBR padding logical stream. Padding pages are not audio and must not enter Vorbis synthesis.
 - Ogg pages and Vorbis packets are not interchangeable. Packets can span pages; page granule positions are sample-position landmarks. A decoder that starts at an arbitrary page must rebuild overlap history and align output to a valid granule/sample position.
 - The original codec's `nAvgBytesPerSec` value is a nominal format parameter. It must not be silently rewritten as the actual VBR payload rate in canonical compatibility fixtures.
+- For Mode 3, `nAvgBytesPerSec` also selects the reconstructed Vorbis encoder/setup quality index used to synthesize out-of-band headers. Therefore a duration-normalized Mode-3 WAV copy changes both WAVE Parser byte-clock behavior and decoder header reconstruction; it is not a pure parser-only experiment. Compare its decoded PCM against the canonical source and test unchanged canonical files separately before drawing conclusions.
 - AVI stream timing metadata is distinct from the source WAVEFORMATEX codec parameters. See [test-data corpus invariants](../../test-data/README.md).
 
 ## Component contracts
