@@ -88,6 +88,31 @@ Do not compare only whether a reset call returns success. Record the exact strea
 - The legacy implementation includes the original ACM format enumeration, encoder, driver UI/installer integration, and Mode 1/2/3 format handling. The modern deliverables do not reproduce the ACM registration/UI surface.
 - Both code lines use the repository's RC3-era Ogg/Vorbis codec sources; do not assume a newer libVorbis bitstream implementation without checking the exact vendored source revision.
 
+## Confirmed differences from the original driver
+
+| Area | Original `vorbis.acm` | Modern components |
+|---|---|---|
+| Host interface | Windows ACM driver contract: driver messages, stream instances, format enumeration, and ACM registration/installation. | Separate MFT/CLI, DirectShow filter, and FFmpeg codec integration. None registers as an ACM replacement. |
+| Stream lifetime | One synchronous `COggVorbisDecode` instance retains Ogg/Vorbis state across conversion calls until stream close. | Each component owns decoder state under its own host API. DirectShow adds explicit segment/seek lifecycle handling; FFmpeg follows FFmpeg demuxer/codec lifecycle. |
+| Synchronous restart | Original `ConvertCallback` handles END but ignores `ACM_STREAMCONVERTF_START`. | The optional ACM experiment reinitializes the legacy decoder on START. Modern DirectShow/FFmpeg seek behavior is implemented independently, not by ACM messages. |
+| Asynchronous operation | `ACM_STREAMOPENF_ASYNC` is explicitly rejected by the original driver. | No asynchronous ACM interface is exposed. Component streaming/flush semantics are those of each host API. |
+| Arbitrary seek | Original developer notes warn that exact compressed streaming seek is unreliable and recommend decoding to PCM first. | DirectShow implements `IMediaSeeking` / `NewSegment`, Ogg resynchronization, Vorbis overlap preroll and granule-based PCM mapping. FFmpeg uses its demuxer seek model. These are not capabilities of the original ACM driver. |
+| Header acquisition | Mode 1 reads headers from the compressed stream; Mode 2 uses WAVEFORMATEX extra data; Mode 3 reconstructs headers from the built-in legacy table. | The shared decoder preserves the six mode rules. The modern format helper can preinstall Mode-1 headers as well, allowing a demuxer seek to begin on an audio page before in-band BOS/header pages arrive; duplicate in-band headers are recognized. |
+| Error recovery | The original loop skips Vorbis packet holes and maintains sequential state; it does not implement the modern seek/resynchronization machinery. | The shared decoder scans for later valid Ogg capture patterns, handles arbitrary audio serial numbers, ignores non-audio logical streams, and has explicit stale-page/seek recovery paths. |
+| Format conversion | The original ACM stream-open path requires compatible source/destination PCM rate, channels and bit depth; it is not a general resampler. | The MFT/CLI and FFmpeg adapters expose their own format negotiation and supported PCM input contracts. They do not inherit the ACM registration or UI surface. |
+| User-facing integration | ACM format lists, codec configuration UI, driver installation and system-wide registration are part of the original product. | Modern deliverables are installed/used independently. The original ACM binary/source remain reference material only. |
+
+### Implications for the WAV seek investigation
+
+The original driver does not contain a hidden arbitrary-seek algorithm that the modern decoder has to reproduce. Its expected model is sequential conversion. The opt-in START variant tests only whether a new conversion sequence can restart decoding after the caller has rewound to byte zero. It does not solve:
+
+- the WAVE Parser's incorrect duration/time-to-byte estimate for the unchanged non-plus VBR headers;
+- arbitrary nonzero byte/time seeking into a compressed Ogg/Vorbis stream;
+- Mode-1 header absence when a seek begins after the in-band headers;
+- Vorbis overlap/preroll and sample trimming at the requested target.
+
+Therefore compare three distinct things: source parser positioning, decoder-state restart, and arbitrary-time seek/preroll. A successful START replay proves only the second.
+
 ## Current status
 
 - The original ACM source baseline and opt-in `ACM_STREAMCONVERTF_START` variant are present as separate build targets.
