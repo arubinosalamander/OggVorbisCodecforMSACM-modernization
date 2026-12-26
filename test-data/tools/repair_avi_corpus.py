@@ -59,8 +59,15 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
             raise ValueError(f"{path}: expected either two unindexed Mode-1 headers or an already repaired stream")
         for _, pos, _, _ in junk:
             data[pos:pos+4] = b"01wb"
-    elif junk:
-        raise ValueError(f"{path}: unexpected JUNK chunks: {len(junk)}")
+        audio_all = sorted(audio + junk, key=lambda x: x[1])
+        if len(audio_all) < 2:
+            raise ValueError(f"{path}: Mode-1 stream lacks its two in-band header pages")
+        header_chunks = audio_all[:2]
+    else:
+        if junk:
+            raise ValueError(f"{path}: unexpected JUNK chunks: {len(junk)}")
+        audio_all = audio
+        header_chunks = []
 
     wave_data = wave_path.read_bytes()
     if wave_data[:4] != b"RIFF" or wave_data[8:12] != b"WAVE":
@@ -75,38 +82,50 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
     avg_bytes, = struct.unpack_from("<I", wave_data, wave_fmt[2]+8)
     struct.pack_into("<I", data, strf[2]+8, avg_bytes)
 
-    audio_bytes = sum(x[3] for x in audio) + sum(x[3] for x in junk)
+    audio_bytes = sum(x[3] for x in audio_all)
+    header_bytes = sum(x[3] for x in header_chunks)
+    timed_audio_bytes = audio_bytes - header_bytes
+    if timed_audio_bytes <= 0:
+        raise ValueError(f"{path}: no timed audio payload remains after codec headers")
     scale, old_rate, _, old_length = struct.unpack_from("<IIII", data, strh[2]+20)
     if not scale or not old_rate or not old_length:
         raise ValueError(f"{path}: invalid original AVI byte clock")
     duration = old_length * scale / old_rate
-    new_rate = round(audio_bytes / duration)
-    struct.pack_into("<IIII", data, strh[2]+20, 1, new_rate, 0, audio_bytes)
+    new_rate = round(timed_audio_bytes / duration)
+    struct.pack_into("<IIII", data, strh[2]+20, 1, new_rate, 0, timed_audio_bytes)
 
-    if tag == "674f" and junk:
+    if tag == "674f":
+        header_positions = {x[1] for x in header_chunks}
         entries = []
         idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
         if idx_size % 16:
             raise ValueError(f"{path}: malformed idx1")
+        changed = bool(junk)
         for pos in range(idx_body, idx_body+idx_size, 16):
-            entry = bytes(data[pos:pos+16])
-            entries.append((struct.unpack_from("<I", entry, 8)[0], entry))
-        movi_type_pos = movi[2]
+            entry = bytearray(data[pos:pos+16])
+            offset = struct.unpack_from("<I", entry, 8)[0]
+            if entry[0:4][2:4] == b"wb" and offset + movi[2] in header_positions:
+                if struct.unpack_from("<I", entry, 4)[0] != 0x100:
+                    struct.pack_into("<I", entry, 4, 0x100)
+                    changed = True
+            entries.append((offset, bytes(entry)))
         for _, pos, _, size in junk:
-            entry = struct.pack("<4sIII", b"01wb", 0x10, pos-movi_type_pos, size)
-            entries.append((pos-movi_type_pos, entry))
-        entries.sort(key=lambda item: item[0])
-        new_index = b"".join(entry for _, entry in entries)
-        new_chunk_header = bytearray(data[idx_pos:idx_pos+8])
-        struct.pack_into("<I", new_chunk_header, 4, len(new_index))
-        suffix = data[idx_pos+8+idx_size:]
-        data = data[:idx_pos] + new_chunk_header + new_index + suffix
-        struct.pack_into("<I", data, 4, len(data)-8)
+            offset = pos - movi[2]
+            entry = struct.pack("<4sIII", b"01wb", 0x100, offset, size)
+            entries.append((offset, entry))
+        if changed:
+            entries.sort(key=lambda item: item[0])
+            new_index = b"".join(entry for _, entry in entries)
+            new_chunk_header = bytearray(data[idx_pos:idx_pos+8])
+            struct.pack_into("<I", new_chunk_header, 4, len(new_index))
+            suffix = data[idx_pos+8+idx_size:]
+            data = data[:idx_pos] + new_chunk_header + new_index + suffix
+            struct.pack_into("<I", data, 4, len(data)-8)
 
     path.write_bytes(data)
-    print(f"{path}: audio_chunks={len(audio)+len(junk)}, audio_bytes={audio_bytes}, "
-          f"WAVEFORMATEX.avg={avg_bytes}, AVI.byte_clock={new_rate} B/s, "
-          f"duration={audio_bytes/new_rate:.3f}s", flush=True)
+    print(f"{path}: audio_chunks={len(audio_all)}, header_bytes={header_bytes}, "
+          f"timed_audio_bytes={timed_audio_bytes}, WAVEFORMATEX.avg={avg_bytes}, "
+          f"AVI.byte_clock={new_rate} B/s, duration={timed_audio_bytes/new_rate:.3f}s", flush=True)
 
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("test-data")
