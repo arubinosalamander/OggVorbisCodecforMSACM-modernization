@@ -26,6 +26,10 @@ The original README does **not** name an OSI-approved license or state that the 
 
 The original README also provides the software without warranty and disclaims responsibility for direct or indirect damage. Consult the original Japanese readme.txt in this repository for the controlling original wording; the English readme-eng.txt labels itself a mechanical translation that may not faithfully reflect the Japanese original.
 
+## Release implication
+
+This attribution record is not a license grant and does not itself authorize distribution of modified derivatives of the original ACM implementation. The original author's stated condition that distributed/reproduced contents remain unmodified creates an unresolved question for this modernization, which necessarily changes the original implementation. The package validator verifies that the notice is present; it does not establish permission or legal compliance. Before distributing modified ACM-derived binaries, obtain appropriate legal review or explicit permission from the relevant rights holder. Do not treat the libVorbis license as permission to modify or redistribute the separate ACM implementation.
+
 ## Scope of this modernization
 
 This repository modernizes the original codec and its six legacy WAVE modes through Media Foundation Transform/CLI, DirectShow, and FFmpeg integrations. This notice preserves the original codec's provenance and H. Mutsuki's copyright attribution; it does not claim that H. Mutsuki authored every modernization file, Windows integration, FFmpeg adapter, or later modification.
