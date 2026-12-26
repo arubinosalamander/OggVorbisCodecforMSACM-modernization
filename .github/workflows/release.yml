@@ -18,6 +18,7 @@ on:
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
       - "test-data/**"
+      - '!test-data/README.md'
       - "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
       - "directshow/**"
@@ -38,6 +39,7 @@ on:
       - ".github/workflows/directshow-targeted.yml"
       - ".github/scripts/**"
       - "test-data/**"
+      - '!test-data/README.md'
       - "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "mf-transform/**"
       - "directshow/**"
