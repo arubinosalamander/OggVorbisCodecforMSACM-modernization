@@ -90,13 +90,17 @@ jobs:
         with:
           path: external/Windows-classic-samples
           key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Configure MSVC developer environment for Ninja
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
       - name: Enable MSVC compiler cache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: Configure DirectShow six-tag graph tests
         shell: pwsh
         run: |
           $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
-          cmake -S directshow -B build-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+          cmake -S directshow -B build-dshow -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
       - name: Build DirectShow decoder and graph tests
         run: cmake --build build-dshow --config Release
       - name: Report MSVC compiler cache statistics
@@ -130,7 +134,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package/directshow | Out-Null
-          Copy-Item build-dshow/Release/vorbis_dshow.dll package/directshow/
+          Copy-Item build-dshow/vorbis_dshow.dll package/directshow/
           Copy-Item directshow/install.ps1 package/directshow/
           Copy-Item directshow/uninstall.ps1 package/directshow/
           Copy-Item directshow/README.md package/directshow/README.txt
