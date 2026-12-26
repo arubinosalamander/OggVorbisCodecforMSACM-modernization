@@ -26,6 +26,8 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 - Focused Markdown lint (MD018, MD019, MD047) is enabled in documentation CI and passed [run 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904), along with metadata and local-link checks.
 
+- Experimental spectral-content validator and synthetic self-tests added under `test-data/tools/`; real six-tag decoded-output calibration is still unverified. [Self-test run 51915524031](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915524031) is the current CI evidence.
+
 ## WAV seeking diagnosis
 
 - Non-plus canonical tags `0x674f`, `0x6750`, and `0x6751` retain legacy `nAvgBytesPerSec=56,250`, while their compressed data implies about 2.95–3.01 seconds and their `fact` chunks indicate 12 seconds. Windows WAVE Parser therefore estimates an incorrect duration/time-to-byte mapping.
@@ -46,7 +48,7 @@ See [cross-component seeking design](../development/SEEKING-DESIGN.md) and [ACM 
 1. Review PR #19 and its successful [coordinated run 51911176826](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51911176826) and [focused Markdown lint check 51915444904](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51915444904).
 2. Run the [manual ACM seek experiment workflow](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/acm-seek-experiment.yml); inspect all six tag results before drawing conclusions about START-reset behavior.
 3. Reproduce WAV seeking in the actual player with the unchanged canonical file and a temporary normalized copy. Capture the actual seek/restart call sequence if the player uses ACM.
-4. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking; DirectShow remains the Windows AVI seek test authority. Complete upstream FFmpeg FATE in a run where the FATE job is not cancelled.
+4. Calibrate the experimental tone-content validator on all six decoded fixtures and negative controls before considering a mandatory gate. Keep FFmpeg AVI demuxer seeking separate from DirectShow graph seeking.
 5. Resolve source/tag alignment and obtain explicit approval before any new release or asset replacement.
 
 ## Ownership and operating references
