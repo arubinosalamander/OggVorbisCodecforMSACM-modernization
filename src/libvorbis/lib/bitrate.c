@@ -197,8 +197,20 @@ void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
       }
       
       /* space for the packet queueing */
-      bm->queue_packet_buffers=calloc(maxpackets,sizeof(*bm->queue_packet_buffers));
-      bm->queue_packets=calloc(maxpackets,sizeof(*bm->queue_packets));
+      if((size_t)maxpackets>(size_t)-1/
+           sizeof(*bm->queue_packet_buffers) ||
+         (size_t)maxpackets>(size_t)-1/sizeof(*bm->queue_packets)){
+        vorbis_bitrate_clear(bm);
+        return;
+      }
+      bm->queue_packet_buffers=calloc((size_t)maxpackets,
+                                      sizeof(*bm->queue_packet_buffers));
+      bm->queue_packets=calloc((size_t)maxpackets,
+                               sizeof(*bm->queue_packets));
+      if(!bm->queue_packet_buffers || !bm->queue_packets){
+        vorbis_bitrate_clear(bm);
+        return;
+      }
       for(i=0;i<maxpackets;i++)
 	oggpack_writeinit(bm->queue_packet_buffers+i);
       
