@@ -217,6 +217,10 @@ void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
     }else{
       bm->queue_packet_buffers=calloc(1,sizeof(*bm->queue_packet_buffers));
       bm->queue_packets=calloc(1,sizeof(*bm->queue_packets));
+      if(!bm->queue_packet_buffers || !bm->queue_packets){
+        vorbis_bitrate_clear(bm);
+        return;
+      }
       oggpack_writeinit(bm->queue_packet_buffers);
     }      
   }
