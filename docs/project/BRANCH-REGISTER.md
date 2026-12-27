@@ -64,7 +64,6 @@ At merge verification, the `master` merge commit had the same tree as the pre-me
 | `ffmpeg-v0.1.1-20261227` | Exact pre-merge development backup at `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`; preserves the promoted three-product integration. | Promoted to `master` by PR #19; remains a pre-merge snapshot. | `archive`; retain unchanged. |
 | `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
 | `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
-| `ffmpeg-integration` | Legacy name for the former active work line; the ref was absent from the complete branch listing checked after PR #16. Its disappearance time and actor are unverified. | Replaced by `development`. | `absent-unverified`; do not infer who deleted it or when. |
 | `ffmpeg-v0.1.1-20261226` | Release snapshot matching `master` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `master` release candidate baseline. | `archive`; retain unchanged. |
 | `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `development` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
 | `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison; HEAD `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238`. | No successor; read-only reference. | `archive`; retain. |
@@ -79,6 +78,7 @@ The following refs are **not present in the live branch list checked on 2026-12-
 
 | Branch | Last recorded purpose / HEAD | Current status |
 |---|---|---|
+| `ffmpeg-integration` | Former active work-line name; replaced by `development`. | Absent from the live branch list on 2026-12-27; disappearance time and actor are unverified. |
 | `archive/ffmpeg-integration-20261226` | Pre-reconciliation development snapshot; last recorded HEAD `ebb07879ac718839f7767f416419410bac1d939b`. | Absent from the live branch list on 2026-12-27. Last known disposition was archive; current absence and deletion timing/actor are unverified. |
 | `dependabot/github_actions/actions/github-script-9.0.0` | Dependabot update branch for PR #7; PR #7 was merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Absent from the live branch list on 2026-12-27. The dependency update is already present on `development`; deletion timing/actor are not attributed. |
 | `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate of `development`; last recorded HEAD `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | Absent from the live branch list on 2026-12-27. Its content was already present on `development`; deletion timing/actor are not attributed. |
