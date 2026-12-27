@@ -149,7 +149,15 @@ int main(int argc,char *argv[]){
 	    while(*temp==' ')temp++;
 	  }
 	}
-	vec=alloca(cols*sizeof(float));
+	if(cols<=0 || (size_t)cols>(size_t)-1/sizeof(*vec)){
+	  fprintf(stderr,"Invalid or oversized column count in %s\n",name);
+	  exit(1);
+	}
+	vec=malloc((size_t)cols*sizeof(*vec));
+	if(!vec){
+	  fprintf(stderr,"Out of memory allocating input vector\n");
+	  exit(1);
+	}
 	while(line){
 	  lines++;
 	  for(j=0;j<cols;j++)
@@ -163,6 +171,7 @@ int main(int argc,char *argv[]){
 	  line=setup_line(in);
 	}
 	fclose(in);
+	free(vec);
       }
     }
   }
@@ -194,7 +203,15 @@ int main(int argc,char *argv[]){
 	  while(*temp==' ')temp++;
 	}
       }
-      vec=alloca(cols*sizeof(float));
+      if(cols<=0 || (size_t)cols>(size_t)-1/sizeof(*vec)){
+	fprintf(stderr,"Invalid or oversized column count on standard input\n");
+	exit(1);
+      }
+      vec=malloc((size_t)cols*sizeof(*vec));
+      if(!vec){
+	fprintf(stderr,"Out of memory allocating standard input vector\n");
+	exit(1);
+      }
       while(line){
 	lines++;
 	for(j=0;j<cols;j++)
@@ -207,6 +224,7 @@ int main(int argc,char *argv[]){
 	
 	line=setup_line(stdin);
       }
+      free(vec);
     }
   }
 
