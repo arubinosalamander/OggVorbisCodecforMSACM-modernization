@@ -2,11 +2,6 @@
 
 User-facing changes by version. Published releases and unpublished release candidates are labeled explicitly; internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
 
-## [Unreleased]
-
-### Changed
-- No user-facing changes recorded yet.
-
 ## [v0.1.2] — 2026-12-28 (release candidate; unpublished)
 
 ### Fixed
