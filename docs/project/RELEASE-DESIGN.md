@@ -116,7 +116,8 @@ The required sequence is:
 5. Create and push one annotated version tag on the verified `master` commit. This push starts the release workflow.
 6. Let that one tag run perform source verification, all three Windows x64 package builds, FFmpeg FATE, exact three-ZIP assembly/package validation, and attachment of the three ZIPs to the existing Draft Release. Do not manually attach branch/manual-run CI artifacts. Wait for all required jobs and asset attachment to finish.
 7. Verify the tag target, successful FATE/package/assembly/publication jobs, canonical Draft title/body/prerelease state, and exactly these three assets: `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`. Confirm their manifests identify the same tag version, source commit, and Windows x64 architecture.
-8. The human operator performs the final GitHub Publish release action. Automation and assistants prepare and verify the draft; they do not publish it without the operator's explicit instruction.
+8. Reconcile `CHANGELOG.md` with the release version, user-facing changes, compatibility limits, release notes, date, prerelease status and assets. This applies to replacement or re-creation of an existing Release as well as new releases. Verify the final published state against the changelog after publication.
+9. The human operator performs the final GitHub Publish release action. Automation and assistants prepare and verify the draft; they do not publish it without the operator's explicit instruction.
 
 ### Permitted manual dispatches
 
