@@ -227,7 +227,11 @@ public:
    LONGLONG duration=LONGLONG((frames+n)*10000000/dst.rate-frames*10000000/dst.rate);
    s->SetSampleTime(next_time); s->SetSampleDuration(duration); next_time+=duration; frames+=n;
   }
-  b[0].pSample=s.Detach(); pending.clear(); return S_OK;
+  b[0].pSample=s.Detach(); pending.clear();
+  /* After a drain, once all queued output has been delivered, accept new input
+     again. A FLUSH is still required to reset codec state for a true seek. */
+  if(draining && pending.empty()) draining=false;
+  return S_OK;
  }
 };
 }
