@@ -41,9 +41,11 @@ Before promoting a release candidate from `development` to `master`, preserve **
 3. **Merge `development` into `master`.**
    - Use the approved, history-preserving merge procedure. Do not force-push or reset either branch.
 4. **Verify the resulting commit identity.**
-   - Confirm that `master`, `development`, and the development backup branch all resolve to the same commit after the merge.
-   - The master backup is intentionally the pre-merge master state and is not expected to match these three refs.
-   - If the three post-merge refs do not match, stop. Inspect the merge result and branch histories, identify the cause, and resolve the discrepancy before proceeding.
+   - Confirm the merge commit has the expected pre-merge `master` and `development` parents.
+   - Confirm the development backup still resolves to the exact pre-merge development SHA.
+   - Confirm the resulting `master` tree equals the development backup tree. Do not require commit-SHA equality: a history-preserving merge makes `master` one merge commit ahead.
+   - The master backup is intentionally the pre-merge master state and is not expected to match the post-merge tree.
+   - If parent topology or tree equality is unexpected, stop and inspect the merge; do not reset or force-push.
 5. **Release from the verified `master` commit.**
    - Confirm the exact `master` commit and follow the qualification, packaging, tag, and publication steps below. Do not build or publish from the backup branch or an unverified development tip.
 
@@ -84,7 +86,7 @@ The fixed `v0.1.1` tag resolves to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. T
 - artifact `17863108667`: `release-vorbis-directshow-x64`
 - artifact `17862797213`: `release-vorbis-ffmpeg-x64`
 
-A successful workflow run and artifact presence do not, by themselves, prove the ZIP manifests and contents have been independently inspected. Complete the independent ZIP/hash/CRC/content/provenance review before treating the replacement set as qualified. The existing Release page currently has the three expected asset names; do not replace any asset until the explicit publication approval gate is satisfied.
+Independent inspection was completed on 2026-12-27 for the three tag-run ZIPs: all inner ZIP CRC checks passed; all manifests record version `v0.1.1`, `Windows x64`, and exact tag SHA `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; and each ZIP SHA-256 matches the corresponding existing Release asset digest. All PE files checked in the three packages are x64. The FFmpeg package contains the matching n9.1 source archive, OVCM patch, configure recipe/log, and a manifest inventory matching all 39 bundled DLLs; no test-data or FATE payloads were found. The existing assets therefore already match the successful tag-run packages; no replacement is currently indicated. This technical inspection is not a legal opinion.
 
 ## Versioning decision
 
@@ -109,7 +111,7 @@ The required assets are:
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-After replacement, verify the workflow succeeded, confirm all three existing asset names now have the tag-built packages, download and inspect each ZIP, and check the Release body against [the release-page template](.github/RELEASE_TEMPLATE.md). If any package job fails, do not publish a partial release.
+If a future, explicitly approved asset change is made, verify the workflow succeeded, confirm all three asset names and hashes, download and inspect each ZIP, and check the Release body against [the release-page template](.github/RELEASE_TEMPLATE.md). If any package job fails, do not publish a partial release.
 
 
 The master-only shared-change applicability audit is recorded in [docs/project/RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
