@@ -10,7 +10,7 @@ This directory is the canonical index for project-wide documentation. Component-
 | Working instructions | `AGENTS.md` | Repository-wide agent and contributor workflow | Update when branch policy, validation commands, or document locations change. |
 | C/C++ formatting | `.clang-format` | Microsoft-based formatting defaults for new and edited code | Do not apply repository-wide; historical ACM and vendored sources retain their original formatting. |
 | Pull request template | `.github/PULL_REQUEST_TEMPLATE.md` | Change summary, component impact, validation, compatibility, and reviewer notes | Keep aligned with component ownership and the six supported WAVE tags. |
-| Release operator checklist | `RELEASING.md` | Human release procedure | Must agree with release design and workflow gates. |
+| Release operator checklist | `RELEASING.md` | Human release procedure | Must agree with release design and workflow gates. After publication or replacement, verify release-state references and update the changelog and hand-off. |
 | Project license notice | `LICENSE` | License terms for the project-owned code identified in the file | Keep scope explicit; do not treat it as replacing third-party or legacy notices. |
 | Security policy | `SECURITY.md` | Vulnerability reporting and handling | Keep reporting route and supported versions current. |
 | Project status / hand-off | `docs/project/PROJECT-STATUS.md` | One concise current state, blockers, verified evidence, next actions | Update after material validation or scope changes; never append a diary. |
@@ -21,7 +21,7 @@ This directory is the canonical index for project-wide documentation. Component-
 | Development documentation | `docs/development/README.md` | HND/MNG/STS/SCP/CHG/DES/EXP/CI/SEC/USR taxonomy, ownership and archive rules | Keep aligned with canonical documents; avoid duplicate live status. |
 | Cross-component seeking design | `docs/development/SEEKING-DESIGN.md` | Shared ACM/DirectShow/FFmpeg/WAVE Parser seeking constraints and verified boundaries | Update only when implementation or verified behavior changes. |
 | ACM seek experiment | `docs/development/ACM-SEEK-EXPERIMENT.md` | Non-release baseline vs `ACM_STREAMCONVERTF_START` experiment | Keep opt-in and outside product/release gates. |
-| User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | Update for user-visible changes; align with GitHub Releases. |
+| User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | On user-visible changes update Unreleased; on Release publication or replacement update the version, date, prerelease status, assets and compatibility notes to match the actual GitHub Release. Check alongside project hand-off, release design and release procedure. |
 | License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
 | Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
 
