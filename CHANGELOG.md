@@ -23,12 +23,12 @@ User-facing changes by release. This file records published behavior and known l
 - FFmpeg 9.1 AVI VBR random seeking has a separate demuxer limitation; full AVI decode and header validation are tested. Do not assume that the FFmpeg seek limitation applies to DirectShow.
 - This is a preview release. Review the component READMEs and known limitations before deployment.
 
-### Release assets
+### Planned release assets (not yet attached)
 - `vorbis-mf-transform-x64.zip`
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-Published release: [GitHub v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1).
+GitHub currently has a draft `v0.1.1` Release with no assets attached. The `v0.1.1` tag observed on 2026-12-27 still points to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; the intended master source candidate is `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. This tag/source mismatch must be resolved and the full qualification completed before publication.
 
 ---
 
