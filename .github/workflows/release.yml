@@ -1,4 +1,4 @@
-# Release tags run all gates; branch/PR runs select only affected components.
+# PRs run affected product gates; full FATE is reserved for manual qualification and release tags.
 name: Coordinated Windows x64 release and validation
 
 on:
@@ -183,7 +183,7 @@ jobs:
           fi
           build_ffmpeg="$run_ffmpeg"
           refresh_test_data=false
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]] || [[ "$head_subject" == *"[refresh-test-data]"* ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]]; then
             refresh_test_data=true
             # Build FFmpeg as a one-time authoring tool only; do not run consumers
             # against the old corpus while it is being replaced.
@@ -746,7 +746,7 @@ jobs:
 
   ffmpeg-fate:
     needs: [verify-release-source, detect-changes]
-    if: needs.detect-changes.outputs.run_ffmpeg == 'true'
+    if: needs.detect-changes.outputs.run_ffmpeg == 'true' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -812,7 +812,7 @@ jobs:
 
   test-data-maintenance:
     needs: [detect-changes, ffmpeg-package]
-    if: always() && needs.detect-changes.result == 'success' && needs.ffmpeg-package.result == 'success' && needs.detect-changes.outputs.refresh_test_data == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.refresh_test_data) || (github.event_name == 'push' && github.ref == 'refs/heads/development'))
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.refresh_test_data && needs.detect-changes.result == 'success' && needs.ffmpeg-package.result == 'success' && needs.detect-changes.outputs.refresh_test_data == 'true'
     runs-on: windows-2022
     permissions:
       contents: write
