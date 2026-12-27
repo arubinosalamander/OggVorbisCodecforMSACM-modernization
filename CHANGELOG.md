@@ -7,7 +7,7 @@ User-facing changes by release. This file records published behavior and known l
 ### Changed
 - No user-facing changes recorded yet.
 
-## [v0.1.1] — 2026-12-26 (pre-release preview)
+## [v0.1.1] — draft candidate (unpublished; 2026-12-27 status check)
 
 ### Added
 - Three independent Windows x64 preview packages:
