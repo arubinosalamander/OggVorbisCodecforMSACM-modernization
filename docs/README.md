@@ -30,6 +30,7 @@ This directory is the canonical index for project-wide documentation. Component-
 Component-specific design and operating instructions stay with their owner:
 
 - `directshow/README.md` (the old `directshow/SEEKING_DESIGN.md` path is a redirect stub to the cross-component design in `docs/development/SEEKING-DESIGN.md`).
+- `docs/development/PLAYER-SEEK-TEST-PLAN.md` and `docs/development/PLAYER-SEEK-TRACE-MANIFEST.md` — deferred manual player diagnostics and a blank trace-record template; neither is a current release gate or a completed test report.
 - `ffmpeg/README.md`, `ffmpeg/IMPLEMENTATION.md`, `ffmpeg/INTEGRATION-STATUS.md`, and `ffmpeg/upstream/README.md`
 - `mf-transform/README.md`
 - `test-data/README.md`
