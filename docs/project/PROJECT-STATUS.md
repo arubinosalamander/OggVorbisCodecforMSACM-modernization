@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current hand-off — 2026-12-28
 
-- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `60b300c943a733912f62864d5ccd92ed2fc4f4a3`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check.
+- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `d8abba155d21bca838232e8bf1ce8c28423cd9e2`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check (2026-12-28).
 - **Published baseline:** `v0.1.1` remains the published prerelease on `master`, with the three product ZIP assets. No tag, Release, asset, or branch operation is part of the current hand-off.
 - **Completed product scope:** PR #19 promoted the MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1 integration. Do not reopen those integration tasks or treat the legacy ACM driver as a released product. The deferred manual player comparison remains non-blocking.
 - **FFmpeg component state:** [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) records PR #19 as merged and no longer lists its completed validation as a pending action. Historical run IDs there apply only to the exact commits they tested.
@@ -117,7 +117,7 @@ These results cover the product-validation cycle, not a release publication. The
 3. The post-merge `master` tree matches the pre-merge development backup tree; commit-SHA equality is not expected because `master` contains the merge commit.
 4. No additional product feature, ACM experiment, or player-specific diagnostic was added to the promotion.
 
-## Release and repository cleanup state — 2026-12-27
+## Historical release and repository state — 2026-12-27
 
 - [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Release ID: 499114853.
 - The branch listing still contains `master`, `development`, and the registered archive/snapshot branches. The source tree still contains the MFT/CLI, DirectShow, FFmpeg, test-data, and legacy/reference directories at the time of this audit. No additional source-path deletion has been attributed or documented because the exact removed paths were not identified in the available repository state.
