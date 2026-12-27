@@ -1,8 +1,6 @@
 # Changelog
 
-User-facing changes by version. Internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
-
-## [v0.1.2] — 2026-12-28 (prerelease)
+## Unreleased
 
 ### Fixed
 - Media Foundation Transform now completes an empty end-of-stream drain by resetting its codec and timing state, allowing a subsequent stream to start without requiring a separate flush.
@@ -36,10 +34,3 @@ User-facing changes by version. Internal CI runs, experiments, and repository-on
 - DirectShow graph tests cover the six AVI tags and duration-normalized WAV Parser inputs. They do not establish correct time-based seeking for unchanged non-plus VBR WAVE headers whose nominal average byte rate causes the Windows WAVE Parser to estimate a shorter duration.
 - FFmpeg 9.1 AVI VBR random seeking has a separate demuxer limitation; full AVI decode and header validation are tested. Do not assume that the FFmpeg seek limitation applies to DirectShow.
 - This is a preview release. Review the component READMEs and known limitations before deployment.
-
-### Release assets
-- `vorbis-mf-transform-x64.zip`
-- `vorbis-directshow-x64.zip`
-- `vorbis-ffmpeg-x64.zip`
-
-[GitHub Release v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three Windows x64 packages. The release tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
