@@ -2,7 +2,7 @@ name: Experimental tone validator self-test
 
 on:
   push:
-    branches: [development, master]
+    branches: [master]
     paths:
       - 'test-data/tools/check_tone_fidelity.py'
       - 'test-data/tools/test_tone_fidelity.py'
