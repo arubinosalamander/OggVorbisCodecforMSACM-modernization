@@ -71,7 +71,7 @@ Before any GitHub write or operational action, identify the exact target ref/res
 - Component READMEs: stable component build/use instructions.
 - `ffmpeg/INTEGRATION-STATUS.md`: concise current FFmpeg-specific status only.
 - `CHANGELOG.md`: user-facing release changes; keep aligned with GitHub Releases.
-- GitHub Issues: individual tasks, acceptance criteria, discussion, and evidence; #2 is the integration tracker.
+- GitHub Issues: individual tasks, acceptance criteria, discussion, and evidence; #2 is the closed historical integration tracker, and #21 is the active next-phase hand-off index.
 
 ## End of session / handoff
 Update docs/project/PROJECT-STATUS.md only when branch, verified commit/run IDs, blockers, next action, or user decisions change. Keep it concise; put detailed experiment/failed-run evidence in the owning document or docs/development/history/. Update affected issues with evidence and link to the status file; do not duplicate the entire log. Mark stale results as historical. Record any unverified result as unverified. Update CHANGELOG.md only for user-visible changes. Keep README and docs indexes current. Never rely on chat memory alone.
