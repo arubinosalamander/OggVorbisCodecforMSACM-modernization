@@ -68,7 +68,6 @@ At merge verification, the `master` merge commit had the same tree as the pre-me
 | `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `development` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
 | `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison; HEAD `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238`. | No successor; read-only reference. | `archive`; retain. |
 | `archive/master-20261226` | Backup of the pre-reconciliation master at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Superseded by the reconciled release line; read-only recovery point. | `archive`; retain. |
-| `archive/ffmpeg-integration-20261226` | Backup of the pre-reconciliation development line at `ebb07879ac718839f7767f416419410bac1d939b`. | Superseded by `development`; read-only recovery point. | `archive`; retain. |
 | `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
 
 
@@ -79,7 +78,6 @@ The following refs are **not present in the live branch list checked on 2026-12-
 | Branch | Last recorded purpose / HEAD | Current status |
 |---|---|---|
 | `ffmpeg-integration` | Former active work-line name; replaced by `development`. | Absent from the live branch list on 2026-12-27; disappearance time and actor are unverified. |
-| `archive/ffmpeg-integration-20261226` | Pre-reconciliation development snapshot; last recorded HEAD `ebb07879ac718839f7767f416419410bac1d939b`. | Absent from the live branch list on 2026-12-27. Last known disposition was archive; current absence and deletion timing/actor are unverified. |
 | `dependabot/github_actions/actions/github-script-9.0.0` | Dependabot update branch for PR #7; PR #7 was merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Absent from the live branch list on 2026-12-27. The dependency update is already present on `development`; deletion timing/actor are not attributed. |
 | `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate of `development`; last recorded HEAD `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | Absent from the live branch list on 2026-12-27. Its content was already present on `development`; deletion timing/actor are not attributed. |
 
@@ -94,7 +92,6 @@ This table records the branch inventory before the 2026-12-27 PR #19 promotion. 
 | `ffmpeg-v0.1.1-20261226` | `2b9d85b9fb350f6175425e67de009e53e57f035e` | Immutable v0.1.1 release snapshot |
 | `ffmpeg-v0.1.0-20261225` | `84037dd7820d8c670d327d9005ceeae5e7547987` | Immutable historical snapshot |
 | `directshow-v0.1.0-20261224` | `c10ad8bf8dcd1212d6d795b7b674781455ae942b` | Immutable historical snapshot |
-| `archive/ffmpeg-integration-20261226` | `ebb07879ac718839f7767f416419410bac1d939b` | Immutable recovery snapshot |
 | `archive/master-20261226` | `19cf891aacf5a7e7738c40f4c314fdefbad493cf` | Immutable recovery snapshot |
 | `archive/master-legacy` | `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238` | Immutable historical baseline |
 
