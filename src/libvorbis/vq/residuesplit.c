@@ -199,21 +199,37 @@ int main(int argc, char *argv[]){
     }
   }
   {
-    char *pos=strchr(argv[1+resfiles],',');
-    begin=atoi(argv[1+resfiles]);
-    if(!pos)
+    char *setting=argv[1+resfiles];
+    char *end;
+    long parsed_begin,parsed_n,parsed_subn;
+
+    errno=0;
+    parsed_begin=strtol(setting,&end,10);
+    if(errno || end==setting || *end!=',')
       usage();
-    else
-      n=atoi(pos+1);
-    pos=strchr(pos+1,',');
-    if(!pos)
+    setting=end+1;
+    errno=0;
+    parsed_n=strtol(setting,&end,10);
+    if(errno || end==setting || *end!=',')
       usage();
-    else
-      subn=atoi(pos+1);
-    if(n/subn*subn != n){
+    setting=end+1;
+    errno=0;
+    parsed_subn=strtol(setting,&end,10);
+    if(errno || end==setting || *end!='\0' ||
+       parsed_begin<0 || parsed_begin>INT_MAX ||
+       parsed_n<=0 || parsed_n>INT_MAX ||
+       parsed_subn<=0 || parsed_subn>128 || parsed_subn>parsed_n){
+      fprintf(stderr,"Invalid begin, length, or group setting\n");
+      exit(1);
+    }
+    begin=(int)parsed_begin;
+    n=(int)parsed_n;
+    subn=(int)parsed_subn;
+    if(n%subn){
       fprintf(stderr,"n must be divisible by group\n");
       exit(1);
     }
+    groups=n/subn;
   }
 
   /* how many parts?... */
