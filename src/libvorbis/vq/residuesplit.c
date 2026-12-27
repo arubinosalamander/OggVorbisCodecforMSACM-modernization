@@ -154,10 +154,15 @@ int main(int argc, char *argv[]){
   long c=0;
   if(argc<5)usage();
 
-  /* count the res file names, open the files */
-  while(!strcmp(argv[resfiles+1]+strlen(argv[resfiles+1])-4,".vqd"))
+  /* Count only existing arguments with a complete .vqd suffix. */
+  while(resfiles+1<argc){
+    size_t input_length=strlen(argv[resfiles+1]);
+    if(input_length<4 ||
+       strcmp(argv[resfiles+1]+input_length-4,".vqd"))
+      break;
     resfiles++;
-  if(resfiles<1)usage();
+  }
+  if(resfiles<1 || argc-resfiles<4)usage();
 
   if(resfiles<=0 || (size_t)resfiles>(size_t)-1/sizeof(*res)){
     fprintf(stderr,"Too many residue input files\n");
