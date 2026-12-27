@@ -245,6 +245,10 @@ int main(int argc,char *argv[]){
 	    /* count, then load, to avoid fragmenting the hell out of
 	       memory */
 	    while(line){
+	      if(lines>=LONG_MAX/cols){
+		fprintf(stderr,"Input row count exceeds supported allocation size\n");
+		exit(1);
+	      }
 	      lines++;
 	      for(j=0;j<cols;j++)
 		if(get_line_value(in,vec+j)){
