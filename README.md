@@ -23,7 +23,7 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 
 ## Current integration handoff
 
-The active development and cross-component validation work is on `development`. `master` is the release branch and carries these startup instructions; `ffmpeg-v0.1.1-20261226` is the current release snapshot. `ffmpeg-integration` is a legacy branch name and is no longer used for new work. The historical branches `archive/master-legacy` and `directshow-v0.1.0-20261224` are retained as snapshots and are not work branches.
+The active development and cross-component validation work is on `development`. `master` is the release/entry-point branch and carries these startup instructions. The preserved snapshot refs include `archive/master-20261227`, `archive/master-20261226`, `archive/master-legacy`, `ffmpeg-v0.1.1-20261227`, `ffmpeg-v0.1.1-20261226`, `ffmpeg-v0.1.0-20261225`, and `directshow-v0.1.0-20261224`; consult the branch register for current SHAs and dispositions. `ffmpeg-integration` is a legacy branch name and is not used for new work.
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
