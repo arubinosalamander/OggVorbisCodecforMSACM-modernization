@@ -12,7 +12,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/mf-transform.yml` | Targeted MFT/CLI build and tests |
 | `.github/workflows/directshow-targeted.yml` | Isolated DirectShow graph/seek/A/V validation for both baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll` targets on relevant development pushes or manual dispatch; full package gate remains owned by `release.yml` |
 | `.github/workflows/ffmpeg-windows-package.yml` | Manual-only isolated FFmpeg Windows package/runtime matrix; automatic package gate is owned by `release.yml` |
-| `.github/workflows/ffmpeg-runtime-linux.yml` | Automatic Linux runtime matrix on relevant pushes and PRs plus manual dispatch; concurrency groups coordinate duplicate events |
+| `.github/workflows/ffmpeg-runtime-linux.yml` | Automatic Linux runtime matrix on relevant PRs targeting `master`, pushes to `master`, and manual dispatch. Development pushes are excluded because PR validation covers those changes; this avoids duplicate runs. |
 | `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regressions |
 | `.github/workflows/ffmpeg-patch-check.yml` | Automatic push-only patch application/idempotency and targeted compile checks plus manual dispatch |
 | `.github/workflows/ffmpeg-fate.yml` | Manual-only isolated FATE qualification; automatic FATE is part of release/tag validation |
