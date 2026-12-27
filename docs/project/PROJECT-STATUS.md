@@ -12,7 +12,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 - **Active phase tracker:** [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) is open and is the continuation index for work deferred from the completed integration phase.
 - **Next actionable non-release task:** prepare a standalone ACM modernization design, not an implementation. Use [SEEKING-DESIGN.md](../development/SEEKING-DESIGN.md) for the cross-component constraints and [ACM-SEEK-EXPERIMENT.md](../development/ACM-SEEK-EXPERIMENT.md) for the bounded DriverProc/ACM Manager evidence. The design must cover the DriverProc/ACM Manager API and message model, lifecycle/state ownership, seek feasibility and limitations, compatibility risks, test strategy, and a go/no-go recommendation. Keep `legacy/vorbis.acm` unchanged; do not install/register/package a driver or add ACM to the three-product release gates.
 - **Start conditions:** before implementation, the design must be reviewed and the go/no-go decision recorded. Do not infer approval to implement from the design task. Routine work stays on `development`; follow `AGENTS.md` and the relevant operating document.
-- **Validation boundary:** the documentation commits in this hand-off do not qualify product binaries. The latest returned development workflow runs target older SHAs (most recent listed: `2cb76f9b7b5f7b38d6521be182d129c5fa6cff94`); none of the returned runs target the documentation HEAD `bf297bd2f07d1fb13f9a53541b910f598ac68261`. These documentation commits do not qualify product binaries. Check live Actions results against the exact current source SHA before relying on any validation claim.
+- **Validation boundary:** the documentation commits in this hand-off do not qualify product binaries. The latest returned development workflow run is `52119158181` and targets `2cb76f9b7b5f7b38d6521be182d129c5fa6cff94`; none of the returned runs target the documentation HEAD `c93694c9d0cbbd0ffc56e24623e0336066f9a126`. These documentation commits do not qualify product binaries. Check live Actions results against the exact current source SHA before relying on any validation claim.
 - **Immediate sequence:** (1) write/review the ACM design as a separate design artifact; (2) record its decision and any approved implementation scope in Issue #21; (3) only then begin an explicitly scoped implementation task. Do not mix this work with release publication or unrelated product changes.
 
 
@@ -90,7 +90,7 @@ Historical product-validation baseline head: `5fcc84a92770364cc883ab409e2b0d0ab0
 
 These results cover the product-validation cycle, not a release publication. The status-record update itself is documentation-only; check the new head's CI separately.
 
-## Other product validation already completed
+## Historical product validation records (source SHAs shown; not current-head claims)
 
 - Coordinated Windows x64 run [51934144552](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51934144552) passed the then-current MFT/CLI, DirectShow, FFmpeg package, FFmpeg FATE, canonical corpus validation, and release assembly.
 - FFmpeg runtime run [51980237874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237874) passed the six-tag/container/seek and PCM-reference matrix on the current product-source baseline.
