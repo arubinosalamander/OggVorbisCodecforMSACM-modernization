@@ -85,7 +85,7 @@ typedef struct bitrate_manager_info{
   double avgfloat_noise_maxval;
 } bitrate_manager_info;
 
-extern void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bs);
+extern int vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bs);
 extern void vorbis_bitrate_clear(bitrate_manager_state *bs);
 extern int vorbis_bitrate_managed(vorbis_block *vb);
 extern int vorbis_bitrate_maxmarkers(void);
