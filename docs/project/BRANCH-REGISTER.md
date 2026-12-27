@@ -48,19 +48,20 @@ These are standard archive roles, not pre-authorized branch refs. For each relea
 
 ## Completed promotion record — 2026-12-27
 
-PR #19 was merged with a history-preserving merge. The current verified refs are:
+PR #19 was merged with a history-preserving merge. At the time of post-merge verification, the refs were:
 - `master`: `e1b10744e0ab13abf5f33e1e699bc6ac687882a6` (merge commit).
 - `development`: `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`.
 - `ffmpeg-v0.1.1-20261227`: `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120` (exact pre-merge development backup).
 - `archive/master-20261227`: `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` (exact pre-merge master backup).
 
-The `master` merge commit has the same tree as `development` and the development backup. Thus content/tree equality is verified, while commit identity differs by the expected merge commit. The master backup is intentionally different and immutable. These exact refs supersede the older inventory below where it conflicts.
+At merge verification, the `master` merge commit had the same tree as the pre-merge development backup. Thus content/tree equality was verified, while commit identity differed by the expected merge commit. Subsequent documentation-only commits have advanced the live `development` HEAD; consult [PROJECT-STATUS.md](PROJECT-STATUS.md) or GitHub for its current SHA. Both backup refs remain unchanged. The promotion-time refs above supersede the older inventory below where it conflicts.
 
 ## Tracked refs and branch dispositions
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
 |---|---|---|---|
-| `archive/master-20261227` | Exact pre-merge master backup at `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`; immutable recovery point for PR #19 promotion. | Pre-merge `master`; no forward handoff. | `archive`; retain unchanged. |\n| `ffmpeg-v0.1.1-20261227` | Exact pre-merge development backup at `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`; preserves the promoted three-product integration. | Promoted to `master` by PR #19; remains a pre-merge snapshot. | `archive`; retain unchanged. |\n| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
+| `archive/master-20261227` | Exact pre-merge master backup at `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`; immutable recovery point for PR #19 promotion. | Pre-merge `master`; no forward handoff. | `archive`; retain unchanged. |
+| `ffmpeg-v0.1.1-20261227` | Exact pre-merge development backup at `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`; preserves the promoted three-product integration. | Promoted to `master` by PR #19; remains a pre-merge snapshot. | `archive`; retain unchanged. |\n| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
 | `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
 | `ffmpeg-integration` | Legacy name for the former active work line; the ref was absent from the complete branch listing checked after PR #16. Its disappearance time and actor are unverified. | Replaced by `development`. | `absent-unverified`; do not infer who deleted it or when. |
 | `ffmpeg-v0.1.1-20261226` | Release snapshot matching `master` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `master` release candidate baseline. | `archive`; retain unchanged. |
@@ -73,9 +74,9 @@ The `master` merge commit has the same tree as `development` and the development
 | `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate ref created without a prior registry entry; it contained no work distinct from `development`. Last verified HEAD while present: `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | No successor needed; its contents were already present on `development`. | `deleted` (verified absent from GitHub branch search on 2026-12-27). The deletion actor and mechanism are unknown and are not attributed. |
 
 
-## Current verified ref snapshot — 2026-12-27
+## Historical ref snapshot — 2026-12-26
 
-Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The development branch now contains master as a second parent at merge commit `9deba4810f9e71b77af4bc6819425db753c2c727`; the working tree remained the development tree. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
+This table records the branch inventory before the 2026-12-27 PR #19 promotion. It is retained as historical context and is not the current ref inventory. For the promotion-time refs and subsequent development documentation commits, see the completed promotion record above and [PROJECT-STATUS.md](PROJECT-STATUS.md).
 
 | Branch | HEAD SHA | Role |
 |---|---|---|
