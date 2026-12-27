@@ -5,14 +5,14 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current hand-off — 2026-12-28
 
-- **Repository state:** routine work is on `development`; live HEAD at the start of this hand-off refresh was `d3c09003aa3b4693e2fc0c6b360bb2b5821ee59d`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): two long-lived branches and the six listed archive/snapshot branches. No open pull requests were returned by GitHub at this check.
+- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `bf297bd2f07d1fb13f9a53541b910f598ac68261`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check.
 - **Published baseline:** `v0.1.1` remains the published prerelease on `master`, with the three product ZIP assets. No tag, Release, asset, or branch operation is part of the current hand-off.
 - **Completed product scope:** PR #19 promoted the MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1 integration. Do not reopen those integration tasks or treat the legacy ACM driver as a released product. The deferred manual player comparison remains non-blocking.
 - **FFmpeg component state:** [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) records PR #19 as merged and no longer lists its completed validation as a pending action. Historical run IDs there apply only to the exact commits they tested.
 - **Active phase tracker:** [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) is open and is the continuation index for work deferred from the completed integration phase.
 - **Next actionable non-release task:** prepare a standalone ACM modernization design, not an implementation. Use [SEEKING-DESIGN.md](../development/SEEKING-DESIGN.md) for the cross-component constraints and [ACM-SEEK-EXPERIMENT.md](../development/ACM-SEEK-EXPERIMENT.md) for the bounded DriverProc/ACM Manager evidence. The design must cover the DriverProc/ACM Manager API and message model, lifecycle/state ownership, seek feasibility and limitations, compatibility risks, test strategy, and a go/no-go recommendation. Keep `legacy/vorbis.acm` unchanged; do not install/register/package a driver or add ACM to the three-product release gates.
 - **Start conditions:** before implementation, the design must be reviewed and the go/no-go decision recorded. Do not infer approval to implement from the design task. Routine work stays on `development`; follow `AGENTS.md` and the relevant operating document.
-- **Validation boundary:** the documentation commits in this hand-off do not qualify product binaries. The latest returned development workflow runs target older SHAs (most recent listed: `2cb76f9b7b5f7b38d6521be182d129c5fa6cff94`); none of the returned runs target the documentation HEAD `37e31792c8e29d42010a48919f4e1b5bb2e63353`. These documentation commits do not qualify product binaries. Check live Actions results against the exact current source SHA before relying on any validation claim.
+- **Validation boundary:** the documentation commits in this hand-off do not qualify product binaries. The latest returned development workflow runs target older SHAs (most recent listed: `2cb76f9b7b5f7b38d6521be182d129c5fa6cff94`); none of the returned runs target the documentation HEAD `bf297bd2f07d1fb13f9a53541b910f598ac68261`. These documentation commits do not qualify product binaries. Check live Actions results against the exact current source SHA before relying on any validation claim.
 - **Immediate sequence:** (1) write/review the ACM design as a separate design artifact; (2) record its decision and any approved implementation scope in Issue #21; (3) only then begin an explicitly scoped implementation task. Do not mix this work with release publication or unrelated product changes.
 
 
@@ -39,9 +39,11 @@ The user's authorization must cover the specific side effect. Permission for one
 
 ## Active phase hand-off
 
-- The three-product integration/release-readiness phase tracked by [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) is complete; Issue #2 is retained as a closed historical record.
+- The three-product integration/release-readiness phase tracked by [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) is complete; Issue #2 is a closed historical record.
+- [Issue #21 — Next phase](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains the open phase-level continuation tracker.
+- Completed MFT/CLI, DirectShow, and FFmpeg 9.1 integration, plus the published v0.1.1 prerelease, are not reopened by this hand-off. Manual player comparison remains deferred and non-blocking.
+- ACM modernization remains design-only and is not a release product. The next non-release task is the standalone design specified in the current hand-off above; no implementation is authorized by that task description.
 - [Issue #21 — Next phase](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) is the active phase-level tracker. It carries forward ACM modernization/design and unresolved seek feasibility, security/dependency maintenance, and separately approved feature proposals.
-- The existing MFT/CLI, DirectShow, FFmpeg 9.1 baseline and v0.1.1 prerelease are not reopened. The declined manual WMP matrix remains deferred and is not a required action.
 - Security maintenance is now scoped by CodeQL findings: five file-specific investigation/remediation issues [#22–#26](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/22) cover `sharedbook.c`, `latticepare.c`, `residuesplit.c`, `run.c`, and `bitrate.c`. Accepted/deferred findings are consolidated in [Issue #28](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/28).
 - The five file-specific issues remain open and contain the initial and follow-up review results. All five source files have received additional defensive changes on \`development\`; latest source commit: \`7c1bfc922a6c2fd34f1aaf7316e1b684ab1101f6\`. Issues #22–#26 were updated with the second-review findings; duplicate automation issues #29–#33 remain closed as duplicates.
 - Follow-up review added a pre-multiplication bound in \`sharedbook.c\`; point-list capacity, complete-vector checks, and empty-input rejection in \`latticepare.c\`; checked argument parsing, subgroup limits, correctly sized class storage, and empty-input handling in \`residuesplit.c\`; row/column counter and empty-input guards in \`run.c\`; and backing-allocation, allocation-failure, bin-offset, and stack-growth checks in \`bitrate.c\`.
@@ -74,7 +76,7 @@ The user's authorization must cover the specific side effect. Permission for one
 
 The implementation was promoted to `master` by PR #19. The known unchanged non-plus WAV duration/time-to-byte limitation belongs to the upstream WAVE Parser and is distinct from the two decoder variants. Canonical fixture headers remain unchanged.
 
-## Pre-merge validation record
+## Historical pre-merge validation record (not current-head validation)
 
 Historical product-validation baseline head: `5fcc84a92770364cc883ab409e2b0d0ab091241e` (these successful runs are baseline evidence, not current-head CI).
 
