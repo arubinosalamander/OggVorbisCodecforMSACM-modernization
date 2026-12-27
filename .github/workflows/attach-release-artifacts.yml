@@ -1,0 +1,105 @@
+name: Attach existing release artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing version tag, for example v0.1.1"
+        required: true
+        type: string
+      source_run_id:
+        description: "Successful tag-triggered package workflow run ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: attach-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  attach-existing-artifacts:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Validate source workflow run
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "Invalid version tag: $TAG" >&2; exit 1; }
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
+          [[ "$(jq -r .status <<<"$run_json")" == "completed" ]]
+          [[ "$(jq -r .conclusion <<<"$run_json")" == "success" ]]
+          [[ "$(jq -r .event <<<"$run_json")" == "push" ]]
+          [[ "$(jq -r .head_branch <<<"$run_json")" == "$TAG" ]]
+          source_sha="$(jq -r .head_sha <<<"$run_json")"
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "Validated successful tag run $SOURCE_RUN_ID at $source_sha"
+
+      - name: Check out the exact tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Confirm tag commit matches source run and Draft Release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true
+
+      - name: Download MFT/CLI package from the existing run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-mf-transform-x64
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: release-assets
+
+      - name: Download DirectShow package from the existing run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-directshow-x64
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: release-assets
+
+      - name: Download FFmpeg package from the existing run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-vorbis-ffmpeg-x64
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: release-assets
+
+      - name: Verify all packages against the tagged source
+        env:
+          TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/verify_release_packages.py release-assets \
+            --source-commit "$SOURCE_SHA" \
+            --version "$TAG"
+
+      - name: Attach packages to the existing Draft Release
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        with:
+          tag_name: ${{ inputs.tag }}
+          draft: true
+          prerelease: true
+          overwrite_files: true
+          files: |
+            release-assets/vorbis-mf-transform-x64.zip
+            release-assets/vorbis-directshow-x64.zip
+            release-assets/vorbis-ffmpeg-x64.zip
