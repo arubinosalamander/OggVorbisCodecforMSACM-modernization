@@ -69,7 +69,7 @@ After the merge:
 
 Do not require commit-SHA equality across these refs after a merge commit is created. Verify instead that the development backup equals the pre-merge development SHA, that the merge commit has the expected parents, and that `master`'s tree equals the development backup's tree. Keep the pre-merge master backup distinct and unchanged. This completed record supersedes stale statements elsewhere in this checklist that describe the promotion as still pending.
 
-## Release gates
+## Release gates for a future version
 
 Before creating a new release tag or publishing a release:
 
@@ -80,20 +80,20 @@ Before creating a new release tag or publishing a release:
 5. Confirm that the release candidate is based on the already-integrated `master` commit. Do not merge additional work into `master` without explicit approval; run release-candidate checks against the exact approved source commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
-The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `development` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). The current candidate still requires fresh ZIP/import-table/source integrity inspection and independent legal/compliance review; no legal conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
+The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `development` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). That historical pre-release checklist is superseded for v0.1.1 by the successful tag run [52052764127](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52052764127), which passed source verification, FFmpeg FATE, all three package jobs, and release assembly. The run's release-validator and publish jobs were skipped; GitHub currently shows the prerelease and its three uploaded ZIP assets. No independent legal opinion or blanket compliance conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
 
-## Current repository and release state — 2026-12-27
+## Verified repository and release state — 2026-12-28
 
-The current release-source candidate is master commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
+The published v0.1.1 prerelease is based on `master` commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
 
 The master-push qualification [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) completed successfully:
 - Source verification, canonical test-data validation, MFT/CLI, DirectShow, FFmpeg package, and release assembly passed.
 - FFmpeg FATE was **skipped**, because the event was a normal branch push. The successful package/assembly run is not a substitute for FATE.
 - The workflow did not publish a Release. The uploaded CI artifacts are previews, and their manifests use `version: master`; do not attach them as final `v0.1.1` release packages without a qualified release-version build and independent inspection.
 
-Live GitHub inspection on 2026-12-27 found:
+Live GitHub inspection on 2026-12-28 confirms:
 - [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Release ID: 499114853.
-- The live branch listing still contains the canonical `master` and `development` refs and the registered archive/snapshot branches. See `docs/project/BRANCH-REGISTER.md`.
+- The live branch listing contains `master`, `development`, and the seven registered archive/snapshot branches. See `docs/project/BRANCH-REGISTER.md`.
 
 For future releases, verify the tag points to the approved source and the draft has the canonical title and three qualified assets before the operator publishes. Selecting a target branch does not retarget an existing tag. Do not silently move or recreate tags.
 
