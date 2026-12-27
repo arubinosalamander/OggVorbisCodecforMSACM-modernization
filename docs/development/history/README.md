@@ -14,7 +14,6 @@ This directory contains superseded snapshots and detailed evidence that should n
 | `RELEASE-DESIGN-ARCHIVE-2026-12-26.md` | Superseded release architecture and dated audit notes | [Release design](../../project/RELEASE-DESIGN.md) |
 | `ISSUE-2-BODY-ARCHIVE-2026-12-26.md` | Previous append-only integration tracker body | [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) |
 | `ISSUE-10-LICENSE-REVIEW-ARCHIVE-2026-12-26.md` | Original external LGPL/dependency review request and technical checklist | [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) |
-| `V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md` | Unpublished Alpha 5 release-note proposal and its proposed package scope/limitations | [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases) |
 
 ## Archive rules
 
