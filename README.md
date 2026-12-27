@@ -28,8 +28,9 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 The active development and cross-component validation work is on `development`. `master` is the release/entry-point branch and carries these startup instructions. The current branch inventory is maintained in the [branch register](docs/project/BRANCH-REGISTER.md). `ffmpeg-integration` is a legacy branch name and is not used for new work.
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
-- [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
-- [Merged master integration PR #6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) — merged at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`. Subsequent implementation and validation fixes are made on `development`; validated release candidates are promoted to `master` through the release workflow.
+- [Next-phase tracker #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) — active hand-off for deferred ACM design/seek feasibility, security and dependency maintenance, and explicitly scoped feature proposals.
+- [Completed integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) — closed historical record of the three-product integration/release-readiness phase.
+- [Merged integration PR #19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) — promoted the validated three-product baseline to `master` at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The `v0.1.1` prerelease contains the three product ZIPs.
 
 ## Media Foundation Transform and command-line tools
 
