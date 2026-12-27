@@ -3,15 +3,17 @@
 Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-28
 
 
-## Current hand-off — documentation state, 2026-12-28
+## Current hand-off — 2026-12-28
 
-- Purpose of this hand-off: make the repository's current navigation and continuation points explicit. This is a documentation-only checkpoint, not a product release qualification.
-- Working branch: `development`. The branch was at `adbe6da0c73995a6408300ea7af460456f23c7f7` immediately before this hand-off update; this update advances HEAD. Resolve the exact current HEAD from the live `development` ref before starting the next task. There are no open pull requests at the time of this check.
-- Release baseline: `master` remains at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; the published `v0.1.1` Release remains a prerelease with the three product ZIP assets. No release or promotion operation is part of this hand-off.
-- FFmpeg component hand-off: [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) now records that PR #19 was merged and removes the obsolete instruction to finish PR #19 validation. Its historical run IDs remain attached to the commits they tested.
-- Current phase ownership: [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains the phase-level continuation tracker. Select and scope the next implementation/maintenance task there before beginning product work; do not infer a new product task from this documentation-only commit.
-- CI evidence: no push-triggered workflow run was returned for the preceding documentation HEAD `adbe6da0c73995a6408300ea7af460456f23c7f7`. This hand-off commit is documentation-only; do not attribute older workflow results to it. Recheck the live Actions page when a task requiring validation is selected.
-- Next actions: (1) use [docs/README.md](../README.md) and [docs/development/README.md](../development/README.md) to identify the canonical owner before editing a document; (2) choose the next scoped task from Issue #21; (3) update this hand-off only when verified repository state or the selected task changes.
+- **Repository state:** routine work is on `development`; live HEAD at the start of this hand-off refresh was `d3c09003aa3b4693e2fc0c6b360bb2b5821ee59d`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): two long-lived branches and the six listed archive/snapshot branches. No open pull requests were returned by GitHub at this check.
+- **Published baseline:** `v0.1.1` remains the published prerelease on `master`, with the three product ZIP assets. No tag, Release, asset, or branch operation is part of the current hand-off.
+- **Completed product scope:** PR #19 promoted the MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1 integration. Do not reopen those integration tasks or treat the legacy ACM driver as a released product. The deferred manual player comparison remains non-blocking.
+- **FFmpeg component state:** [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) records PR #19 as merged and no longer lists its completed validation as a pending action. Historical run IDs there apply only to the exact commits they tested.
+- **Active phase tracker:** [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) is open and is the continuation index for work deferred from the completed integration phase.
+- **Next actionable non-release task:** prepare a standalone ACM modernization design, not an implementation. Use [SEEKING-DESIGN.md](../development/SEEKING-DESIGN.md) for the cross-component constraints and [ACM-SEEK-EXPERIMENT.md](../development/ACM-SEEK-EXPERIMENT.md) for the bounded DriverProc/ACM Manager evidence. The design must cover the DriverProc/ACM Manager API and message model, lifecycle/state ownership, seek feasibility and limitations, compatibility risks, test strategy, and a go/no-go recommendation. Keep `legacy/vorbis.acm` unchanged; do not install/register/package a driver or add ACM to the three-product release gates.
+- **Start conditions:** before implementation, the design must be reviewed and the go/no-go decision recorded. Do not infer approval to implement from the design task. Routine work stays on `development`; follow `AGENTS.md` and the relevant operating document.
+- **Validation boundary:** the documentation commits in this hand-off do not qualify product binaries. No push-triggered workflow run was returned for the preceding documentation HEAD `adbe6da0c73995a6408300ea7af460456f23c7f7`; check live Actions results against the exact current source SHA before relying on any validation claim.
+- **Immediate sequence:** (1) write/review the ACM design as a separate design artifact; (2) record its decision and any approved implementation scope in Issue #21; (3) only then begin an explicitly scoped implementation task. Do not mix this work with release publication or unrelated product changes.
 
 
 ## Prior status and evidence
