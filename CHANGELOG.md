@@ -34,8 +34,11 @@ User-facing changes by version. Published releases and unpublished release candi
 
 ## Changelog policy
 
-- Update `[Unreleased]` when a user-visible change is merged to the release line.
-- On release, move the accumulated entries under the exact version and date; keep the GitHub Release description aligned.
+- Maintain `docs/development/CHMEMO.md` throughout development as the working record of user-visible changes; update it as changes are implemented or their behavior/limitations become clearer.
+- Before release-candidate validation, review CHMEMO and transfer the complete, user-relevant contents into a versioned candidate section here. Do not wait until after tagging or publication to create the versioned entry.
+- Label the entry explicitly as a release candidate until publication is complete. Do not claim that assets are attached or that a release is published before those facts are verified.
+- If candidate validation fails or the candidate changes, update CHMEMO and regenerate/revise the versioned candidate entry from it before rerunning the applicable checks. Keep both documents synchronized with the actual candidate.
+- After successful publication, reconcile the version, date, prerelease status, tag, release notes, and actual assets against GitHub. Then clear the completed entries in CHMEMO for the next development cycle.
 - Use categories such as Added, Changed, Fixed, Removed, Security, and Compatibility/Limitations.
 - Do not include internal test-run diaries, cache statistics, branch management, or unverified claims.
 - Mark prereleases clearly. Never describe a CI artifact as a published release asset.
