@@ -273,7 +273,10 @@ int vorbis_analysis_init(vorbis_dsp_state *v,vorbis_info *vi){
   b->ve=_ogg_calloc(1,sizeof(*b->ve));
   _ve_envelope_init(b->ve,vi);
 
-  vorbis_bitrate_init(vi,&b->bms);
+  if(vorbis_bitrate_init(vi,&b->bms)){
+    vorbis_dsp_clear(v);
+    return(OV_EFAULT);
+  }
 
   return(0);
 }
