@@ -55,7 +55,7 @@ Only use the explicit maintenance operation when intentionally replacing canonic
 5. Run `python test-data/tools/validate_test_data.py test-data --write-manifest`, then run it again without `--write-manifest`.
 6. Run the FFmpeg, MF/CLI, and DirectShow consumers against the committed files. Review changed tags, durations, frame counts, and checksums before committing the corpus.
 
-The supported maintenance path is the release workflow's `workflow_dispatch` input `refresh_test_data=true` (or a development-branch commit whose subject contains `[refresh-test-data]`). It builds pinned FFmpeg as an authoring tool, generates both fixture groups, validates them, writes the manifest, commits the complete corpus, and starts a fresh consumer-validation run.
+The only supported maintenance path is to manually dispatch `.github/workflows/release.yml` from the `development` branch with `refresh_test_data=true`. A commit subject, PR title, push, or changed path cannot activate corpus regeneration. The workflow builds pinned FFmpeg as an authoring tool, generates both fixture groups, validates them, writes the manifest, commits the complete corpus, and starts a separate consumer-validation run.
 
 ## Validation boundaries
 

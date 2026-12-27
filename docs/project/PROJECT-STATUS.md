@@ -4,10 +4,11 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current integration target
 
-- Working branch: `development`. Product-validation source baseline: `31c2b61d42166ae24942f120e7faebe01a1b8625`. Comparison from that baseline to the current PR head contains only documentation changes; no product source or canonical fixture changes are present in the follow-up commits.
-- Product-validation baseline: `5fcc84a92770364cc883ab409e2b0d0ab091241e`. Later commits are CI/operations and documentation changes; revalidate the current head before promotion.
+- Working branch: `development`. Product-validation source baseline: `31c2b61d42166ae24942f120e7faebe01a1b8625`. The 34 commits from that baseline to PR head `dabc150d91277f0de78a7bf62d1a60981f47088f` change 11 GitHub Actions workflows plus operating documentation; they do not change product source or canonical fixtures.
+- Product-validation baseline: `5fcc84a92770364cc883ab409e2b0d0ab091241e`. The current PR head is a CI/operations and documentation follow-up to that product baseline; current-head CI must complete before promotion.
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. It is open, unmerged, and GitHub reports it mergeable.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
+- **Playback scope decision:** Manual player/application playback comparison is explicitly deferred and is not an acceptance criterion for PR #19. Do not ask the user to perform player playback, do not treat its absence as a blocker, and do not reopen this decision unless the user explicitly changes scope. Automated decoder, graph, seek, A/V timing, PCM-reference, package, and CI checks remain the applicable evidence.
 - All active development, including both DirectShow variants, remains on `development`. The assistant must not independently create any branch without the user's explicit authorization. A separate branch may be created only when the user explicitly authorizes that branch and its purpose/scope.
 - DirectShow scope is exactly two independently selectable filters: baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`. This is a two-target build from the same source tree, not two branch lines.
 - The original `vorbis.acm` is reference-only. ACM implementation and isolated ACM seek experiments are not acceptance gates for PR #19.
@@ -53,8 +54,9 @@ These results cover the product-validation cycle, not a release publication. The
 - PR lifecycle policy has now been narrowed: `release.yml` is the only automatic Windows product coordinator on PR updates and runs only affected component package jobs; `ffmpeg-runtime-linux.yml` is the separate Linux runtime PR gate for FFmpeg/shared/corpus changes. Full FFmpeg FATE is skipped on routine PRs and reserved for manual qualification or release tags.
 - Standalone MFT, DirectShow, FFmpeg stream-copy, FFmpeg patch diagnostics, and Actions retention audit workflows are manual-only. Their product/patch coverage is represented in the coordinator where applicable; optional diagnostics are not PR acceptance gates.
 - Removed automatic `development` push triggers from DirectShow targeted, FFmpeg copy, FFmpeg patch check, and Actions retention audit. The PR event is now the single automatic development validation path; master push checks remain where applicable.
-- Removed the legacy commit-subject `[refresh-test-data]` activation path. Canonical corpus regeneration now requires an explicit manual `release.yml` dispatch with `refresh_test_data=true`; PR updates and ordinary pushes cannot trigger corpus commits.
+- Removed the legacy commit-subject `[refresh-test-data]` activation path. Canonical corpus regeneration now requires an explicit manual `release.yml` dispatch with `refresh_test_data=true`; PR updates and ordinary pushes cannot trigger corpus commits. `test-data/README.md` now documents only this supported path.
 - This is an operational scope change, not merely a documentation change. The new head's CI must be checked after these workflow edits; no success is claimed before the runs finish.
+- Product playback in a desktop player is deliberately out of scope for this PR and is not pending user work. The product validation baseline is the recorded automated matrix; do not list manual player playback as a missing acceptance test.
 
 - ACM seek experiment is manual-only as of `253aadbb3e1f3b7d2bf80589d9dd7c7b701d97e9`; its failed run 51982171605 is historical, not a product gate. WAV parser diagnostic-copy generation is also manual-only; see [CI operations](CI-OPERATIONS.md) for the workflow map.
 - Workflow trigger changes are CI changes, not product source changes. The workflow inventory was reviewed: ACM seek and WAV diagnostic-copy generation are manual-only. FFmpeg Linux runtime, coordinated release validation, docs-check, and tone-validator self-test no longer run on `development` pushes when the same changes are validated by PR; they remain enabled for `master` pushes, PRs to `master`, and manual dispatch where configured. The run-history audit found both `push` and `pull_request` events for release workflow on the same `b4e0186` head, confirming actual duplicate triggering (the push run was cancelled). At `f4b09a55e150a55e0ab6aa0f7d9a47082adbf8af`, docs and tone checks were queued; no completed result was verified. Recheck current PR checks before promotion; earlier runs do not validate the new HEAD.
@@ -71,7 +73,7 @@ These results cover the product-validation cycle, not a release publication. The
 
 - Published preview [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) remains untouched and immutable.
 - CI artifacts are not release assets. No new release, tag, or asset replacement is authorized.
-- Original H. Mutsuki ACM redistribution terms are distinct from Xiph/libVorbis licensing. Attribution presence is not permission to distribute modified ACM-derived binaries. No ACM-derived binary is included in the three modernization packages.
+- The original ACM distribution is retained as reference material and is not modified or included in the three modernization product packages. Its historical terms are not an open action item for this PR's three standalone modernization products.
 - No independent legal opinion or blanket compliance certification is claimed.
 
 ## Canonical references
