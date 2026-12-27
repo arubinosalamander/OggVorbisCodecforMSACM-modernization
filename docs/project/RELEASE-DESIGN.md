@@ -88,3 +88,10 @@ Every GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](../../.github/RELE
 - Unchanged non-plus VBR WAVE headers can cause Windows WAVE Parser to estimate an incorrect duration. Document this limitation; do not silently rewrite the canonical corpus.
 - Independent legal review and any user-deferred physical playback/capture acceptance must be tracked explicitly rather than inferred from CI.
 
+## Release title convention
+
+The GitHub Release title is a separate, standardized field; it is not the release-notes body and is not generated from the asset names. Use this exact format for every coordinated release:
+
+`OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
+
+The Git tag remains the bare version string (for example, `v0.1.1`). The Release title uses the canonical project name, an em dash, and that same version. For the current v0.1.1 release, use `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
