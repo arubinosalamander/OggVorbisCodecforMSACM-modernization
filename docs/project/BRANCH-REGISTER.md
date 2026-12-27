@@ -37,6 +37,15 @@ A branch must never appear without a recorded purpose and handoff. Branch creati
 
 Do not rewrite a branch's purpose after the fact to justify deletion. Preserve the original intent and append the actual outcome. If a branch disappears outside this process, record it as `absent-unverified`; do not claim who deleted it or when.
 
+## Standard release-backup branch roles
+
+The operator procedure in [RELEASING.md](../../RELEASING.md) requires two immutable backups before each `development` → `master` release promotion:
+
+- `archives/master-yyyymmdd`: exact pre-merge `master` HEAD. This is mandatory because urgent or important changes may mean `master` differs from the previous development snapshot.
+- `(main-change-deliverable)-release-version-yyyymmdd`: exact pre-merge `development` HEAD. This is mandatory because `development` is the sole routine development branch.
+
+These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Obtain explicit user authorization for the branch-creation operation. After the merge, verify that `master`, `development`, and the development backup resolve to the same commit. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
+
 ## Tracked refs and branch dispositions
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
