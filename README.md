@@ -12,7 +12,7 @@ Windows x64 release packages are published as assets of GitHub Releases. Downloa
 
 ## Repository startup
 
-When opening this repository, read [Project status and hand-off](docs/project/PROJECT-STATUS.md), [Working agreement](AGENTS.md), [Documentation index](docs/README.md), and [Development document map](docs/development/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
+When opening this repository, read [Project status and hand-off](docs/project/PROJECT-STATUS.md), [Working agreement](AGENTS.md), [Documentation index](docs/README.md), and [Development document map](docs/development/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** The legacy `ffmpeg-integration` branch name is historical and is not a live work branch.
 
 ## Repository-wide handoff
 
@@ -29,7 +29,7 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 
 ## Current integration handoff
 
-The active development and cross-component validation work is on `development`. `master` is the release/entry-point branch and carries these startup instructions. The current branch inventory is maintained in the [branch register](docs/project/BRANCH-REGISTER.md). `ffmpeg-integration` is a legacy branch name and is not used for new work.
+The active development and cross-component validation work is on `development`. `master` is the release/entry-point branch and carries these startup instructions. The current branch inventory is maintained in the [branch register](docs/project/BRANCH-REGISTER.md). `ffmpeg-integration` is a historical branch name and is not a live work branch.
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Next-phase tracker #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) — active hand-off for deferred ACM design/seek feasibility, security and dependency maintenance, and explicitly scoped feature proposals.
