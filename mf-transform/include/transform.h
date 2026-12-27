@@ -166,7 +166,18 @@ public:
     if(!partial.empty()) return MF_E_INVALID_STREAM_DATA;
     if(enc) { try { Bytes tail=enc->push(nullptr,0,true); append(pending,tail.data(),tail.size()); Bytes pad=enc->pad_to_rate(src.avg,dst.avg,65536,true); append(pending,pad.data(),pad.size()); } catch(...) { return E_FAIL; } }
     if(dec) { try { dec->finish(); } catch(...) { return MF_E_INVALID_STREAM_DATA; } }
-    draining=true; return S_OK;
+    draining=true;
+    /* If the drain produced nothing, complete the reset immediately so the
+       next ProcessInput is not rejected and does not hit an ended codec. */
+    if(pending.empty()) {
+     enc.reset();
+     dec.reset();
+     partial.clear();
+     frames=0;
+     discontinuity=true;
+     draining=false;
+    }
+    return S_OK;
    case MFT_MESSAGE_NOTIFY_END_STREAMING: reset(); return S_OK;
    default: return S_OK;
   }
@@ -228,9 +239,17 @@ public:
    s->SetSampleTime(next_time); s->SetSampleDuration(duration); next_time+=duration; frames+=n;
   }
   b[0].pSample=s.Detach(); pending.clear();
-  /* After a drain, once all queued output has been delivered, accept new input
-     again. A FLUSH is still required to reset codec state for a true seek. */
-  if(draining && pending.empty()) draining=false;
+  /* Drain completion: discard the ended encoder/decoder so a subsequent
+     ProcessInput can start a fresh stream without a FLUSH. Reset timing
+     state as well. This runs even if the drain produced no output. */
+  if(draining && pending.empty()) {
+   enc.reset();
+   dec.reset();
+   partial.clear();
+   frames=0;
+   discontinuity=true;
+   draining=false;
+  }
   return S_OK;
  }
 };
