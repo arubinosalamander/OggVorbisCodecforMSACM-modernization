@@ -5,13 +5,13 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current integration and release target
 
 - PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) was merged into `master` on 2026-12-27. Merge commit: `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
-- `master` is the release branch at that merge commit. `development` remains the canonical work branch at `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`; `ffmpeg-v0.1.1-20261227` is the exact pre-merge development backup at the same SHA.
+- `master` is the release branch at that merge commit. `development` remains the canonical work branch; its live HEAD has advanced through the documentation corrections recorded in this hand-off, so fetch the current ref from GitHub rather than treating the pre-merge SHA as its current HEAD. `ffmpeg-v0.1.1-20261227` preserves the exact pre-merge development tip `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`.
 - `archive/master-20261227` preserves the exact pre-merge master tip `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`.
 - Post-merge verification: the `master` merge commit's tree matches the development backup tree. The refs do not have identical commit SHAs: `master` is one merge commit ahead. This is expected for a history-preserving merge. See [the release procedure](../../RELEASING.md), [branch register](BRANCH-REGISTER.md), and [release design](RELEASE-DESIGN.md).
 - Product scope integrated by PR #19: Media Foundation Transform/CLI, DirectShow (baseline and ASC_S variants), and FFmpeg 9.1. The original `vorbis.acm` remains reference-only.
 - **Playback scope decision:** Manual player/application playback comparison remains deferred and is not an acceptance criterion for the completed PR #19 promotion. Automated decoder, graph, seek, A/V timing, PCM-reference, package, and CI checks are the applicable evidence.
 - Routine implementation, maintenance, CI, and documentation work continues on `development`. Do not create or delete branches without following the branch-register process and obtaining the required explicit authorization.
-- Do not move the published `v0.1.1` tag. The existing Release page identity is retained; its three asset provenance corrections remain gated on independent ZIP inspection and explicit publication approval. No asset replacement is authorized by the merge itself.
+- Current master post-merge validation is running as [workflow 52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) against `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`: source verification, change classification, test-data validation, and MFT/CLI package have passed; DirectShow and FFmpeg package jobs are still running; FATE is skipped on a master push and remains a tag/manual qualification gate.\n- Do not move the published `v0.1.1` tag. The existing Release page identity is retained; its three asset provenance corrections remain gated on independent ZIP inspection and explicit publication approval. No asset replacement is authorized by the merge itself.
 
 ## DirectShow two-variant status
 
