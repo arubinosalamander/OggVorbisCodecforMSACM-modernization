@@ -150,6 +150,7 @@ int main(int argc, char *argv[]){
   int i,j,parts,begin,n,subn,*subgrp,*class;
   FILE **res;
   int resfiles=0;
+  int groups;
   float *ebound,*mbound,*vec;
   long c=0;
   if(argc<5)usage();
