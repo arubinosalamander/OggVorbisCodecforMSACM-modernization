@@ -2,7 +2,7 @@
 
 ## Status
 
-This entire player-level investigation is deferred and is not part of PR #19's acceptance criteria. Do not ask the operator to perform WMP/MPC-HC manual tests or capture player traces while finishing the three-product integration promotion. Resume only as a separately scoped later task.
+This player-level investigation remains deferred and was not part of PR #19's acceptance criteria. PR #19 is complete; do not treat this plan as an outstanding release gate. Resume only if WMP/MPC-HC compatibility is explicitly prioritized as a separately scoped task.
 
 ## Purpose (future investigation)
 
@@ -44,7 +44,7 @@ Do not use `wav-seek-parser-only-copies` for audio-fidelity judgments. Adjusting
 
 ## Deferred reference: canonical WMP WAV matrix
 
-Status: deferred and excluded from PR #19 acceptance. This is a future diagnostic reference only; do not request or schedule this manual test while completing the three-product integration promotion. Resume it only if WMP-specific compatibility work is explicitly prioritized in a later phase.
+Status: deferred and excluded from PR #19 acceptance. This is a future diagnostic reference only, not an active task or release gate. Resume it only if WMP-specific compatibility work is explicitly prioritized in a later phase.
 
 ### Objective (future work only)
 
