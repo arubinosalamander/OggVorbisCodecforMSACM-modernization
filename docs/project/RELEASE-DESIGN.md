@@ -6,7 +6,7 @@ Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Up
 
 - Published preview: [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1), a prerelease with three independent Windows x64 packages.
 - `master` is the default/release branch; `development` is the only routine work branch.
-- The v0.1.1 tag is immutable. The current development candidate has advanced beyond that tag. Binaries built from the current candidate must not replace v0.1.1 assets. Same-tag asset replacement is permitted only when binaries are built from the exact tagged commit and is explicitly approved; otherwise choose a new unused version after source promotion and validation.
+- Keep the v0.1.1 tag fixed at `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. The three currently attached Release ZIPs were found to have manifests identifying `master` / `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`, not the tag commit. The agreed correction is to replace those three same-named assets with packages built from the exact v0.1.1 tag commit after all tag gates and independent package/provenance inspection pass. This corrects asset provenance without moving the tag or changing the Release page URL. See Issue #2 comment 8073251141 and PR #19 comment 8072024838. Explicit publication approval remains required.
 - No new version/tag or asset replacement is authorized by this design document alone.
 
 ## Release package set
@@ -60,9 +60,13 @@ Automated tests prove only the exercised behavior. Keep actual-player compatibil
 
 - Routine code, docs, and CI changes occur on `development`.
 - Promote a reviewed release candidate to `master` through a history-preserving PR after applicable validation and explicit approval.
-- Never force-push, move a published tag, or overwrite release assets before replacement artifacts are verified.
+- Never force-push or move a published tag. For v0.1.1, replace the three incorrectly-provenanced assets only after exact-tag rebuild, all qualification gates, independent ZIP inspection, and explicit publication approval. Never overwrite assets before replacement artifacts are verified.
 - Versioned snapshot branches are immutable evidence, not work branches.
 - The operator procedure is [RELEASING.md](../../RELEASING.md); current branch lifecycle is [BRANCH-REGISTER.md](BRANCH-REGISTER.md); current validation and blockers are [PROJECT-STATUS.md](PROJECT-STATUS.md).
+
+## Release page body template
+
+Every GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md) as its body. The body must not be only GitHub-generated commit notes. It must contain: release status/version context; the three exact asset names and concise product descriptions; Windows x64 requirement; package-specific README installation direction; tested scope and validation boundaries; known limitations and deferred physical-device/player acceptance; and source/attribution/license-material notes. Keep claims limited to evidence for the exact tag commit. The release workflow must publish this template body alongside the three validated ZIPs.
 
 ## Known release boundaries
 
