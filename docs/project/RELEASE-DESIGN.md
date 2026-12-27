@@ -2,12 +2,20 @@
 
 Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Updated: 2026-12-26
 
-## Current release state
+## Current release state — verified 2026-12-27
 
-- Published preview: [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1), a prerelease with three independent Windows x64 packages.
-- `master` is the default/release branch; `development` is the only routine work branch.
-- Keep the v0.1.1 tag fixed at `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. Direct inspection on 2026-12-27 verified that the three existing Release ZIP manifests identify the exact tag SHA, version `v0.1.1`, and `Windows x64`; their SHA-256 values match the existing Release asset digests. The tag workflow [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) passed all three package jobs, FFmpeg FATE, release assembly, and publish. The old tag-run assets match the old tag-run packages, but this does not satisfy the current promotion. The intended operation is to replace the same three assets in place with packages built from master merge commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`, while preserving the existing v0.1.1 tag SHA and Release page identity. The package manifests must identify the actual master source SHA. Do not create v0.1.2 or move the tag.
-- The v0.1.1 DirectShow ZIP correctly contains only the baseline filter because its fixed tag predates the ASC_S variant now integrated by PR #19. The current master DirectShow artifact contains both variants and identifies master merge SHA `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Do not replace a v0.1.1 asset with a package from a different commit. A release of the current master deliverables requires a new, unused tag on the approved master commit; no version number or tag creation is authorized here.\n- Current master push qualification [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) is in progress. MFT/CLI and DirectShow have passed; FFmpeg packaging is running; FATE is skipped on branch pushes and remains required on a release tag.\n- No new version/tag or asset replacement is authorized by this design document alone.
+- `master` is the release/entry-point branch at merge commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; `development` is the canonical work branch.
+- The coordinated product scope is MFT/CLI, DirectShow (baseline and ASC_S filters), and FFmpeg 9.1. The original ACM driver remains reference-only and is not a modernization release package.
+- Master-push workflow [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) completed successfully. Source verification, test-data validation, all three package jobs, and release assembly passed. FFmpeg FATE was skipped because the run event was a normal branch push. No Release was published by that run.
+- The master-run CI artifacts are not final release assets. Their package manifests use `version: master`; independent inspection and a release-version qualification build remain necessary.
+- Live GitHub inspection found exactly one tag, `v0.1.1`, still pointing to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`, not the master source candidate. Do not describe the tag as deleted or assume the draft's `target_commitish=master` changes its target.
+- Live GitHub inspection found one draft Release object, ID `499114853`, for `v0.1.1`. Its title is `OggVorbisCodecforMSACM-Modernization — v0.1.1`; it currently has no assets and is not published.
+- Earlier published Release history/assets were removed by the repository operator. Do not refer to `v0.1.0-alpha.2` or an already-published `v0.1.1` as currently available. The exact current tag and Release state must be checked live before any publication operation.
+- Snapshot branches remain present; their purpose and current SHAs are recorded in [BRANCH-REGISTER.md](BRANCH-REGISTER.md). The repository source tree still contains the three product areas and preserved legacy/reference material at the time of this audit.
+- The release title convention is `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`; the Git tag is the bare version. The body follows [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
+- The user creates/publishes the GitHub Release. The assistant's responsibility is to prepare, qualify, inspect, and report the exact package assets; do not create or publish the Release on the user's behalf.
+
+The current tag/source mismatch must be explicitly resolved before publication. Selecting `master` as the target commitish on a draft does not retarget an already-existing tag. Do not move or recreate tags without explicit direction. A release package must identify its actual source commit in its manifest. FATE must run against the intended release source; a successful master-push package run with FATE skipped does not satisfy this gate.
 
 ## Release package set
 
