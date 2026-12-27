@@ -945,7 +945,9 @@ jobs:
         with:
           name: ${{ github.ref_name }} — three-product preview
           prerelease: true
-          generate_release_notes: true
+          body_path: .github/RELEASE_TEMPLATE.md
+          generate_release_notes: false
+          overwrite_files: true
           files: |
             release-assets/vorbis-mf-transform-x64.zip
             release-assets/vorbis-directshow-x64.zip
