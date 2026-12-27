@@ -41,16 +41,26 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 
 The operator procedure in [RELEASING.md](../../RELEASING.md) requires two immutable backups before each `development` → `master` release promotion:
 
-- `archives/master-yyyymmdd`: exact pre-merge `master` HEAD. This is mandatory because urgent or important changes may mean `master` differs from the previous development snapshot.
+- `archive/master-yyyymmdd`: exact pre-merge `master` HEAD. This is mandatory because urgent or important changes may mean `master` differs from the previous development snapshot.
 - `(main-change-deliverable)-release-version-yyyymmdd`: exact pre-merge `development` HEAD. This is mandatory because `development` is the sole routine development branch.
 
-These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Then present the exact proposed refs and base SHAs to the operator and wait for an explicit GO covering those specific creations. **Backup creation is never automatic** and must not be triggered merely by starting the release procedure. After the merge, verify that `master`, `development`, and the development backup resolve to the same commit. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
+These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Then present the exact proposed refs and base SHAs to the operator and wait for an explicit GO covering those specific creations. **Backup creation is never automatic** and must not be triggered merely by starting the release procedure. After a history-preserving merge, do **not** require `master`, `development`, and the development backup to resolve to the same commit SHA. Verify the expected parent topology, that the development backup still resolves to the exact pre-merge development SHA, and that the resulting `master` tree equals the development backup tree. The merge commit on `master` is expected to make its ref one commit ahead. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
+
+## Completed promotion record — 2026-12-27
+
+PR #19 was merged with a history-preserving merge. The current verified refs are:
+- `master`: `e1b10744e0ab13abf5f33e1e699bc6ac687882a6` (merge commit).
+- `development`: `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`.
+- `ffmpeg-v0.1.1-20261227`: `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120` (exact pre-merge development backup).
+- `archive/master-20261227`: `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` (exact pre-merge master backup).
+
+The `master` merge commit has the same tree as `development` and the development backup. Thus content/tree equality is verified, while commit identity differs by the expected merge commit. The master backup is intentionally different and immutable. These exact refs supersede the older inventory below where it conflicts.
 
 ## Tracked refs and branch dispositions
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
 |---|---|---|---|
-| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
+| `archive/master-20261227` | Exact pre-merge master backup at `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`; immutable recovery point for PR #19 promotion. | Pre-merge `master`; no forward handoff. | `archive`; retain unchanged. |\n| `ffmpeg-v0.1.1-20261227` | Exact pre-merge development backup at `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`; preserves the promoted three-product integration. | Promoted to `master` by PR #19; remains a pre-merge snapshot. | `archive`; retain unchanged. |\n| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
 | `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
 | `ffmpeg-integration` | Legacy name for the former active work line; the ref was absent from the complete branch listing checked after PR #16. Its disappearance time and actor are unverified. | Replaced by `development`. | `absent-unverified`; do not infer who deleted it or when. |
 | `ffmpeg-v0.1.1-20261226` | Release snapshot matching `master` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `master` release candidate baseline. | `archive`; retain unchanged. |
