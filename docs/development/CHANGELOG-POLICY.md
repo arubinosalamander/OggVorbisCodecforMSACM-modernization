@@ -2,7 +2,7 @@
 
 Tags: CHG, USR, REL, MNG | Owner: `docs/development/CHANGELOG-POLICY.md` | Updated: 2026-12-28
 
-This document governs how the public `CHANGELOG.md` is written and maintained. It is contributor guidance, not part of the user-facing changelog.
+This document governs how the public `CHANGELOG.md` is written and maintained. It is contributor guidance, not part of the user-facing changelog. The public changelog is a forward-looking summary of user-visible changes expected in the next release, with dated version history retained for releases already made.
 
 ## Audience and responsibility
 
@@ -20,7 +20,6 @@ Include changes that materially affect users, such as:
 - Behavior changes and bug fixes.
 - Security, reliability, and robustness improvements with user impact.
 - Compatibility requirements, known limitations, and important deployment notes.
-- Release assets and publication facts, but only after they have been verified.
 
 Exclude internal CI run diaries, cache statistics, branch management, implementation-only experiments, repository housekeeping, and unverified claims. Such details belong in the relevant engineering document, history record, or pull request.
 
@@ -33,13 +32,14 @@ Exclude internal CI run diaries, cache statistics, branch management, implementa
 - Avoid repeating the same fact in multiple categories.
 - Preserve the existing document's Markdown conventions and historical wording. Do not rewrite prior version entries as part of routine updates.
 
-## Version headings and release status
+## Development section and version headings
 
-- Use the established heading form: `## [vX.Y.Z] — YYYY-MM-DD (prerelease)` while the version is a prerelease.
-- Keep the `(prerelease)` marker consistent with the existing version history. Do not invent alternate labels such as `release candidate; unpublished`.
-- The version heading describes the version and its status; do not put validation progress or workflow state there.
-- Do not describe CI artifacts as published release assets. List assets or link a GitHub Release only after verifying the actual Release and its contents.
-- Update the date, prerelease status, tag, release notes, and asset list only to match verified GitHub Release facts.
+- During ongoing development, collect the next release's user-visible changes under `## Unreleased`. Do not assign a version number or release date while they remain undecided.
+- When preparing an actual release, determine the version according to the project's versioning decision, then replace `Unreleased` with the established version heading and date.
+- For a prerelease, retain the established `(prerelease)` suffix used by the historical entries. Do not invent alternate status labels.
+- Keep historical version headings and their dates unchanged. Do not retroactively rename a published version.
+- Do not include ZIP filenames, asset inventories, download links, or GitHub Release publication metadata. Those belong on the GitHub Release page.
+- Do not put validation progress or workflow state in the public changelog.
 
 ## Preparation and reconciliation
 
@@ -47,6 +47,6 @@ Exclude internal CI run diaries, cache statistics, branch management, implementa
 2. Before candidate validation and promotion-PR creation, review CHMEMO and transfer the complete user-relevant summary into the appropriate versioned section of `CHANGELOG.md`.
 3. Ensure the candidate entry is included in the exact commit being validated. A successful check on an earlier commit does not validate a later changelog update.
 4. If validation fails or candidate content changes, update CHMEMO and revise the candidate entry so both reflect the actual candidate.
-5. After the release workflow and operator publication are complete, reconcile the changelog against the live GitHub Release. Only then clear completed CHMEMO entries for the next development cycle.
+5. After the release workflow and operator publication are complete, verify that the versioned changelog entry accurately describes the changes delivered. Release assets and publication metadata are managed on the GitHub Release page, not copied into CHANGELOG. Only then clear completed CHMEMO entries for the next development cycle.
 
 For the mandatory sequence, approval boundaries, and recovery procedure, follow the release design and operator checklist linked above.
