@@ -446,8 +446,10 @@ int _best(codebook *book, float *a, int step){
 	if(pv<0 || pv>=pt->mapentries)break;
 	digit=pt->pigeonmap[pv];
 	if(digit<0 || digit>=pt->quantvals)break;
+	if(digit>(long long)c->entries-1-entry ||
+	   entry>((long long)c->entries-1-digit)/pt->quantvals)
+	  break;
 	next_entry=entry*(long long)pt->quantvals+digit;
-	if(next_entry>=c->entries)break;
 	entry=next_entry;
       }
     }
