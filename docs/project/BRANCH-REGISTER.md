@@ -44,7 +44,7 @@ The operator procedure in [RELEASING.md](../../RELEASING.md) requires two immuta
 - `archives/master-yyyymmdd`: exact pre-merge `master` HEAD. This is mandatory because urgent or important changes may mean `master` differs from the previous development snapshot.
 - `(main-change-deliverable)-release-version-yyyymmdd`: exact pre-merge `development` HEAD. This is mandatory because `development` is the sole routine development branch.
 
-These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Obtain explicit user authorization for the branch-creation operation. After the merge, verify that `master`, `development`, and the development backup resolve to the same commit. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
+These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Then present the exact proposed refs and base SHAs to the operator and wait for an explicit GO covering those specific creations. **Backup creation is never automatic** and must not be triggered merely by starting the release procedure. After the merge, verify that `master`, `development`, and the development backup resolve to the same commit. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
 
 ## Tracked refs and branch dispositions
 
