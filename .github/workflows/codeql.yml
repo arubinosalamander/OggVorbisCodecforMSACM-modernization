@@ -99,14 +99,6 @@ jobs:
             'src/libvorbis/vq/run.c',
             'src/libvorbis/lib/bitrate.c'
           ]);
-          const knownDispositionIssue = 28;
-          const knownFileIssues = {
-            'src/libvorbis/lib/sharedbook.c': 22,
-            'src/libvorbis/vq/latticepare.c': 23,
-            'src/libvorbis/vq/residuesplit.c': 24,
-            'src/libvorbis/vq/run.c': 25,
-            'src/libvorbis/lib/bitrate.c': 26
-          };
           const { data: alerts } = await github.rest.codeScanning.listAlertsForRepo({
             owner, repo, ref, state: 'open', per_page: 100
           });
