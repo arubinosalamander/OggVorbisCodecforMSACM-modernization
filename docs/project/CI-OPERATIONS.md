@@ -8,21 +8,26 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 
 | Workflow | Responsibility |
 |---|---|
-| `.github/workflows/release.yml` | Component-aware coordinator, release package assembly, explicit corpus refresh/validation, full tag qualification; PRs to `master`, `master` pushes, tags, and manual dispatch only (no duplicate `development` push run) |
-| `.github/workflows/mf-transform.yml` | Targeted MFT/CLI build and tests |
-| `.github/workflows/directshow-targeted.yml` | Isolated DirectShow graph/seek/A/V validation for both baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll` targets on relevant development pushes or manual dispatch; full package gate remains owned by `release.yml` |
+| `.github/workflows/release.yml` | Sole automatic Windows product coordinator for PRs to `master` (only changed components), `master` pushes, and tags; manual dispatch for full qualification or explicit corpus refresh. Full FATE is skipped on PRs and runs only on manual qualification/tag. |
+| `.github/workflows/mf-transform.yml` | Manual-only isolated MFT/CLI build and tests; automatic PR product coverage is owned by `release.yml` |
+| `.github/workflows/directshow-targeted.yml` | Manual-only isolated DirectShow graph/seek/A/V validation for both baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`; automatic PR product coverage is owned by `release.yml` |
 | `.github/workflows/ffmpeg-windows-package.yml` | Manual-only isolated FFmpeg Windows package/runtime matrix; automatic package gate is owned by `release.yml` |
 | `.github/workflows/ffmpeg-runtime-linux.yml` | Automatic Linux runtime matrix on relevant PRs targeting `master`, pushes to `master`, and manual dispatch. Development pushes are excluded because PR validation covers those changes; this avoids duplicate runs. |
-| `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regressions |
-| `.github/workflows/ffmpeg-patch-check.yml` | Automatic push-only patch application/idempotency and targeted compile checks plus manual dispatch |
+| `.github/workflows/ffmpeg-copy.yml` | Manual-only focused FFmpeg stream-copy regression; not a per-commit or PR gate |
+| `.github/workflows/ffmpeg-patch-check.yml` | Manual-only patch application/idempotency and targeted compile diagnostics; PR package build applies and compiles the patch |
 | `.github/workflows/ffmpeg-fate.yml` | Manual-only isolated FATE qualification; automatic FATE is part of release/tag validation |
 | `.github/workflows/docs-check.yml` | Markdown lint and documentation checks on relevant PRs, `master` pushes, and manual dispatch; no duplicate `development` push run |
 | `.github/workflows/tone-validator-self-test.yml` | Validator self-test on relevant PRs, `master` pushes, and manual dispatch; no duplicate `development` push run |
 | `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
-| `.github/workflows/actions-history-audit.yml` | Read-only workflow-run/artifact retention audit |
+| `.github/workflows/actions-history-audit.yml` | Manual-only, read-only workflow-run/artifact retention audit |
 | `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
 
 ## Validation scope
+
+- PRs to `master` use `release.yml` as the sole automatic Windows product-validation coordinator. Its path classifier runs only the affected MFT, DirectShow, and/or FFmpeg package jobs. The FFmpeg Linux runtime matrix remains a separate PR gate for FFmpeg/shared-code/corpus changes.
+- Full upstream FFmpeg FATE is intentionally excluded from routine PR updates. It runs on release tags or explicit manual qualification. Isolated MFT, DirectShow, stream-copy, patch diagnostics, retention audits, and experimental probes are manual-only because their product coverage is already represented in the PR coordinator or they are supplemental diagnostics.
+- No development-branch push workflow performs product validation automatically. Pushes to `development` update the PR head; the PR event is the single automatic validation path. `master` push validation remains for post-integration verification.
+- Canonical test-data regeneration is never inferred from a commit subject or a PR update. It requires manually dispatching `release.yml` with `refresh_test_data=true`; the maintenance job then validates, commits the complete corpus, and explicitly dispatches a separate consumer-validation run.
 
 - Documentation-only changes must not trigger product builds.
 - Component-only changes run only the affected component gates. Shared codec/dependency changes run every affected consumer.
@@ -52,6 +57,9 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## Triggers, concurrency and run history
 
+- Lifecycle policy: PR updates run path-filtered acceptance checks, not every available diagnostic. Manual-only workflows are invoked only to answer a specific unresolved question or to perform explicit maintenance. Full FATE is a release/manual qualification gate, not a routine PR gate.
+- A PR is not considered complete merely because optional/manual diagnostics are green. Its completion gate is: affected automatic PR checks pass, no unresolved product regression remains, the PR scope is frozen, and a human reviewer approves the promotion. Do not keep adding unrelated work after those conditions are met.
+
 - Workflows listening to both `push` and `pull_request` key concurrency by the PR head repository/branch. This prevents the same branch update from compiling twice for push and PR synchronize events.
 - On a code PR whose component gates have already passed, use `[docs-only]` as the commit-subject prefix for documentation-only follow-ups. The release coordinator skips product packages for that PR synchronize event; do not use the marker for mixed changes or before code validation has passed. Active package runs are allowed to finish; only the newest pending run is retained.
 - Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
@@ -72,6 +80,15 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 3. Continue through all fixture tags where safe; aggregate per-fixture failures instead of failing on the first item.
 4. Preserve failing logs/artifacts when they explain a regression. Put detailed one-off diagnostics in `docs/development/history/`; promote only the current conclusion here or in the owning design document.
 5. After a fix, rerun the smallest affected gate, then the coordinated release gate when shared/package behavior is affected.
+
+
+## PR lifecycle and scope freeze
+
+- Treat PR #19 as the promotion vehicle for the validated three-product baseline. Do not add new product features, exploratory ACM work, player-specific diagnostics, or unrelated CI experiments to it.
+- Required automatic checks are the path-filtered `release.yml` Windows product jobs, `ffmpeg-runtime-linux.yml` when FFmpeg/shared-code/corpus paths are changed, and the applicable documentation/static checks. Full FATE and standalone component/diagnostic workflows are not routine PR gates.
+- A documentation-only follow-up after product validation must use the `[docs-only]` commit-subject prefix and contain no source, fixtures, workflow, license, or package changes. It skips product package jobs without cancelling an active product run.
+- Corpus refresh is an explicit maintenance operation only. A PR title, commit subject, push, or changed test-data path must never regenerate or commit canonical fixtures.
+- Once required checks pass and scope is frozen, stop extending the PR and request human review. Do not merge or publish without explicit authorization.
 
 ## Related documents
 
