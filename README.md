@@ -1,5 +1,9 @@
 # Legacy Vorbis ACM / Media Foundation Transform
 
+[![CodeQL Security Analysis](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/codeql.yml/badge.svg?branch=development)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/codeql.yml)
+
+[![CodeQL](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/github-code-scanning/codeql/badge.svg?branch=master)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/github-code-scanning/codeql)
+
 This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three separate Windows x64 modernization deliverables: Media Foundation Transform/CLI, DirectShow, and an FFmpeg 9.1 integration.
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
