@@ -18,7 +18,7 @@ Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Up
 
 The current tag/source mismatch must be explicitly resolved before publication. Selecting `master` as the target commitish on a draft does not retarget an already-existing tag. Do not move or recreate tags without explicit direction. A release package must identify its actual source commit in its manifest. FATE must run against the intended release source; a successful master-push package run with FATE skipped does not satisfy this gate.
 
-## Release package set
+## Historical release-note records\n\nThe [Alpha 5 release-note draft](../development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md) is an unpublished historical proposal retained to preserve its prior scope and deferred-acceptance context. It is not evidence of an Alpha 5 publication, is not a current release note, and does not define the current package set or release gates. Current release claims must be based on the exact tag, manifests, validation evidence, and the current [release-page body template](../../.github/RELEASE_TEMPLATE.md).\n\n## Release package set
 
 Every coordinated release contains exactly three independently installable/downloadable ZIPs, built from the same tagged source commit and architecture.
 
