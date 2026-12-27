@@ -119,3 +119,29 @@ Use the following title format for every coordinated GitHub Release:
 `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
 
 For the current release, the exact title is `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The Git tag remains the bare version (`v0.1.1`); the title includes the project name, an em dash separator, and the same version. Keep the release title distinct from the release-notes body, which must follow [the release-page body template](.github/RELEASE_TEMPLATE.md).
+
+## 正式リリース実行手順（重複検証禁止）
+
+通常の協調リリースでは、**PR検証後にタグを作成し、タグ起点のワークフローを唯一のリリース検証・ビルド実行とする**。同一ソースについて、タグ実行前に `workflow_dispatch` で全体ワークフローを事前実行してはならない。PRで必要な変更検証が完了しているのに手動全体実行を追加すると、Windows 3製品ビルドとFFmpeg FATEを重複実行するだけで、タグ実行の代替にもならない。
+
+1. `development` で開発し、`master` 向けPRの必須チェックを通す。失敗があればマージ前に修正する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
+2. 上記「Mandatory pre-merge backup and promotion procedure」に従う。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
+3. `master` のマージ結果、親コミット、開発バックアップとのツリー一致、およびPRチェック成功を確認する。次のバージョンタグが未使用であることも確認する。
+4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使う。ワークフローのRelease名設定もこの正規タイトルと一致させる。
+5. 検証済みの `master` コミットに注釈付きタグを作成してpushする。このタグpushが唯一のリリース実行トリガーとなる。
+6. タグ起点の1回の実行で、ソース確認、MFT/CLI・DirectShow・FFmpegの3パッケージビルド、FFmpeg FATE、3 ZIPの完全性検証、Draft Releaseへの3 ZIP添付を行う。完了まで待つ。ブランチpushや手動実行のCI artifactをRelease assetとして流用・手動添付しない。
+7. 実行成功後、タグが承認済みmasterコミットを指すこと、FATE・全パッケージ・assembly・asset添付が成功したこと、Draftのタイトル・本文・prerelease状態、および次の3 assetが各1つ存在することを確認する。
+   - `vorbis-mf-transform-x64.zip`
+   - `vorbis-directshow-x64.zip`
+   - `vorbis-ffmpeg-x64.zip`
+   各ZIPのmanifestが同一のタグ・source commit・Windows x64を示すことも確認する。
+8. 最終的なGitHubの「Publish release」は操作者が実行する。アシスタントや自動化は、操作者の明示的な指示なしに公開しない。
+
+### workflow_dispatchを使ってよい場合
+
+`workflow_dispatch` は、テストデータ更新など明示された保守用途、またはタグ実行前に解決すべき具体的なワークフロー不具合の切り分けに限る。通常リリースの必須事前工程ではない。手動実行のartifactは最終Release assetではない。タグ実行が失敗した場合は失敗job/stepを特定して原因を修正し、成功済みの全工程を理由なく再実行しない。タグやDraftの不整合を黙ってタグ移動して解決しない。
+
+### 失敗時
+
+タグ実行の失敗は該当job/stepとログを調査する。修正は `development` で行い、通常のバックアップ・PR・master昇格手順を経て、新しい未使用バージョンタグで候補を作る。異なるrefに対する手動実行の成功を、タグ対象コミットの合格証明として扱わない。パッケージ内容・source commitが変わっていない場合、Draftのメタデータ修正だけを理由に全製品を再ビルドしない。
+
