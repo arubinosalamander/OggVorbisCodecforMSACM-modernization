@@ -145,3 +145,15 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
 
 タグ実行の失敗は該当job/stepとログを調査する。修正は `development` で行い、通常のバックアップ・PR・master昇格手順を経て、新しい未使用バージョンタグで候補を作る。異なるrefに対する手動実行の成功を、タグ対象コミットの合格証明として扱わない。パッケージ内容・source commitが変わっていない場合、Draftのメタデータ修正だけを理由に全製品を再ビルドしない。
 
+## 添付失敗時の復旧（既存Artifactを再利用）
+
+タグ起点のビルド・検証が成功し、Draft Releaseへの添付ジョブだけがスキップまたは実行不能になった場合、3製品を再ビルドしてはならない。`.github/workflows/attach-release-artifacts.yml` を使い、成功済みタグ実行のArtifactを取得して添付だけを行う。
+
+1. 復旧Workflowが `master` に存在する状態にする（PRで反映する）。`workflow_dispatch` はデフォルトブランチにWorkflowファイルが存在する必要がある。
+2. Actionsから **Attach existing release artifacts** を選び、ブランチ `development` を指定して手動起動する。
+3. `tag` に対象タグ（例: `v0.1.1`）、`source_run_id` に成功済みタグ実行ID（例: `52052764127`）を指定する。
+4. Workflowが実行元runの成功・pushイベント・タグ名を確認し、タグのコミットSHAと一致すること、Draft Releaseが存在すること、3 Artifactを取得できることを検証する。
+5. 3 ZIPのmanifestをタグ・source commitと照合した後、既存Draft Releaseに3 ZIPを添付する。Workflowは `draft: true` を維持し、Releaseを公開しない。
+6. Draft Releaseに3 assetが揃ったことを確認した後、操作者がPublishする。
+
+この復旧経路は同一リポジトリの成功済みWorkflow runに残るArtifactを再利用する。Artifactが期限切れ、または検証不一致の場合は停止し、再ビルドや手動添付で検証を迂回しない。
