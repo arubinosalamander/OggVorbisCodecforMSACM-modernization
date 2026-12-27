@@ -93,7 +93,7 @@ Live GitHub inspection on 2026-12-27 found:
 - One draft Release object for `v0.1.1` (ID `499114853`), titled `OggVorbisCodecforMSACM-Modernization — v0.1.1`, with no attached assets. It is not published.
 - The live branch listing still contains the canonical `master` and `development` refs and the registered archive/snapshot branches. See `docs/project/BRANCH-REGISTER.md`.
 
-The tag/source mismatch must be resolved before publication. Selecting `master` as the target commitish on a draft does not retarget an already-existing tag. Do not silently move or recreate the tag. The user handles the GitHub Release creation/publication step; the assistant prepares and verifies the three assets and reports the exact tag/source state.
+The tag/source mismatch must be resolved before publication. Selecting `master` as the target commitish on a draft does not retarget an already-existing tag. Do not silently move or recreate the tag. The user handles the GitHub Release creation/publication step; the assistant prepares and verifies the three assets and reports the exact tag/source state. The current workflow's `softprops/action-gh-release` `name` setting still emits `${github.ref_name} — three-product preview`, which does not match the canonical title convention. Update and validate that workflow setting before relying on automated publication.
 
 The required assets remain:
 - `vorbis-mf-transform-x64.zip`
