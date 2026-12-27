@@ -45,17 +45,18 @@ The coordinated three-package pipeline is integrated into `master`. Historical m
 
 `v0.1.0-alpha.2` is already published and contains the MFT/CLI and DirectShow packages only. It predates the FFmpeg integration and must remain immutable.
 
-The currently published coordinated preview is `v0.1.1` (prerelease), with three product ZIPs. Do not create or move `v0.1.0-alpha.5`; its file under `docs/releases/` is an unpublished historical draft. The next release version is not selected. The current development candidate contains changes after the published v0.1.1 tag, so corrected binaries must not be attached to that release unless they are built from the exact tagged source commit and the asset replacement is explicitly approved. If fixes require newer source, choose a new unused version and tag only after promotion, validation, ZIP inspection, and explicit approval. Physical FFplay speaker/backend playback, live network input, and DirectShow capture-device acceptance remain deferred; player-specific seek behavior is documented as a limitation.
+`v0.1.1` is the coordinated three-product preview tag and Release page. The tag itself remains fixed at `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; do not move or recreate it. However, the existing Release page's three ZIP assets were found to have manifests identifying `master` / commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`, rather than `v0.1.1` / the tag commit. The agreed correction is to replace those three same-named assets with the tag-run packages built from the exact `v0.1.1` commit, after all three package jobs, FATE, assembly validation, and independent ZIP/provenance inspection pass. This is an intentional same-tag asset correction, not a tag move or a new version. The replacement decision is recorded in Issue #2 comment 8073251141 and PR #19 comment 8072024838. Do not describe the existing Release assets as immutable; preserve the tag, replace only the three verified assets, and retain the Release page URL. Do not perform the replacement without the explicit publication approval already required by the operator gate. `v0.1.0-alpha.5` remains an unpublished historical draft. Physical FFplay speaker/backend playback, live network input, and DirectShow capture-device acceptance remain deferred; player-specific seek behavior is documented as a limitation.
 
 ## Publish and verify
 
-The current published release is [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1), tagged on the release commit. The release tag is immutable. Before any new publication or asset replacement:
+The current published release is [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1). Keep its tag fixed; the agreed correction is to replace the three existing ZIP assets because their current manifests point to `master` / `2a0b1c4...` instead of the `v0.1.1` tag commit `ad2ebc4...`. Before replacement:
 
-1. Identify the exact source commit represented by the intended binaries.
-2. Confirm whether the operation is a same-tag asset replacement (only if binaries exactly match the existing tag) or a new version release (if source has advanced).
-3. Run all applicable gates against that exact commit and inspect all three ZIPs, manifests, DLL imports, corresponding source, and license/NOTICE contents.
-4. Obtain explicit approval for the exact version/tag and publication action. Issue #10's request for independent external LGPL/dependency review was declined and closed; do not claim an independent legal opinion or blanket compliance clearance.
-5. Never move a published tag, overwrite assets before replacement artifacts are verified, or publish a partial package set.
+1. Confirm the tag still resolves to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; never move it.
+2. Build all three packages from that exact tag commit and verify each manifest records version `v0.1.1`, the full tag SHA, and `Windows x64`.
+3. Run all tag qualification gates, including all three package jobs, FFmpeg FATE, and release assembly. Independently download/inspect all three replacement ZIPs, hashes, CRCs, contents, DLL imports, corresponding source, and license/NOTICE materials.
+4. Only after all checks pass, replace the three same-named assets on the existing v0.1.1 Release page. Keep the existing Release page URL and release identity; do not create a second v0.1.1 page.
+5. Obtain explicit approval for the publication/replacement action. Issue #10's request for independent external LGPL/dependency review was declined and closed; do not claim an independent legal opinion or blanket compliance clearance.
+6. Never move the published tag, replace assets before verification, or publish a partial package set.
 
 The required assets are:
 
@@ -63,10 +64,14 @@ The required assets are:
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-After publication, verify the workflow succeeded, confirm all three assets are attached, download and inspect each ZIP, and check the release notes accurately describe component scope and known limitations. If any package job fails, do not publish a partial release.
+After replacement, verify the workflow succeeded, confirm all three existing asset names now have the tag-built packages, download and inspect each ZIP, and check the Release body against [the release-page template](.github/RELEASE_TEMPLATE.md). If any package job fails, do not publish a partial release.
 
 
 The master-only shared-change applicability audit is recorded in [docs/project/RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
+
+## Release page body template
+
+Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) as its body. The template is part of the publication contract, not optional prose. It must identify the three packages and their product roles, direct users to each package README for installation, state the actual qualification scope without claiming universal compatibility, list known limitations/deferred acceptance, and describe the included source/license notices. Update the template when product scope or limitations change; do not rely solely on GitHub-generated commit notes.
 
 ## Historical scope decision
 
