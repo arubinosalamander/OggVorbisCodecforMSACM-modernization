@@ -3,15 +3,16 @@
 Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-28
 
 
-## Current hand-off — v0.1.2 preparation
+## Current hand-off — documentation state, 2026-12-28
 
-- Objective: prepare the next release hand-off only. **Release operations are not authorized yet**: no promotion, tag, Release creation/publication, asset replacement, or release workflow dispatch.
-- Working branch: `development`; observed HEAD before this hand-off update: `7a195355553f47b5e07067a04ad0d1ecb320b1c8` (README-only change after the branch-policy documentation update `80e29c0`). This hand-off commit will advance the branch. Recheck the live HEAD before any later operation.
-- Release branch `master` remains at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; v0.1.1 remains the published prerelease. No open PRs were returned at this snapshot.
-- Scope for the next release: MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1. The five file-specific maintenance issues remain open; the latest source commit recorded below is `7c1bfc922a6c2fd34f1aaf7316e1b684ab1101f6`. Dedicated VQ utility compilation and runtime/regression evidence is not yet recorded. Do not treat these changes as release-qualified.
-- Existing product qualification evidence below is historical, not proof of the current development HEAD. Manual player comparison remains deferred; ACM experiments are not release gates.
-- Backup procedure: `master` only; use the current [branch register](BRANCH-REGISTER.md) pointers and transition exception. No backup ref is authorized by this hand-off.
-- Next actions when work resumes: (1) verify current development HEAD, open work and applicable CI evidence; (2) establish outstanding compilation/regression evidence and decide release scope; (3) after explicit authorization, follow [RELEASING.md](../../RELEASING.md) for promotion and exact-tag qualification. Publication remains user-owned.
+- Purpose of this hand-off: make the repository's current navigation and continuation points explicit. This is a documentation-only checkpoint, not a product release qualification.
+- Working branch: `development`; current HEAD after the documentation update is `adbe6da0c73995a6408300ea7af460456f23c7f7`. The preceding documentation commit is its parent. There are no open pull requests at the time of this check.
+- Release baseline: `master` remains at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; the published `v0.1.1` Release remains a prerelease with the three product ZIP assets. No release or promotion operation is part of this hand-off.
+- FFmpeg component hand-off: [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) now records that PR #19 was merged and removes the obsolete instruction to finish PR #19 validation. Its historical run IDs remain attached to the commits they tested.
+- Current phase ownership: [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains the phase-level continuation tracker. Select and scope the next implementation/maintenance task there before beginning product work; do not infer a new product task from this documentation-only commit.
+- CI evidence for this documentation commit: no push-triggered workflow run was returned for HEAD `adbe6da0c73995a6408300ea7af460456f23c7f7`. Do not attribute older workflow results to this commit. Recheck the live Actions page when a task requiring validation is selected.
+- Next actions: (1) use [docs/README.md](../README.md) and [docs/development/README.md](../development/README.md) to identify the canonical owner before editing a document; (2) choose the next scoped task from Issue #21; (3) update this hand-off only when verified repository state or the selected task changes.
+
 
 ## Prior status and evidence
 
