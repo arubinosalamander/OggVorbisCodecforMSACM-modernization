@@ -7,6 +7,26 @@ User-facing changes by version. Published releases and unpublished release candi
 ### Changed
 - No user-facing changes recorded yet.
 
+## [v0.1.2] — 2026-12-28 (release candidate; unpublished)
+
+### Fixed
+- Media Foundation Transform now completes an empty end-of-stream drain by resetting its codec and timing state, allowing a subsequent stream to start without requiring a separate flush.
+- DirectShow now handles decoder-reset failures during seek by clearing decoder state and returning an invalid-format error instead of allowing an exception to escape.
+- FFmpeg OVCM encoding no longer lets padding-only or granule-less pages move packet timestamps backward; padding pages are excluded from the audio granule calculation.
+
+### Security and robustness
+- Hardened libvorbis bitrate-management allocation and indexing against size overflow, invalid stack state, and allocation failure; initialization now reports failure cleanly.
+- Hardened Vorbis setup cleanup for invalid or partially initialized mapping, time, floor, and residue structures.
+- Added bounds and allocation checks to the bundled codebook/residue vector-quantization utilities to reject empty, malformed, or oversized input safely.
+
+### Compatibility and limitations
+- The original ACM driver remains reference-only and is not replaced, registered, or included as a modernized release product.
+- The six legacy OVCM WAVE tags and the three independent Windows x64 products remain the release scope.
+- Existing seeking limitations remain: unchanged non-plus WAV headers can cause the Windows WAVE Parser to estimate an incorrect duration; FFmpeg 9.1 AVI VBR random seeking remains separately limited. The DirectShow decoder-reset change does not resolve upstream parser or splitter byte-position limitations.
+- This is an unpublished release candidate. Package contents, validation results, tag, and final release metadata remain subject to the coordinated release gates.
+
+---
+
 ## [v0.1.1] — 2026-12-27 (prerelease)
 
 ### Added
