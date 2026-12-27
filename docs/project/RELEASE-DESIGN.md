@@ -1,8 +1,8 @@
 # Coordinated three-product release design
 
-Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Updated: 2026-12-27
+Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Updated: 2026-12-28
 
-## Current release state — verified 2026-12-27
+## Current release state — verified 2026-12-28
 
 - `master` is the release/entry-point branch at merge commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; `development` is the canonical work branch.
 - The coordinated product scope is MFT/CLI, DirectShow (baseline and ASC_S filters), and FFmpeg 9.1. The original ACM driver remains reference-only and is not a modernization release package.
@@ -11,8 +11,8 @@ Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Up
 - [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Release ID: 499114853.
 - Snapshot branches remain present; their purpose and current SHAs are recorded in [BRANCH-REGISTER.md](BRANCH-REGISTER.md). The repository source tree still contains the three product areas and preserved legacy/reference material at the time of this audit.
 - The release title convention is `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`; the Git tag is the bare version. The body follows [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
-- Workflow gap: the current `softprops/action-gh-release` step still sets the title to `${github.ref_name} — three-product preview`. This conflicts with the canonical title convention and must be corrected in the workflow before automated publication. The release notes body template does not define the title field.
-- The user creates/publishes the GitHub Release. The assistant's responsibility is to prepare, qualify, inspect, and report the exact package assets; do not create or publish the Release on the user's behalf.
+- The published v0.1.1 Release has the canonical title `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The current workflow's draft title remains `${github.ref_name} — three-product preview`; this is a known automation inconsistency for a future tag run, not a defect in the already-published Release. Correct the workflow before relying on automated draft creation.
+- The user performs final publication of the GitHub Release. The assistant's responsibility is to prepare, qualify, inspect, and report the exact package assets; do not create or publish the Release on the user's behalf.
 
 For each release, verify tag/source identity and the release-version manifests, FATE and all three ZIPs before publication. Selecting a target branch on a draft does not retarget an existing tag; do not move or recreate tags without explicit direction.
 
