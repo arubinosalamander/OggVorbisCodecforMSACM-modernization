@@ -1,0 +1,54 @@
+# Documentation index
+
+This directory is the canonical index for project-wide documentation. Component-specific documentation remains beside the component it describes.
+
+## Ownership and update rules
+
+| Document | Canonical location | Scope | Update dependencies |
+|---|---|---|---|
+| Repository entry point | `README.md` | Project overview, navigation, current architecture | Keep links aligned with this index and `AGENTS.md`. |
+| Working instructions | `AGENTS.md` | Repository-wide agent and contributor workflow | Update when branch policy, validation commands, or document locations change. |
+| C/C++ formatting | `.clang-format` | Microsoft-based formatting defaults for new and edited code | Do not apply repository-wide; historical ACM and vendored sources retain their original formatting. |
+| Pull request template | `.github/PULL_REQUEST_TEMPLATE.md` | Change summary, component impact, validation, compatibility, and reviewer notes | Keep aligned with component ownership and the six supported WAVE tags. |
+| Release operator checklist | `RELEASING.md` | Human release procedure | Must agree with release design and workflow gates. |
+| Project license notice | `LICENSE` | License terms for the project-owned code identified in the file | Keep scope explicit; do not treat it as replacing third-party or legacy notices. |
+| Security policy | `SECURITY.md` | Vulnerability reporting and handling | Keep reporting route and supported versions current. |
+| Project status / hand-off | `docs/project/PROJECT-STATUS.md` | One concise current state, blockers, verified evidence, next actions | Update after material validation or scope changes; never append a diary. |
+| Branch register | `docs/project/BRANCH-REGISTER.md` | Branch purpose and handoff state | Update whenever branch lifecycle or release handoff changes. |
+| Release design | `docs/project/RELEASE-DESIGN.md` | Package boundaries, release architecture, gates | Must agree with `RELEASING.md`, release workflow, and package validator. |
+| Local test commands | `docs/project/LOCAL-TEST-COMMANDS.md` | Developer build, CTest, CLI, and manual verification commands | Update when local build/test procedures change. |
+| CI operations | `docs/project/CI-OPERATIONS.md` | Repository-wide CI operation and run policy | Must agree with all active workflows and test-data maintenance procedure. |
+| Development documentation | `docs/development/README.md` | HND/MNG/STS/SCP/CHG/DES/EXP/CI/SEC/USR taxonomy, ownership and archive rules | Keep aligned with canonical documents; avoid duplicate live status. |\n| Cross-component seeking design | `docs/development/SEEKING-DESIGN.md` | Shared ACM/DirectShow/FFmpeg/WAVE Parser seeking constraints and verified boundaries | Update only when implementation or verified behavior changes. |\n| ACM seek experiment | `docs/development/ACM-SEEK-EXPERIMENT.md` | Non-release baseline vs `ACM_STREAMCONVERTF_START` experiment | Keep opt-in and outside product/release gates. |\n| User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | Update for user-visible changes; align with GitHub Releases. |
+| License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
+| Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
+
+## Component documentation
+
+Component-specific design and operating instructions stay with their owner:
+
+- `directshow/README.md` (the old `directshow/SEEKING_DESIGN.md` path is a redirect stub to the cross-component design in `docs/development/SEEKING-DESIGN.md`).
+- `ffmpeg/README.md`, `ffmpeg/IMPLEMENTATION.md`, `ffmpeg/INTEGRATION-STATUS.md`, and `ffmpeg/upstream/README.md`
+- `mf-transform/README.md`
+- `test-data/README.md`
+
+## Legacy source material
+
+Original ACM distribution documents and installer metadata belong in `legacy/`. These files are preserved as historical source material, not treated as current project-wide policy. Their internal relative references must remain valid.
+
+## Release notes
+
+Version-specific release notes belong in `docs/releases/`. They are historical records, not current project status. The GitHub Release page is the publication record. When a version has a maintained repository release-note file, keep it aligned with the published page and package set; historical drafts must be labeled as unpublished.
+
+## Development history\n\n`docs/development/history/` stores superseded status snapshots and detailed experiment/CI logs. It is audit evidence, not current operating guidance. Never append new hand-offs there; update the canonical status/design document and link to the archive when necessary.\n\n## Release package documentation
+
+Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The authoritative package contents are defined by `.github/workflows/release.yml` and checked by `.github/scripts/verify_release_packages.py`.
+
+## Change checklist
+
+When moving or changing a document:
+
+1. Update links in all referencing documents.
+2. Update workflow path filters, staging paths, and package validation if the file participates in CI or release assembly.
+3. Check whether the document is authoritative or merely a historical copy.
+4. Search for stale references to the old path.
+5. Keep component-specific user/build documentation with its component. Cross-component design, investigations and shared status belong under `docs/development/` or `docs/project/` according to their purpose.

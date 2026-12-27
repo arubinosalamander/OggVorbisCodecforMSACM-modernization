@@ -1,12 +1,6 @@
 name: Actions retention dry-run
 
 on:
-  push:
-    branches: [development]
-    paths:
-      - '.github/scripts/prune-actions-runs.ps1'
-      - '.github/scripts/prune-actions-artifacts.ps1'
-      - '.github/workflows/actions-history-audit.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,11 +1,11 @@
 # Branch register and lifecycle handoff
 
-Snapshot: 2026-12-26  
+Snapshot: 2026-12-27  
 Canonical registry: this file on `development`; keep the current copy synchronized to `master` through the operating-documentation PR. Update it before creating or deleting any branch.
 
 ## Operating rule
 
-A branch must never appear without a recorded purpose and handoff. Branch creation and deletion are repository changes with lifecycle records, not informal cleanup.
+A branch must never appear without a recorded purpose and handoff. Branch creation and deletion are repository changes with lifecycle records, not informal cleanup. **The assistant must not create or delete branches on its own initiative.** The default is to continue on the canonical `development` branch. A separate work branch is not categorically prohibited, but may be created only after the user explicitly authorizes its creation and specifies its purpose and scope.
 
 ### Before creating a branch
 
@@ -37,7 +37,16 @@ A branch must never appear without a recorded purpose and handoff. Branch creati
 
 Do not rewrite a branch's purpose after the fact to justify deletion. Preserve the original intent and append the actual outcome. If a branch disappears outside this process, record it as `absent-unverified`; do not claim who deleted it or when.
 
-## Current branch inventory
+## Standard release-backup branch roles
+
+The operator procedure in [RELEASING.md](../../RELEASING.md) requires two immutable backups before each `development` → `master` release promotion:
+
+- `archives/master-yyyymmdd`: exact pre-merge `master` HEAD. This is mandatory because urgent or important changes may mean `master` differs from the previous development snapshot.
+- `(main-change-deliverable)-release-version-yyyymmdd`: exact pre-merge `development` HEAD. This is mandatory because `development` is the sole routine development branch.
+
+These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Then present the exact proposed refs and base SHAs to the operator and wait for an explicit GO covering those specific creations. **Backup creation is never automatic** and must not be triggered merely by starting the release procedure. After the merge, verify that `master`, `development`, and the development backup resolve to the same commit. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
+
+## Tracked refs and branch dispositions
 
 | Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
 |---|---|---|---|
@@ -51,23 +60,27 @@ Do not rewrite a branch's purpose after the fact to justify deletion. Preserve t
 | `archive/ffmpeg-integration-20261226` | Backup of the pre-reconciliation development line at `ebb07879ac718839f7767f416419410bac1d939b`. | Superseded by `development`; read-only recovery point. | `archive`; retain. |
 | `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
 | `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `development`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
+| `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate ref created without a prior registry entry; it contained no work distinct from `development`. Last verified HEAD while present: `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | No successor needed; its contents were already present on `development`. | `deleted` (verified absent from GitHub branch search on 2026-12-27). The deletion actor and mechanism are unknown and are not attributed. |
 
-## Previously tracked cleanup candidates
 
-The following refs were previously reported as cleanup candidates, but were absent from the complete branch search on 2026-12-25. Their disappearance time and actor are not verified. Keep this history rather than silently erasing their purpose.
+## Current verified ref snapshot — 2026-12-27
 
-| Branch | Original purpose | Handoff / reason it became disposable | Current record |
-|---|---|---|---|
-| `fix/ffmpeg-fixture-reference` | Redundant follow-up for the legacy fixture reference duration. | Its PR #9 was closed unmerged; the 15-second reference fix was applied directly to `ffmpeg-integration` in `d9ae3cb1c9275eccf8db43d5018a1d84c2eaffe9`. | `absent-unverified`; ref not found in branch inventory. |
-| `fix/ffmpeg-windows-fixture-reference` | Redundant Windows fixture-reference correction. | Its PR #8 was closed unmerged; the correction was consolidated directly into `ffmpeg-integration`. | `absent-unverified`; ref not found in branch inventory. |
-| `integration/ffmpeg-release` | Earlier coordinated release/integration work line. | PR #6 merged to master; previous comparison showed no net file difference except a case-only `SystemRoot` spelling change. | `absent-unverified`; ref not found in branch inventory. |
+Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The development branch now contains master as a second parent at merge commit `9deba4810f9e71b77af4bc6819425db753c2c727`; the working tree remained the development tree. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
 
-## Current handoff
+| Branch | HEAD SHA | Role |
+|---|---|---|
+| `development` | See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the current code HEAD | Sole routine work branch |
+| `master` | `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` | Default / release branch |
+| `ffmpeg-v0.1.1-20261226` | `2b9d85b9fb350f6175425e67de009e53e57f035e` | Immutable v0.1.1 release snapshot |
+| `ffmpeg-v0.1.0-20261225` | `84037dd7820d8c670d327d9005ceeae5e7547987` | Immutable historical snapshot |
+| `directshow-v0.1.0-20261224` | `c10ad8bf8dcd1212d6d795b7b674781455ae942b` | Immutable historical snapshot |
+| `archive/ffmpeg-integration-20261226` | `ebb07879ac718839f7767f416419410bac1d939b` | Immutable recovery snapshot |
+| `archive/master-20261226` | `19cf891aacf5a7e7738c40f4c314fdefbad493cf` | Immutable recovery snapshot |
+| `archive/master-legacy` | `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238` | Immutable historical baseline |
 
-- PR #7: merged; merge commit `19cf891aacf5a7e7738c40f4c314fdefbad493cf`.
-- The Dependabot source ref is absent from the complete branch listing after the merge. The merge preserves its one-line action-pin change; no separate deletion action was issued here. Deletion actor/mechanism is unknown.
-- No new branch was created to finish PR #7 or establish this policy.
-- Current extant refs verified 2026-12-26: `archive/ffmpeg-integration-20261226`, `archive/master-20261226`, `archive/master-legacy`, `development`, `directshow-v0.1.0-20261224`, `ffmpeg-v0.1.0-20261225`, `ffmpeg-v0.1.1-20261226`, `master`.
-- 2026-12-26: created `development` at `2b9d85b9fb350f6175425e67de009e53e57f035e`; verified its starting HEAD matched `master` and `ffmpeg-v0.1.1-20261226`. Subsequent operating-documentation and CI branch-filter commits are intentionally maintained on `development` and synchronized to `master` through reviewed PRs.
-- The legacy `ffmpeg-integration` ref was absent from the complete branch listing checked after PR #16 merged. Its disappearance time and actor are unverified; the register marks it `absent-unverified` rather than attributing deletion.
-- Next: continue development only on `development`; inspect CI for the current shared HEAD and proceed with the next release-readiness task, independent legal review.
+
+2026-12-26 branch-history note: commit `5c743b830f07127e8fb1427191caa746dca19a09` briefly added the ACM Manager probe file to `master` because the creation operation omitted the target branch. Commit `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` immediately deleted that file. The file is absent from the current `master` tree; the add/delete commits remain in history, and no force rewrite was performed. The development branch now contains master as a second parent through the PR #19 synchronization merge.
+
+2026-12-27 corrective record: the backup ref above was created without the required pre-creation registry entry. GitHub comparison confirmed it was identical to `development` at `a6c7ccc12c3640bee00216f7fa51464074c2d553` (zero ahead/behind commits); no PR targeted it, and no development work was moved to it. A later GitHub branch search verified the ref absent on 2026-12-27. The deletion actor and mechanism are unknown; this record does not attribute the deletion.
+
+Refresh this table whenever a branch is created, deleted, or promoted. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).

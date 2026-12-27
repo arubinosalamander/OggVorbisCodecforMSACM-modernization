@@ -16,22 +16,22 @@ PACKAGES = {
         "required": {
             "vorbis_mf.dll", "vorbis.exe", "interop_wav.exe", "README.txt",
             "install.ps1", "uninstall.ps1", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
         },
         "product": "OVCM Media Foundation Transform and CLI",
     },
     "vorbis-directshow-x64.zip": {
         "required": {
-            "vorbis_dshow.dll", "README.txt", "install.ps1", "uninstall.ps1",
+            "vorbis_dshow.dll", "vorbis_dshow_asc_s.dll", "README.txt", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
-            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
+            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
         "product": "OVCM DirectShow filter",
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt",
+            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
             "FFmpeg-FEATURES.txt",
@@ -98,6 +98,23 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
         if manifest.get("architecture") != "Windows x64":
             fail(f"{path.name} is not marked Windows x64")
 
+        notice_text = archive.read("NOTICE.txt").decode("utf-8")
+        attribution_text = archive.read("ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt").decode("utf-8")
+        for required_notice in (
+            "modernization of Ogg Vorbis CODEC for MSACM",
+            "Copyright (C)2001 H.Mutsuki",
+            "provided the contents are not modified",
+            "does not name a BSD, MIT, or LGPL license",
+        ):
+            if required_notice.lower() not in notice_text.lower():
+                fail(f"{path.name} NOTICE.txt is missing original vorbis.acm attribution/terms: {required_notice}")
+        for required_attribution in (
+            "Copyright (C)2001 H.Mutsuki",
+            "provided that the contents are not modified",
+            "OSI-approved license",
+        ):
+            if required_attribution.lower() not in attribution_text.lower():
+                fail(f"{path.name} original codec attribution file is missing: {required_attribution}")
         if path.name == "vorbis-mf-transform-x64.zip":
             if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
                 fail("MFT manifest does not identify the required VC++ x64 runtime")
@@ -109,6 +126,11 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("DirectShow manifest does not identify the required VC++ x64 runtime")
             if manifest.get("baseclasses_commit") != "434f6002bdf9cf9829406c3ff2b33387982d6168":
                 fail("DirectShow manifest does not identify the pinned BaseClasses revision")
+            if manifest.get("decoder_variants") != [
+                {"dll": "vorbis_dshow.dll", "clsid": "8c6c71a1-9c7b-4f2a-915d-366a2f704311", "mode": "baseline"},
+                {"dll": "vorbis_dshow_asc_s.dll", "clsid": "6d4a2f91-3b87-4e12-a56c-718e229d40b3", "mode": "ASC_S"},
+            ]:
+                fail("DirectShow manifest does not inventory both decoder variants and CLSIDs")
             if names != spec["required"]:
                 fail(f"DirectShow package has unexpected files: {', '.join(sorted(names - spec['required']))}")
 
@@ -269,23 +291,36 @@ def main() -> int:
     parser.add_argument("directory", type=Path)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument(
+        "--packages",
+        nargs="+",
+        choices=("mft", "directshow", "ffmpeg"),
+        default=("mft", "directshow", "ffmpeg"),
+        help="validate only the selected component packages (default: all three)",
+    )
     args = parser.parse_args()
 
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
         fail("source commit must be a full 40-character SHA")
 
+    package_filenames = {
+        "mft": "vorbis-mf-transform-x64.zip",
+        "directshow": "vorbis-directshow-x64.zip",
+        "ffmpeg": "vorbis-ffmpeg-x64.zip",
+    }
+    selected = {package_filenames[name] for name in args.packages}
     actual = {item.name for item in args.directory.glob("*.zip")}
-    expected = set(PACKAGES)
-    if actual != expected:
-        fail(f"expected exactly {sorted(expected)}, found {sorted(actual)}")
+    if actual != selected:
+        fail(f"expected exactly {sorted(selected)}, found {sorted(actual)}")
 
-    for filename, spec in PACKAGES.items():
+    for filename in sorted(selected):
+        spec = PACKAGES[filename]
         manifest = inspect_zip(args.directory / filename, spec, args.source_commit, args.version)
         print(
             f"OK {filename}: {manifest['product']} | "
             f"{manifest['architecture']} | {manifest['source_commit']}"
         )
-    print("All three release packages have matching source/version metadata and required contents.")
+    print(f"All {len(selected)} selected release package(s) have matching source/version metadata and required contents.")
     return 0
 
 

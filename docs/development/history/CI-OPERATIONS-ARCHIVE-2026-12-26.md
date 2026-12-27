@@ -1,13 +1,63 @@
+Historical CI inventories and dated execution notes. Current CI policy is maintained in docs/project/CI-OPERATIONS.md; this archive is evidence only.
+
+---
+
 # CI and Actions operations policy
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 Scope: `development`
 
-This document is the operating procedure for keeping CI useful, fast, and understandable. The goal is to preserve meaningful coverage while avoiding redundant builds, excessive run history, and unbounded artifact storage.
+This document defines the current operating policy for the workflows on `development`. Dated inventories and execution notes in the historical section are retained as audit evidence; they are not the current workflow map.
 
-## Current cleanup status (2026-12-24)
+## Current workflow map
 
-Artifact cleanup is independently verified against the live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; ffmpeg-integration has 77 / 645,767,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:58 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) for the cross-repository snapshot.
+| Workflow | Responsibility |
+|---|---|
+| `.github/workflows/release.yml` | Main component-aware coordinator, release package assembly, test-data maintenance/validation, and full tag qualification. |
+| `.github/workflows/mf-transform.yml` | Targeted MFT/CLI build and tests. |
+| `.github/workflows/directshow-targeted.yml` | Standalone DirectShow validation using committed `test-data/` inputs; no FFmpeg package dependency. |
+| `.github/workflows/ffmpeg-windows-package.yml` | FFmpeg Windows package/runtime tests using the committed corpus. |
+| `.github/workflows/ffmpeg-runtime-linux.yml` | FFmpeg Linux runtime tests. |
+| `.github/workflows/ffmpeg-copy.yml` | FFmpeg stream-copy regression tests. |
+| `.github/workflows/ffmpeg-patch-check.yml` | Patch application and targeted compile checks. |
+| `.github/workflows/ffmpeg-fate.yml` | Upstream FFmpeg FATE qualification. |
+| `.github/workflows/actions-history-audit.yml` | Read-only workflow-run history audit. |
+
+## Canonical test-data policy
+
+- Canonical shared corpus: `wav/input.wav`, six compressed WAVE fixtures under `wav/`, six tagged video+audio AVI fixtures under `avi/`, and `manifest.json`. The corpus is committed; do not describe the tree as containing only legacy `OVCM.AVI`. All consumers read these committed inputs unchanged.
+- DirectShow validation must not depend on a generated FFmpeg artifact or an FFmpeg build succeeding.
+- DirectShow WAVE Parser seek diagnostics may derive temporary copies in the build directory with `nAvgBytesPerSec` normalized to the PCM reference duration. The checked-in corpus remains immutable; this does not authorize modifying or packaging the canonical WAV files.
+- Corpus validation is separate from component output validation. Run it when `test-data/**` changes and during the explicit refresh operation; do not run it before every ordinary component test.
+- Each component remains responsible for validating its own generated output. Do not fold component-output checks into the input-corpus validator.
+- Generate or prepare media only through the dedicated `refresh_test_data` maintenance path. That path uses pinned FFmpeg as an authoring tool. It must generate and validate PCM encode input, six compressed-WAVE decode inputs, and six video+audio AVI fixtures in `avi/` and compressed WAVE fixtures in `wav/`; write a manifest with corpus-relative paths; commit the complete corpus; then start a fresh full consumer-validation run. The six compressed WAVE decoder fixtures are committed; independent reference/quality checks remain outstanding.
+- Never modify checked-in test inputs during ordinary component tests. Never delete the previous corpus until the replacement has passed corpus validation.
+
+## Change scope and retention
+
+- Documentation-only changes should not trigger product builds. Component-only changes should run only affected component gates; shared codec changes run all affected components.
+- Workflows listening to both `push` and `pull_request` key concurrency by the PR head repository/branch, so a push to an open PR branch and its PR synchronize event collapse to one active run instead of compiling twice.
+- Release-tag builds always run all three package/test jobs, FATE, and final package validation.
+- Preserve active runs and linked artifacts. Do not delete runs, artifacts, releases, branches, or issues without explicit approval and a reviewed selection.
+- The supplied original ACM binary is committed at `legacy/vorbis.acm` as historical reference material. It is not part of `test-data/` and must not enter release packages.
+
+## Build and dependency cache policy
+
+- FFmpeg upstream is pinned to commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`. Linux and Windows cache the bare Git object database by that exact commit, create a clean worktree, and apply OVCM-owned patches separately. Do not vendor a duplicate FFmpeg source tree into Git.
+- Linux and MinGW FFmpeg compilation use `ccache`; MSVC DirectShow/BaseClasses compilation uses `sccache` through the Ninja generator. The Visual Studio CMake generator ignored the compiler-launcher setting (the observed sccache compile-request count was zero), so the DirectShow workflows now initialize the MSVC developer environment and use Ninja. Compiler caches key actual compiler arguments and source content, so unchanged translation units can be reused while changed files rebuild.
+- Windows FFmpeg jobs use `msys2/setup-msys2` with package caching enabled. `pacman` checks repository metadata and installs/updates packages as needed; the package cache avoids downloading identical package archives repeatedly. Keep the required package list explicit.
+- The pinned Microsoft DirectShow BaseClasses source is cached by commit. `sccache` handles recompilation of BaseClasses and the DirectShow filter.
+- Cache restore/save steps should preserve successfully fetched source and compiled objects even if a later test fails. A cache hit skips eligible downloads/compilation only; configure, linking, package assembly, and tests still run.
+- Record cache hit/miss and compiler statistics in CI logs. Do not claim build-time savings until a subsequent run demonstrates cache hits for the same toolchain and source inputs.
+- Observed reuse on 2026-12-26: Linux FFmpeg run [51904619103](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904619103) reported 196 direct ccache hits / 224 cacheable calls (87.5%) and 28 misses. DirectShow Ninja run [51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705) reported 59 sccache hits / 59 compile requests (100%). The Windows package run [51904587607](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904587607) restored MSYS2 packages, pinned FFmpeg source objects, and compiler outputs before building. These are measured results, not estimates.
+## Historical operating record
+
+The following dated sections preserve earlier CI designs, inventories, and execution evidence. Consult the current workflow files and the policy above for today's behavior.
+
+
+## Historical cleanup status snapshot (2026-12-24)
+
+Artifact cleanup is independently verified against the live Actions artifact inventory: 105 unexpired artifacts / 663,638,777 bytes (~633.0 MiB) total; ffmpeg-integration has 77 / 645,767,544 bytes and master has 28 / 17,871,233 bytes (queried 2026-12-24 16:58 UTC). The baseline inventory below is historical. Workflow-run deletion has not been confirmed; review the separate run-history dry-run and protected references before any deletion. See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the cross-repository snapshot.
 
 ## Baseline inventory (2026-12-24)
 
@@ -109,7 +159,7 @@ If the selection is correct:
 pwsh -NoProfile -File .github/scripts/prune-actions-runs.ps1 -Apply
 ```
 
-The run-history helper reads issues #2 and #3 and all repository Markdown (including root PROJECT-STATUS.md and AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
+The run-history helper reads issues #2 and #3 and all repository Markdown (including docs/project/PROJECT-STATUS.md and root AGENTS.md) to protect linked run IDs. It does not delete active runs or runs on other branches. A hosted read-only audit is available in [actions-history-audit.yml](../../.github/workflows/actions-history-audit.yml); it runs on helper changes or manual dispatch, prints the complete candidate list, and never deletes runs. The audit must cover the full API history, not only the first 1,000 results.
 
 ## Upstream FFmpeg FATE validation
 

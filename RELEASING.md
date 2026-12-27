@@ -1,6 +1,6 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`RELEASE-DESIGN.md`](RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`docs/project/RELEASE-DESIGN.md`](docs/project/RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
@@ -23,19 +23,40 @@ Every coordinated release must attach all three assets, built from the exact sam
 | Asset | Contents | Product |
 |---|---|---|
 | `vorbis-mf-transform-x64.zip` | `vorbis_mf.dll`, `vorbis.exe`, `interop_wav.exe`, MFT install/uninstall scripts, README, required licenses | Media Foundation Transform and CLI |
-| `vorbis-directshow-x64.zip` | `vorbis_dshow.dll`, DirectShow install/uninstall scripts, README, project/libogg/libvorbis licenses, and Microsoft DirectShow BaseClasses MIT license | DirectShow filter |
+| `vorbis-directshow-x64.zip` | `vorbis_dshow.dll` (baseline), `vorbis_dshow_asc_s.dll` (ASC_S), both CLSIDs, DirectShow install/uninstall scripts, README, manifests, project/libogg/libvorbis licenses, original-code attribution, and Microsoft DirectShow BaseClasses MIT license | Two independently selectable DirectShow filters built from the same source tree |
 | `vorbis-ffmpeg-x64.zip` | Portable `ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe`, shared FFmpeg DLLs, OVCM bridge DLL, SDL2 and required MinGW runtime DLLs, usage/compatibility notes, exact patched FFmpeg 9.1 corresponding-source archive, OVCM patch, configure recipe/log, and FFmpeg/runtime license texts | FFmpeg 9.1 integration |
 
-Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures such as `test-data/OVCM.AVI`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
+Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures under `test-data/wav/` and `test-data/avi/`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
+
+## Mandatory pre-merge backup and promotion procedure
+
+Before promoting a release candidate from `development` to `master`, preserve **both branch tips independently**. These backups are mandatory; an existing release snapshot is not a substitute unless it is verified to represent the exact required pre-operation tip and is explicitly designated for this release. **Backup creation is never automatic.** The operator must first review the proposed exact branch names and base SHAs and give an explicit GO for creating those backup refs. Until that GO is given, stop before branch creation; this procedure is not standing or implied authorization for an assistant, script, or workflow to create them.
+
+1. **Back up `master` before merging.**
+   - After the operator's explicit GO for this specific backup, create an immutable archive branch named `archives/master-yyyymmdd`, based on the exact current `master` HEAD.
+   - This backup is mandatory even when `master` is expected to equal the previous development snapshot. Important or urgent changes may have been applied to both branches, so `master` may no longer represent that snapshot.
+2. **Back up `development` before merging.**
+   - After the operator's explicit GO for this specific backup, create an immutable backup branch named `(main-change-deliverable)-release-version-yyyymmdd`, based on the exact current `development` HEAD.
+   - `development` is the only routine development branch. Every development-stage result must therefore be preserved before it is merged into `master`.
+3. **Merge `development` into `master`.**
+   - Use the approved, history-preserving merge procedure. Do not force-push or reset either branch.
+4. **Verify the resulting commit identity.**
+   - Confirm that `master`, `development`, and the development backup branch all resolve to the same commit after the merge.
+   - The master backup is intentionally the pre-merge master state and is not expected to match these three refs.
+   - If the three post-merge refs do not match, stop. Inspect the merge result and branch histories, identify the cause, and resolve the discrepancy before proceeding.
+5. **Release from the verified `master` commit.**
+   - Confirm the exact `master` commit and follow the qualification, packaging, tag, and publication steps below. Do not build or publish from the backup branch or an unverified development tip.
+
+Branch creation is still subject to the repository's branch-register process: record each planned branch before creating it, present the exact planned refs and base SHAs to the operator, and wait for an explicit GO covering those specific creations. **Do not create either backup automatically or merely because a release procedure has started.** A GO for one operation does not authorize other branch operations. This documented procedure defines the required sequence; it is not by itself authorization for an assistant or automation to create branches. Record each created branch's actual starting SHA and retain the backups unchanged as archive evidence.
 
 ## Release gates
 
 Before creating a release tag:
 
-1. Finish/confirm FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks. Physical speaker/backend and live network-input acceptance are explicitly deferred for Alpha 5.
-2. Confirm the existing DirectShow graph, Stop/Run, seek, and A/V timestamp CI evidence; describe known player-specific seeking limits accurately. Do not require physical capture-device acceptance or universal player coverage for Alpha 5.
+1. Finish/confirm FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks. Physical speaker/backend and live network-input acceptance remain explicitly deferred from the current preview scope.
+2. Confirm the existing DirectShow graph, Stop/Run, seek, and A/V timestamp CI evidence; describe known player-specific seeking limits accurately. Do not require physical capture-device acceptance or universal player coverage unless the next release scope explicitly adds them.
 3. Finish MFT/CLI build, tests, COM registration checks, and package inspection.
-4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg/MSYS2 runtime DLL has a corresponding license inventory and license text. Verify the FFmpeg executables dynamically link to the shipped shared DLLs, the exact corresponding source archive matches those binaries and includes the OVCM modifications, and the configure recipe/log is included. Obtain independent LGPL 2.1 legal/compliance review; do not infer legal approval from engineering checks or CI success.
+4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg/MSYS2 runtime DLL has a corresponding license inventory and license text. Verify the FFmpeg executables dynamically link to the shipped shared DLLs, the exact corresponding source archive matches those binaries and includes the OVCM modifications, and the configure recipe/log is included. Record the current decision on external review accurately: the request for independent LGPL/dependency review was declined and closed. Do not claim an independent legal opinion or blanket compliance clearance; engineering/package checks remain technical evidence only.
 5. Confirm that the release candidate is based on the already-integrated `master` commit. Do not merge additional work into `master` without explicit approval; run release-candidate checks against the exact approved source commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
@@ -45,32 +66,34 @@ The coordinated three-package pipeline is integrated into `master`. Historical m
 
 `v0.1.0-alpha.2` is already published and contains the MFT/CLI and DirectShow packages only. It predates the FFmpeg integration and must remain immutable.
 
-**Target next version: `v0.1.0-alpha.5` (user-confirmed Alpha 5 candidate; verify the tag is unused immediately before release).** Keeping the alpha designation is appropriate for the first coordinated three-component release: FFmpeg support is version-pinned to upstream 9.1, broad real-world compatibility is not yet established, and the remaining FATE/integration gates must pass first. Do not create this tag until the independent LGPL/compliance review, source promotion, exact-candidate CI/package inspection, and explicit publication approval are complete. Physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance are explicitly deferred for Alpha 5. Player-specific seek behavior is a documented limitation, not a demand for exhaustive compatibility testing.
+`v0.1.1` is the coordinated three-product preview tag and Release page. The tag itself remains fixed at `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; do not move or recreate it. However, the existing Release page's three ZIP assets were found to have manifests identifying `master` / commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`, rather than `v0.1.1` / the tag commit. The agreed correction is to replace those three same-named assets with the tag-run packages built from the exact `v0.1.1` commit, after all three package jobs, FATE, assembly validation, and independent ZIP/provenance inspection pass. This is an intentional same-tag asset correction, not a tag move or a new version. The replacement decision is recorded in Issue #2 comment 8073251141 and PR #19 comment 8072024838. Do not describe the existing Release assets as immutable; preserve the tag, replace only the three verified assets, and retain the Release page URL. Do not perform the replacement without the explicit publication approval already required by the operator gate. `v0.1.0-alpha.5` remains an unpublished historical draft. Physical FFplay speaker/backend playback, live network input, and DirectShow capture-device acceptance remain deferred; player-specific seek behavior is documented as a limitation.
 
 ## Publish and verify
 
-From a clone with the final `master` fetched:
+The current published release is [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1). Keep its tag fixed; the agreed correction is to replace the three existing ZIP assets because their current manifests point to `master` / `2a0b1c4...` instead of the `v0.1.1` tag commit `ad2ebc4...`. Before replacement:
 
-```sh
-git switch master
-git pull --ff-only origin master
-git tag -a v0.1.0-alpha.5 HEAD -m "v0.1.0-alpha.5"
-git push origin v0.1.0-alpha.5
-```
+1. Confirm the tag still resolves to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; never move it.
+2. Build all three packages from that exact tag commit and verify each manifest records version `v0.1.1`, the full tag SHA, and `Windows x64`.
+3. Run all tag qualification gates, including all three package jobs, FFmpeg FATE, and release assembly. Independently download/inspect all three replacement ZIPs, hashes, CRCs, contents, DLL imports, corresponding source, and license/NOTICE materials.
+4. Only after all checks pass, replace the three same-named assets on the existing v0.1.1 Release page. Keep the existing Release page URL and release identity; do not create a second v0.1.1 page.
+5. Obtain explicit approval for the publication/replacement action. Issue #10's request for independent external LGPL/dependency review was declined and closed; do not claim an independent legal opinion or blanket compliance clearance.
+6. Never move the published tag, replace assets before verification, or publish a partial package set.
 
-The tag-triggered workflow must build all three packages from that tag, run the required tests, and create a prerelease with these exact assets:
+The required assets are:
 
 - `vorbis-mf-transform-x64.zip`
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
 
-After publication, verify the workflow succeeded, confirm all three assets are attached, download and inspect each ZIP, and check the release notes accurately describe component scope and known limitations. If any package job fails, do not publish a partial release; fix the source on `master` and use a new unused version tag after validation. Never move or reuse a published tag.
+After replacement, verify the workflow succeeded, confirm all three existing asset names now have the tag-built packages, download and inspect each ZIP, and check the Release body against [the release-page template](.github/RELEASE_TEMPLATE.md). If any package job fails, do not publish a partial release.
 
 
-The master-only shared-change applicability audit is recorded in [RELEASE-DESIGN.md](RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
+The master-only shared-change applicability audit is recorded in [docs/project/RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md). Historical branches remain immutable snapshots; forward fixes are applied to the active integration line and then reconciled into master.
 
-## Alpha 5 scope decision — 2026-12-26
+## Release page body template
 
-The user has identified the current candidate as Alpha 5 because multiple prior near-release attempts were withdrawn. This supersedes the provisional Alpha 3 version note above. Alpha 5 explicitly defers physical FFplay speaker/backend playback, live network-input acceptance, and DirectShow capture-device acceptance. User-confirmed playback in MPC-HC, MPC-BE, and WMP 32/64-bit is accepted as the manual DirectShow host evidence; no additional player-by-player compatibility campaign is required. Seeking differences between players are recorded as a known limitation, not an indefinite release blocker. Do not add ACM-path tests.
+Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) as its body. The template is part of the publication contract, not optional prose. It must identify the three packages and their product roles, direct users to each package README for installation, state the actual qualification scope without claiming universal compatibility, list known limitations/deferred acceptance, and describe the included source/license notices. Update the template when product scope or limitations change; do not rely solely on GitHub-generated commit notes.
 
-The remaining release blockers are: (1) independent LGPL 2.1 / bundled dependency compliance review in issue #10, (2) reconciliation/promotion of the active development candidate to canonical master under the existing branch policy, and (3) fresh coordinated CI and exact three-ZIP inspection against that exact release-candidate commit. Tag v0.1.0-alpha.5 only after the tag is confirmed unused and the user explicitly approves the concrete tag/publication operation.
+## Historical scope decision
+
+The earlier Alpha 5 scope discussion is retained in the unpublished draft `docs/releases/v0.1.0-alpha.5.md`. It is not the current release target. Current deferred acceptance items are listed in the versioning section above.

@@ -1,5 +1,5 @@
 /*
-	HMCƒ‰ƒCƒuƒ‰ƒŠ‹¤’Êƒ†[ƒeƒBƒŠƒeƒB
+	HMCãƒ©ã‚¤ãƒ–ãƒ©ãƒªå…±é€šãƒ¦ãƒ¼ãƒ†ã‚£ãƒªãƒ†ã‚£
 	Copyright (C)1996-2001 H.Mutsuki
 */
 
@@ -10,16 +10,16 @@
 #ifndef __INC_HMC_UTIL__
 #define __INC_HMC_UTIL__
 
-// VC++ 5.0‘Îô
-// ¦VC++ 6.0ˆÈ~‚Ìwindef.h‚Å‚ÍNO_STRICT‚ğ’è‹`‚µ‚È‚¢ŒÀ‚èSTRICT‚ª’è‹`‚³‚ê‚éB
-// Šù‚É‘¼‚Ìƒwƒbƒ_‚ğæ‚è‚ñ‚Å‚¢‚éê‡‚ÍA‚±‚±‚Å’è‹`‚µ‚Ä‚àè’x‚êccB
+// VC++ 5.0å¯¾ç­–
+// â€»VC++ 6.0ä»¥é™ã®windef.hã§ã¯NO_STRICTã‚’å®šç¾©ã—ãªã„é™ã‚ŠSTRICTãŒå®šç¾©ã•ã‚Œã‚‹ã€‚
+// æ—¢ã«ä»–ã®ãƒ˜ãƒƒãƒ€ã‚’å–ã‚Šè¾¼ã‚“ã§ã„ã‚‹å ´åˆã¯ã€ã“ã“ã§å®šç¾©ã—ã¦ã‚‚æ‰‹é…ã‚Œâ€¦â€¦ã€‚
 #ifndef STRICT
 #define STRICT 1
 #endif
 
-// ƒfƒoƒbƒOƒq[ƒv—p¬×H
-// ¦_CrtSetDbgFlag()‚Å_CRTDBG_LEAK_CHECK_DF‚ğ
-// —LŒø‚É‚µ‚È‚¢‚ÆƒŒƒ|[ƒg‚³‚ê‚È‚¢‚Ì‚Å’ˆÓ
+// ãƒ‡ãƒãƒƒã‚°ãƒ’ãƒ¼ãƒ—ç”¨å°ç´°å·¥
+// â€»_CrtSetDbgFlag()ã§_CRTDBG_LEAK_CHECK_DFã‚’
+// æœ‰åŠ¹ã«ã—ãªã„ã¨ãƒ¬ãƒãƒ¼ãƒˆã•ã‚Œãªã„ã®ã§æ³¨æ„
 #ifdef _USE_MFC
 #ifndef _MFC_OVERRIDES_NEW
 #define _MFC_OVERRIDES_NEW
@@ -34,14 +34,14 @@
 #include "crtdbg.h"
 #endif
 
-// MFCƒtƒŒ[ƒ€ƒ[ƒN
+// MFCãƒ•ãƒ¬ãƒ¼ãƒ ãƒ¯ãƒ¼ã‚¯
 #ifdef _USE_MFC
-#include <afxwin.h>		// MFC‚Ì•W€ƒRƒ“ƒ|[ƒlƒ“ƒg
-#include <afxext.h>		// MFC‚ÌŠg’£•”•ª
-#include <afxmt.h>		// MFC‚ÌƒXƒŒƒbƒhƒTƒ|[ƒg
+#include <afxwin.h>		// MFCã®æ¨™æº–ã‚³ãƒ³ãƒãƒ¼ãƒãƒ³ãƒˆ
+#include <afxext.h>		// MFCã®æ‹¡å¼µéƒ¨åˆ†
+#include <afxmt.h>		// MFCã®ã‚¹ãƒ¬ãƒƒãƒ‰ã‚µãƒãƒ¼ãƒˆ
 #endif
 
-// Å’áŒÀ‚Ìƒwƒbƒ_(ˆê‰PCH‚Ì‚±‚Æ‚àl—¶‚·‚×‚µcc)
+// æœ€ä½é™ã®ãƒ˜ãƒƒãƒ€(ä¸€å¿œPCHã®ã“ã¨ã‚‚è€ƒæ…®ã™ã¹ã—â€¦â€¦)
 #include <windows.h>
 #include <limits.h>
 #include <stdio.h>
@@ -61,21 +61,21 @@
 #include <typeinfo.h>
 #endif
 
-// Å’áŒÀ‚Ìƒ‰ƒCƒuƒ‰ƒŠ
+// æœ€ä½é™ã®ãƒ©ã‚¤ãƒ–ãƒ©ãƒª
 #pragma comment(lib, "kernel32.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 
 /*****************************************************************
-	‚»‚Ì‘¼Œ^’è‹`(¦•K‚¸HMC–¼‘O‹óŠÔ‚ÌŠO‚É’u‚­‚±‚Æ)
+	ãã®ä»–å‹å®šç¾©(â€»å¿…ãšHMCåå‰ç©ºé–“ã®å¤–ã«ç½®ãã“ã¨)
 *****************************************************************/
-// ‰½ŒÌ‚©ˆê”Ê“I‚Èƒwƒbƒ_‚ÉŠÜ‚Ü‚ê‚Ä‚¢‚È‚¢‚Ì‚Åcc
+// ä½•æ•…ã‹ä¸€èˆ¬çš„ãªãƒ˜ãƒƒãƒ€ã«å«ã¾ã‚Œã¦ã„ãªã„ã®ã§â€¦â€¦
 typedef LPVOID *LPLPVOID;		// dsound.h
 typedef const BYTE *LPCBYTE;	// odbcss.h, sqlfront.h, winscard.h
 typedef unsigned __int64 QWORD;	// sspi.h
 
-// VC++ 5.0‘Îô
-// ¦VC++ 6.0ˆÈ‘O‚Å‚Íbasetsd.h‚ª‘¶İ‚µ‚È‚¢‚Ì‚¾
+// VC++ 5.0å¯¾ç­–
+// â€»VC++ 6.0ä»¥å‰ã§ã¯basetsd.hãŒå­˜åœ¨ã—ãªã„ã®ã 
 typedef __int64 LONG64, *PLONG64;
 typedef __int64 INT64, *PINT64;
 typedef unsigned __int64 ULONG64, *PULONG64;
@@ -86,7 +86,7 @@ typedef LONG_PTR SSIZE_T, *PSSIZE_T;
 typedef ULONG_PTR DWORD_PTR, *PDWORD_PTR;
 
 /*****************************************************************
-	HMCŒn‚Ì–¼‘O‹óŠÔ
+	HMCç³»ã®åå‰ç©ºé–“
 *****************************************************************/
 #define _HMC		HMC::
 #define _HMC_BEGIN	namespace HMC {
@@ -99,32 +99,32 @@ _HMC_BEGIN
 /*****************************************************************
 *****************************************************************/
 /*****************************************************************
-	HMCŒnƒwƒbƒ_‹¤’Ê‚Ìƒvƒ‰ƒOƒ}(¦push,pop‚µ‚È‚¢‚±‚Æ‚É’ˆÓ)
+	HMCç³»ãƒ˜ãƒƒãƒ€å…±é€šã®ãƒ—ãƒ©ã‚°ãƒ(â€»push,popã—ãªã„ã“ã¨ã«æ³¨æ„)
 *****************************************************************/
 // level 1,4
-//#pragma warning(disable: 4355)	// 'this' : ƒx[ƒX ƒƒ“ƒo‰Šú‰»ƒŠƒXƒg‚Åg—p‚³‚ê‚Ü‚µ‚½B
+//#pragma warning(disable: 4355)	// 'this' : ãƒ™ãƒ¼ã‚¹ ãƒ¡ãƒ³ãƒåˆæœŸåŒ–ãƒªã‚¹ãƒˆã§ä½¿ç”¨ã•ã‚Œã¾ã—ãŸã€‚
 // level 1
-//#pragma warning(disable: 4244)	// 'variable' : 'type' ‚©‚ç 'type' ‚É•ÏŠ·‚µ‚Ü‚µ‚½Bƒf[ƒ^‚ª¸‚í‚ê‚Ä‚¢‚é‰Â”\«‚ª‚ ‚è‚Ü‚·B
-//#pragma warning(disable: 4731)	// 'pointer' : ƒCƒ“ƒ‰ƒCƒ“ ƒAƒZƒ“ƒuƒ‰ ƒR[ƒh‚É‚æ‚è•ÏX‚³‚ê‚½ƒtƒŒ[ƒ€ ƒ|ƒCƒ“ƒ^ ƒŒƒWƒXƒ^ 'register' ‚Å‚·B
+//#pragma warning(disable: 4244)	// 'variable' : 'type' ã‹ã‚‰ 'type' ã«å¤‰æ›ã—ã¾ã—ãŸã€‚ãƒ‡ãƒ¼ã‚¿ãŒå¤±ã‚ã‚Œã¦ã„ã‚‹å¯èƒ½æ€§ãŒã‚ã‚Šã¾ã™ã€‚
+//#pragma warning(disable: 4731)	// 'pointer' : ã‚¤ãƒ³ãƒ©ã‚¤ãƒ³ ã‚¢ã‚»ãƒ³ãƒ–ãƒ© ã‚³ãƒ¼ãƒ‰ã«ã‚ˆã‚Šå¤‰æ›´ã•ã‚ŒãŸãƒ•ãƒ¬ãƒ¼ãƒ  ãƒã‚¤ãƒ³ã‚¿ ãƒ¬ã‚¸ã‚¹ã‚¿ 'register' ã§ã™ã€‚
 // level 3
-//#pragma warning(disable: 4018)	// 'expression' : signed ‚Æ unsigned ‚Ì”’l‚ğ”äŠr‚µ‚æ‚¤‚Æ‚µ‚Ü‚µ‚½B
+//#pragma warning(disable: 4018)	// 'expression' : signed ã¨ unsigned ã®æ•°å€¤ã‚’æ¯”è¼ƒã—ã‚ˆã†ã¨ã—ã¾ã—ãŸã€‚
 // level 3,4
-//#pragma warning(disable: 4244)	// 'expression' : signed ‚Æ unsigned ‚Ì”’l‚ğ”äŠr‚µ‚æ‚¤‚Æ‚µ‚Ü‚µ‚½B
+//#pragma warning(disable: 4244)	// 'expression' : signed ã¨ unsigned ã®æ•°å€¤ã‚’æ¯”è¼ƒã—ã‚ˆã†ã¨ã—ã¾ã—ãŸã€‚
 // level 4
-//#pragma warning(disable: 4100)	// 'identifier' : ˆø”‚ÍŠÖ”‚Ì–{‘Ì•”‚Å 1 “x‚àQÆ‚³‚ê‚Ü‚¹‚ñB
-//#pragma warning(disable: 4127)	// ğŒ®‚ª’è”‚Å‚·
-//#pragma warning(disable: 4245)	// 'conversion' : 'type1' ‚©‚ç 'type2' ‚É•ÏŠ·‚µ‚Ü‚µ‚½Bsigned/unsigned ‚ªˆê’v‚µ‚Ü‚¹‚ñB
-//#pragma warning(disable: 4706)	// ğŒ®‚Ì”äŠr’l‚ÍA‘ã“ü‚ÌŒ‹‰Ê‚É‚È‚Á‚Ä‚¢‚Ü‚·B
-//#pragma warning(disable: 4189)	// 'identifier' : ƒ[ƒJƒ‹•Ï”‚ª‰Šú‰»‚³‚ê‚Ü‚µ‚½‚ªAQÆ‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB
-//#pragma warning(disable: 4238)	// ”ñ•W€‚ÌŠg’£‹@”\‚ªg—p‚³‚ê‚Ä‚¢‚Ü‚· : ‰E•Ó’l‚ÌƒNƒ‰ƒX‚ª¶•Ó’l‚Ég—p‚³‚ê‚Ü‚·B
-//#pragma warning(disable: 4211)	// ”ñ•W€‚ÌŠg’£‹@”\‚ªg—p‚³‚ê‚Ä‚¢‚Ü‚· : extern ‚ª static ‚ÉÄ’è‹`‚³‚ê‚Ü‚µ‚½B
-//#pragma warning(disable: 4201)	// ”ñ•W€‚ÌŠg’£‹@”\‚ªg—p‚³‚ê‚Ä‚¢‚Ü‚· : –³–¼‚Ì\‘¢‘Ì‚Ü‚½‚Í‹¤—p‘Ì‚Å‚·B
-//#pragma warning(disable: 4701)	// ’l‚ªŠ„‚è“–‚Ä‚ç‚ê‚Ä‚¢‚È‚¢ƒ[ƒJƒ‹‚È•Ï” 'name' ‚É‘Î‚·‚éQÆ‚ªs‚í‚ê‚é‰Â”\«‚ª‚ ‚è‚Ü‚·B
+//#pragma warning(disable: 4100)	// 'identifier' : å¼•æ•°ã¯é–¢æ•°ã®æœ¬ä½“éƒ¨ã§ 1 åº¦ã‚‚å‚ç…§ã•ã‚Œã¾ã›ã‚“ã€‚
+//#pragma warning(disable: 4127)	// æ¡ä»¶å¼ãŒå®šæ•°ã§ã™
+//#pragma warning(disable: 4245)	// 'conversion' : 'type1' ã‹ã‚‰ 'type2' ã«å¤‰æ›ã—ã¾ã—ãŸã€‚signed/unsigned ãŒä¸€è‡´ã—ã¾ã›ã‚“ã€‚
+//#pragma warning(disable: 4706)	// æ¡ä»¶å¼ã®æ¯”è¼ƒå€¤ã¯ã€ä»£å…¥ã®çµæœã«ãªã£ã¦ã„ã¾ã™ã€‚
+//#pragma warning(disable: 4189)	// 'identifier' : ãƒ­ãƒ¼ã‚«ãƒ«å¤‰æ•°ãŒåˆæœŸåŒ–ã•ã‚Œã¾ã—ãŸãŒã€å‚ç…§ã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚
+//#pragma warning(disable: 4238)	// éæ¨™æº–ã®æ‹¡å¼µæ©Ÿèƒ½ãŒä½¿ç”¨ã•ã‚Œã¦ã„ã¾ã™ : å³è¾ºå€¤ã®ã‚¯ãƒ©ã‚¹ãŒå·¦è¾ºå€¤ã«ä½¿ç”¨ã•ã‚Œã¾ã™ã€‚
+//#pragma warning(disable: 4211)	// éæ¨™æº–ã®æ‹¡å¼µæ©Ÿèƒ½ãŒä½¿ç”¨ã•ã‚Œã¦ã„ã¾ã™ : extern ãŒ static ã«å†å®šç¾©ã•ã‚Œã¾ã—ãŸã€‚
+//#pragma warning(disable: 4201)	// éæ¨™æº–ã®æ‹¡å¼µæ©Ÿèƒ½ãŒä½¿ç”¨ã•ã‚Œã¦ã„ã¾ã™ : ç„¡åã®æ§‹é€ ä½“ã¾ãŸã¯å…±ç”¨ä½“ã§ã™ã€‚
+//#pragma warning(disable: 4701)	// å€¤ãŒå‰²ã‚Šå½“ã¦ã‚‰ã‚Œã¦ã„ãªã„ãƒ­ãƒ¼ã‚«ãƒ«ãªå¤‰æ•° 'name' ã«å¯¾ã™ã‚‹å‚ç…§ãŒè¡Œã‚ã‚Œã‚‹å¯èƒ½æ€§ãŒã‚ã‚Šã¾ã™ã€‚
 
 /*****************************************************************
-	ƒOƒ[ƒoƒ‹ŠÖ”
+	ã‚°ãƒ­ãƒ¼ãƒãƒ«é–¢æ•°
 *****************************************************************/
-// ƒGƒ“ƒfƒBƒAƒ“‰ğŒˆ•t‚«ƒƒ‚ƒŠ‘€ì
+// ã‚¨ãƒ³ãƒ‡ã‚£ã‚¢ãƒ³è§£æ±ºä»˜ããƒ¡ãƒ¢ãƒªæ“ä½œ
 WORD GetWordLe(LPCVOID p);
 void SetWordLe(LPVOID p, WORD w);
 LONG GetLongLe(LPCVOID p);
@@ -134,37 +134,37 @@ void SetWordBe(LPVOID p, WORD w);
 LONG GetLongBe(LPCVOID p);
 void SetLongBe(LPVOID p, LONG l);
 
-// FIFO -> FIFO Šª‚«‚İƒRƒs[
+// FIFO -> FIFO å·»ãè¾¼ã¿ã‚³ãƒ”ãƒ¼
 void *fifocpy(void *dst_start, size_t dst_len, size_t dst_index, const void *src_start, size_t src_len, size_t src_index, size_t count);
 void *fifocpy(void *dst_start, size_t dst_len, void *dst, const void *src_start, size_t src_len, const void *src, size_t count);
 void *fifocpy(void *dst_start, void *dst_end, void *dst, const void *src_start, const void *src_end, const void *src, size_t count);
 
-// ”CˆÓ’· memset()
+// ä»»æ„é•· memset()
 void *memfill(void *dest, const void *src, size_t size, size_t count);
 void *memfill(void *dest, BYTE  c, size_t count);
 void *memfill(void *dest, WORD  c, size_t count);
 void *memfill(void *dest, DWORD c, size_t count);
 void *memfill(void *dest, QWORD c, size_t count);
 
-// ƒƒ‚ƒŠ”Å strrev()
+// ãƒ¡ãƒ¢ãƒªç‰ˆ strrev()
 void *memrev(void *p, size_t count);
 void *memrev(void *dest, const void *src, size_t count);
 
-// •¶š—ñ”Å fgetc(), fputc(), fgets(), fputs()
+// æ–‡å­—åˆ—ç‰ˆ fgetc(), fputc(), fgets(), fputs()
 int   sgetc(char **stream);
 int   sputc(int c, char **stream);
 char *sgets(char *string, int n, char **stream);
 int   sputs(const char *string, char **stream);
 
-// ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY‚ğ“¾‚é (ƒtƒ@ƒCƒ‹\‘¢‘Ì‚ğg—p)
+// ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚ºã‚’å¾—ã‚‹ (ãƒ•ã‚¡ã‚¤ãƒ«æ§‹é€ ä½“ã‚’ä½¿ç”¨)
 long fsize(FILE *fp);
 
-// BCD•ÏŠ·
+// BCDå¤‰æ›
 BYTE  bcd(BYTE b);
 WORD  bcd(WORD w);
 DWORD bcd(DWORD dw);
 
-// ƒpƒX–¼•ÏŠ·
+// ãƒ‘ã‚¹åå¤‰æ›
 char *dtou_path(char *path);
 char *utod_path(char *path);
 char *MakeRegularPath(char *path);
@@ -178,19 +178,19 @@ char *MakeBaseFName(char *NewName, const char *BaseName);
 char *MakeNameFName(char *NewName, const char *BaseName);
 char *MakeDirFName (char *NewName, const char *BaseName);
 
-// ƒpƒXŒŸõ
+// ãƒ‘ã‚¹æ¤œç´¢
 BOOL which(LPCTSTR lpPathList, TCHAR cDelimiter, LPCTSTR lpFile, LPTSTR lpBuf, DWORD cchBuf, LPDWORD lpdwCopied=NULL);
 BOOL which(LPCTSTR lpPathList, LPCTSTR lpDelimiter, LPCTSTR lpFile, LPTSTR lpBuf, DWORD cchBuf, LPDWORD lpdwCopied=NULL);
 
-// ŒÅ’è¬”“_”•ÏŠ·
+// å›ºå®šå°æ•°ç‚¹æ•°å¤‰æ›
 FIXED FixedFromDouble(double d);
 int FixedFromDouble(FIXED f);
 
 /*****************************************************************
-	ƒfƒoƒbƒOƒq[ƒv‚Ì—LŒø‰»
+	ãƒ‡ãƒãƒƒã‚°ãƒ’ãƒ¼ãƒ—ã®æœ‰åŠ¹åŒ–
 *****************************************************************/
 #ifdef _DEBUG
-// _CRTDBG_LEAK_CHECK_DF—LŒø‰»
+// _CRTDBG_LEAK_CHECK_DFæœ‰åŠ¹åŒ–
 extern class __hmc_util__ {
 public:
 	__hmc_util__();
@@ -198,7 +198,7 @@ public:
 #endif
 
 /*****************************************************************
-	Win32 API,COM‚ÌƒŠƒUƒ‹ƒgƒR[ƒhŒŸØ(exp‚Íí‚É•]‰¿‚³‚ê‚é)
+	Win32 API,COMã®ãƒªã‚¶ãƒ«ãƒˆã‚³ãƒ¼ãƒ‰æ¤œè¨¼(expã¯å¸¸ã«è©•ä¾¡ã•ã‚Œã‚‹)
 *****************************************************************/
 BOOL CheckResult(BOOL bResult, LPCTSTR szFileName, UINT nLineNumber);
 void PrintResult(DWORD dwResult, LPCTSTR szFileName, UINT nLineNumber);
@@ -215,7 +215,7 @@ LPCTSTR GetErrorMessage(DWORD dwResult, LPTSTR lpBuf, DWORD cbBuf);
 #endif
 
 /*****************************************************************
-	ˆŸíASSERT,TRACE(”ñƒfƒoƒbƒO‚Å‚Íexp‚Í•]‰¿‚³‚ê‚È‚¢)
+	äºœç¨®ASSERT,TRACE(éãƒ‡ãƒãƒƒã‚°ã§ã¯expã¯è©•ä¾¡ã•ã‚Œãªã„)
 *****************************************************************/
 #ifdef _DEBUG
 #define BREAK(exp,msg)	do{if(!(exp)&&_CrtDbgReport(_CRT_ASSERT,__FILE__,__LINE__,NULL,"%s\nMessage: %s",#exp,msg)){DBGBREAK();}}while(0)
@@ -223,8 +223,8 @@ LPCTSTR GetErrorMessage(DWORD dwResult, LPTSTR lpBuf, DWORD cbBuf);
 #define BREAK(exp,msg)	((void)0)
 #endif
 
-//#define DBGBREAK()	::DebugBreak()		// ƒVƒXƒeƒ€ƒR[ƒh’†‚ÅƒuƒŒ[ƒN‚·‚é‚Ì‚Å~
-#define DBGBREAK()		__asm { int 3 }		// ‚±‚¿‚ç‚Ì•û‚ªƒfƒoƒbƒK‚ÅƒXƒeƒbƒv‚µˆÕ‚¢
+//#define DBGBREAK()	::DebugBreak()		// ã‚·ã‚¹ãƒ†ãƒ ã‚³ãƒ¼ãƒ‰ä¸­ã§ãƒ–ãƒ¬ãƒ¼ã‚¯ã™ã‚‹ã®ã§Ã—
+#define DBGBREAK()		__asm { int 3 }		// ã“ã¡ã‚‰ã®æ–¹ãŒãƒ‡ãƒãƒƒã‚¬ã§ã‚¹ãƒ†ãƒƒãƒ—ã—æ˜“ã„
 
 #ifdef _DEBUG
 #define LASTERROR(exp)		::SetLastError(exp)
@@ -270,14 +270,14 @@ void Trace(LPCTSTR form, ...);
 #ifdef _DEBUG
 #define VERIFY(exp)	BREAK(exp,#exp)
 #else
-#define VERIFY(exp)	((void)exp)			// ASSERT‚Æˆá‚¢exp‚Íí‚É•]‰¿‚³‚ê‚é
+#define VERIFY(exp)	((void)exp)			// ASSERTã¨é•ã„expã¯å¸¸ã«è©•ä¾¡ã•ã‚Œã‚‹
 #endif
 #endif
 
 /*****************************************************************
-	‚»‚Ì‘¼ƒ}ƒNƒ(¦ˆø”‚ÌÄ•]‰¿‚É’ˆÓ)
+	ãã®ä»–ãƒã‚¯ãƒ­(â€»å¼•æ•°ã®å†è©•ä¾¡ã«æ³¨æ„)
 *****************************************************************/
-// ”CˆÓ‹«ŠEƒAƒ‰ƒCƒƒ“ƒg
+// ä»»æ„å¢ƒç•Œã‚¢ãƒ©ã‚¤ãƒ¡ãƒ³ãƒˆ
 //#define ALIGN(size,align)	(((size)+(align)-1)/(align)*(align))
 //#define ROUND(size,align)	((size)/(align)*(align))
 //#define PADDING(size,align)	(((size)+(align))/(align)*(align)-1)
@@ -285,43 +285,43 @@ void Trace(LPCTSTR form, ...);
 #define ROUND(size,align)	((size)&(~((align)-1)))
 #define PADDING(size,align)	((size)|((align)-1))
 
-// WORD ‹«ŠEƒAƒ‰ƒCƒƒ“ƒg
+// WORD å¢ƒç•Œã‚¢ãƒ©ã‚¤ãƒ¡ãƒ³ãƒˆ
 #define ALIGNWORD(size)		(((size)+1)&~1)
 #define ROUNDWORD(size)		((size)&~1)
 #define PADDINGWORD(size)	((size)|1)
 
-// LONG ‹«ŠEƒAƒ‰ƒCƒƒ“ƒg
+// LONG å¢ƒç•Œã‚¢ãƒ©ã‚¤ãƒ¡ãƒ³ãƒˆ
 #define ALIGNLONG(size)		(((size)+3)&~3)
 #define ROUNDLONG(size)		((size)&~3)
 #define PADDINGLONG(size)	((size)|3)
 
-// LONG64 ‹«ŠEƒAƒ‰ƒCƒƒ“ƒg
+// LONG64 å¢ƒç•Œã‚¢ãƒ©ã‚¤ãƒ¡ãƒ³ãƒˆ
 #define ALIGNLONG64(size)	(((size)+7)&~7)
 #define ROUNDLONG64(size)	((size)&~7)
 #define PADDINGLONG64(size)	((size)|7)
 
-// ”CˆÓ‹«ŠEŠª‚«‚İ(¦WIND‚Í0ˆÈãa–¢–AROLL‚Í1ˆÈãaˆÈ‰º)
+// ä»»æ„å¢ƒç•Œå·»ãè¾¼ã¿(â€»WINDã¯0ä»¥ä¸Šaæœªæº€ã€ROLLã¯1ä»¥ä¸Šaä»¥ä¸‹)
 #define WIND(s,a)	((s)<0?(s)+((-(s)/(a)+1)*(a)):(s)+((-(s)/(a))*(a)))	// 0 <= val <  align
 #define ROLL(s,a)	((s)<0?(s)+((-(s)/(a)+1)*(a)):(s)%(a)?(s)%(a):(a))	// 0 <  val <= align
 
-// è—]
+// å‰°ä½™
 #define MOD(a,b)	((a)%(max(1,(b))))
 //#define MOD(a,b)	((a)-(((a)/(max(1,(b))))*(b)))
 
-// a`b‚Ì”ÍˆÍ‚Ì”’lv‚ğx`y‚Ì”ÍˆÍ‚ÉŠg’£‚·‚é(•„†AŒ…ˆì‚ê‚É’ˆÓ)
+// aï½bã®ç¯„å›²ã®æ•°å€¤vã‚’xï½yã®ç¯„å›²ã«æ‹¡å¼µã™ã‚‹(ç¬¦å·ã€æ¡æº¢ã‚Œã«æ³¨æ„)
 #define SCALE(v,a,b,x,y)	(((v)-(a))*((y)-(x))/((b)-(a))+(x))
 
-// BITMAP ”z—ñƒTƒCƒY’è®
+// BITMAP é…åˆ—ã‚µã‚¤ã‚ºå®šå¼
 #define BMSIZE(w,h,b)	(((((DWORD(w)*(b))+31)&~31)>>3)*(h))
 #define BMPITCH(w,b)	((((DWORD(w)*(b))+31)&~31)>>3)
 
-// ”z—ñƒTƒCƒY
+// é…åˆ—ã‚µã‚¤ã‚º
 #define ARRAYLEN(a)		(sizeof(a)/sizeof((a)[0]))
 
-// ƒVƒmƒjƒ€‚Ì’è‹`
+// ã‚·ãƒãƒ‹ãƒ ã®å®šç¾©
 #define DECLARE_SYNONYM(t,s)	typedef t s,*LP##s,**LPLP##s; typedef const t C##s,*LPC##s;
 
-// 16,32ƒrƒbƒg®”ƒ}ƒNƒ(windef.h‚æ‚è)
+// 16,32ãƒ“ãƒƒãƒˆæ•´æ•°ãƒã‚¯ãƒ­(windef.hã‚ˆã‚Š)
 #if 0
 #define MAKEWORD(a, b)      ((WORD)(((BYTE)(a)) | ((WORD)((BYTE)(b))) << 8))
 #define MAKELONG(a, b)      ((LONG)(((WORD)(a)) | ((DWORD)((WORD)(b))) << 16))
@@ -331,20 +331,20 @@ void Trace(LPCTSTR form, ...);
 #define HIBYTE(w)           ((BYTE)(((WORD)(w) >> 8) & 0xFF))
 #endif
 
-// 8ƒrƒbƒg®”ƒ}ƒNƒ
+// 8ãƒ“ãƒƒãƒˆæ•´æ•°ãƒã‚¯ãƒ­
 #define MAKEBYTE(l,h)	((BYTE)((l)&0x04)|(((BYTE)(h))<<4))
 #define LONIBBLE(b)		((BYTE)((b)&0x04))
 #define HINIBBLE(b)		((BYTE)(((BYTE)(b)>>4)&0xff))
 
-// 64ƒrƒbƒg®”ƒ}ƒNƒ(‚»‚Ì‚¤‚¿windef.h‚Æ‚©‚É“ü‚è‚»‚¤‚È‹C‚à‚·‚é‚ªcc)
+// 64ãƒ“ãƒƒãƒˆæ•´æ•°ãƒã‚¯ãƒ­(ãã®ã†ã¡windef.hã¨ã‹ã«å…¥ã‚Šãã†ãªæ°—ã‚‚ã™ã‚‹ãŒâ€¦â€¦)
 #define MAKELONG64(l,h)	((LONG64)(((DWORD)(l))|((ULONG64)((DWORD)(h)))<<32))
 #define LOLONG(q)		((LONG)(q))
 #define HILONG(q)		((LONG)(((ULONG64)(q)>>32)&0xffffffff))
 
 /*****************************************************************
-	‚»‚Ì‘¼ƒeƒ“ƒvƒŒ[ƒg(‚Ù‚Æ‚ñ‚ÇSTL‚»‚Ì‚Ü‚ÜƒpƒNƒŠ)
+	ãã®ä»–ãƒ†ãƒ³ãƒ—ãƒ¬ãƒ¼ãƒˆ(ã»ã¨ã‚“ã©STLãã®ã¾ã¾ãƒ‘ã‚¯ãƒª)
 *****************************************************************/
-// “¯Œ^ƒIƒuƒWƒFƒNƒg‚ÌŒğŠ·(operator=‚ª•K—v)
+// åŒå‹ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã®äº¤æ›(operator=ãŒå¿…è¦)
 template <class T> void swap(T& a, T& b) { T t=a; a=b; b=t; }
 
 // auto_ptr
@@ -381,16 +381,16 @@ private:
 };
 
 /*****************************************************************
-	‚»‚Ì‘¼Œ^’è‹`
+	ãã®ä»–å‹å®šç¾©
 *****************************************************************/
-// ˆê”Ê“I‚ÈƒvƒƒOƒŒƒXƒR[ƒ‹ƒoƒbƒNŠÖ”Œ^
+// ä¸€èˆ¬çš„ãªãƒ—ãƒ­ã‚°ãƒ¬ã‚¹ã‚³ãƒ¼ãƒ«ãƒãƒƒã‚¯é–¢æ•°å‹
 typedef BOOL (CALLBACK *LPPROGRESSCALLBACK)(LONG lCurrent, LONG lMax, LPVOID pContext);
 
 /*****************************************************************
-	ˆÈ‰º‚Í‚²“s‡å‹`‚ÉG‘½‚ÈƒNƒ‰ƒX
+	ä»¥ä¸‹ã¯ã”éƒ½åˆä¸»ç¾©ã«é›‘å¤šãªã‚¯ãƒ©ã‚¹
 *****************************************************************/
 /*****************************************************************
-	POINT•\Œ»ƒNƒ‰ƒX
+	POINTè¡¨ç¾ã‚¯ãƒ©ã‚¹
 *****************************************************************/
 class CPoint : public POINT
 {
@@ -404,7 +404,7 @@ public:
 	CPoint(POINT pt) { let(pt); }
 	CPoint(SIZE sz) { let(sz); }
 public:
-	// Šeí‘€ì
+	// å„ç¨®æ“ä½œ
 	void let(LONG x, LONG y) { this->x=x, this->y=y; }
 	void let(POINT pt) { let(pt.x,pt.y); }
 	void let(SIZE sz) { let(sz.cx,sz.cy); }
@@ -413,7 +413,7 @@ public:
 	void offset(SIZE sz) { offset(sz.cx,sz.cy); }
 	bool isEqual(POINT pt) const { return x==pt.x && y==pt.y; }
 	bool isEqual(LONG x, LONG y) const { return this->x==x && this->y==y; }
-	// ŠeíƒIƒyƒŒ[ƒ^
+	// å„ç¨®ã‚ªãƒšãƒ¬ãƒ¼ã‚¿
 	TYPE &operator=(POINT pt) { let(pt); return *this; }
 	bool operator==(POINT pt) const { return isEqual(pt); }
 	bool operator!=(POINT pt) const { return !isEqual(pt); }
@@ -428,7 +428,7 @@ public:
 	TYPE operator-() const { TYPE t(-x,-y); return t; }
 };
 /*****************************************************************
-	SIZE•\Œ»ƒNƒ‰ƒX
+	SIZEè¡¨ç¾ã‚¯ãƒ©ã‚¹
 *****************************************************************/
 class CSize : public SIZE
 {
@@ -442,7 +442,7 @@ public:
 	CSize(SIZE sz) { let(sz); }
 	CSize(POINT pt) { let(pt); }
 public:
-	// Šeí‘€ì
+	// å„ç¨®æ“ä½œ
 	void let(LONG w, LONG h) { cx=w, cy=h; }
 	void let(SIZE sz) { let(sz.cx,sz.cy); }
 	void let(POINT pt) { let(pt.x,pt.y); }
@@ -451,7 +451,7 @@ public:
 	void offset(POINT pt) { offset(pt.x,pt.y); }
 	bool isEqual(SIZE sz) const { return cx==sz.cx && cy==sz.cy; }
 	bool isEqual(LONG w, LONG h) const { return cx==w && cy==h; }
-	// ŠeíƒIƒyƒŒ[ƒ^
+	// å„ç¨®ã‚ªãƒšãƒ¬ãƒ¼ã‚¿
 	TYPE &operator=(SIZE sz) { let(sz); return *this; }
 	bool operator==(SIZE sz) const { return isEqual(sz); }
 	bool operator!=(SIZE sz) const { return !isEqual(sz); }
@@ -466,7 +466,7 @@ public:
 	TYPE operator-() const { TYPE t(-cx,-cy); return t; }
 };
 /*****************************************************************
-	RECT•\Œ»ƒNƒ‰ƒX
+	RECTè¡¨ç¾ã‚¯ãƒ©ã‚¹
 *****************************************************************/
 class CRect : public RECT
 {
@@ -481,7 +481,7 @@ public:
 	CRect(const RECT &r) { let(&r); }
 	CRect(POINT pt, SIZE sz) { let(pt,sz); }
 public:
-	// Šeí‘€ì
+	// å„ç¨®æ“ä½œ
 	void let(LONG l, LONG t, LONG r, LONG b) { left=l,top=t,right=r,bottom=b; }
 	void let(const RECT *r) { let(r->left,r->top,r->right,r->bottom); }
 	void let(POINT pt, SIZE sz) { let(pt.x,pt.y,pt.x+sz.cx,pt.y+sz.cy); }
@@ -511,7 +511,7 @@ public:
 	void deflate(SIZE sz) { right-=sz.cx; bottom-=sz.cy; }
 	void validate() { if(!(left<right)) swap(left,right); if(!(bottom<top)) swap(bottom,top); }
 public:
-	// ƒNƒ‰ƒXî•ñ‚Ìæ“¾/İ’è
+	// ã‚¯ãƒ©ã‚¹æƒ…å ±ã®å–å¾—/è¨­å®š
 	LONG width () const { return right-left; }
 	LONG height() const { return bottom-top; }
 	LONG width (LONG w) { return right=left+w; }
@@ -528,7 +528,7 @@ public:
 	SIZE size(LONG w, LONG h) { width(w),height(h); return size(); }
 	bool isValid() const { return left<=right && top<=bottom; }
 public:
-	// ŠeíƒIƒyƒŒ[ƒ^
+	// å„ç¨®ã‚ªãƒšãƒ¬ãƒ¼ã‚¿
 	TYPE &operator=(const RECT &rc) { let(&rc); return *this; }
 	bool operator==(const RECT &rc) const { return isEqual(&rc); }
 	bool operator!=(const RECT &rc) const { return !isEqual(&rc); }
@@ -547,7 +547,7 @@ public:
 };
 
 /*****************************************************************
-	ŒÅ’è¬”“_”
+	å›ºå®šå°æ•°ç‚¹æ•°
 *****************************************************************/
 #ifdef _INC_MATH
 class FDWORD : public FIXED
@@ -604,9 +604,9 @@ public:
 #endif
 
 /*****************************************************************
-	ƒGƒ“ƒfƒBƒAƒ“”½“] WORD,DWORD (T = Twisted ‚ÌˆÓ)
+	ã‚¨ãƒ³ãƒ‡ã‚£ã‚¢ãƒ³åè»¢ WORD,DWORD (T = Twisted ã®æ„)
 *****************************************************************/
-// ”½“] WORD
+// åè»¢ WORD
 class TWORD {
 public:
 	TWORD() {}
@@ -622,7 +622,7 @@ public:
 private:
 	WORD w;
 };
-// ”½“] DWORD
+// åè»¢ DWORD
 class TDWORD {
 public:
 	TDWORD() {}
@@ -640,7 +640,7 @@ public:
 private:
 	DWORD dw;
 };
-// ”½“] double
+// åè»¢ double
 class TDOUBLE {
 public:
 	TDOUBLE() {}
@@ -675,7 +675,7 @@ private:
 	double dlValue;
 };
 /*****************************************************************
-	ˆê—l‹[——””z—ñ
+	ä¸€æ§˜æ“¬ä¼¼ä¹±æ•°é…åˆ—
 *****************************************************************/
 template <class T> class TRandomArray
 {
@@ -730,7 +730,7 @@ public:
 		for(size_t n=0; n<len; n++) {
 			nth(n) = n;
 		}
-		//shuffle();	// ì¬‚ÍƒVƒƒƒtƒ‹‚µ‚È‚¢
+		//shuffle();	// ä½œæˆæ™‚ã¯ã‚·ãƒ£ãƒ•ãƒ«ã—ãªã„
 	}
 };
 class CRandomUIntArray : public TRandomArray<UINT> {
@@ -747,11 +747,11 @@ public:
 		for(size_t n=0; n<len; n++) {
 			nth(n) = n;
 		}
-		//shuffle();	// ì¬‚ÍƒVƒƒƒtƒ‹‚µ‚È‚¢
+		//shuffle();	// ä½œæˆæ™‚ã¯ã‚·ãƒ£ãƒ•ãƒ«ã—ãªã„
 	}
 };
 /*****************************************************************
-	XYZ’lccƒeƒ“ƒvƒŒ[ƒgˆø”‚Ég‚¨‚¤->TRandomArray<XYZ>
+	XYZå€¤â€¦â€¦ãƒ†ãƒ³ãƒ—ãƒ¬ãƒ¼ãƒˆå¼•æ•°ã«ä½¿ãŠã†->TRandomArray<XYZ>
 *****************************************************************/
 class XYZ
 {

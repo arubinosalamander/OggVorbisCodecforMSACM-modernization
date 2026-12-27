@@ -1,5 +1,5 @@
 /*
-	COM ƒTƒ|[ƒgƒNƒ‰ƒX
+	COM ã‚µãƒãƒ¼ãƒˆã‚¯ãƒ©ã‚¹
 	Copyright (C)1999 H.Mutsuki
 */
 
@@ -17,7 +17,7 @@ _HMC_BEGIN
 	IUnknown(unknwn.h)
 *****************************************************************/
 /*****************************************************************
-	ƒIƒuƒWƒFƒNƒg‚Ìì¬Eíœ
+	ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã®ä½œæˆãƒ»å‰Šé™¤
 *****************************************************************/
 void CDelegateUnknown::init()
 {
@@ -28,7 +28,7 @@ void CDelegateUnknown::init()
 void CDelegateUnknown::destroy()
 {
 	if(isValid()&&isOwner()) {
-		Release();	// ¦•Ô‚è’l‚ğŒŸ¸‚µ‚Ä‚Í‚¢‚¯‚È‚¢‚±‚Æ‚É’ˆÓ
+		Release();	// â€»è¿”ã‚Šå€¤ã‚’æ¤œæŸ»ã—ã¦ã¯ã„ã‘ãªã„ã“ã¨ã«æ³¨æ„
 	}
 	init();
 }
@@ -52,7 +52,7 @@ HRESULT CDelegateUnknown::create(REFCLSID rclsid, REFIID riid, DWORD dwClsContex
 	return h;
 }
 /*****************************************************************
-	IunknownÀ‘••”
+	Iunknownå®Ÿè£…éƒ¨
 *****************************************************************/
 HRESULT CDelegateUnknown::QueryInterface(REFIID riid, void **ppvObject)
 {
@@ -95,7 +95,7 @@ ULONG CDelegateUnknown::Release()
 	return ul;
 }
 /*****************************************************************
-	ƒŠƒUƒ‹ƒgƒR[ƒhŒŸØ
+	ãƒªã‚¶ãƒ«ãƒˆã‚³ãƒ¼ãƒ‰æ¤œè¨¼
 *****************************************************************/
 HRESULT CDelegateUnknown::CheckResult(HRESULT hResult, LPCTSTR szFileName, UINT nLineNumber)
 {

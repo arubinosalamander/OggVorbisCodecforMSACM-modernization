@@ -229,20 +229,24 @@ The patch is not complete until the following are covered:
    seeking. Linux and Windows matrices cover WAVE output for all six tags;
    Linux input coverage has been expanded to all six tags. Windows package
    validation also exercises non-seekable raw PCM input.
-8. Exercise WAV/Wave64 and AVI seek/preroll for all six tags, EOF drain,
-   truncated input, malformed extra data, flush, discontinuity and repeated
-   segment resets.
+8. Exercise WAV/Wave64 seek/preroll for all six tags, EOF drain, truncated
+   input, malformed extra data, flush, discontinuity and repeated segment
+   resets. Validate AVI full decode/header/index metadata here; AVI random seek
+   is currently validated by DirectShow, not the FFmpeg CLI package gate.
 9. Run the existing MFT/CLI and DirectShow regression suites unchanged.
 
-The Linux runtime matrix covers WAV, Wave64 and AVI seek comparisons for all
-six tags and 22050 Hz mono WAVE seeks. AVI comparisons allow bounded preroll
-because the AVI VBR index is not sample-accurate. These tests do not replace
-explicit discontinuity/reconnect, malformed-input or upstream FATE coverage.
+The Linux runtime matrix covers WAV and Wave64 seek comparisons for all six
+tags and 22050 Hz mono WAVE seeks, plus full AVI decode/PCM fidelity. AVI random
+seek is not currently asserted by the FFmpeg CLI package gate: the latest
+Windows n9.1 demuxer run did not emit audio after a five-second AVI seek. The
+DirectShow graph matrix validates Windows AVI random seek. These tests do not
+replace explicit discontinuity/reconnect, malformed-input or upstream FATE
+coverage.
 
-The existing `test-data/OVCM.AVI` fixture is one Mode 3+ sample. It is a
-smoke/regression fixture, not coverage of all six modes. Add deterministic
-fixtures for all six modes, including original `vorbis.acm` output where
-available, before claiming full compatibility.
+The legacy `test-data/OVCM.AVI` root fixture remains a Mode 3+ smoke sample. The
+canonical six-tag corpus is maintained under `test-data/avi/` and is used by
+the current decode and DirectShow seek matrices. Original `vorbis.acm` output
+coverage remains a separate compatibility task.
 
 ## Implementation order
 

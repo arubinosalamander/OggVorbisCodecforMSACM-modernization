@@ -1,9 +1,115 @@
+Historical append-only project status and handoff log. Superseded by docs/project/PROJECT-STATUS.md. Preserve only as audit evidence; do not use as current status.
+
+---
+
 # Project status and next actions — 2026-12-26
+
+## Current handoff: WAVE byte-rate diagnosis, ACM restart experiment, and build reuse — 2026-12-26
+
+- Working branch: `development`; verified HEAD at this update: `e1858d7ceb50eccadf4583ce03b55de1951faafb`.
+- Product scope remains MFT/CLI, DirectShow, and FFmpeg 9.1. The original ACM driver/binary remain historical references. The new ACM builds are opt-in experiments only; they are not installed, registered, packaged, or part of release gates.
+- Canonical corpus integrity is preserved. No canonical WAV/AVI fixture has been rewritten.
+
+### WAV seeking diagnosis
+
+- The canonical non-plus WAV tags 0x674f/0x6750/0x6751 declare `nAvgBytesPerSec=56,250`, the nominal 450 kb/s profile. Their data chunks are only 169,250 / 165,781 / 165,781 bytes, while `fact` reports 529,200 samples at 44.1 kHz (12 seconds). The nominal byte rate therefore makes Windows WAVE Parser report only about 3.009 / 2.947 / 2.947 seconds.
+- The plus/pseudo-CBR variants include padding and their byte-clock duration is approximately 12 seconds. The discrepancy is in the original VBR WAVE header's nominal byte rate, not evidence of an Ogg/Vorbis decoder reset defect.
+- DirectShow run [51901488226](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51901488226) passed all 6 AVI graph-seek tests, all 6 WAVE Parser graph-seek tests, and all 6 AVI A/V-sync tests. The WAVE tests use temporary copies with only `nAvgBytesPerSec` recalculated from the 12-second PCM reference. The canonical corpus remains untouched. Stopped and active seeks matched baseline PCM within 4,096 frames (about 92.9 ms); maximum observed displacement was 3,308 frames (about 75 ms). This validates the decoder graph path with duration-consistent headers, not random seeking on the unmodified non-plus WAV headers.
+- The original non-plus WAVE files still need an actual-player reproduction. A corrected temporary copy is a diagnostic, not a permanent corpus repair.
+
+### ACM comparison experiment
+
+- The correct synchronous conversion restart mechanism is `ACM_STREAMCONVERTF_START`, not `ACMDM_STREAM_RESET`. Microsoft documents `acmStreamReset` as asynchronous-only; it does nothing for synchronous streams. The legacy driver rejects `ACM_STREAMOPENF_ASYNC` and its `COggVorbisDecode::ConvertCallback` ignores `ACM_STREAMCONVERTF_START`.
+- Added an unchanged baseline and an opt-in `OVCM_ACM_ENABLE_STREAM_START_RESET` variant. The variant reinitializes Ogg/Vorbis state when a conversion begins with START. Separate output/intermediate directories and `build_seek_variants.ps1` keep the builds isolated. The build property disables the legacy post-build install step.
+- Added manual-only workflow `.github/workflows/acm-seek-experiment.yml` to build and upload both variants without installing/registering either. **The variants have not yet been built or behaviorally compared.** The first comparison should be replay from byte zero after EOS; arbitrary nonzero seeking still requires headers and Vorbis preroll. See [ACM experiment design](ACM-SEEK-EXPERIMENT.md) and [variant build instructions](../../src/vorbisacm/experiments/README.md).
+
+### CI reuse and current runs
+
+- FFmpeg 9.1 remains pinned to commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`. Linux and Windows cache the bare Git object database and create clean worktrees; OVCM patches remain separate. Upstream FFmpeg source is not vendored into Git.
+- Linux/MinGW builds use `ccache`; MSVC DirectShow/BaseClasses use `sccache` with Ninja. The first Ninja build recorded 59 compile requests, 59 misses, and 59 cache writes; the next run should demonstrate cache hits. The previous Visual Studio generator ignored compiler launchers (zero requests), which is why the generator was changed.
+- The first Ninja DirectShow run built successfully and populated sccache, but its registration step still referenced the old Visual Studio `build-dshow/Release/` path. Fixed in HEAD `e1858d7`; run [51902378255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902378255) is validating the corrected output path and should also demonstrate sccache reuse.
+- MSYS2 package caching is enabled. The Windows package setup reported its package cache unchanged (no save needed), confirming the package cache was restored. FFmpeg source and ccache save steps now run even when later tests fail.
+- FFmpeg Linux run [51902382872](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902382872) is in progress on current HEAD. Coordinated Windows runs [51902382825](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902382825) and [51902378237](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51902378237) are pending. Do not claim their results until completed.
+- FFmpeg 9.1 can fully decode the canonical AVI files, but its AVI demuxer currently emits no audio for the selected interval after a time-based seek to five seconds. The failing Windows package seek assertion was removed rather than misclassified as an OVCM decoder failure. Full AVI decode remains tested; DirectShow graph tests are the authority for canonical AVI random seek. A dedicated FFmpeg AVI demuxer timestamp patch is a separate feature task.
+
+### Repository conventions and progress tracking
+
+- Added root `.clang-format` (Microsoft-based, four spaces, 120 columns), nested `DisableFormat: true` guards for legacy/vendored sources, a component-aware PR template, and matching `AGENTS.md` rules. No existing code was bulk-formatted.
+- `docs/project/CI-OPERATIONS.md` now records the upstream source, package, ccache, and sccache policy. Docs-only `test-data/README.md` changes are excluded from component build triggers.
+- Issue #2 has been updated with the WAVE byte-rate diagnosis, DirectShow test results, FFmpeg AVI demuxer limitation, and ACM START experiment. PR #19 remains under review.
+
+## Next actions
+
+1. Poll DirectShow run `51902378255`; confirm the Ninja output path works, all 18 graph/A-V tests pass, and sccache reports hits on the second build.
+2. Poll FFmpeg Linux run `51902382872` and coordinated Windows runs `51902382825` / `51902378237`; record actual conclusions and cache hit/miss statistics.
+3. Trigger the manual ACM experiment workflow when a Windows MSVC runner is available; verify both variants build without installing, then add a direct DriverProc/ACM conversion probe to compare replay-from-zero behavior.
+4. Reproduce the user's original WAV seek failure with an actual player and an original-vs-duration-normalized WAV pair. Do not claim the header diagnosis alone fixes arbitrary player behavior.
+5. Keep FFmpeg AVI random seek as a separately tracked demuxer feature; preserve DirectShow as the current AVI seek authority.
+6. Keep this file and Issue #2 synchronized with verified results. Do not report in-progress jobs as passes.
+
+## Latest live release update — v0.1.1 (2026-12-26)
+
+The GitHub Release [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with the three product ZIPs. The v0.1.1 tag and `master` resolve to commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`; `development` has since advanced with PR #19 and the documentation reorganization recorded below. The Release asset API reports the three expected filenames and SHA-256 digests recorded in the task board below.
+
+Important distinction: tag-triggered Actions run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) began after the Release assets were uploaded. Its MFT job and source guard passed, while FFmpeg packaging and FATE were still in progress at the latest poll. Therefore the published assets must not be described as having passed that tag run until its downstream DirectShow, assembly, and final jobs complete. The asset digests above are GitHub metadata, not an independent binary inspection.
+
+
+
+## Latest PR #19 validation snapshot — 2026-12-26
+
+The earlier PR #19 validation snapshot below is historical. The canonical corpus has since been generated and committed; current validation runs and their results are recorded in the current handoff section above.
+
+The canonical corpus is committed as `wav/input.wav`, six compressed WAV fixtures under `wav/`, six AVI fixtures under `avi/`, and `manifest.json`. The old single-file `OVCM.AVI` is not part of the canonical corpus. The independent decoded-audio fidelity/reference gate remains outstanding.
+
+## Repository documentation reorganization — 2026-12-26
+
+The project-wide documentation layout has been reorganized on `development`:
+
+- Root-level operating entry points are `README.md`, `AGENTS.md`, `LICENSE`, `SECURITY.md`, and `RELEASING.md`.
+- `docs/project/` owns the project status, branch register, release design, CI operations, and local test command reference.
+- `docs/legal/` owns the original ACM attribution record and the license-scope/notice map.
+- `docs/releases/` owns versioned release-note records. Alpha 5 is explicitly retained as an unpublished historical draft, not as the v0.1.1 release notes.
+- `legacy/` preserves the original ACM distribution README files, developer notes, installer metadata, and the historical `COPYING.txt`. The source-tree installer files under `src/vorbisacm/` remain in place.
+- Component-specific documents remain with `directshow/`, `ffmpeg/`, `mf-transform/`, and `test-data/`.
+
+`docs/README.md` is the canonical documentation ownership/dependency index. The root README and AGENTS point to canonical locations. The release workflow's staging and path-filter references were updated for the moved attribution document. The old root-level documentation stubs were removed after link updates.
+
+The user-supplied original ACM binary is preserved in the current source tree at `legacy/vorbis.acm`, restored in commit [fea400b](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/fea400bec4f8635d518dc6f924f8575d9fca1f09). Its blob SHA matches the originally uploaded binary. It is historical reference material, not a shared test fixture and not included in any release ZIP. The earlier upload landed at repository-root `vorbis.acm` in [b4b7104](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/b4b7104cd9cd697a614c73bc376c3fc39f2dd3aa), was temporarily removed in [892b5dd](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/892b5dd65ff5bec38b1c4c9007c48c08d5588b6a), and was then restored under `legacy/`. Do not direct contributors to move this committed reference binary into `.local/`.
+
+The license inventory records that the root `LICENSE`, `src/libogg/COPYING`, `src/libvorbis/COPYING`, and `legacy/COPYING.txt` contain the same Xiphophorus license text. This is not a blanket license declaration for every repository file. The original ACM author's separate declaration remains documented independently.
+
+The shared WAV/AVI corpus is committed under `test-data/wav/` and `test-data/avi/`; remaining work is consumer validation and independent fidelity checks.
+
+## Original codec attribution correction — 2026-12-26
+
+The original Japanese readme.txt explicitly declares `Ogg Vorbis Audio CODEC Copyright (C)2001 H.Mutsuki`, distinguishes that implementation from Xiphophorus's libVorbis, and describes vorbis.acm as freeware with use/distribution/reproduction permitted provided the contents are not modified. It separately requires compliance with libVorbis's COPYING.txt. It does not identify H. Mutsuki's ACM implementation as BSD, MIT, or LGPL. The English readme-eng.txt is expressly a mechanical translation and is not treated as controlling over the Japanese original.
+
+Added [Original ACM attribution](../legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md), copied it into all three release packages as ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt, and updated each generated NOTICE.txt to identify this project as a modernization of vorbis.acm and credit H. Mutsuki's original codec implementation. The package validator now requires these notices in all three ZIPs. The user directed that v0.1.1 be replaced after the corrected packages pass validation; do not delete or overwrite the current assets before the replacement artifacts are verified.
+
+The user declined an independent external legal review. Issue #10 is being closed as not planned for that declined review request; no independent legal opinion or blanket compliance conclusion is claimed. The original distribution condition and component-specific license texts remain explicitly documented.
+
+## Change-aware CI behavior — 2026-12-26
+
+The coordinated release workflow classifies changed paths by component. FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI. DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis or shared decoder-header changes run all affected components. Validator-only changes skip all product builds and run the lightweight validator check. Component-scoped AssemblyCheck validates only the ZIPs produced by the selected jobs. Release tags still run the full three-package and FATE pipeline.
+
+### Shared canonical test data — 2026-12-26
+
+The test corpus is being changed from one legacy AVI plus CI-generated per-tag AVI files to a shared, immutable WAV/AVI corpus under `test-data/`:
+
+- `input.wav`: deterministic 12-second stereo PCM16 / 44.1 kHz source.
+- Six compressed RIFF/WAVE decoder fixtures, one for each supported OVCM tag, plus six AVI files containing the same changing video stream and OVCM audio stream.
+- `manifest.json`: structural metadata and SHA-256 checksums.
+
+FFmpeg, Media Foundation/CLI, and DirectShow tests consume the checked-in files directly. DirectShow no longer depends on a built FFmpeg package or generated fixture artifact. The standalone DirectShow workflow also uses the same repository corpus. The MFT host CTest reads PCM from the canonical WAV; FFmpeg tests encode from the WAV and decode/seek each AVI; DirectShow runs its six-tag seek and A/V synchronization matrices against the same AVI files.
+
+Corpus validation is separate from component output validation. `test-data/tools/validate_test_data.py` checks RIFF/WAVE and AVI structure, tags, VBR headers, audio/video chunk/index counts, durations, and the SHA-256 manifest. It runs only when `test-data/**` changes or during the explicit corpus refresh. Ordinary source-code CI skips this prevalidation. Each component continues to validate its own generated output independently.
+
+The maintenance workflow has a dedicated `refresh_test_data` operation: build the pinned FFmpeg encoder as an authoring tool, generate the deterministic WAV and six AVIs, validate the corpus, update the manifest, commit the data, and start a fresh full component-validation run. The initial corpus generation and its subsequent consumer-test run are pending; do not claim the new media corpus is validated until those jobs complete.
 
 ## Repository startup / immediate handoff
 
 This is the repository entry point. On every fresh load:
-1. Read this file, then [README.md](README.md), [AGENTS.md](AGENTS.md), and [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
+1. Read this file, then [../../README.md](../../README.md), [../../AGENTS.md](../../AGENTS.md), and [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
 2. Verify the live GitHub refs, open Issues/PRs, and latest Actions runs; this file is a handoff, not live telemetry.
 3. Switch to **`development`** before routine work. Do not commit routine work to `master` or the legacy `ffmpeg-integration` branch.
 4. Read the relevant component design and test documentation, perform the task, and update this file plus the relevant GitHub Issue before ending the session.
@@ -25,26 +131,31 @@ Verified release baseline:
 
 ## Task board / next actions
 
-1. **In progress — CI after the master handoff.** On `master` merge commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`, DirectShow targeted run [51812544656](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544656) completed path detection successfully but skipped its DirectShow test job because this docs/CI PR did not change DirectShow source/test paths; it is not counted as a DirectShow pass. Coordinated release [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784), MFT [51812544745](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544745), Windows FFmpeg package [51812544793](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544793), Linux runtime [51812544642](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544642), patch check [51812544638](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544638), and FATE [51812544675](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544675) were running at the last poll. On `development`, patch check [51812455325](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812455325) passed; the coordinated, runtime, and FATE jobs were still running.
-2. **Completed — synchronize repository entry-point docs and CI management to `master`.** [PR #16](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/16) merged as `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`; [PR #17](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/17) merged the refreshed task ledger as `a2ca0a61f4ef71e3f0806a571ca1c3d53cf4baa1`. `master` and `development` were verified identical at `a2ca0a61f4ef71e3f0806a571ca1c3d53cf4baa1`. The full operating-documentation and CI-branch changes are now present on the default branch. No backup branch was created, as agreed.
-3. **Blocked — independent LGPL 2.1 / bundled-dependency review.** Track in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10). Engineering checks are not legal approval.
-4. **After CI passes — inspect all three release ZIPs** from the exact candidate commit; do not use artifacts from older commits as evidence for the current candidate.
-5. **Release gate — tag/publication.** Do not create the Alpha 5 tag or publish without all gates and explicit release authorization.
+1. **In progress — validate PR #19 and prepare the corrected v0.1.1 replacement.** PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) carries the original attribution into all three packages and adds change-aware CI. Latest branch HEAD is `892b5dd65ff5bec38b1c4c9007c48c08d5588b6a`; PR is open and currently mergeable. The Linux runtime run [51837504738](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837504738), on the immediately preceding upload commit, was cancelled during FFmpeg CLI build before corpus checks; the coordinated Windows run [51837504791](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51837504791) has no job result available from the current query. No Actions runs or status checks were returned for the binary-removal HEAD `892b5dd`; do not treat either previous run as current-HEAD validation. Re-run/obtain current-head checks, generate and validate the shared corpus, then merge PR #19, run the v0.1.1 tag pipeline, inspect all three replacement ZIPs, and replace existing v0.1.1 assets only after verification.
+2. **Completed — master handoff CI.** Coordinated run [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784) completed successfully on master commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`: source guard, MFT/CLI, FFmpeg package, FATE, DirectShow package, and three-package assembly passed; tag-only publication was skipped as expected for a branch push. Development PR run [51812455327](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812455327) also passed all validation/assembly jobs on `51bd45242aa0290fbdd03bcfb4454cf111dc755e`.
+3. **In progress — reconcile and inspect the exact v0.1.1 assets.** The three currently published Release ZIP digests exactly match the inner product ZIPs from master run [51812544784](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51812544784); those manifests say version `master` and source commit `2a0b1c4e220a054cfa59388d72dbfbff1d3706e1`, not the v0.1.1 tag. The tag-run MFT artifact has been downloaded and inspected: inner ZIP SHA-256 `301bc04998e08a557e08bec038f7eca91c0311fbfa1d7e788a59607123ea1d06`, 487,664 bytes, 11 expected non-empty files, ZIP CRC and safe-path checks pass, manifest says version `v0.1.1` and source commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. This differs from the current Release MFT asset. The three PE files (`interop_wav.exe`, `vorbis.exe`, `vorbis_mf.dll`) are x64 in both packages and have different raw SHA-256 values, but byte-level comparison found only two occurrences of the same PE build timestamp differ; after zeroing those timestamp fields, each master/tag file pair is byte-for-byte identical. The manifest/ZIP provenance still differs. The source compare from `2a0b1c4` to `ad2ebc4` contains only `BRANCH-REGISTER.md` and `PROJECT-STATUS.md`, with no product-source changes. The pinned `softprops/action-gh-release` action defaults `overwrite_files` to true, so a successful tag publish is configured to replace the existing assets; this has not yet happened/been verified. The current Release ZIPs themselves have also been structurally inspected: all CRC checks pass, required files are present/non-empty, and paths are safe. FFmpeg has 39 DLLs matching its manifest, 42 x64 PE files, an 11,182-member clean corresponding-source archive with a successful reverse patch dry-run, 21 MSYS2 package entries and 32 non-empty runtime license files; shared-only/GPL-disabled configure materials and LGPL notice are present. This evidence applies to the currently published master-built ZIPs, not the tag-built v0.1.1 candidate. After the tag run finishes, re-check all three final assets and manifests.
+4. **Declined — independent external legal review.** The user declined retaining an independent reviewer. Issue [#10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) is closed as not planned for that request; no independent legal opinion is claimed. The original vorbis.acm copyright and distribution declaration is now documented in the repository and will be included in the next three-package build.
+5. **Release follow-up.** v0.1.1 is already published as a prerelease and must be replaced with the corrected packages after CI and artifact inspection. Keep the current release intact until replacement artifacts are verified; then perform the replacement and confirm the final tag target, asset list, and SHA-256 digests.
 
 ## Evidence and operating records
 
 - [Branch register](BRANCH-REGISTER.md)
 - [Release design](RELEASE-DESIGN.md)
-- [Release checklist](RELEASING.md)
-- [CI operations](ffmpeg/CI-OPERATIONS.md)
+- [Release checklist](../../RELEASING.md)
+- [CI operations](CI-OPERATIONS.md)
 - [Integration tracker / task discussion](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
 - [Independent legal review](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)
+- [Original vorbis.acm copyright and distribution declaration](../legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md)
+- [Documentation synchronization PR #19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) — open; docs-only diff, awaiting review
 
 Historical decision records below are retained as audit evidence. Where they conflict with this top-level handoff, this current section controls.
 
 ---
 
 # Alpha 5 release decision and live handoff — 2026-12-26
+
+> Historical Alpha 5 decision record. The later v0.1.1 three-product preview is now published; use the latest live handoff at the top of this file for current release status.
+
 
 **Release target: Alpha 5 (v0.1.0-alpha.5).** The user explicitly identifies the current release candidate as Alpha 5 because multiple previous near-release attempts were withdrawn. Do not relabel this candidate Alpha 3 or Alpha 4. This is a release-readiness checkpoint, not authorization to tag, merge, or publish.
 
@@ -88,7 +199,7 @@ Seeking works for Mode 3 and above in the tested cases; player-specific differen
 4. Verify the tag is still unused and finalize release notes/known limitations. Create/publish only after the release gates and explicit approval.
 
 ## Working agreement for every continuation
-At the start of each session, read `README.md`, this file, `AGENTS.md`, `RELEASING.md`, `RELEASE-DESIGN.md`, `BRANCH-REGISTER.md`, current branch HEAD, open issues (especially #2 and #10), and latest relevant Actions runs. Treat this section as the current decision record; older entries below are chronological evidence and may be superseded. At the end of each work session, update this file and affected issue(s) with verified commit/run IDs, decisions, blockers, and next actions. Never rely on chat history alone.
+At the start of each session, read `../../README.md`, this file, `../../AGENTS.md`, `../../RELEASING.md`, `RELEASE-DESIGN.md`, `BRANCH-REGISTER.md`, current branch HEAD, open issues (especially #2 and #10), and latest relevant Actions runs. Treat this section as the current decision record; older entries below are chronological evidence and may be superseded. At the end of each work session, update this file and affected issue(s) with verified commit/run IDs, decisions, blockers, and next actions. Never rely on chat history alone.
 
 ---
 # Latest validation completed — 2026-12-25
@@ -253,7 +364,7 @@ At the start of each session, read `README.md`, this file, `AGENTS.md`, `RELEASI
 - Commit [95d90fdd32b1dd6d6f43c593c401af15a645acc7](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/95d90fdd32b1dd6d6f43c593c401af15a645acc7) removes `--disable-everything` and the hand-maintained component allowlist from the Windows product configure command. It keeps LGPL policy exclusions (`--disable-gpl --disable-nonfree`), shared DLL linking, FFmpeg tools, SDL2/DirectShow integration, and explicit OVCM encoder/decoder enablement. NASM is installed so normal x86 assembly optimizations are not disabled.
 - The Linux runtime workflow retains its small component set strictly as a focused CI test profile; a comment now explicitly separates it from the distributable product build.
 - The package now records a generated `FFmpeg-FEATURES.txt` inventory, declares the upstream-default feature profile in its manifest, and smoke-tests representative H.264 decode, AAC encode, MP4 mux, Matroska demux, scale/aresample filters, network protocols, and OVCM registration. The release ZIP validator rejects `--disable-everything` in the product recipe/log and checks the feature inventory.
-- `ffmpeg/README.md` now documents the distinction between the minimal Linux test profile and the full-default Windows product profile. Optional external-library integrations remain dependent on build-environment availability; GPL/nonfree components remain excluded by explicit distribution policy.
+- `ffmpeg/../../README.md` now documents the distinction between the minimal Linux test profile and the full-default Windows product profile. Optional external-library integrations remain dependent on build-environment availability; GPL/nonfree components remain excluded by explicit distribution policy.
 - The preceding WAV seek regression CI run [51760846368](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51760846368) completed successfully, including the all-six-tag WAV seek matrix. Coordinated run [51760846287](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51760846287) has MFT/CLI and source verification passed; the FFmpeg package build and upstream FATE build were still in progress at last inspection. These runs predate commit 95d90fd and do not validate the new full-default product build.
 - Follow-up commit [74b60fe36e489e144927ef0a6ed079fcf1dfbf00](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/74b60fe36e489e144927ef0a6ed079fcf1dfbf00) adds a dedicated six-tag WAV stream-copy workflow at [run 51761587273](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51761587273). It tests both `-c copy` and `-c:a copy`, automatic and explicit tag propagation, byte-identical Ogg-page payloads, unchanged WAVEFORMATEX/extradata, and byte-identical decoded PCM. The job is running; do not claim copy works until it passes.
 - No merge, tag, publication, or branch operation was performed. The new full-default product build must pass its Windows package smoke, dependency/license staging, FATE, DirectShow, and release-assembly checks before this change is accepted.
@@ -272,7 +383,7 @@ At the start of each session, read `README.md`, this file, `AGENTS.md`, `RELEASI
 1. Restore and validate the full upstream FFmpeg default feature profile in the distributable Windows package ([issue #14](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/14)); latest implementation commit 95d90fd, CI pending.
 2. Diagnose and support OVCM WAV stream copy with `-c:a copy` ([issue #13](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/13)).
 3. Obtain qualified LGPL 2.1 compliance/legal review before public distribution. Issue #10 remains open pending this review.
-4. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
+4. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance on real Windows hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
 5. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval.
 
 ---
@@ -290,7 +401,7 @@ This section is authoritative; older historical statements below are retained on
 - Validation after the direct fixes: Windows package [51736896227](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736896227) reached the generated-tag AVI matrix but its 3-minute step timeout fired during OVCM 0x6770 AVI 1-second seek; the legacy fixture 5s/9s comparisons passed, and all six DirectShow fixtures were uploaded as artifact 17829746594. This is a test-time-budget failure, not a seek-content assertion failure. Raised that step timeout from 3 to 10 minutes in commit `9a3a389e3f4d70b176d880ffb12d980d720f1781`; Windows package job in [51738671143](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671143) passed, including the full portable package smoke/seek checks. Its separate six-tag DirectShow job is still running. Coordinated release [51736911496](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911496) passed FFmpeg and MFT/CLI package jobs but was cancelled when the timeout update triggered a fresh run. Replacement coordinated run [51738671089](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671089) has passed source verification, FFmpeg package, and MFT/CLI package; upstream FATE and DirectShow package tests are still running. Post-PR-#7 master run [51740016246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51740016246) is also running; source verification and MFT/CLI passed, while FFmpeg package/FATE are in progress. Targeted DirectShow run [51740016279](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51740016279) has passed fixture detection and is running the full matrix. DirectShow targeted [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843) succeeded: v9 github-script fixture discovery passed, all six fixtures were downloaded/validated, and the full matrix passed 13/13 (7/7 seek/graph tests plus 6/6 moving-picture A/V sync tests). Each A/V case captured 300 changing full-playback frames and 125–126 changing segment-stop frames; start delta was 0 and maximum segment-stop end delta was 643,084 ticks (64.31 ms), within the 800,000-tick (80 ms) tolerance. Segment-stop PCM matched the full-decode baseline byte-for-byte for all six tags. Do not mark the remaining jobs complete until they finish.
 - Master CI evidence: coordinated release [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all package jobs, FATE and assembly. Separate Windows package [51727479233](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479233) failed because the seek reference was only 1.894 seconds; separate DirectShow targeted run [51727479255](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479255) then lacked the fixture artifact. The direct 15-second correction is intended to fix this; CI confirmation is pending.
 - Manual ZIP inspection of artifacts from run 51727479305 confirms all three archives are present, their manifests agree on source commit `0b477e03ceb5d6e000172b4ded9e1c564f374a99` and Windows x64, and project/codec/BaseClasses/runtime license files are present. Release blocker: the release workflow uses static FFmpeg linking (no `--enable-shared`, no `libav*.dll` in the ZIP). The test-only artifact includes the full FFmpeg source archive, but the release ZIP does not. FFmpeg's official LGPL checklist recommends dynamic linking and exact corresponding source; LGPL 2.1 §6(a) also permits a complete source/relink path, subject to the required materials. Issue #10 now tracks a shared-DLL prototype. Initial prototype commit `1baf202ebe2e9334fa70e61f692363bf32d145d9` enables `--enable-shared --disable-static` in the Windows test-package workflow and stages generated FFmpeg DLLs with runtime dependency collection; CI [51740432605](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51740432605) is queued. Do not copy the prototype to the release workflow until the Windows package test proves the DLL dependency and OVCM bridge linkage work.
-- No release tag, publication, branch deletion, workflow-run deletion, or artifact deletion was performed. Branch lifecycle policy is now mandatory in [AGENTS.md](AGENTS.md), with the live inventory and handoff recorded in [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
+- No release tag, publication, branch deletion, workflow-run deletion, or artifact deletion was performed. Branch lifecycle policy is now mandatory in [../../AGENTS.md](../../AGENTS.md), with the live inventory and handoff recorded in [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
 
 ### Branch disposition (see [BRANCH-REGISTER.md](BRANCH-REGISTER.md) for lifecycle evidence and deletion criteria)
 - Keep: `master` (canonical), `ffmpeg-integration` (active), `ffmpeg-v0.1.0-20261225` (frozen feature snapshot), `archive/master-legacy`, and `directshow-v0.1.0-20261224` (historical snapshots).
@@ -301,7 +412,7 @@ This section is authoritative; older historical statements below are retained on
 ### Active task queue (refreshed 2026-12-25)
 1. Coordinated run 51751475464 and all three package ZIPs passed CI and initial manual content inspection; remaining review is configure-log/build correspondence and compatibility review.
 2. Obtain appropriate LGPL 2.1 compliance/legal review before public distribution; CI evidence is not a legal opinion.
-3. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance using real hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
+3. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance using real hardware; see [WINDOWS-LIVE-PLAYBACK-TEST.md](../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md).
 6. Retain standalone DirectShow evidence [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843) (7/7 graph and 6/6 A/V tests passed) and Windows package evidence [51738671143](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671143) (package build/smoke passed); confirm coordinated DirectShow packaging in 51750675674.
 7. [x] Finish Dependabot PR #7; merged to master at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. [x] Finish malformed/truncated decoder coverage; Issue #11 is closed.
 8. No branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval. Update this snapshot and issue #2 after each meaningful result.
@@ -313,7 +424,7 @@ Active work branch: `ffmpeg-integration`
 Canonical release branch: `master`
 Historical snapshots: `archive/master-legacy`, `directshow-v0.1.0-20261224`
 
-This file is the current cross-component handoff. Older chronological notes from earlier snapshots were removed from this top-level status and should not be used as current state. Detailed technical experiment history remains in [FFmpeg integration status](ffmpeg/INTEGRATION-STATUS.md).
+This file is the current cross-component handoff. Older chronological notes from earlier snapshots were removed from this top-level status and should not be used as current state. Detailed technical experiment history remains in [FFmpeg integration status](../../ffmpeg/INTEGRATION-STATUS.md).
 
 ## Objective
 
@@ -437,7 +548,7 @@ The historical progression describes project work sequence, not guaranteed linea
 
 Created `integration/ffmpeg-release` from canonical `master` at `0fa7db8b4130f08a027c62153fe4accf47672f5e`. The reconciliation commit `10867fa05e6cfd3931aed95b729f9d17c91b2a14` has that master SHA as its sole parent and contains the feature-tree integration. This keeps all master-only commits in ancestry while making the PR a single reviewable integration commit rather than presenting the entire divergent feature history as hundreds of PR commits. The complete feature history remains on `ffmpeg-integration` for the later date-versioned snapshot.
 
-Draft PR [#6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) is open against `master` and currently reports mergeable. The master-only removal of `src/vorbisacm/vorbisacm.suo` is preserved; the master version of `ffmpeg/CI-OPERATIONS.md` is also retained rather than overwritten by the feature-side version. No commit has been added to `master`, `archive/master-legacy`, or `directshow-v0.1.0-20261224`.
+Draft PR [#6](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/6) is open against `master` and currently reports mergeable. The master-only removal of `src/vorbisacm/vorbisacm.suo` is preserved; the master version of `CI-OPERATIONS.md` is also retained rather than overwritten by the feature-side version. No commit has been added to `master`, `archive/master-legacy`, or `directshow-v0.1.0-20261224`.
 
 Push triggers for the release, MFT, DirectShow targeted, FFmpeg Linux runtime, FFmpeg patch-check, FFmpeg Windows package, and FFmpeg FATE workflows were added on the integration branch. Current PR head: `2251689d482ff3a201ba6b051fb030806908357e`. The PR validation matrix is queued: coordinated package pipeline [51675319515](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319515), Linux runtime [51675319462](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319462), patch check [51675319491](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319491), and FATE [51675319440](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51675319440). The coordinated release job includes all three package jobs, FATE, exact ZIP validation, and per-runtime-DLL license attribution. The standalone FATE fetch-step syntax failure has been corrected and the PR FATE workflow now covers bridge changes.
 
@@ -469,7 +580,7 @@ A package-license audit found that the DirectShow filter statically incorporates
 2. If the source archive staging succeeds, inspect the generated FFmpeg ZIP: corresponding-source archive integrity and contents, exact pinned upstream source plus OVCM patch, configure recipe/log, executable and DLL import closure, manifest inventory, and license text for every bundled runtime DLL. Inspect all three release ZIPs and compare source commit/version/architecture metadata.
 3. If the assembly validator or manual inspection exposes gaps, strengthen the validator and packaging workflow, then rerun the coordinated pipeline. Do not close Issue #10 until all package evidence is checked.
 4. Complete appropriate LGPL 2.1 compliance/legal review before any public distribution; engineering CI is not a legal opinion.
-5. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance using real hardware. Procedure: [WINDOWS-LIVE-PLAYBACK-TEST.md](ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md). Hosted CI dummy audio is not hardware acceptance.
+5. Complete physical Windows speaker/backend, live network-input, and DirectShow capture acceptance using real hardware. Procedure: [WINDOWS-LIVE-PLAYBACK-TEST.md](../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md). Hosted CI dummy audio is not hardware acceptance.
 6. Retain the passing six-tag DirectShow graph/A/V evidence from run [51736911843](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51736911843) and Windows package evidence from [51738671143](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51738671143); confirm the coordinated DirectShow package job on 51750675674 separately.
 7. Issue #11 malformed/truncated decoder regression coverage is complete and closed.
 8. No further branch creation/deletion, PR, merge to master, tag, or release publication without explicit approval. Update this snapshot and issue #2 after each meaningful validation result.
@@ -503,7 +614,7 @@ Run [51795996577](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-mo
 
 FFmpeg artifact details: 39 top-level DLLs exactly match the manifest; all 42 EXE/DLL PE import tables resolve to package DLLs or Windows system/API-set DLLs. The 21 unique MSYS2 runtime packages have at least one non-empty license file each (33 license files total), and the runtime inventory records 24 DLL/package mappings. The corresponding-source archive contains 11,182 members, no `.git`, unsafe paths, or compiled EXE/DLL/object/library/PDB files; all three OVCM source files are present and the exact patch passes reverse dry-run. Configure recipe/log both confirm shared-only linking and GPL/nonfree disabled. The LGPL 2.1 text, notice, source attribution, patch, recipe, and build log are included. MFT/CLI and DirectShow ZIP contents and license materials are present.
 
-The hardware acceptance procedure now includes a result-record template, per-backend/network/capture pass criteria, and evidence-handling guidance in [WINDOWS-LIVE-PLAYBACK-TEST.md](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/blob/ffmpeg-integration/ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md), commit [debbc30](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/debbc307dc95e57e67410d85fc5d2e05df9730c2).
+The hardware acceptance procedure now includes a result-record template, per-backend/network/capture pass criteria, and evidence-handling guidance in [WINDOWS-LIVE-PLAYBACK-TEST.md](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/blob/ffmpeg-integration/../../ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md), commit [debbc30](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/debbc307dc95e57e67410d85fc5d2e05df9730c2).
 
 Remaining blockers: independent LGPL/compliance review and actual Windows hardware/network/capture acceptance. CI and artifact checks are complete for this candidate, but do not substitute for those external gates. No master update, tag, release publication, or branch cleanup was performed.
 
@@ -525,8 +636,8 @@ The hardware acceptance record was added in commit [debbc30](https://github.com/
 ## Alpha 5 release-material preparation — 2026-12-26
 
 - Added `workflow_dispatch` to the coordinated release workflow on `ffmpeg-integration` (commit `8d7f214d34f8ef1cb4e807fa4985e3efae942b3c`). It runs the same three-package/FATE/assembly gates; publication remains tag-only. No fresh workflow run is visible for the commit, and the available connector has no dispatch action.
-- Corrected the operator command in `RELEASING.md` from the stale Alpha 3 tag to `v0.1.0-alpha.5` (commit `81d2aa8c8125b145619de92b5082e03b9d786199`).
-- Prepared `RELEASE-NOTES-alpha.5.md` with the three ZIP names, supported scope, user-confirmed host checks, explicit Alpha 5 deferrals, player-specific seeking limitation, and licensing caveat. Linked it from the README. These are draft release notes, not evidence of publication or legal approval.
+- Corrected the operator command in `../../RELEASING.md` from the stale Alpha 3 tag to `v0.1.0-alpha.5` (commit `81d2aa8c8125b145619de92b5082e03b9d786199`).
+- Prepared `../releases/v0.1.0-alpha.5.md` with the three ZIP names, supported scope, user-confirmed host checks, explicit Alpha 5 deferrals, player-specific seeking limitation, and licensing caveat. Linked it from the README. These are draft release notes, not evidence of publication or legal approval.
 - Rechecked open PRs: none. The intended tag was not found at the prior check; it must be checked again immediately before any tag operation.
 - Latest coordinated validation remains `51795996577` for source `11dc910183c06b6549437b52fa73774e4ed7d2b8`. No fresh candidate CI run or candidate ZIPs have been produced in this continuation.
 - External independent LGPL 2.1 / bundled-dependency review remains outstanding in issue #10. No legal conclusion is asserted.
@@ -534,7 +645,7 @@ The hardware acceptance record was added in commit [debbc30](https://github.com/
 
 ## Post-validation source-delta audit — 2026-12-26
 
-- Compared the last fully inspected coordinated build source `11dc910183c06b6549437b52fa73774e4ed7d2b8` with the current work branch. There are 21 later commits, but the changed paths are limited to `.github/workflows/release.yml` (two added lines for `workflow_dispatch`) and documentation (`AGENTS.md`, `LOCAL-TEST-COMMANDS.md`, `PROJECT-STATUS.md`, `README.md`, `RELEASE-DESIGN.md`, `RELEASE-NOTES-alpha.5.md`, `RELEASING.md`, and the Windows hardware acceptance record). No product source, package staging script, FFmpeg patch, or test implementation changed after `11dc910`.
+- Compared the last fully inspected coordinated build source `11dc910183c06b6549437b52fa73774e4ed7d2b8` with the current work branch. There are 21 later commits, but the changed paths are limited to `.github/workflows/release.yml` (two added lines for `workflow_dispatch`) and documentation (`../../AGENTS.md`, `LOCAL-TEST-COMMANDS.md`, `PROJECT-STATUS.md`, `../../README.md`, `RELEASE-DESIGN.md`, `../releases/v0.1.0-alpha.5.md`, `../../RELEASING.md`, and the Windows hardware acceptance record). No product source, package staging script, FFmpeg patch, or test implementation changed after `11dc910`.
 - The coordinated run `51795996577` therefore remains applicable to the current product implementation and package-building logic. It is not an exact-current-commit artifact: its manifests identify `11dc910`, so it cannot be represented as a build from the eventual release tag commit. A tag-triggered run on the approved `master` candidate is still required for exact commit provenance.
 - Release materials are now drafted and the operator's tag command is corrected to Alpha 5. The remaining substantive gates are master promotion under the explicit branch policy, exact tag-triggered three-package CI/ZIP inspection, and independent LGPL/dependency review.
 
