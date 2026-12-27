@@ -22,4 +22,4 @@ This directory contains superseded snapshots and detailed evidence that should n
 - When an old result is superseded, explain the difference in the current design/status document and link here.
 - Preserve exact run IDs, commit SHAs, dates, and original context where they explain a decision.
 - If an archive contains an old next action, treat it as historical unless it is re-confirmed in the current project hand-off.
-- Historical release-note drafts are not evidence of publication; use the GitHub Releases page as the publication record.
+- Do not archive unpublished or superseded release-note drafts; retain only published/current release documentation and historical evidence with continuing audit value.
