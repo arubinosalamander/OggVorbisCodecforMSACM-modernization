@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current hand-off — 2026-12-28
 
-- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `d8abba155d21bca838232e8bf1ce8c28423cd9e2`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check (2026-12-28).
+- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `9409abc6894bbd42f90c086fbab24ee640e519d7`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check (2026-12-28).
 - **Published baseline:** `v0.1.1` remains the published prerelease on `master`, with the three product ZIP assets. No tag, Release, asset, or branch operation is part of the current hand-off.
 - **Completed product scope:** PR #19 promoted the MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1 integration. Do not reopen those integration tasks or treat the legacy ACM driver as a released product. The deferred manual player comparison remains non-blocking.
 - **FFmpeg component state:** [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) records PR #19 as merged and no longer lists its completed validation as a pending action. Historical run IDs there apply only to the exact commits they tested.
