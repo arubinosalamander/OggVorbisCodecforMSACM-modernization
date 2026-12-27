@@ -126,7 +126,7 @@ void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
       long bins=BITTRACK_DIVISOR*ci->passlimit[ci->coupling_passes-1];
       
       if(maxpackets<=0 || maxpackets>INT_MAX ||
-         bins<=0 || bins>INT_MAX ||
+         bins<=0 || bins>INT_MAX/2 ||
          (size_t)maxpackets>(size_t)-1/(size_t)bins ||
          (size_t)maxpackets*(size_t)bins>
            (size_t)-1/sizeof(*bm->queue_binned) ||
@@ -580,6 +580,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 
 	  stackctr--;
 	}
+	if(stackctr>bins-2)return(-1);
 	stackctr++;
 	bm->minmax_posstack[stackctr]=bm->minmax_posstack[bm->minmax_stackptr];
 	bm->minmax_limitstack[stackctr]=limit;
