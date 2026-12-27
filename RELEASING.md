@@ -32,17 +32,15 @@ Keep the packages separate. They have different host dependencies, installation 
 Backup target is limited to `master`. Before and after promoting a release candidate from `development` to `master`, preserve the relevant `master` tip according to the rules below. **Backup creation is never automatic.** The operator must first review the proposed exact branch names and base SHAs and give an explicit GO for creating those backup refs. Until that GO is given, stop before branch creation; this procedure is not standing or implied authorization for an assistant, script, or workflow to create them.
 
 1. **Pre-merge backup of `master` (conditional).**
-   - Compare the current `master` tip against the previous post-merge backup (the most recent `(main-change-deliverable)-release-version-yyyymmdd` or, where that snapshot is effectively the prior `master` state, the corresponding `archive/master-yyyymmdd`).
+   - Compare the current `master` tip against the latest post-merge backup recorded in [BRANCH-REGISTER.md](docs/project/BRANCH-REGISTER.md). For the next comparison only, `archive/master-20261227` is the operator-designated effective baseline despite the one-commit difference; this is not a general exception for one-commit differences.
    - Ignore pure merge-commit differences that do not change the tree. If the trees are identical (or the only difference is a history-preserving merge commit), treat them as effectively the same and **do not** create a pre-merge backup.
    - If the trees differ, after the operator's explicit GO for this specific backup, create an immutable archive branch named `archive/master-yyyymmdd`, based on the exact current `master` HEAD.
    - This preserves any urgent or direct changes that were applied to `master` since the previous post-merge snapshot.
-2. **Post-merge backup of `master` (mandatory).**
-   - After the merge, after the operator's explicit GO for this specific backup, create an immutable backup branch named `(main-change-deliverable)-release-version-yyyymmdd`, based on the exact post-merge `master` HEAD.
-   - Example: `ffmpeg-v0.1.1-20261228`.
-   - This always preserves the development result that was just merged into `master`.
-3. **Merge `development` into `master`.**
+2. **Merge `development` into `master`.**
    - Use the approved, history-preserving merge procedure. Do not force-push or reset either branch.
-   - Perform the post-merge backup only after this merge succeeds.
+3. **Post-merge backup of `master` (mandatory).**
+   - After the merge succeeds, obtain the operator's explicit GO for the exact ref and create an immutable backup named `<main-product>-<release-version>-yyyymmdd` from the exact post-merge `master` HEAD (e.g. `ffmpeg-v0.1.1-20261228`).
+   - Update the latest pre-merge and post-merge pointers in [BRANCH-REGISTER.md](docs/project/BRANCH-REGISTER.md) after verifying the refs. If the pre-merge backup was skipped, retain the previous pre-merge pointer.
 4. **Verify the resulting commit identity.**
    - Confirm the merge commit has the expected pre-merge `master` and `development` parents.
    - Confirm the post-merge backup resolves to the exact post-merge `master` SHA.
@@ -125,8 +123,8 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
 通常の協調リリースでは、**PR検証後にタグを作成し、タグ起点のワークフローを唯一のリリース検証・ビルド実行とする**。同一ソースについて、タグ実行前に `workflow_dispatch` で全体ワークフローを事前実行してはならない。PRで必要な変更検証が完了しているのに手動全体実行を追加すると、Windows 3製品ビルドとFFmpeg FATEを重複実行するだけで、タグ実行の代替にもならない。
 
 1. `development` で開発し、`master` 向けPRの必須チェックを通す。失敗があればマージ前に修正する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
-2. 上記「Mandatory pre-/post-merge backup and promotion procedure」に従う。Marge前Backupは前回のMarge後Backupとツリー比較し、実質同一なら省略する。Marge後Backupはマージ後に必ず作成する。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
-3. `master` のマージ結果、親コミット、マージした `development` tip とのツリー一致、およびPRチェック成功を確認する。Marge後Backupがマージ後の `master` を指していることも確認する。次のバージョンタグが未使用であることも確認する。
+2. 上記「Mandatory pre-/post-merge backup and promotion procedure」に従う。Merge前Backupは前回のMerge後Backupとツリー比較し、実質同一なら省略する。Merge後Backupはマージ後に必ず作成する。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
+3. `master` のマージ結果、親コミット、マージした `development` tip とのツリー一致、およびPRチェック成功を確認する。Merge後Backupがマージ後の `master` を指していることも確認する。次のバージョンタグが未使用であることも確認する。
 4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使う。ワークフローのRelease名設定もこの正規タイトルと一致させる。
 5. 検証済みの `master` コミットに注釈付きタグを作成してpushする。このタグpushが唯一のリリース実行トリガーとなる。
 6. タグ起点の1回の実行で、ソース確認、MFT/CLI・DirectShow・FFmpegの3パッケージビルド、FFmpeg FATE、3 ZIPの完全性検証、Draft Releaseへの3 ZIP添付を行う。完了まで待つ。ブランチpushや手動実行のCI artifactをRelease assetとして流用・手動添付しない。
