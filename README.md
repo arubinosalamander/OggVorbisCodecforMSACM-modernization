@@ -20,7 +20,8 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 - [Local test command reference](docs/project/LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
 - [Cross-component seeking design](docs/development/SEEKING-DESIGN.md) — WAV/AVI, ACM, DirectShow, and FFmpeg seeking boundaries.
-- [User-facing changelog](CHANGELOG.md) — changes by release.\n- [Development history archive](docs/development/history/README.md) — superseded evidence and explicitly historical records; not current operating guidance.
+- [User-facing changelog](CHANGELOG.md) — changes by release.
+- [Development history archive](docs/development/history/README.md) — superseded evidence and explicitly historical records; not current operating guidance.
 
 ## Current integration handoff
 
