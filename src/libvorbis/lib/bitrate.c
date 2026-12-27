@@ -497,7 +497,9 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	bitrate=(double)bitsum/bm->minmax_sampleacc*vi->rate;
 
 	/* trace the limit backward, stop when we see a lower limit */
-	newstack=bm->minmax_stackptr-1;
+	if(bm->minmax_stackptr<0 || bm->minmax_stackptr>bins)
+	  return(-1);
+	newstack=(int)bm->minmax_stackptr-1;
 	while(newstack>=0){
 	  if(bm->minmax_limitstack[newstack]<limit)break;
 	  newstack--;
@@ -505,8 +507,6 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	
 	/* update bit counter with new limit and replace any stack
            limits that have been replaced by our new lower limit */
-	if(bm->minmax_stackptr<0 || bm->minmax_stackptr>bins)
-	  return(-1);
 	stackctr=(int)bm->minmax_stackptr;
 	while(stackctr>newstack){
 	  bm->minmax_acctotal-=
