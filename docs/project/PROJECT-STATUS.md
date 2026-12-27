@@ -6,11 +6,11 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current hand-off — documentation state, 2026-12-28
 
 - Purpose of this hand-off: make the repository's current navigation and continuation points explicit. This is a documentation-only checkpoint, not a product release qualification.
-- Working branch: `development`; current HEAD after the documentation update is `adbe6da0c73995a6408300ea7af460456f23c7f7`. The preceding documentation commit is its parent. There are no open pull requests at the time of this check.
+- Working branch: `development`. The branch was at `adbe6da0c73995a6408300ea7af460456f23c7f7` immediately before this hand-off update; this update advances HEAD. Resolve the exact current HEAD from the live `development` ref before starting the next task. There are no open pull requests at the time of this check.
 - Release baseline: `master` remains at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; the published `v0.1.1` Release remains a prerelease with the three product ZIP assets. No release or promotion operation is part of this hand-off.
 - FFmpeg component hand-off: [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) now records that PR #19 was merged and removes the obsolete instruction to finish PR #19 validation. Its historical run IDs remain attached to the commits they tested.
 - Current phase ownership: [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains the phase-level continuation tracker. Select and scope the next implementation/maintenance task there before beginning product work; do not infer a new product task from this documentation-only commit.
-- CI evidence for this documentation commit: no push-triggered workflow run was returned for HEAD `adbe6da0c73995a6408300ea7af460456f23c7f7`. Do not attribute older workflow results to this commit. Recheck the live Actions page when a task requiring validation is selected.
+- CI evidence: no push-triggered workflow run was returned for the preceding documentation HEAD `adbe6da0c73995a6408300ea7af460456f23c7f7`. This hand-off commit is documentation-only; do not attribute older workflow results to it. Recheck the live Actions page when a task requiring validation is selected.
 - Next actions: (1) use [docs/README.md](../README.md) and [docs/development/README.md](../development/README.md) to identify the canonical owner before editing a document; (2) choose the next scoped task from Issue #21; (3) update this hand-off only when verified repository state or the selected task changes.
 
 
