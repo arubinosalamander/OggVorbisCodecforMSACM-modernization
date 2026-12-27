@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 ## Current hand-off — 2026-12-28
 
-- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `bf297bd2f07d1fb13f9a53541b910f598ac68261`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check.
+- **Repository state:** routine work is on `development`; live HEAD before this status-file update was `60b300c943a733912f62864d5ccd92ed2fc4f4a3`. `master` remains `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The live branch inventory matches [BRANCH-REGISTER.md](BRANCH-REGISTER.md): `development`, `master`, and seven retained archive/snapshot branches. No open pull requests were returned by GitHub at this check.
 - **Published baseline:** `v0.1.1` remains the published prerelease on `master`, with the three product ZIP assets. No tag, Release, asset, or branch operation is part of the current hand-off.
 - **Completed product scope:** PR #19 promoted the MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1 integration. Do not reopen those integration tasks or treat the legacy ACM driver as a released product. The deferred manual player comparison remains non-blocking.
 - **FFmpeg component state:** [ffmpeg/INTEGRATION-STATUS.md](../../ffmpeg/INTEGRATION-STATUS.md) records PR #19 as merged and no longer lists its completed validation as a pending action. Historical run IDs there apply only to the exact commits they tested.
@@ -50,7 +50,7 @@ The user's authorization must cover the specific side effect. Permission for one
 - CodeQL run [52082899390](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52082899390) completed successfully for the preceding source commit; all three analysis jobs and the deduplicated issue-automation job succeeded, and all three SARIF artifacts were uploaded. The latest source commit is `7c1bfc922a6c2fd34f1aaf7316e1b684ab1101f6`; its CodeQL run [52083404107](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52083404107) is in progress. The VQ utilities are \`EXTRA_PROGRAMS\` in \`src/libvorbis/vq/Makefile.am\`, not part of the default library build; dedicated compilation/runtime validation has not yet been run. Do not describe the changes as validated fixes until those checks pass.
 - Next action: review the latest CodeQL result, then obtain supported compilation and runtime/regression evidence for the VQ utilities and shared codec. Do not modify \`master\` or blanket-change DSP floating-point precision.
 
-## Current integration and release target
+## Promoted integration and release baseline
 
 - PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) was merged into `master` on 2026-12-27. The release-source candidate is master commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
 - `master` is the release/entry-point branch. `development` is the canonical work branch. The live `development` HEAD includes subsequent documentation updates; always fetch the current ref rather than assuming its SHA from the promotion record.
@@ -60,7 +60,7 @@ The user's authorization must cover the specific side effect. Permission for one
 - Routine implementation, maintenance, CI, and documentation work continues on `development`. Branch creation/deletion must follow the branch register and explicit operator approval.
 - Master qualification run [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) completed successfully against `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`: source verification, test-data validation, MFT/CLI, DirectShow, FFmpeg package, and release assembly passed. **FFmpeg FATE was skipped** because this was a normal master push; no release publication occurred. The run's CI artifacts are not final release assets and their manifests use `version: master`.
 - [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The three assets are `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`.
-- The workflow currently runs FATE only for tag refs or explicit `workflow_dispatch`; a normal master push skips FATE. Its publish job is tag-only. The approved release path must qualify the intended master source without falsely claiming that the old tag SHA produced the binaries.
+- Tag run [52052764127](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52052764127) targeted the v0.1.1 source commit and passed source verification, FFmpeg FATE, all three package jobs, and release assembly. The release-validator and publish jobs were skipped; GitHub currently shows the prerelease and its three uploaded ZIP assets. A normal master push skips FATE; future releases must use the approved tag qualification path and verify source identity.
 
 ## DirectShow two-variant status
 
@@ -88,7 +88,7 @@ Historical product-validation baseline head: `5fcc84a92770364cc883ab409e2b0d0ab0
 | Experimental tone validator | [51982171579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171579): passed. |
 | ACM seek experiment | [51982171605](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51982171605): failed; isolated and non-gating, not part of PR #19 acceptance. |
 
-These results cover the product-validation cycle, not a release publication. The status-record update itself is documentation-only; check the new head's CI separately.
+These results cover the product-validation cycle, not a release publication. These records are historical evidence for their listed SHAs; the current documentation HEAD must be checked separately.
 
 ## Historical product validation records (source SHAs shown; not current-head claims)
 
