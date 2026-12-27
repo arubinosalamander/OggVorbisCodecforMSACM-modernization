@@ -28,6 +28,27 @@ Every coordinated release must attach all three assets, built from the exact sam
 
 Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures under `test-data/wav/` and `test-data/avi/`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
 
+## Mandatory pre-merge backup and promotion procedure
+
+Before promoting a release candidate from `development` to `master`, preserve **both branch tips independently**. These backups are mandatory; an existing release snapshot is not a substitute unless it is verified to represent the exact required pre-operation tip and is explicitly designated for this release.
+
+1. **Back up `master` before merging.**
+   - Create an immutable archive branch named `archives/master-yyyymmdd`, based on the exact current `master` HEAD.
+   - This backup is mandatory even when `master` is expected to equal the previous development snapshot. Important or urgent changes may have been applied to both branches, so `master` may no longer represent that snapshot.
+2. **Back up `development` before merging.**
+   - Create an immutable backup branch named `(main-change-deliverable)-release-version-yyyymmdd`, based on the exact current `development` HEAD.
+   - `development` is the only routine development branch. Every development-stage result must therefore be preserved before it is merged into `master`.
+3. **Merge `development` into `master`.**
+   - Use the approved, history-preserving merge procedure. Do not force-push or reset either branch.
+4. **Verify the resulting commit identity.**
+   - Confirm that `master`, `development`, and the development backup branch all resolve to the same commit after the merge.
+   - The master backup is intentionally the pre-merge master state and is not expected to match these three refs.
+   - If the three post-merge refs do not match, stop. Inspect the merge result and branch histories, identify the cause, and resolve the discrepancy before proceeding.
+5. **Release from the verified `master` commit.**
+   - Confirm the exact `master` commit and follow the qualification, packaging, tag, and publication steps below. Do not build or publish from the backup branch or an unverified development tip.
+
+Branch creation is still subject to the repository's branch-register process: record each planned branch before creating it, and obtain the user's explicit authorization for the actual branch-creation operation. This documented procedure defines the required sequence; it is not by itself authorization for an assistant or automation to create branches. Record each created branch's actual starting SHA and retain the backups unchanged as archive evidence.
+
 ## Release gates
 
 Before creating a release tag:
