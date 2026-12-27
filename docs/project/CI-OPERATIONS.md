@@ -20,7 +20,8 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/tone-validator-self-test.yml` | Validator self-test on relevant PRs, `master` pushes, and manual dispatch; no duplicate `development` push run |
 | `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
 | `.github/workflows/actions-history-audit.yml` | Manual-only, read-only workflow-run/artifact retention audit |
-| `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |\n| `.github/workflows/codeql.yml` | Advanced CodeQL analysis on pushes and pull requests targeting `development`; uploads analysis to Code Scanning and saves each language's post-processed SARIF as a 30-day Actions Artifact |
+| `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
+| `.github/workflows/codeql.yml` | Advanced CodeQL analysis on pushes and pull requests targeting `development`; uploads analysis to Code Scanning and saves each language's post-processed SARIF as a 30-day Actions Artifact |
 
 ## Validation scope
 
