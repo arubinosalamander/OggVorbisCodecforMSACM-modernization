@@ -130,7 +130,8 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
    - `vorbis-directshow-x64.zip`
    - `vorbis-ffmpeg-x64.zip`
    各ZIPのmanifestが同一のタグ・source commit・Windows x64を示すことも確認する。
-8. 最終的なGitHubの「Publish release」は操作者が実行する。アシスタントや自動化は、操作者の明示的な指示なしに公開しない。
+8. `CHANGELOG.md` を確認し、対象バージョンの変更点・互換性・制限事項をRelease本文と照合する。未記載のユーザー向け変更を反映し、公開日・prerelease状態・タグ・assetsを実際のReleaseに合わせる。Releaseのやり直し・差し替え時も必ず再確認し、公開後に実際の状態と一致することを確認する。
+9. 最終的なGitHubの「Publish release」は操作者が実行する。アシスタントや自動化は、操作者の明示的な指示なしに公開しない。
 
 ### workflow_dispatchを使ってよい場合
 
