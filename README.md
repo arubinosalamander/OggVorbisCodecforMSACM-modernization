@@ -4,6 +4,8 @@ This repository preserves the original Windows Audio Compression Manager (ACM) V
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
 
+Windows x64 release packages are published as assets of GitHub Releases. Download the latest published version from [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
+
 ## Repository startup
 
 When opening this repository, read [Project status and hand-off](docs/project/PROJECT-STATUS.md), [Working agreement](AGENTS.md), [Documentation index](docs/README.md), and [Development document map](docs/development/README.md). Confirm the live refs and Actions status. **Do all routine work on `development`; `master` is the release/entry-point branch.** Do not start work on the legacy `ffmpeg-integration` branch.
@@ -12,7 +14,7 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 
 - [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.
 - [Project status and next actions](docs/project/PROJECT-STATUS.md) — current cross-component status and validation evidence.
-- [Branch register](docs/project/BRANCH-REGISTER.md) — branch purpose, successor, retention/deletion policy, and verified handoff.
+- [Branch register](docs/project/BRANCH-REGISTER.md) — current live branches and their purposes.
 - [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
@@ -23,7 +25,7 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 
 ## Current integration handoff
 
-The active development and cross-component validation work is on `development`. `master` is the release/entry-point branch and carries these startup instructions. The preserved snapshot refs include `archive/master-20261227`, `archive/master-20261226`, `archive/master-legacy`, `ffmpeg-v0.1.1-20261227`, `ffmpeg-v0.1.1-20261226`, `ffmpeg-v0.1.0-20261225`, and `directshow-v0.1.0-20261224`; consult the branch register for current SHAs and dispositions. `ffmpeg-integration` is a legacy branch name and is not used for new work.
+The active development and cross-component validation work is on `development`. `master` is the release/entry-point branch and carries these startup instructions. The current branch inventory is maintained in the [branch register](docs/project/BRANCH-REGISTER.md). `ffmpeg-integration` is a legacy branch name and is not used for new work.
 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Master integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2)
@@ -36,10 +38,6 @@ The `mf-transform/` project provides:
 - `vorbis_mf.dll` — synchronous Media Foundation Transform for the six legacy Vorbis WAVE formats.
 - `vorbis.exe` — command-line encoder/decoder.
 - `interop_wav.exe` — compatibility name for the verification CLI.
-
-### Download
-
-**Release status (2026-12-27):** No published release is currently being advertised by this repository documentation. GitHub currently shows a draft `v0.1.1` Release with the title `OggVorbisCodecforMSACM-Modernization — v0.1.1` and no attached assets. The only tag observed is `v0.1.1`, which still points to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`, not the current master candidate `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Do not download or describe CI artifacts as published release packages. Check [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases) for the operator-managed draft/publication state.
 
 ### Quick CLI examples
 
