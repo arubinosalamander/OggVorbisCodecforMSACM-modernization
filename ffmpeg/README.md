@@ -31,7 +31,7 @@ rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
 subtract the initial Ogg granule origin again: doing so can shift Mode 2
 timestamps negative and trim the first samples on seek to zero. AVI preserves packet PTS/DTS so FFmpeg can apply demuxer seek offsets. Earlier
 FFmpeg matrices exercised AVI VBR index seeks with bounded preroll, but the
-latest Windows n9.1 package run did not emit audio after a five-second AVI seek.
+A Windows n9.1 package test observed no audio after a five-second AVI seek.
 Until that platform discrepancy is resolved, the FFmpeg package gate checks AVI
 header metadata and full decode only; DirectShow graph tests are the current
 Windows AVI random-seek authority. WAV/Wave64 random-seek coverage remains in
