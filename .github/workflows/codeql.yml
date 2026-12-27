@@ -92,13 +92,13 @@ jobs:
             'src/libvorbis/lib/floor1.c',
             'src/libvorbis/lib/vorbisenc.c'
           ]);
-          const managedFiles = new Set([
-            'src/libvorbis/lib/sharedbook.c',
-            'src/libvorbis/vq/latticepare.c',
-            'src/libvorbis/vq/residuesplit.c',
-            'src/libvorbis/vq/run.c',
-            'src/libvorbis/lib/bitrate.c'
-          ]);
+          const managedIssueByFile = {
+            'src/libvorbis/lib/sharedbook.c': 22,
+            'src/libvorbis/vq/latticepare.c': 23,
+            'src/libvorbis/vq/residuesplit.c': 24,
+            'src/libvorbis/vq/run.c': 25,
+            'src/libvorbis/lib/bitrate.c': 26
+          };
           const { data: alerts } = await github.rest.codeScanning.listAlertsForRepo({
             owner, repo, ref, state: 'open', per_page: 100
           });
@@ -114,8 +114,6 @@ jobs:
             // Known accepted/deferred findings stay in Code Scanning and are
             // tracked together in #28. Never create alert-specific issues for them.
             if (accepted.has(path) && rule === 'cpp/integer-multiplication-cast-to-long') continue;
-            // Five manually scoped remediation issues are the durable groups.
-            if (managedFiles.has(path)) continue;
             if (!byFile.has(path)) byFile.set(path, []);
             byFile.get(path).push({ alert, rule, line: instance.location?.start_line || 0 });
           }
