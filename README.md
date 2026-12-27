@@ -39,9 +39,7 @@ The `mf-transform/` project provides:
 
 ### Download
 
-**Latest published preview:** [v0.1.1 — OVCM-M Windows x64 Three-Product Preview](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1). It contains three independent Windows x64 packages: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1 integration. This is a prerelease preview; review its release notes and known limitations before deployment.
-
-**All releases:** [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases). The older `v0.1.0-alpha.2` release contains only the MFT/CLI and DirectShow ZIPs and remains unchanged.
+**Release status (2026-12-27):** No published release is currently being advertised by this repository documentation. GitHub currently shows a draft `v0.1.1` Release with the title `OggVorbisCodecforMSACM-Modernization — v0.1.1` and no attached assets. The only tag observed is `v0.1.1`, which still points to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`, not the current master candidate `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Do not download or describe CI artifacts as published release packages. Check [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases) for the operator-managed draft/publication state.
 
 ### Quick CLI examples
 
