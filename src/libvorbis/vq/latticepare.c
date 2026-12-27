@@ -644,6 +644,9 @@ int main(int argc,char *argv[]){
   write_codebook(out,basename,b->c);
 
   fprintf(stderr,"\r                                        \nDone.\n");
+  free(pointlist);
+  pointlist=NULL;
+  point_capacity=0;
   return(0);
 }
 
