@@ -104,3 +104,27 @@ The GitHub Release title is a separate, standardized field; it is not the releas
 `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
 
 The Git tag remains the bare version string (for example, `v0.1.1`). The Release title uses the canonical project name, an em dash, and that same version. For the current v0.1.1 release, use `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
+
+## Normative release execution: one tag run, no duplicate preflight
+
+For an ordinary coordinated release, the tag-triggered workflow is the **single authoritative release qualification and packaging run**. Required PR checks validate the changes before promotion. After those checks pass and the approved change is merged to `master`, do not run the full `workflow_dispatch` pipeline as an additional pre-release test against the same source. That duplicates the three Windows package builds and FFmpeg FATE, consumes CI time, and does not replace the tag run because only the tag run publishes the version-stamped packages to the draft Release.
+
+The required sequence is:
+
+1. Complete development on `development`; open the promotion PR to `master`; pass its required checks. Fix failures before merge. Do not add a manual full-pipeline run merely as routine release ceremony.
+2. Execute the mandatory pre-merge backup and reviewed, history-preserving promotion procedure in `RELEASING.md`. Each backup ref requires the operator's explicit approval before creation.
+3. Verify the resulting `master` merge commit, expected parents, tree equality with the approved development backup, and successful PR checks. Verify that the next version tag is unused.
+4. Prepare the Draft Release with canonical title `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`, bare tag `vX.Y.Z`, and body from `.github/RELEASE_TEMPLATE.md`. The `softprops/action-gh-release` name input must use the same canonical title, not a tag-only or “three-product preview” title.
+5. Create and push one annotated version tag on the verified `master` commit. This push starts the release workflow.
+6. Let that one tag run perform source verification, all three Windows x64 package builds, FFmpeg FATE, exact three-ZIP assembly/package validation, and attachment of the three ZIPs to the existing Draft Release. Do not manually attach branch/manual-run CI artifacts. Wait for all required jobs and asset attachment to finish.
+7. Verify the tag target, successful FATE/package/assembly/publication jobs, canonical Draft title/body/prerelease state, and exactly these three assets: `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`. Confirm their manifests identify the same tag version, source commit, and Windows x64 architecture.
+8. The human operator performs the final GitHub Publish release action. Automation and assistants prepare and verify the draft; they do not publish it without the operator's explicit instruction.
+
+### Permitted manual dispatches
+
+A manual `workflow_dispatch` is reserved for a concrete operational need that PR checks and the tag run do not cover, such as the explicitly requested canonical test-data refresh or targeted diagnosis of a workflow change before release. It is not a mandatory pre-release qualification stage. A manual run's artifacts are diagnostic/previews, not final Release assets. If used for diagnosis, document the reason and do not repeat already successful full builds without a specific need.
+
+### Failure handling and duplicate-work avoidance
+
+If the tag run fails, identify the exact failed job and step from its logs. Fix the cause on `development`, promote through the reviewed backup/PR procedure, and use a new unused version tag for the corrected candidate. Never treat a green manual run against another ref as qualification of the tagged commit, and never silently retarget a tag. If all package jobs passed and only draft metadata needs correction, correct and verify the draft without rebuilding unchanged packages. Rerun only failed work when safe and supported; do not start a second unrelated full pipeline.
+
