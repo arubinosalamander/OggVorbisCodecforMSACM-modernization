@@ -24,7 +24,9 @@ The user's authorization must cover the specific side effect. Permission for one
 - [Issue #21 — Next phase](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) is the active phase-level tracker. It carries forward ACM modernization/design and unresolved seek feasibility, security/dependency maintenance, and separately approved feature proposals.
 - The existing MFT/CLI, DirectShow, FFmpeg 9.1 baseline and v0.1.1 prerelease are not reopened. The declined manual WMP matrix remains deferred and is not a required action.
 - Security maintenance is now scoped by CodeQL findings: five file-specific investigation/remediation issues [#22–#26](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/22) cover `sharedbook.c`, `latticepare.c`, `residuesplit.c`, `run.c`, and `bitrate.c`. Accepted/deferred findings are consolidated in [Issue #28](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/28).
-- Next action: work through the five CodeQL issues individually on `development`; do not modify `master` or blanket-change DSP floating-point precision.
+- The five file-specific issues remain open and now contain investigation progress. Preliminary defensive changes for all five files are on `development` at source commit `b61e149159e51b886623450d66a3a07c11db22e0`; duplicate automation issues #29–#33 were closed as duplicates of #25, #23, #24, #22, and #26 respectively.
+- Latest CodeQL run for that source commit: [52081424570](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52081424570), still in progress at hand-off. The VQ utilities are `EXTRA_PROGRAMS` in `src/libvorbis/vq/Makefile.am`, not part of the default library build; dedicated compilation/runtime validation has not yet been run. Do not describe the changes as validated fixes until those checks pass.
+- Next action: complete CodeQL review, then arrange a supported build/test of the VQ utilities and shared codec; do not modify `master` or blanket-change DSP floating-point precision.
 
 ## Current integration and release target
 
