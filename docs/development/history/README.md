@@ -13,7 +13,7 @@ This directory contains superseded snapshots and detailed evidence that should n
 | `BRANCH-REGISTER-HISTORY-2026-12-26.md` | Prior branch cleanup candidates and hand-off diary | [Branch register](../../project/BRANCH-REGISTER.md) |
 | `RELEASE-DESIGN-ARCHIVE-2026-12-26.md` | Superseded release architecture and dated audit notes | [Release design](../../project/RELEASE-DESIGN.md) |
 | `ISSUE-2-BODY-ARCHIVE-2026-12-26.md` | Previous append-only integration tracker body | [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) |
-| `ISSUE-10-LICENSE-REVIEW-ARCHIVE-2026-12-26.md` | Original external LGPL/dependency review request and technical checklist | [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) |
+| `ISSUE-10-LICENSE-REVIEW-ARCHIVE-2026-12-26.md` | Original external LGPL/dependency review request and technical checklist | [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) |\n| `V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md` | Unpublished Alpha 5 release proposal; historical scope and deferred-acceptance record, not published release notes | [Current release procedure](../../../RELEASING.md) and [release design](../../project/RELEASE-DESIGN.md) |
 
 ## Archive rules
 
@@ -22,4 +22,4 @@ This directory contains superseded snapshots and detailed evidence that should n
 - When an old result is superseded, explain the difference in the current design/status document and link here.
 - Preserve exact run IDs, commit SHAs, dates, and original context where they explain a decision.
 - If an archive contains an old next action, treat it as historical unless it is re-confirmed in the current project hand-off.
-- Do not archive unpublished or superseded release-note drafts; retain only published/current release documentation and historical evidence with continuing audit value.
+- Historical release proposals/drafts may be retained when they preserve material scope or decision context. Label them clearly as unpublished/historical and never treat them as current release notes or hand-off instructions.
