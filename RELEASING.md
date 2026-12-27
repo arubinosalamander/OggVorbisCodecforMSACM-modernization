@@ -27,6 +27,21 @@ Every coordinated release must attach all three assets, built from the exact sam
 
 Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures under `test-data/wav/` and `test-data/avi/`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
 
+## Release-note preparation (before candidate validation)
+
+During routine development, keep [`docs/development/CHMEMO.md`](docs/development/CHMEMO.md) updated with user-visible changes, compatibility effects, and known limitations. CHMEMO is the working memo; `CHANGELOG.md` is the version-by-version record.
+
+Before candidate validation and before opening the promotion PR:
+
+1. Review the current CHMEMO entries and remove stale or non-user-facing notes.
+2. Transfer the complete user-relevant summary into a versioned candidate section in `CHANGELOG.md`. Mark it as a release candidate; do not claim that the release is published or that assets are attached.
+3. Ensure the commit being validated contains this CHANGELOG entry. A successful run against an earlier SHA does not validate a later CHANGELOG-bearing commit.
+4. If pre-merge validation fails, postpone the merge. Fix the cause on `development`, update CHMEMO, revise the candidate CHANGELOG entry from CHMEMO, and rerun the applicable checks against the new commit. Keep CHMEMO; do not reset it on a failed attempt.
+
+After successful tag-run validation and operator publication, compare the final GitHub Release state with CHANGELOG (version, date, prerelease status, tag, notes, and actual assets). Only after that reconciliation, clear the completed CHMEMO entries while retaining its headings for the next development cycle.
+
+If the tag-triggered run fails after promotion, retain CHMEMO and the candidate notes. Fix on `development`, update both documents, and follow the normal reviewed PR/promotion and new-unused-tag recovery procedure. Never move or reuse the failed candidate tag.
+
 ## Mandatory pre-/post-merge backup and promotion procedure
 
 Backup target is limited to `master`. Before and after promoting a release candidate from `development` to `master`, preserve the relevant `master` tip according to the rules below. **Backup creation is never automatic.** The operator must first review the proposed exact branch names and base SHAs and give an explicit GO for creating those backup refs. Until that GO is given, stop before branch creation; this procedure is not standing or implied authorization for an assistant, script, or workflow to create them.
@@ -100,7 +115,7 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
 
 通常の協調リリースでは、**PR検証後にタグを作成し、タグ起点のワークフローを唯一のリリース検証・ビルド実行とする**。同一ソースについて、タグ実行前に `workflow_dispatch` で全体ワークフローを事前実行してはならない。PRで必要な変更検証が完了しているのに手動全体実行を追加すると、Windows 3製品ビルドとFFmpeg FATEを重複実行するだけで、タグ実行の代替にもならない。
 
-1. `development` で開発し、`master` 向けPRの必須チェックを通す。失敗があればマージ前に修正する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
+1. 開発中は `docs/development/CHMEMO.md` にユーザー向け変更を随時記録する。候補検証と昇格PR作成の前に、CHMEMOから内容を整理して `CHANGELOG.md` のバージョン付き候補項目へ反映し、その変更を含むコミットで必須PRチェックを通す。失敗時はマージせず、developmentで修正してCHMEMOとCHANGELOGを更新し、新しいSHAで再検証する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
 2. 上記「Mandatory pre-/post-merge backup and promotion procedure」に従う。Merge前Backupは前回のMerge後Backupとツリー比較し、実質同一なら省略する。Merge後Backupはマージ後に必ず作成する。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
 3. `master` のマージ結果、親コミット、マージした `development` tip とのツリー一致、およびPRチェック成功を確認する。Merge後Backupがマージ後の `master` を指していることも確認する。次のバージョンタグが未使用であることも確認する。
 4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使う。ワークフローのRelease名設定もこの正規タイトルと一致させる。
@@ -111,7 +126,7 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
    - `vorbis-directshow-x64.zip`
    - `vorbis-ffmpeg-x64.zip`
    各ZIPのmanifestが同一のタグ・source commit・Windows x64を示すことも確認する。
-8. `CHANGELOG.md` を確認し、対象バージョンの変更点・互換性・制限事項をRelease本文と照合する。未記載のユーザー向け変更を反映し、公開日・prerelease状態・タグ・assetsを実際のReleaseに合わせる。Releaseのやり直し・差し替え時も必ず再確認し、公開後に実際の状態と一致することを確認する。
+8. `CHANGELOG.md` の候補項目を実際のReleaseと照合し、公開日・prerelease状態・タグ・assetsを確定した事実に合わせる。これは初回作成ではなく公開後の最終照合である。Releaseのやり直し・差し替え時も再確認する。
 9. 最終的なGitHubの「Publish release」は操作者が実行する。アシスタントや自動化は、操作者の明示的な指示なしに公開しない。
 
 ### workflow_dispatchを使ってよい場合
