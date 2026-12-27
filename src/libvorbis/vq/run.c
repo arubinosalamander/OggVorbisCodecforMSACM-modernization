@@ -160,6 +160,10 @@ int main(int argc,char *argv[]){
 	  exit(1);
 	}
 	while(line){
+	  if(lines==LONG_MAX){
+	    fprintf(stderr,"Input row count exceeds supported range\n");
+	    exit(1);
+	  }
 	  lines++;
 	  for(j=0;j<cols;j++)
 	    if(get_line_value(in,vec+j)){
@@ -215,7 +219,7 @@ int main(int argc,char *argv[]){
       }
       while(line){
 	if(lines==LONG_MAX){
-	  fprintf(stderr,"Input row count exceeds supported range\\n");
+	  fprintf(stderr,"Input row count exceeds supported range\n");
 	  exit(1);
 	}
 	lines++;
