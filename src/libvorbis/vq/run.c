@@ -209,6 +209,10 @@ int main(int argc,char *argv[]){
       }
       
       line=setup_line(stdin);
+      if(!line){
+        fprintf(stderr,"Standard input contains no data\n");
+        exit(1);
+      }
       /* count cols before we start reading */
       {
 	char *temp=line;
