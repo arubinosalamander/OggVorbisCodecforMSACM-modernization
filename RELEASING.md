@@ -110,7 +110,7 @@ Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.githu
 
 ## Historical scope decision
 
-The earlier Alpha 5 scope discussion is retained in the unpublished draft `docs/releases/v0.1.0-alpha.5.md`. It is not the current release target. Current deferred acceptance items are listed in the versioning section above.
+The earlier Alpha 5 scope discussion is retained as an unpublished historical archive at [`docs/development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md`](docs/development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md). It is not a published release note or the current release target. Current deferred acceptance items are listed in the versioning section above.
 
 ## Release title convention
 
