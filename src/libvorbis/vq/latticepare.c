@@ -69,10 +69,17 @@ static float _dist(int el,float *a, float *b){
 
 static float *pointlist;
 static long points=0;
+static long point_capacity=0;
 
 void add_vector(codebook *b,float *vec,long n){
   int dim=b->dim,i,j;
-  int step=n/dim;
+  int step;
+  if(dim<=0 || n<0 || n%dim ||
+     points<0 || points>point_capacity-n){
+    fprintf(stderr,"Input vector exceeds the allocated point list\n");
+    exit(1);
+  }
+  step=n/dim;
   for(i=0;i<step;i++){
     for(j=i;j<n;j+=step){
       pointlist[points++]=vec[j];
@@ -233,7 +240,8 @@ int main(int argc,char *argv[]){
 		while(*temp==' ')temp++;
 	      }
 	    }
-	    if(cols<=0 || (size_t)cols>((size_t)-1)/sizeof(*vec)){
+	    if(cols<dim || cols%dim ||
+	       (size_t)cols>((size_t)-1)/sizeof(*vec)){
 	      fprintf(stderr,"Invalid or oversized column count in data file %s\n",name);
 	      exit(1);
 	    }
@@ -280,6 +288,7 @@ int main(int argc,char *argv[]){
 		fprintf(stderr,"Out of memory allocating point list\n");
 		exit(1);
 	      }
+	      point_capacity=(long)data_count;
 	    }
 	    
 	    rewind(in);
