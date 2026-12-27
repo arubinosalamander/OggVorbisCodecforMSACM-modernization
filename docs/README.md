@@ -40,11 +40,11 @@ Original ACM distribution documents and installer metadata belong in `legacy/`. 
 
 ## Release notes
 
-Current, maintained version-specific release notes belong in `docs/releases/` when the project requires a repository copy. Do not retain unpublished or superseded release-note drafts. The GitHub Release page is the publication record; keep any maintained repository release-note file aligned with the published page and package set.
+Current, maintained version-specific release notes belong in `docs/releases/` when the project requires a repository copy. A superseded release proposal or unpublished draft may be retained under `docs/development/history/` when it has continuing historical value or records a prior scope/acceptance decision; label it explicitly as historical and unpublished. Such an archive is not a current release note, publication record, or active release instruction. The GitHub Release page is the publication record; keep maintained current release-note files aligned with the published page and package set.
 
 ## Development history
 
-`docs/development/history/` stores only useful superseded status snapshots and detailed experiment/CI evidence needed to explain decisions or prevent repeated work. It is not a holding area for obsolete drafts or superseded guidance. It is audit evidence, not current operating guidance. Never append new hand-offs there; update the canonical status/design document and retain only evidence with continuing audit value.
+`docs/development/history/` stores useful superseded status snapshots, detailed experiment/CI evidence, and explicitly historical release proposals/drafts that explain prior decisions or scope. It is not a holding area for superseded operating guidance. Archived material is audit evidence, not current operating guidance; keep it out of the current hand-off and active release instructions. Never append new hand-offs there; update the canonical status/design document and retain only evidence with continuing audit value.
 
 ## Release package documentation
 
