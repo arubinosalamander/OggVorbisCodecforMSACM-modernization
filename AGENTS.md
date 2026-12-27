@@ -8,6 +8,23 @@
 5. At session end, commit the updated status and task evidence on `development`. Promote documentation/CI or product changes to `master` only through a reviewed, history-preserving PR after checking the diff and applicable validation gates.
 
 ## Scope and changes
+
+## Prohibited actions — mandatory hand-off rules
+
+These restrictions apply to the assistant and any automation acting on the repository. They are hard prohibitions unless the user explicitly authorizes the specific operation. A task request, a commit, a release goal, or a procedure documented below is not implied authorization.
+
+- **No unsolicited branch creation.** Never create a branch, worktree, backup ref, tag, or other Git ref on the assistant's initiative. Routine work stays on the existing `development` branch. A separate branch is allowed only after explicit user approval naming the exact ref and its purpose/scope/base.
+- **No unsolicited pull-request creation.** Never open, draft, recreate, or convert work into a PR unless the user explicitly asks for that PR. Do not create a PR merely because changes might eventually be promoted, because a workflow expects one, or because it seems cleaner or safer. Do not bundle unrelated or unfinished work into a PR.
+- **No unauthorized PR changes.** Do not merge, close, reopen, retarget, mark ready/draft, update, or otherwise alter an existing PR unless the user explicitly requests that exact action.
+- **No unsolicited branch/ref mutation.** Do not push commits to a branch other than the authorized working branch, move or force-update refs, delete branches/tags, or rewrite history without explicit approval for the exact operation.
+- **No unsolicited Issues or review activity.** Do not create, edit, close, assign, label, comment on, or review Issues/PRs unless specifically requested.
+- **No unsolicited workflow or CI operations.** Do not dispatch, cancel, rerun, enable, disable, or modify workflows merely as a precaution or convenience. Run only the validation required by the requested task and documented policy.
+- **No unauthorized release operations.** Do not create, retarget, delete, publish, or change the draft/prerelease state of Releases or tags without explicit authorization. The user retains final Release publication unless they explicitly delegate it.
+- **No invented process or scope expansion.** Do not add recovery workflows, extra branches, PRs, preflight runs, approval stages, checklists, or other procedural steps that the user did not request and the canonical documents do not require. Do not turn a narrow task into a broader cleanup/refactor.
+- **Stop when authorization is missing.** If the requested result appears to require a prohibited operation, do not perform it and do not silently substitute another process. Explain the exact blocker and ask one concise question only when a decision is necessary.
+
+Before any GitHub write or operational action, identify the exact target ref/resource and confirm that the user's instruction authorizes that specific action. When uncertain, read and follow this hand-off and `AGENTS.md`; do not infer permission.
+
 - Retain the original ACM codec source and documentation as historical/reference material only; do not maintain it as a release product or add ACM-path release tests. The products being modernized are standalone MFT/CLI, DirectShow, and FFmpeg integration.
 - Prefer small, reviewable changes and regression tests. Do not claim a fix until the relevant tests pass on the affected platform.
 - Keep the committed `test-data/` WAV/AVI corpus immutable during component tests. FFmpeg, Media Foundation/CLI, and DirectShow consume the same checked-in inputs unchanged; DirectShow must not depend on FFmpeg build artifacts. Any AVI authoring or compatibility preparation belongs only in the explicit corpus-maintenance procedure before validation and commit.
