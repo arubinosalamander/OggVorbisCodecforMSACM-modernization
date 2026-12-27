@@ -1,6 +1,13 @@
 name: "CodeQL Advanced"
 
 on:
+  push:
+    branches: [ "development" ]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE*"
+      - "NOTICE*"
   pull_request:
     branches: [ "development" ]
     paths-ignore:
