@@ -131,3 +131,11 @@ Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.githu
 ## Historical scope decision
 
 The earlier Alpha 5 scope discussion is retained in the unpublished draft `docs/releases/v0.1.0-alpha.5.md`. It is not the current release target. Current deferred acceptance items are listed in the versioning section above.
+
+## Release title convention
+
+Use the following title format for every coordinated GitHub Release:
+
+`OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
+
+For the current release, the exact title is `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The Git tag remains the bare version (`v0.1.1`); the title includes the project name, an em dash separator, and the same version. Keep the release title distinct from the release-notes body, which must follow [the release-page body template](.github/RELEASE_TEMPLATE.md).
