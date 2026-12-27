@@ -60,10 +60,21 @@ Automated tests prove only the exercised behavior. Keep actual-player compatibil
 
 - Routine code, docs, and CI changes occur on `development`.
 - Promote a reviewed release candidate to `master` through a history-preserving PR after applicable validation and explicit approval.
-- Before every release-candidate promotion, create two immutable pre-merge backups: `archives/master-yyyymmdd` from the exact pre-merge `master` HEAD, and `(main-change-deliverable)-release-version-yyyymmdd` from the exact pre-merge `development` HEAD. Both are mandatory because `master` may contain urgent changes not represented by the prior development snapshot, and `development` is the sole routine development branch. After merging, verify that `master`, `development`, and the development backup resolve to the same commit; the master backup intentionally remains at the pre-merge master commit. Stop and investigate any mismatch. Backup creation is never automatic. Before either ref is created, register the exact planned name and base SHA, present both proposed refs to the operator, and obtain an explicit GO for those specific branch creations. Do not create a backup merely because the release process has begun; this design is not authorization to create branches. See [RELEASING.md](../../RELEASING.md) for the operator checklist.
+- Before every release-candidate promotion, create two immutable pre-merge backups: `archive/master-yyyymmdd` from the exact pre-merge `master` HEAD, and `(main-change-deliverable)-release-version-yyyymmdd` from the exact pre-merge `development` HEAD. Both are mandatory because `master` may contain urgent changes not represented by the prior development snapshot, and `development` is the sole routine development branch. After a history-preserving merge, verify the expected merge-parent topology, that the development backup still points to the exact pre-merge development SHA, and that the resulting `master` tree equals the development backup tree. Do not require commit-SHA equality: the merge commit makes `master` one commit ahead even when the resulting tree is identical. The master backup intentionally remains at the pre-merge master commit. Stop and investigate any unexpected tree or parent mismatch. Backup creation is never automatic. Before either ref is created, register the exact planned name and base SHA, present both proposed refs to the operator, and obtain an explicit GO for those specific branch creations. Do not create a backup merely because the release process has begun; this design is not authorization to create branches. See [RELEASING.md](../../RELEASING.md) for the operator checklist.
 - Never force-push or move a published tag. For v0.1.1, replace the three incorrectly-provenanced assets only after exact-tag rebuild, all qualification gates, independent ZIP inspection, and explicit publication approval. Never overwrite assets before replacement artifacts are verified.
 - Versioned snapshot branches are immutable evidence, not work branches.
 - The operator procedure is [RELEASING.md](../../RELEASING.md); current branch lifecycle is [BRANCH-REGISTER.md](BRANCH-REGISTER.md); current validation and blockers are [PROJECT-STATUS.md](PROJECT-STATUS.md).
+
+## History-preserving promotion verification
+
+A normal merge commit creates a new commit on `master`; therefore ref-SHA equality between `master`, `development`, and the development backup is not a valid post-merge invariant. The correct verification is:
+1. Confirm the merge commit's first parent is the recorded pre-merge `master` tip and its second parent is the recorded pre-merge `development` tip (or confirm the exact parent order used by the merge method).
+2. Confirm the development backup remains at the exact pre-merge development SHA.
+3. Compare the resulting `master` tree with the development backup tree. They must be identical when the merge introduces no additional conflict-resolution changes.
+4. Confirm the master backup remains at the exact pre-merge master SHA and is not advanced.
+5. If the trees differ, stop and inspect the merge result; do not “fix” the discrepancy with reset or force-push.
+
+For the 2026-12-27 PR #19 promotion, `master` is merge commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; `development` and `ffmpeg-v0.1.1-20261227` remain at `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`. The merge result has the same tree as the development backup. The exact pre-merge master backup is `archive/master-20261227` at `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`.
 
 ## Release page body template
 
