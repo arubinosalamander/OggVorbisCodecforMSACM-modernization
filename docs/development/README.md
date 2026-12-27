@@ -32,7 +32,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
-| `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs and dated evidence |
+| `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs, dated evidence, and explicitly historical release proposals/drafts |
 | `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.
 | `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
 | `../../SECURITY.md` and `../legal/` | SEC | Vulnerability handling and license/attribution scope |
@@ -59,4 +59,4 @@ Do not add metadata to every short README or user guide. The canonical map above
 
 ## History archive
 
-Files under `history/` are immutable snapshots or preserved logs with continuing audit value; see the [history archive index](history/README.md). Do not use the archive as a holding area for obsolete drafts or superseded guidance. Do not append new status updates to history files. If a historical conclusion remains relevant after being superseded, explain the current conclusion in its owning document and retain only the evidence needed to understand the decision.
+Files under `history/` are immutable snapshots or preserved records with continuing audit value; see the [history archive index](history/README.md). This includes explicitly historical release proposals/drafts when they document prior scope or decisions; label them unpublished/historical and exclude them from current hand-off and release instructions. Do not archive superseded operating guidance or append new status updates to history files. If a historical conclusion remains relevant after being superseded, explain the current conclusion in its owning document and retain only the evidence needed to understand the decision.
