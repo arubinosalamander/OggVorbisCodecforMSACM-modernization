@@ -2,7 +2,7 @@
 
 User-facing changes by version. Internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
 
-## [v0.1.2] — 2026-12-28
+## [v0.1.2] — 2026-12-28 (prerelease)
 
 ### Fixed
 - Media Foundation Transform now completes an empty end-of-stream drain by resetting its codec and timing state, allowing a subsequent stream to start without requiring a separate flush.
