@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 #include <errno.h>
@@ -213,6 +214,10 @@ int main(int argc,char *argv[]){
 	exit(1);
       }
       while(line){
+	if(lines==LONG_MAX){
+	  fprintf(stderr,"Input row count exceeds supported range\\n");
+	  exit(1);
+	}
 	lines++;
 	for(j=0;j<cols;j++)
 	  if(get_line_value(stdin,vec+j)){
