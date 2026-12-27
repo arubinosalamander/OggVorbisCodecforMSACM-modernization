@@ -28,26 +28,32 @@ Every coordinated release must attach all three assets, built from the exact sam
 
 Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures under `test-data/wav/` and `test-data/avi/`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
 
-## Mandatory pre-merge backup and promotion procedure
+## Mandatory pre-/post-merge backup and promotion procedure
 
-Before promoting a release candidate from `development` to `master`, preserve **both branch tips independently**. These backups are mandatory; an existing release snapshot is not a substitute unless it is verified to represent the exact required pre-operation tip and is explicitly designated for this release. **Backup creation is never automatic.** The operator must first review the proposed exact branch names and base SHAs and give an explicit GO for creating those backup refs. Until that GO is given, stop before branch creation; this procedure is not standing or implied authorization for an assistant, script, or workflow to create them.
+Backup target is limited to `master`. Before and after promoting a release candidate from `development` to `master`, preserve the relevant `master` tip according to the rules below. **Backup creation is never automatic.** The operator must first review the proposed exact branch names and base SHAs and give an explicit GO for creating those backup refs. Until that GO is given, stop before branch creation; this procedure is not standing or implied authorization for an assistant, script, or workflow to create them.
 
-1. **Back up `master` before merging.**
-   - After the operator's explicit GO for this specific backup, create an immutable archive branch named `archive/master-yyyymmdd`, based on the exact current `master` HEAD.
-   - This backup is mandatory even when `master` is expected to equal the previous development snapshot. Important or urgent changes may have been applied to both branches, so `master` may no longer represent that snapshot.
-2. **Back up `development` before merging.**
-   - After the operator's explicit GO for this specific backup, create an immutable backup branch named `(main-change-deliverable)-release-version-yyyymmdd`, based on the exact current `development` HEAD.
-   - `development` is the only routine development branch. Every development-stage result must therefore be preserved before it is merged into `master`.
+1. **Pre-merge backup of `master` (conditional).**
+   - Compare the current `master` tip against the previous post-merge backup (the most recent `(main-change-deliverable)-release-version-yyyymmdd` or, where that snapshot is effectively the prior `master` state, the corresponding `archive/master-yyyymmdd`).
+   - Ignore pure merge-commit differences that do not change the tree. If the trees are identical (or the only difference is a history-preserving merge commit), treat them as effectively the same and **do not** create a pre-merge backup.
+   - If the trees differ, after the operator's explicit GO for this specific backup, create an immutable archive branch named `archive/master-yyyymmdd`, based on the exact current `master` HEAD.
+   - This preserves any urgent or direct changes that were applied to `master` since the previous post-merge snapshot.
+2. **Post-merge backup of `master` (mandatory).**
+   - After the merge, after the operator's explicit GO for this specific backup, create an immutable backup branch named `(main-change-deliverable)-release-version-yyyymmdd`, based on the exact post-merge `master` HEAD.
+   - Example: `ffmpeg-v0.1.1-20261228`.
+   - This always preserves the development result that was just merged into `master`.
 3. **Merge `development` into `master`.**
    - Use the approved, history-preserving merge procedure. Do not force-push or reset either branch.
+   - Perform the post-merge backup only after this merge succeeds.
 4. **Verify the resulting commit identity.**
    - Confirm the merge commit has the expected pre-merge `master` and `development` parents.
-   - Confirm the development backup still resolves to the exact pre-merge development SHA.
-   - Confirm the resulting `master` tree equals the development backup tree. Do not require commit-SHA equality: a history-preserving merge makes `master` one merge commit ahead.
-   - The master backup is intentionally the pre-merge master state and is not expected to match the post-merge tree.
+   - Confirm the post-merge backup resolves to the exact post-merge `master` SHA.
+   - Confirm the resulting `master` tree equals the `development` tip that was merged. Do not require commit-SHA equality: a history-preserving merge makes `master` one merge commit ahead of that tip.
+   - If a pre-merge backup was created, confirm it remains at the exact pre-merge `master` SHA and is not advanced.
    - If parent topology or tree equality is unexpected, stop and inspect the merge; do not reset or force-push.
 5. **Release from the verified `master` commit.**
-   - Confirm the exact `master` commit and follow the qualification, packaging, tag, and publication steps below. Do not build or publish from the backup branch or an unverified development tip.
+   - Confirm the exact `master` commit and follow the qualification, packaging, tag, and publication steps below. Do not build or publish from a backup branch or an unverified tip.
+
+This procedure ensures that (a) a pre-merge backup of `master` is created only when `master` has diverged in content from the previous post-merge snapshot, and (b) a post-merge backup is always created, preserving both the pre-merge `master` state (when it differed) and the merged development result.
 
 Branch creation is still subject to the repository's branch-register process: record each planned branch before creating it, present the exact planned refs and base SHAs to the operator, and wait for an explicit GO covering those specific creations. **Do not create either backup automatically or merely because a release procedure has started.** A GO for one operation does not authorize other branch operations. This documented procedure defines the required sequence; it is not by itself authorization for an assistant or automation to create branches. Record each created branch's actual starting SHA and retain the backups unchanged as archive evidence.
 
@@ -120,8 +126,8 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
 通常の協調リリースでは、**PR検証後にタグを作成し、タグ起点のワークフローを唯一のリリース検証・ビルド実行とする**。同一ソースについて、タグ実行前に `workflow_dispatch` で全体ワークフローを事前実行してはならない。PRで必要な変更検証が完了しているのに手動全体実行を追加すると、Windows 3製品ビルドとFFmpeg FATEを重複実行するだけで、タグ実行の代替にもならない。
 
 1. `development` で開発し、`master` 向けPRの必須チェックを通す。失敗があればマージ前に修正する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
-2. 上記「Mandatory pre-merge backup and promotion procedure」に従う。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
-3. `master` のマージ結果、親コミット、開発バックアップとのツリー一致、およびPRチェック成功を確認する。次のバージョンタグが未使用であることも確認する。
+2. 上記「Mandatory pre-/post-merge backup and promotion procedure」に従う。Marge前Backupは前回のMarge後Backupとツリー比較し、実質同一なら省略する。Marge後Backupはマージ後に必ず作成する。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
+3. `master` のマージ結果、親コミット、マージした `development` tip とのツリー一致、およびPRチェック成功を確認する。Marge後Backupがマージ後の `master` を指していることも確認する。次のバージョンタグが未使用であることも確認する。
 4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使う。ワークフローのRelease名設定もこの正規タイトルと一致させる。
 5. 検証済みの `master` コミットに注釈付きタグを作成してpushする。このタグpushが唯一のリリース実行トリガーとなる。
 6. タグ起点の1回の実行で、ソース確認、MFT/CLI・DirectShow・FFmpegの3パッケージビルド、FFmpeg FATE、3 ZIPの完全性検証、Draft Releaseへの3 ZIP添付を行う。完了まで待つ。ブランチpushや手動実行のCI artifactをRelease assetとして流用・手動添付しない。
