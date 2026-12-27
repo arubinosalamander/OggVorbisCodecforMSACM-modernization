@@ -1,6 +1,6 @@
 # Changelog
 
-User-facing changes by release. This file records published behavior and known limitations; internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
+User-facing changes by version. Published releases and unpublished release candidates are labeled explicitly; internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
 
 ## [Unreleased]
 
