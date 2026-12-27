@@ -71,9 +71,17 @@ At merge verification, the `master` merge commit had the same tree as the pre-me
 | `archive/master-20261226` | Backup of the pre-reconciliation master at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Superseded by the reconciled release line; read-only recovery point. | `archive`; retain. |
 | `archive/ffmpeg-integration-20261226` | Backup of the pre-reconciliation development line at `ebb07879ac718839f7767f416419410bac1d939b`. | Superseded by `development`; read-only recovery point. | `archive`; retain. |
 | `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
-| `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `development`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
-| `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate ref created without a prior registry entry; it contained no work distinct from `development`. Last verified HEAD while present: `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | No successor needed; its contents were already present on `development`. | `deleted` (verified absent from GitHub branch search on 2026-12-27). The deletion actor and mechanism are unknown and are not attributed. |
 
+
+## Non-current branch records
+
+The following refs are **not present in the live branch list checked on 2026-12-27**. They are retained here only as lifecycle/history records, not as active or retained branches. Their absence does not establish who deleted them or by what mechanism.
+
+| Branch | Last recorded purpose / HEAD | Current status |
+|---|---|---|
+| `archive/ffmpeg-integration-20261226` | Pre-reconciliation development snapshot; last recorded HEAD `ebb07879ac718839f7767f416419410bac1d939b`. | Absent from the live branch list on 2026-12-27. Last known disposition was archive; current absence and deletion timing/actor are unverified. |
+| `dependabot/github_actions/actions/github-script-9.0.0` | Dependabot update branch for PR #7; PR #7 was merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Absent from the live branch list on 2026-12-27. The dependency update is already present on `development`; deletion timing/actor are not attributed. |
+| `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate of `development`; last recorded HEAD `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | Absent from the live branch list on 2026-12-27. Its content was already present on `development`; deletion timing/actor are not attributed. |
 
 ## Historical ref snapshot — 2026-12-26
 
@@ -95,4 +103,4 @@ This table records the branch inventory before the 2026-12-27 PR #19 promotion. 
 
 2026-12-27 corrective record: the backup ref above was created without the required pre-creation registry entry. GitHub comparison confirmed it was identical to `development` at `a6c7ccc12c3640bee00216f7fa51464074c2d553` (zero ahead/behind commits); no PR targeted it, and no development work was moved to it. A later GitHub branch search verified the ref absent on 2026-12-27. The deletion actor and mechanism are unknown; this record does not attribute the deletion.
 
-Refresh this table whenever a branch is created, deleted, or promoted. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).
+Refresh the tracked-ref table whenever a live branch is created, deleted, or promoted. Keep absent/deleted refs in the non-current or historical records, never mixed into the live inventory. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).
