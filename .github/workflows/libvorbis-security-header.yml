@@ -1,0 +1,44 @@
+name: libvorbis security header regression
+
+on:
+  push:
+    branches: [development, master]
+    paths:
+      - 'src/libvorbis/**'
+      - 'src/libogg/**'
+      - '.github/workflows/libvorbis-security-header.yml'
+  pull_request:
+    branches: [development, master]
+    paths:
+      - 'src/libvorbis/**'
+      - 'src/libogg/**'
+      - '.github/workflows/libvorbis-security-header.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  asan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build and run security_header_oob with AddressSanitizer
+        run: |
+          set -euo pipefail
+          gcc -g -fsanitize=address \
+            -Isrc/libogg/include -Isrc/libvorbis/include -Isrc/libvorbis/lib \
+            src/libogg/src/bitwise.c src/libogg/src/framing.c \
+            src/libvorbis/lib/mdct.c src/libvorbis/lib/smallft.c \
+            src/libvorbis/lib/block.c src/libvorbis/lib/envelope.c \
+            src/libvorbis/lib/window.c src/libvorbis/lib/lsp.c \
+            src/libvorbis/lib/lpc.c src/libvorbis/lib/analysis.c \
+            src/libvorbis/lib/synthesis.c src/libvorbis/lib/psy.c \
+            src/libvorbis/lib/info.c src/libvorbis/lib/time0.c \
+            src/libvorbis/lib/floor1.c src/libvorbis/lib/floor0.c \
+            src/libvorbis/lib/res0.c src/libvorbis/lib/mapping0.c \
+            src/libvorbis/lib/registry.c src/libvorbis/lib/codebook.c \
+            src/libvorbis/lib/sharedbook.c src/libvorbis/lib/bitrate.c \
+            src/libvorbis/lib/vorbisenc.c \
+            src/libvorbis/tests/security_header_oob.c -lm -o security_header_oob
+          ./security_header_oob
