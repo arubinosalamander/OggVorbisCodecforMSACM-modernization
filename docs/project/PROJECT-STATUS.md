@@ -5,7 +5,7 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 ## Current integration target
 
 - Working branch: `development`. Product-validation source baseline: `31c2b61d42166ae24942f120e7faebe01a1b8625`. Comparison from that baseline to the current PR head contains only documentation changes; no product source or canonical fixture changes are present in the follow-up commits.
-- Validated PR #19 head: `5fcc84a92770364cc883ab409e2b0d0ab091241e` (documentation-only follow-up to the product baseline).
+- Product-validation baseline: `5fcc84a92770364cc883ab409e2b0d0ab091241e`. Later commits are CI/operations and documentation changes; revalidate the current head before promotion.
 - Promotion target: PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) into `master`. It is open, unmerged, and GitHub reports it mergeable.
 - Product scope for this promotion: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1.
 - All active development, including both DirectShow variants, remains on `development`. The assistant must not independently create any branch without the user's explicit authorization. A separate branch may be created only when the user explicitly authorizes that branch and its purpose/scope.
@@ -50,15 +50,22 @@ These results cover the product-validation cycle, not a release publication. The
 
 ## CI operations correction
 
+- PR lifecycle policy has now been narrowed: `release.yml` is the only automatic Windows product coordinator on PR updates and runs only affected component package jobs; `ffmpeg-runtime-linux.yml` is the separate Linux runtime PR gate for FFmpeg/shared/corpus changes. Full FFmpeg FATE is skipped on routine PRs and reserved for manual qualification or release tags.
+- Standalone MFT, DirectShow, FFmpeg stream-copy, FFmpeg patch diagnostics, and Actions retention audit workflows are manual-only. Their product/patch coverage is represented in the coordinator where applicable; optional diagnostics are not PR acceptance gates.
+- Removed automatic `development` push triggers from DirectShow targeted, FFmpeg copy, FFmpeg patch check, and Actions retention audit. The PR event is now the single automatic development validation path; master push checks remain where applicable.
+- Removed the legacy commit-subject `[refresh-test-data]` activation path. Canonical corpus regeneration now requires an explicit manual `release.yml` dispatch with `refresh_test_data=true`; PR updates and ordinary pushes cannot trigger corpus commits.
+- This is an operational scope change, not merely a documentation change. The new head's CI must be checked after these workflow edits; no success is claimed before the runs finish.
+
 - ACM seek experiment is manual-only as of `253aadbb3e1f3b7d2bf80589d9dd7c7b701d97e9`; its failed run 51982171605 is historical, not a product gate. WAV parser diagnostic-copy generation is also manual-only; see [CI operations](CI-OPERATIONS.md) for the workflow map.
 - Workflow trigger changes are CI changes, not product source changes. The workflow inventory was reviewed: ACM seek and WAV diagnostic-copy generation are manual-only. FFmpeg Linux runtime, coordinated release validation, docs-check, and tone-validator self-test no longer run on `development` pushes when the same changes are validated by PR; they remain enabled for `master` pushes, PRs to `master`, and manual dispatch where configured. The run-history audit found both `push` and `pull_request` events for release workflow on the same `b4e0186` head, confirming actual duplicate triggering (the push run was cancelled). At `f4b09a55e150a55e0ab6aa0f7d9a47082adbf8af`, docs and tone checks were queued; no completed result was verified. Recheck current PR checks before promotion; earlier runs do not validate the new HEAD.
 
-## Remaining actions on development
+## PR completion gate
 
-1. Product validation completed at `5fcc84a`; see current PR checks above.
-2. Recheck PR #19 head, diff and mergeability after this status update. Documentation-only changes may skip product jobs; retain the validated product-source baseline and verify no product changes.
-3. Check the current CI-only and documentation follow-up head and its checks, then present PR #19 for the user's merge decision. Do not merge autonomously.
-4. Keep ACM experiment repair and player-level WAV investigation deferred; neither blocks PR #19.
+1. Freeze PR #19 to the already validated three-product scope; no additional feature work, ACM experiments, player-specific diagnostics, or unrelated CI changes belong in this promotion.
+2. Require the affected Windows product jobs, FFmpeg Linux runtime when applicable, docs validation, and static analysis to pass on the current head.
+3. Full FFmpeg FATE and standalone diagnostic workflows are not routine PR gates; run them only for explicit qualification or a concrete unresolved risk.
+4. Once the required checks pass, stop changing the PR and request human review. Present the merge decision to the user; do not merge autonomously.
+5. Keep ACM experiment repair and player-level WAV investigation deferred; neither blocks this promotion.
 
 ## Release and legal boundaries
 
