@@ -19,6 +19,8 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#include <limits.h>
+#include <errno.h>
 #include "bookutil.h"
 
 /* does not guard against invalid settings; eg, a subn of 16 and a
