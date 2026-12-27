@@ -235,7 +235,12 @@ int main(int argc,char *argv[]){
 	    {
 	      char *temp=line;
 	      while(*temp==' ')temp++;
-	      for(cols=0;*temp;cols++){
+	      for(cols=0;*temp;){
+            if(cols==INT_MAX){
+              fprintf(stderr,"Input column count exceeds supported range\n");
+              exit(1);
+            }
+            cols++;
 		while(*temp>32)temp++;
 		while(*temp==' ')temp++;
 	      }
