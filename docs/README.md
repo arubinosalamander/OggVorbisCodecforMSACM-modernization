@@ -18,7 +18,10 @@ This directory is the canonical index for project-wide documentation. Component-
 | Release design | `docs/project/RELEASE-DESIGN.md` | Package boundaries, release architecture, gates | Must agree with `RELEASING.md`, release workflow, and package validator. |
 | Local test commands | `docs/project/LOCAL-TEST-COMMANDS.md` | Developer build, CTest, CLI, and manual verification commands | Update when local build/test procedures change. |
 | CI operations | `docs/project/CI-OPERATIONS.md` | Repository-wide CI operation and run policy | Must agree with all active workflows and test-data maintenance procedure. |
-| Development documentation | `docs/development/README.md` | HND/MNG/STS/SCP/CHG/DES/EXP/CI/SEC/USR taxonomy, ownership and archive rules | Keep aligned with canonical documents; avoid duplicate live status. |\n| Cross-component seeking design | `docs/development/SEEKING-DESIGN.md` | Shared ACM/DirectShow/FFmpeg/WAVE Parser seeking constraints and verified boundaries | Update only when implementation or verified behavior changes. |\n| ACM seek experiment | `docs/development/ACM-SEEK-EXPERIMENT.md` | Non-release baseline vs `ACM_STREAMCONVERTF_START` experiment | Keep opt-in and outside product/release gates. |\n| User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | Update for user-visible changes; align with GitHub Releases. |
+| Development documentation | `docs/development/README.md` | HND/MNG/STS/SCP/CHG/DES/EXP/CI/SEC/USR taxonomy, ownership and archive rules | Keep aligned with canonical documents; avoid duplicate live status. |
+| Cross-component seeking design | `docs/development/SEEKING-DESIGN.md` | Shared ACM/DirectShow/FFmpeg/WAVE Parser seeking constraints and verified boundaries | Update only when implementation or verified behavior changes. |
+| ACM seek experiment | `docs/development/ACM-SEEK-EXPERIMENT.md` | Non-release baseline vs `ACM_STREAMCONVERTF_START` experiment | Keep opt-in and outside product/release gates. |
+| User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | Update for user-visible changes; align with GitHub Releases. |
 | License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
 | Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
 
@@ -39,7 +42,11 @@ Original ACM distribution documents and installer metadata belong in `legacy/`. 
 
 Version-specific release notes belong in `docs/releases/`. They are historical records, not current project status. The GitHub Release page is the publication record. When a version has a maintained repository release-note file, keep it aligned with the published page and package set; historical drafts must be labeled as unpublished.
 
-## Development history\n\n`docs/development/history/` stores superseded status snapshots and detailed experiment/CI logs. It is audit evidence, not current operating guidance. Never append new hand-offs there; update the canonical status/design document and link to the archive when necessary.\n\n## Release package documentation
+## Development history
+
+`docs/development/history/` stores superseded status snapshots and detailed experiment/CI logs. It is audit evidence, not current operating guidance. Never append new hand-offs there; update the canonical status/design document and link to the archive when necessary.
+
+## Release package documentation
 
 Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The authoritative package contents are defined by `.github/workflows/release.yml` and checked by `.github/scripts/verify_release_packages.py`.
 
