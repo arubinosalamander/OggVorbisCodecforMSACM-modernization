@@ -1,34 +1,34 @@
-# Ogg Vorbis Codec Modernization — coordinated three-product preview
+# Ogg Vorbis Codec Modernization — 3製品一括プレビュー版
 
-This is a **Windows x64 preview** of three independently installable Ogg Vorbis integrations. The packages are built and qualified as one coordinated release set, but each package targets a different host integration. Install only the package you need.
+本リリースは、個別にインストールできる3種類の Ogg Vorbis 統合機能を提供する **Windows x64 向けプレビュー版** です。3つのパッケージは一つのリリースセットとしてビルド・検証されていますが、それぞれ対象とするホスト環境が異なります。必要なパッケージのみをインストールしてください。
 
-## Downloads
+## ダウンロード
 
-- **`vorbis-mf-transform-x64.zip` — Media Foundation Transform / CLI:** Media Foundation decoder integration and command-line tools. See the package README for prerequisites, installation, and removal.
-- **`vorbis-directshow-x64.zip` — DirectShow:** baseline and ASC_S filters, independently selectable. See the package README for registration, selection, and removal.
-- **`vorbis-ffmpeg-x64.zip` — FFmpeg 9.1:** portable FFmpeg tools with OVCM integration and the required shared runtime. See the package README for usage and runtime details.
+- **`vorbis-mf-transform-x64.zip` — Media Foundation Transform / CLI：** Media Foundation デコーダー統合機能およびコマンドラインツールを収録しています。前提条件、インストール方法、削除方法はパッケージ内の README を参照してください。
+- **`vorbis-directshow-x64.zip` — DirectShow：** baseline フィルターと ASC_S フィルターを収録し、それぞれ個別に選択できます。登録方法、選択方法、削除方法はパッケージ内の README を参照してください。
+- **`vorbis-ffmpeg-x64.zip` — FFmpeg 9.1：** OVCM 統合機能と必要な共有ランタイムを含む、ポータブル版 FFmpeg ツールを収録しています。使用方法とランタイムの詳細はパッケージ内の README を参照してください。
 
-All packages target **Windows x64**. They are separate ZIPs, not a combined installer. Follow the README included in the selected ZIP; do not copy DLLs between packages or register a filter unless you intend to use that DirectShow integration.
+すべてのパッケージは **Windows x64** を対象としています。各パッケージは独立した ZIP ファイルであり、統合インストーラーではありません。選択した ZIP に含まれる README の手順に従ってください。パッケージ間で DLL をコピーしないでください。また、DirectShow 統合機能を使用する場合を除き、フィルターを登録しないでください。
 
-## Supported and validated scope
+## サポート対象および検証済みの範囲
 
-The release contains the three products listed above. The release qualification checks the exact tagged source revision, builds and tests all three packages, runs the configured FFmpeg FATE suite, and verifies that the three ZIPs have matching version/source/architecture metadata and the required package contents.
+本リリースには、上記の3製品が含まれます。リリース適格性の検証では、タグが指す正確なソースリビジョンを確認し、3つすべてのパッケージをビルド・テストしたうえで、設定済みの FFmpeg FATE テストスイートを実行します。また、3つの ZIP ファイルについて、バージョン・ソース・アーキテクチャのメタデータが一致していること、および必須のパッケージ内容が含まれていることを検証します。
 
-Validation results apply only to the tests run for this exact release candidate. They do not imply universal compatibility with every media player, capture device, Windows configuration, or third-party codec environment.
+検証結果が対象とするのは、このリリース候補に対して実際に実行したテストのみです。すべてのメディアプレーヤー、キャプチャデバイス、Windows 環境、サードパーティ製コーデック環境との普遍的な互換性を保証するものではありません。
 
-## Known limitations and deferred acceptance
+## 既知の制限事項および未実施の受け入れ検証
 
-- Physical FFplay speaker/backend playback and live network-input acceptance are not claimed.
-- DirectShow physical capture-device acceptance and universal third-party player compatibility are not claimed.
-- Seeking behavior is host- and container-dependent. FFmpeg AVI random-seek behavior and DirectShow graph seeking are separate paths; consult the package documentation for known boundaries.
-- Unchanged non-plus VBR WAVE headers may cause the Windows WAVE Parser to estimate an incorrect duration. This is a parser/metadata limitation, not a claim that the canonical test corpus was rewritten.
+- FFplay の実スピーカー／音声バックエンドでの再生、およびライブネットワーク入力については、受け入れ検証済みとはしていません。
+- DirectShow の実キャプチャデバイスでの検証、およびすべてのサードパーティ製プレーヤーとの互換性は保証していません。
+- シーク動作はホスト環境およびコンテナ形式に依存します。FFmpeg の AVI ランダムシークと DirectShow グラフのシークは別々の経路です。既知の制約については各パッケージのドキュメントを参照してください。
+- 変更を加えていない non-plus VBR WAVE ヘッダーでは、Windows WAVE Parser が再生時間を誤って推定する場合があります。これはパーサー／メタデータ上の制約であり、正規テストコーパスを書き換えたという意味ではありません。
 
-## Source, attribution, and notices
+## ソース、著作権表示およびライセンス情報
 
-The three packages are produced from the same release tag and source commit. The FFmpeg ZIP includes the corresponding patched FFmpeg 9.1 source, OVCM patch/configuration provenance, and dependency license materials. Each package includes its applicable project, codec, and dependency notices. The historical `vorbis.acm` driver is reference material and is not included as a modernization product.
+3つのパッケージは、同一のリリースタグおよびソースコミットから生成されます。FFmpeg ZIP には、対応するパッチ適用済み FFmpeg 9.1 ソース、OVCM のパッチ／構成情報、および依存コンポーネントのライセンス資料が含まれます。各パッケージには、該当するプロジェクト、コーデック、依存コンポーネントの著作権表示・ライセンス情報が含まれます。旧来の `vorbis.acm` ドライバーは参照資料であり、modernization 製品としては収録していません。
 
-No independent legal opinion or blanket compliance certification is represented by engineering or CI results. Retain and review the license and attribution files included in each package.
+エンジニアリング作業や CI の結果は、独立した法律意見または包括的なライセンス適合証明を意味しません。各パッケージに含まれるライセンスおよび著作権表示のファイルを保持し、内容を確認してください。
 
-## Installation and support boundary
+## インストール方法およびサポート範囲
 
-Extract the selected ZIP and follow its included README. The packages are intended for technically capable Windows x64 users familiar with the corresponding Media Foundation, DirectShow, or FFmpeg host environment. Back up relevant configuration before changing registrations or runtime DLLs.
+選択した ZIP を展開し、同梱の README に従ってください。本パッケージは、Media Foundation、DirectShow、または FFmpeg の各ホスト環境に関する知識を持つ、技術的な操作に習熟した Windows x64 ユーザーを対象としています。フィルター登録やランタイム DLL の変更を行う前に、関連する設定をバックアップしてください。
