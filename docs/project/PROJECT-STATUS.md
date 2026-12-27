@@ -2,6 +2,19 @@
 
 Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-28
 
+
+## Current hand-off — v0.1.2 preparation
+
+- Objective: prepare the next release hand-off only. **Release operations are not authorized yet**: no promotion, tag, Release creation/publication, asset replacement, or release workflow dispatch.
+- Working branch: `development`; observed HEAD before this hand-off update: `7a195355553f47b5e07067a04ad0d1ecb320b1c8` (README-only change after the branch-policy documentation update `80e29c0`). This hand-off commit will advance the branch. Recheck the live HEAD before any later operation.
+- Release branch `master` remains at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`; v0.1.1 remains the published prerelease. No open PRs were returned at this snapshot.
+- Scope for the next release: MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1. The five file-specific maintenance issues remain open; the latest source commit recorded below is `7c1bfc922a6c2fd34f1aaf7316e1b684ab1101f6`. Dedicated VQ utility compilation and runtime/regression evidence is not yet recorded. Do not treat these changes as release-qualified.
+- Existing product qualification evidence below is historical, not proof of the current development HEAD. Manual player comparison remains deferred; ACM experiments are not release gates.
+- Backup procedure: `master` only; use the current [branch register](BRANCH-REGISTER.md) pointers and transition exception. No backup ref is authorized by this hand-off.
+- Next actions when work resumes: (1) verify current development HEAD, open work and applicable CI evidence; (2) establish outstanding compilation/regression evidence and decide release scope; (3) after explicit authorization, follow [RELEASING.md](../../RELEASING.md) for promotion and exact-tag qualification. Publication remains user-owned.
+
+## Prior status and evidence
+
 - Backup policy (2026-12-28): promotion backups cover `master` only. Compare with the latest post-merge backup before promotion; create a pre-merge backup only for content changes, and always create a post-merge backup after promotion, subject to explicit operator GO. Latest pointers and the one-time `archive/master-20261227` effective-baseline exception are maintained in [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
 
 
