@@ -1,8 +1,11 @@
-/* Minimal regression for info.c invalid-type OOB on the error path.
- * Builds against the in-tree libvorbis. Run after `make` in src/libvorbis.
+/* Regression for info.c invalid time-type on the error path.
  *
- * Expected: vorbis_synthesis_headerin returns OV_EBADHEADER and does not
- * crash (previously SEGV/global-buffer-overflow in vorbis_info_clear).
+ * Builds with AddressSanitizer against the in-tree libogg/libvorbis.
+ * On the fixed info.c this returns 0 (prints "ok"). On the pre-fix
+ * info.c (e.g. 1556867) it SEGV/global-buffer-overflows inside
+ * vorbis_info_clear.
+ *
+ * Covers only the time-type path. Floor/residue/map need separate cases.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,62 +13,107 @@
 #include <ogg/ogg.h>
 #include "vorbis/codec.h"
 
-static int fail(const char *msg) {
-  fprintf(stderr, "FAIL: %s\n", msg);
+static int fail(const char *msg, int ret) {
+  fprintf(stderr, "FAIL: %s (ret=%d)\n", msg, ret);
   return 1;
+}
+
+static int feed(vorbis_info *vi, vorbis_comment *vc, oggpack_buffer *opb, int type, int bos) {
+  ogg_packet op;
+  unsigned char *buf;
+  long bytes;
+
+  bytes = oggpack_bytes(opb);
+  buf = (unsigned char *)malloc((size_t)bytes);
+  if (!buf) return -1;
+  memcpy(buf, opb->buffer, (size_t)bytes);
+
+  memset(&op, 0, sizeof(op));
+  op.packet = buf;
+  op.bytes = bytes;
+  op.b_o_s = bos;
+  op.e_o_s = 0;
+  op.granulepos = 0;
+  op.packetno = 0;
+
+  int ret = vorbis_synthesis_headerin(vi, vc, &op);
+  free(buf);
+  return ret;
 }
 
 int main(void) {
   vorbis_info vi;
   vorbis_comment vc;
-  ogg_packet op;
-  unsigned char bad[64];
+  oggpack_buffer opb;
   int ret;
 
   vorbis_info_init(&vi);
   vorbis_comment_init(&vc);
 
-  /* Minimal identification header so rate != 0, then a books packet
-     with an out-of-range time type. */
-  memset(bad, 0, sizeof(bad));
-  /* packtype 0x01, "vorbis", version 0, 1 channel, rate 44100, etc. */
-  bad[0] = 0x01;
-  memcpy(bad + 1, "vorbis", 6);
-  /* channels = 1 at offset 11, rate = 44100 at offset 12 */
-  bad[11] = 1;
-  bad[12] = 0x44; bad[13] = 0xAC; bad[14] = 0; bad[15] = 0; /* 44100 LE */
-  /* blocksizes: 8 and 11 (log2) */
-  bad[28] = (8 << 4) | 11;
-  bad[29] = 1; /* EOP */
+  /* 1. Identification header (type 1, b_o_s=1) */
+  oggpack_writeinit(&opb);
+  oggpack_write(&opb, 1, 8);                 /* packet type */
+  oggpack_write(&opb, 'v', 8);
+  oggpack_write(&opb, 'o', 8);
+  oggpack_write(&opb, 'r', 8);
+  oggpack_write(&opb, 'b', 8);
+  oggpack_write(&opb, 'i', 8);
+  oggpack_write(&opb, 's', 8);
+  oggpack_write(&opb, 0, 32);                /* version */
+  oggpack_write(&opb, 1, 8);                 /* channels */
+  oggpack_write(&opb, 44100, 32);            /* rate */
+  oggpack_write(&opb, 0, 32);                /* bitrate_upper */
+  oggpack_write(&opb, 0, 32);                /* bitrate_nominal */
+  oggpack_write(&opb, 0, 32);                /* bitrate_lower */
+  oggpack_write(&opb, 8, 4);                 /* blocksize0 */
+  oggpack_write(&opb, 11, 4);                /* blocksize1 */
+  oggpack_write(&opb, 1, 1);                 /* framing */
+  ret = feed(&vi, &vc, &opb, 1, 1);
+  oggpack_writeclear(&opb);
+  if (ret != 0) return fail("identification header", ret);
 
-  op.packet = bad;
-  op.bytes = 30;
-  op.b_o_s = 1;
-  op.e_o_s = 0;
-  op.granulepos = 0;
-  op.packetno = 0;
-  ret = vorbis_synthesis_headerin(&vi, &vc, &op);
-  if (ret != 0) return fail("identification header rejected");
+  /* 2. Comment header (type 3) */
+  oggpack_writeinit(&opb);
+  oggpack_write(&opb, 3, 8);
+  oggpack_write(&opb, 'v', 8);
+  oggpack_write(&opb, 'o', 8);
+  oggpack_write(&opb, 'r', 8);
+  oggpack_write(&opb, 'b', 8);
+  oggpack_write(&opb, 'i', 8);
+  oggpack_write(&opb, 's', 8);
+  oggpack_write(&opb, 0, 32);                /* vendor length */
+  oggpack_write(&opb, 0, 32);                /* comment count */
+  oggpack_write(&opb, 1, 1);                 /* framing */
+  ret = feed(&vi, &vc, &opb, 3, 0);
+  oggpack_writeclear(&opb);
+  if (ret != 0) return fail("comment header", ret);
 
-  /* books packet with invalid time type (0xFFFF) */
-  memset(bad, 0, sizeof(bad));
-  bad[0] = 0x05;
-  memcpy(bad + 1, "vorbis", 6);
-  bad[7] = 0; /* 1 codebook (0+1) */
-  /* codebook payload omitted; force early failure after type write */
-  bad[8] = 0xFF; bad[9] = 0xFF; /* time type out of range if reached */
+  /* 3. Setup header (type 5) with invalid time type */
+  oggpack_writeinit(&opb);
+  oggpack_write(&opb, 5, 8);
+  oggpack_write(&opb, 'v', 8);
+  oggpack_write(&opb, 'o', 8);
+  oggpack_write(&opb, 'r', 8);
+  oggpack_write(&opb, 'b', 8);
+  oggpack_write(&opb, 'i', 8);
+  oggpack_write(&opb, 's', 8);
+  oggpack_write(&opb, 0, 8);                 /* codebook count - 1 */
+  /* minimal codebook */
+  oggpack_write(&opb, 0x564342, 24);         /* sync */
+  oggpack_write(&opb, 1, 16);                /* dimensions */
+  oggpack_write(&opb, 1, 24);                /* entries */
+  oggpack_write(&opb, 0, 1);                 /* ordered */
+  oggpack_write(&opb, 0, 1);                 /* sparse */
+  oggpack_write(&opb, 0, 5);                 /* length - 1 */
+  oggpack_write(&opb, 0, 4);                 /* maptype */
+  oggpack_write(&opb, 0, 6);                 /* time count - 1 */
+  oggpack_write(&opb, 0xFFFF, 16);           /* invalid time type */
+  ret = feed(&vi, &vc, &opb, 5, 0);
+  oggpack_writeclear(&opb);
+  if (ret != OV_EBADHEADER) return fail("expected OV_EBADHEADER for bad time type", ret);
 
-  op.packet = bad;
-  op.bytes = 16;
-  op.b_o_s = 0;
-  ret = vorbis_synthesis_headerin(&vi, &vc, &op);
-  if (ret != OV_EBADHEADER) {
-    fprintf(stderr, "unexpected ret=%d\n", ret);
-    return fail("expected OV_EBADHEADER for bad type");
-  }
-
-  vorbis_info_clear(&vi);
   vorbis_comment_clear(&vc);
+  vorbis_info_clear(&vi);
   printf("ok\n");
   return 0;
 }
