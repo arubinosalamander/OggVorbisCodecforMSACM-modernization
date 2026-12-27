@@ -27,18 +27,18 @@ Every coordinated release must attach all three assets, built from the exact sam
 
 Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures under `test-data/wav/` and `test-data/avi/`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
 
-## Release-note preparation (before candidate validation)
+## Release-note preparation
 
-During routine development, keep [`docs/development/CHMEMO.md`](docs/development/CHMEMO.md) updated with user-visible changes, compatibility effects, and known limitations. CHMEMO is the working memo; `CHANGELOG.md` is the version-by-version record.
+During routine development, keep [`docs/development/CHMEMO.md`](docs/development/CHMEMO.md) updated with user-visible changes, compatibility effects, and known limitations. Keep the next-release summary under `## Unreleased` in `CHANGELOG.md`; do not assign a version or date yet.
 
-Before candidate validation and before opening the promotion PR:
+When preparing a release and before candidate validation or opening the promotion PR:
 
-1. Review the current CHMEMO entries and remove stale or non-user-facing notes.
-2. Transfer the complete user-relevant summary into a versioned candidate section in `CHANGELOG.md`. Mark it as a release candidate; do not claim that the release is published or that assets are attached.
-3. Ensure the commit being validated contains this CHANGELOG entry. A successful run against an earlier SHA does not validate a later CHANGELOG-bearing commit.
-4. If pre-merge validation fails, postpone the merge. Fix the cause on `development`, update CHMEMO, revise the candidate CHANGELOG entry from CHMEMO, and rerun the applicable checks against the new commit. Keep CHMEMO; do not reset it on a failed attempt.
+1. Review CHMEMO and the Unreleased section; remove stale or non-user-facing notes.
+2. Decide the release version and date, then convert the Unreleased section into the versioned entry. Use the established `(prerelease)` suffix when applicable.
+3. Ensure the commit being validated contains this reviewed CHANGELOG entry. A successful run against an earlier SHA does not validate a later changelog-bearing commit.
+4. If pre-merge validation fails, postpone the merge. Update CHMEMO and the versioned entry to reflect the actual candidate, then rerun applicable checks against the new commit. Keep CHMEMO; do not reset it on a failed attempt.
 
-After successful tag-run validation and operator publication, compare the final GitHub Release state with CHANGELOG (version, date, prerelease status, tag, notes, and actual assets). Only after that reconciliation, clear the completed CHMEMO entries while retaining its headings for the next development cycle.
+After successful tag-run validation and operator publication, verify that the versioned CHANGELOG entry accurately describes the changes delivered. Do not copy Release asset names, asset lists, download links, or publication metadata into CHANGELOG; maintain those on the GitHub Release page. Only after this check, clear completed CHMEMO entries for the next development cycle.
 
 If the tag-triggered run fails after promotion, retain CHMEMO and the candidate notes. Fix on `development`, update both documents, and follow the normal reviewed PR/promotion and new-unused-tag recovery procedure. Never move or reuse the failed candidate tag.
 
@@ -126,7 +126,7 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
    - `vorbis-directshow-x64.zip`
    - `vorbis-ffmpeg-x64.zip`
    各ZIPのmanifestが同一のタグ・source commit・Windows x64を示すことも確認する。
-8. `CHANGELOG.md` の候補項目を実際のReleaseと照合し、公開日・prerelease状態・タグ・assetsを確定した事実に合わせる。これは初回作成ではなく公開後の最終照合である。Releaseのやり直し・差し替え時も再確認する。
+8. `CHANGELOG.md` のバージョン付き項目が実際に提供したユーザー向け変更を正確に表していることを確認する。Release asset名・一覧・ダウンロードリンク・公開メタデータはCHANGELOGに転記せず、GitHub Releaseページで管理する。
 9. 最終的なGitHubの「Publish release」は操作者が実行する。アシスタントや自動化は、操作者の明示的な指示なしに公開しない。
 
 ### workflow_dispatchを使ってよい場合
