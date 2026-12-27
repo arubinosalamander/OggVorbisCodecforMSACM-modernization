@@ -1,8 +1,8 @@
 # Changelog
 
-User-facing changes by version. Published releases and unpublished release candidates are labeled explicitly; internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
+User-facing changes by version. Internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
 
-## [v0.1.2] — 2026-12-28 (release candidate; unpublished)
+## [v0.1.2] — 2026-12-28
 
 ### Fixed
 - Media Foundation Transform now completes an empty end-of-stream drain by resetting its codec and timing state, allowing a subsequent stream to start without requiring a separate flush.
@@ -18,7 +18,6 @@ User-facing changes by version. Published releases and unpublished release candi
 - The original ACM driver remains reference-only and is not replaced, registered, or included as a modernized release product.
 - The six legacy OVCM WAVE tags and the three independent Windows x64 products remain the release scope.
 - Existing seeking limitations remain: unchanged non-plus WAV headers can cause the Windows WAVE Parser to estimate an incorrect duration; FFmpeg 9.1 AVI VBR random seeking remains separately limited. The DirectShow decoder-reset change does not resolve upstream parser or splitter byte-position limitations.
-- This is an unpublished release candidate. Package contents, validation results, tag, and final release metadata remain subject to the coordinated release gates.
 
 ---
 
@@ -51,7 +50,7 @@ User-facing changes by version. Published releases and unpublished release candi
 
 - Maintain `docs/development/CHMEMO.md` throughout development as the working record of user-visible changes; update it as changes are implemented or their behavior/limitations become clearer.
 - Before release-candidate validation, review CHMEMO and transfer the complete, user-relevant contents into a versioned candidate section here. Do not wait until after tagging or publication to create the versioned entry.
-- Label the entry explicitly as a release candidate until publication is complete. Do not claim that assets are attached or that a release is published before those facts are verified.
+- Track candidate status and release-gate progress in CHMEMO and the promotion PR, not in the user-facing version heading. Do not claim that assets are attached or that a release is published before those facts are verified.
 - If candidate validation fails or the candidate changes, update CHMEMO and regenerate/revise the versioned candidate entry from it before rerunning the applicable checks. Keep both documents synchronized with the actual candidate.
 - After successful publication, reconcile the version, date, prerelease status, tag, release notes, and actual assets against GitHub. Then clear the completed entries in CHMEMO for the next development cycle.
 - Use categories such as Added, Changed, Fixed, Removed, Security, and Compatibility/Limitations.
