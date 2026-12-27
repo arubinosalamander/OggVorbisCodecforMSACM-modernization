@@ -269,8 +269,18 @@ int main(int argc, char *argv[]){
 	mbound[i]=atof(pos+1);
       pos=strchr(pos+1,',');
       
-       if(pos)
-	 subgrp[i]=atoi(pos+1);
+       if(pos && *(pos+1)){
+         char *end;
+         long parsed_subgroup;
+         errno=0;
+         parsed_subgroup=strtol(pos+1,&end,10);
+         if(errno || end==pos+1 || *end!='\0' ||
+            parsed_subgroup<INT_MIN || parsed_subgroup>INT_MAX){
+           fprintf(stderr,"Invalid subgroup limit in partition setting\n");
+           exit(1);
+         }
+         subgrp[i]=(int)parsed_subgroup;
+       }
        
     }
     if(subgrp[i]<=0)subgrp[i]=99999;
