@@ -115,7 +115,7 @@ For the current release, the exact title is `OggVorbisCodecforMSACM-Modernizatio
 
 通常の協調リリースでは、**PR検証後にタグを作成し、タグ起点のワークフローを唯一のリリース検証・ビルド実行とする**。同一ソースについて、タグ実行前に `workflow_dispatch` で全体ワークフローを事前実行してはならない。PRで必要な変更検証が完了しているのに手動全体実行を追加すると、Windows 3製品ビルドとFFmpeg FATEを重複実行するだけで、タグ実行の代替にもならない。
 
-1. 開発中は `docs/development/CHMEMO.md` にユーザー向け変更を随時記録する。候補検証と昇格PR作成の前に、CHMEMOから内容を整理して `CHANGELOG.md` のバージョン付き候補項目へ反映し、その変更を含むコミットで必須PRチェックを通す。失敗時はマージせず、developmentで修正してCHMEMOとCHANGELOGを更新し、新しいSHAで再検証する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
+1. 開発中は `docs/development/CHMEMO.md` にユーザー向け変更を随時記録し、`CHANGELOG.md` は `## Unreleased` で管理する。Release準備時にバージョンと日付を決定し、候補検証前にバージョン付き項目へ切り替える。その変更を含むコミットで必須PRチェックを通す。失敗時はマージせず、developmentで修正してCHMEMOとCHANGELOGを更新し、新しいSHAで再検証する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
 2. 上記「Mandatory pre-/post-merge backup and promotion procedure」に従う。Merge前Backupは前回のMerge後Backupとツリー比較し、実質同一なら省略する。Merge後Backupはマージ後に必ず作成する。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
 3. `master` のマージ結果、親コミット、マージした `development` tip とのツリー一致、およびPRチェック成功を確認する。Merge後Backupがマージ後の `master` を指していることも確認する。次のバージョンタグが未使用であることも確認する。
 4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使う。ワークフローのRelease名設定もこの正規タイトルと一致させる。
