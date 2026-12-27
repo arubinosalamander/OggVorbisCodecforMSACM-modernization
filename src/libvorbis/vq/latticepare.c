@@ -20,6 +20,7 @@
 #include <math.h>
 #include <string.h>
 #include <errno.h>
+#include <limits.h>
 #include "../lib/scales.h"
 #include "bookutil.h"
 #include "vqgen.h"
@@ -232,7 +233,15 @@ int main(int argc,char *argv[]){
 		while(*temp==' ')temp++;
 	      }
 	    }
-	    vec=alloca(cols*sizeof(float));
+	    if(cols<=0 || (size_t)cols>((size_t)-1)/sizeof(*vec)){
+	      fprintf(stderr,"Invalid or oversized column count in data file %s\n",name);
+	      exit(1);
+	    }
+	    vec=malloc((size_t)cols*sizeof(*vec));
+	    if(!vec){
+	      fprintf(stderr,"Out of memory allocating input vector\n");
+	      exit(1);
+	    }
 	    /* count, then load, to avoid fragmenting the hell out of
 	       memory */
 	    while(line){
@@ -245,7 +254,29 @@ int main(int argc,char *argv[]){
 	      if((lines&0xff)==0)spinnit("counting samples...",lines*cols);
 	      line=setup_line(in);
 	    }
-	    pointlist=_ogg_malloc((cols*lines+entries*dim)*sizeof(float));
+	    {
+	      size_t data_count, guard_count, total_count;
+	      if(lines<=0 || entries<=0 || dim<=0 ||
+		 (size_t)cols>(size_t)-1/(size_t)lines ||
+		 (size_t)entries>(size_t)-1/(size_t)dim){
+		fprintf(stderr,"Input or codebook size is out of range\n");
+		exit(1);
+	      }
+	      data_count=(size_t)cols*(size_t)lines;
+	      guard_count=(size_t)entries*(size_t)dim;
+	      if(data_count>(size_t)-1-guard_count ||
+		 data_count+guard_count>(size_t)-1/sizeof(*pointlist) ||
+		 data_count+guard_count>(size_t)LONG_MAX){
+		fprintf(stderr,"Input and codebook allocation size overflow\n");
+		exit(1);
+	      }
+	      total_count=data_count+guard_count;
+	      pointlist=malloc(total_count*sizeof(*pointlist));
+	      if(!pointlist){
+		fprintf(stderr,"Out of memory allocating point list\n");
+		exit(1);
+	      }
+	    }
 	    
 	    rewind(in);
 	    line=setup_line(in);
@@ -263,6 +294,7 @@ int main(int argc,char *argv[]){
 	      line=setup_line(in);
 	    }
 	    fclose(in);
+	    free(vec);
 	  }
 	}
 	break;
@@ -275,15 +307,27 @@ int main(int argc,char *argv[]){
 	break;
       case 4:
 	{
-	  char *buff=alloca(strlen(*argv)+5);
+	  size_t name_length=strlen(*argv);
+	  char *buff;
+	  if(name_length>(size_t)-1-5){
+	    fprintf(stderr,"Output name is too long\n");
+	    exit(1);
+	  }
+	  buff=malloc(name_length+5);
+	  if(!buff){
+	    fprintf(stderr,"Out of memory allocating output name\n");
+	    exit(1);
+	  }
 	  sprintf(buff,"%s.vqh",*argv);
 	  basename=*argv++;
 
 	  out=fopen(buff,"w");
 	  if(!out){
 	    fprintf(stderr,"unable ot open %s for output",buff);
+	    free(buff);
 	    exit(1);
 	  }
+	  free(buff);
 	}
 	break;
       default:
