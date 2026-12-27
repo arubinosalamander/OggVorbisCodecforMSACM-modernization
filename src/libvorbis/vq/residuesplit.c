@@ -89,6 +89,10 @@ int quantaux(float *res,int n,float *ebound,float *mbound,int *subgrp,int parts,
   }    
   fprintf(of,"\n");
 
+  free(or);
+  free(res);
+  free(buffer);
+  free(base);
   return(0);
 }
 
@@ -158,17 +162,40 @@ int main(int argc, char *argv[]){
     resfiles++;
   if(resfiles<1)usage();
 
-  res=alloca(sizeof(*res)*resfiles);
+  if(resfiles<=0 || (size_t)resfiles>(size_t)-1/sizeof(*res)){
+    fprintf(stderr,"Too many residue input files\n");
+    exit(1);
+  }
+  res=malloc(sizeof(*res)*(size_t)resfiles);
+  if(!res){
+    fprintf(stderr,"Out of memory allocating residue input list\n");
+    exit(1);
+  }
   for(i=0;i<resfiles;i++){
     res[i]=fopen(argv[i+1],"r");
-    if(!(res+i)){
+    if(!res[i]){
       fprintf(stderr,"Could not open file %s\n",argv[1+i]);
       exit(1);
     }
   }
 
   base=strdup(argv[2+resfiles]);
-  buffer=alloca(strlen(base)+20);
+  if(!base){
+    fprintf(stderr,"Out of memory allocating output base name\n");
+    exit(1);
+  }
+  {
+    size_t base_length=strlen(base);
+    if(base_length>(size_t)-1-20){
+      fprintf(stderr,"Output base name is too long\n");
+      exit(1);
+    }
+    buffer=malloc(base_length+20);
+    if(!buffer){
+      fprintf(stderr,"Out of memory allocating output filename\n");
+      exit(1);
+    }
+  }
   {
     char *pos=strchr(argv[1+resfiles],',');
     begin=atoi(argv[1+resfiles]);
@@ -189,10 +216,18 @@ int main(int argc, char *argv[]){
 
   /* how many parts?... */
   parts=argc-resfiles-2;
+  if(parts<=0 || (size_t)parts>(size_t)-1/sizeof(*ebound) ||
+     (size_t)parts>(size_t)-1/sizeof(*mbound) ||
+     (size_t)parts>(size_t)-1/sizeof(*subgrp) ||
+     (size_t)parts>(size_t)-1/(size_t)resfiles ||
+     (size_t)parts*(size_t)resfiles>(size_t)-1/sizeof(*or)){
+    fprintf(stderr,"Invalid or oversized residue partition count\n");
+    exit(1);
+  }
   
-  ebound=_ogg_malloc(sizeof(float)*parts);
-  mbound=_ogg_malloc(sizeof(float)*parts);
-  subgrp=_ogg_malloc(sizeof(int)*parts);
+  ebound=_ogg_malloc(sizeof(*ebound)*(size_t)parts);
+  mbound=_ogg_malloc(sizeof(*mbound)*(size_t)parts);
+  subgrp=_ogg_malloc(sizeof(*subgrp)*(size_t)parts);
   
   for(i=0;i<parts-1;i++){
     char *pos=strchr(argv[3+i+resfiles],',');
@@ -222,7 +257,11 @@ int main(int argc, char *argv[]){
   mbound[i]=1e50f;
   subgrp[i]=9999999;
 
-  or=alloca(parts*resfiles*sizeof(FILE*));
+  or=malloc((size_t)parts*(size_t)resfiles*sizeof(*or));
+  if(!or){
+    fprintf(stderr,"Out of memory allocating residue output list\n");
+    exit(1);
+  }
   sprintf(buffer,"%saux.vqd",base);
   of=fopen(buffer,"w");
   if(!of){
@@ -233,8 +272,8 @@ int main(int argc, char *argv[]){
   for(j=0;j<resfiles;j++){
     for(i=0;i<parts;i++){
       sprintf(buffer,"%s_%d%c.vqd",base,i,j+65);
-      or[i+j*parts]=fopen(buffer,"w");
-      if(!or[i+j*parts]){
+      or[(size_t)i+(size_t)j*(size_t)parts]=fopen(buffer,"w");
+      if(!or[(size_t)i+(size_t)j*(size_t)parts]){
 	fprintf(stderr,"Could not open file %s for writing\n",buffer);
 	exit(1);
       }
@@ -271,8 +310,12 @@ int main(int argc, char *argv[]){
   for(i=0;i<resfiles;i++)
     fclose(res[i]);
   fclose(of);
-  for(i=0;i<parts*resfiles;i++)
-    fclose(or[i]);
+  {
+    size_t output_count=(size_t)parts*(size_t)resfiles;
+    size_t output_index;
+    for(output_index=0;output_index<output_count;output_index++)
+      fclose(or[output_index]);
+  }
   fprintf(stderr,"\rDone                         \n");
   return(0);
 }
