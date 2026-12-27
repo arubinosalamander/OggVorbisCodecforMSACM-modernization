@@ -44,7 +44,7 @@ Current, maintained version-specific release notes belong in `docs/releases/` wh
 
 ## Development history
 
-`docs/development/history/` stores superseded status snapshots, detailed experiment/CI logs, and retained historical drafts. It is audit evidence, not current operating guidance. Never append new hand-offs there; update the canonical status/design document and link to the archive when necessary.
+`docs/development/history/` stores only useful superseded status snapshots and detailed experiment/CI evidence needed to explain decisions or prevent repeated work. It is not a holding area for obsolete drafts or superseded guidance. It is audit evidence, not current operating guidance. Never append new hand-offs there; update the canonical status/design document and retain only evidence with continuing audit value.
 
 ## Release package documentation
 
