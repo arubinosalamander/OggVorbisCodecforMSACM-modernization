@@ -234,7 +234,8 @@ int main(int argc, char *argv[]){
 
   /* how many parts?... */
   parts=argc-resfiles-2;
-  if(parts<=0 || (size_t)parts>(size_t)-1/sizeof(*ebound) ||
+  if(parts<=0 || resfiles<=0 || parts>INT_MAX/resfiles ||
+     (size_t)parts>(size_t)-1/sizeof(*ebound) ||
      (size_t)parts>(size_t)-1/sizeof(*mbound) ||
      (size_t)parts>(size_t)-1/sizeof(*subgrp) ||
      (size_t)parts>(size_t)-1/(size_t)resfiles ||
@@ -246,6 +247,10 @@ int main(int argc, char *argv[]){
   ebound=_ogg_malloc(sizeof(*ebound)*(size_t)parts);
   mbound=_ogg_malloc(sizeof(*mbound)*(size_t)parts);
   subgrp=_ogg_malloc(sizeof(*subgrp)*(size_t)parts);
+  if(!ebound || !mbound || !subgrp){
+    fprintf(stderr,"Out of memory allocating residue partition bounds\n");
+    exit(1);
+  }
   
   for(i=0;i<parts-1;i++){
     char *pos=strchr(argv[3+i+resfiles],',');
@@ -298,8 +303,17 @@ int main(int argc, char *argv[]){
     }
   }
   
-  vec=_ogg_malloc(sizeof(float)*n);
-  class=_ogg_malloc(sizeof(float)*n);
+  if((size_t)n>(size_t)-1/sizeof(*vec) ||
+     (size_t)groups>(size_t)-1/sizeof(*class)){
+    fprintf(stderr,"Residue vector allocation size overflow\n");
+    exit(1);
+  }
+  vec=_ogg_malloc(sizeof(*vec)*(size_t)n);
+  class=_ogg_malloc(sizeof(*class)*(size_t)groups);
+  if(!vec || !class){
+    fprintf(stderr,"Out of memory allocating residue input buffers\n");
+    exit(1);
+  }
   /* get the input line by line and process it */
   while(1){
     if(getline(res[0],vec,begin,n)){
