@@ -51,7 +51,7 @@ These results cover the product-validation cycle, not a release publication. The
 ## CI operations correction
 
 - ACM seek experiment is manual-only as of `253aadbb3e1f3b7d2bf80589d9dd7c7b701d97e9`; its failed run 51982171605 is historical, not a product gate. WAV parser diagnostic-copy generation is also manual-only; see [CI operations](CI-OPERATIONS.md) for the workflow map.
-- Workflow trigger changes are CI changes, not product source changes. The workflow inventory was reviewed: ACM seek and WAV diagnostic-copy generation are manual-only; product gates remain automatic for relevant changes. At `f4b09a55e150a55e0ab6aa0f7d9a47082adbf8af`, docs and tone checks were queued; no completed result was verified. Recheck current PR checks before promotion; earlier runs do not validate the new HEAD.
+- Workflow trigger changes are CI changes, not product source changes. The workflow inventory was reviewed: ACM seek and WAV diagnostic-copy generation are manual-only. FFmpeg Linux runtime no longer runs on `development` pushes when the same changes are validated by PR; it remains enabled for `master` pushes, PRs to `master`, and manual dispatch. At `f4b09a55e150a55e0ab6aa0f7d9a47082adbf8af`, docs and tone checks were queued; no completed result was verified. Recheck current PR checks before promotion; earlier runs do not validate the new HEAD.
 
 ## Remaining actions on development
 
