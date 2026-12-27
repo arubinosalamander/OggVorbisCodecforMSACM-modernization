@@ -40,7 +40,7 @@ Original ACM distribution documents and installer metadata belong in `legacy/`. 
 
 ## Release notes
 
-Maintained, version-specific release notes belong in `docs/releases/`. Historical or superseded release-note drafts belong in `docs/development/history/` and are indexed in [the history archive](development/history/README.md). The Alpha 5 unpublished proposal is preserved at [`development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md`](development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md); it is not a published release note. The GitHub Release page is the publication record. When a version has a maintained repository release-note file, keep it aligned with the published page and package set; archived drafts must be labeled as unpublished and must not be treated as evidence of publication.
+Current, maintained version-specific release notes belong in `docs/releases/` when the project requires a repository copy. Do not retain unpublished or superseded release-note drafts. The GitHub Release page is the publication record; keep any maintained repository release-note file aligned with the published page and package set.
 
 ## Development history
 
