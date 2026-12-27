@@ -62,3 +62,92 @@ jobs:
         path: ${{ runner.temp }}/codeql-sarif/${{ matrix.language }}/
         if-no-files-found: warn
         retention-days: 30
+
+  create-finding-issues:
+    name: Create deduplicated CodeQL issues
+    needs: analyze
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: read
+      issues: write
+      contents: read
+    steps:
+    - name: Create one issue per new source-file group
+      uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7
+      with:
+        script: |
+          const owner = context.repo.owner;
+          const repo = context.repo.repo;
+          const ref = 'refs/heads/development';
+          const accepted = new Set([
+            'src/libvorbis/lib/analysis.c',
+            'src/libvorbis/lib/floor0.c',
+            'src/libvorbis/lib/envelope.c',
+            'src/libvorbis/lib/lpc.c',
+            'src/libvorbis/lib/lsp.c',
+            'src/libvorbis/lib/mapping0.c',
+            'src/libvorbis/lib/psytune.c',
+            'src/libvorbis/lib/psy.c',
+            'src/libvorbis/lib/floor1.c',
+            'src/libvorbis/lib/vorbisenc.c'
+          ]);
+          const managedFiles = new Set([
+            'src/libvorbis/lib/sharedbook.c',
+            'src/libvorbis/vq/latticepare.c',
+            'src/libvorbis/vq/residuesplit.c',
+            'src/libvorbis/vq/run.c',
+            'src/libvorbis/lib/bitrate.c'
+          ]);
+          const knownDispositionIssue = 28;
+          const knownFileIssues = {
+            'src/libvorbis/lib/sharedbook.c': 22,
+            'src/libvorbis/vq/latticepare.c': 23,
+            'src/libvorbis/vq/residuesplit.c': 24,
+            'src/libvorbis/vq/run.c': 25,
+            'src/libvorbis/lib/bitrate.c': 26
+          };
+          const { data: alerts } = await github.rest.codeScanning.listAlertsForRepo({
+            owner, repo, ref, state: 'open', per_page: 100
+          });
+          const { data: issues } = await github.rest.issues.listForRepo({
+            owner, repo, state: 'open', per_page: 100
+          });
+          const byFile = new Map();
+          for (const alert of alerts) {
+            const instance = alert.most_recent_instance || {};
+            const path = instance.location?.path;
+            const rule = alert.rule?.id || 'unknown-rule';
+            if (!path) continue;
+            // Known accepted/deferred findings stay in Code Scanning and are
+            // tracked together in #28. Never create alert-specific issues for them.
+            if (accepted.has(path) && rule === 'cpp/integer-multiplication-cast-to-long') continue;
+            // Five manually scoped remediation issues are the durable groups.
+            if (managedFiles.has(path)) continue;
+            if (!byFile.has(path)) byFile.set(path, []);
+            byFile.get(path).push({ alert, rule, line: instance.location?.start_line || 0 });
+          }
+          for (const [path, findings] of byFile) {
+            const title = `CodeQL: review findings in ${path}`;
+            const existing = issues.find(i => i.title === title);
+            if (existing) continue;
+            const rows = findings.map(({alert, rule, line}) =>
+              `- [Alert #${alert.number}](${alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning'}) — ${rule}, line ${line}: ${alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message'}`
+            ).join('\n');
+            await github.rest.issues.create({
+              owner, repo, title,
+              body: [
+                '<!-- created-by: codeql-issue-automation -->',
+                `<!-- codeql-file-group: ${path} -->`,
+                '## CodeQL findings',
+                `Branch: \`development\`  Run: [${context.runId}](https://github.com/${owner}/${repo}/actions/runs/${context.runId})`,
+                `Source file: \`${path}\``,
+                '',
+                'Findings are grouped by source file. Review reachability, input bounds, and exploitability before changing code.',
+                '',
+                rows,
+                '',
+                'Do not create duplicate issues for this file; update this issue as additional alerts appear.'
+              ].join('\n')
+            });
+          }
