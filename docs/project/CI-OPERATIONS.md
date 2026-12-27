@@ -1,6 +1,6 @@
 # CI and Actions operations policy
 
-Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-27
+Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-28
 
 This document defines current CI behavior and policy. It is not a run diary. GitHub Actions is the source of truth for live run state; link relevant run IDs from the project hand-off.
 
@@ -85,7 +85,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## PR lifecycle and scope freeze
 
-- Treat PR #19 as the promotion vehicle for the validated three-product baseline. Do not add new product features, exploratory ACM work, player-specific diagnostics, or unrelated CI experiments to it.
+- PR #19 is the completed historical promotion vehicle for the v0.1.1 three-product baseline. For future work, keep new product features, exploratory ACM work, player-specific diagnostics, and unrelated CI experiments scoped to their own PRs.
 - Required automatic checks are the path-filtered `release.yml` Windows product jobs, `ffmpeg-runtime-linux.yml` when FFmpeg/shared-code/corpus paths are changed, and the applicable documentation/static checks. Full FATE and standalone component/diagnostic workflows are not routine PR gates.
 - A documentation-only follow-up after product validation must use the `[docs-only]` commit-subject prefix and contain no source, fixtures, workflow, license, or package changes. It skips product package jobs without cancelling an active product run.
 - Corpus refresh is an explicit maintenance operation only. A PR title, commit subject, push, or changed test-data path must never regenerate or commit canonical fixtures.
