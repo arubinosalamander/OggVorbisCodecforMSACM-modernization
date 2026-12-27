@@ -2,7 +2,7 @@
 
 Tags: EXP, CHG, HND | Owner: `docs/development/history/README.md` | Updated: 2026-12-27
 
-This directory contains superseded snapshots and detailed evidence that should not burden the current hand-off. These files are preserved for auditability and to avoid repeating experiments. They are not current operating instructions.
+This directory contains superseded snapshots and detailed evidence that should not burden the current hand-off. These files are preserved for auditability and to avoid repeating experiments. They are not current operating instructions or current release claims.
 
 | Archive | Preserved material | Current source of truth |
 |---|---|---|
@@ -14,7 +14,7 @@ This directory contains superseded snapshots and detailed evidence that should n
 | `RELEASE-DESIGN-ARCHIVE-2026-12-26.md` | Superseded release architecture and dated audit notes | [Release design](../../project/RELEASE-DESIGN.md) |
 | `ISSUE-2-BODY-ARCHIVE-2026-12-26.md` | Previous append-only integration tracker body | [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) |
 | `ISSUE-10-LICENSE-REVIEW-ARCHIVE-2026-12-26.md` | Original external LGPL/dependency review request and technical checklist | [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) |
-| `V0.1.0-ALPHA.5-RELEASE-NOTE-DRAFT.md` | Unpublished Alpha 5 release-note proposal and its proposed package scope/limitations | [Changelog](../../../CHANGELOG.md) and [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases) |
+| `V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md` | Unpublished Alpha 5 release-note proposal and its proposed package scope/limitations | [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases) |
 
 ## Archive rules
 
@@ -23,3 +23,4 @@ This directory contains superseded snapshots and detailed evidence that should n
 - When an old result is superseded, explain the difference in the current design/status document and link here.
 - Preserve exact run IDs, commit SHAs, dates, and original context where they explain a decision.
 - If an archive contains an old next action, treat it as historical unless it is re-confirmed in the current project hand-off.
+- Historical release-note drafts are not evidence of publication; use the GitHub Releases page as the publication record.
