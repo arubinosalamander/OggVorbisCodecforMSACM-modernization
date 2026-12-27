@@ -27,7 +27,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | Document | Tags | Canonical responsibility |
 |---|---|---|
 | `../project/PROJECT-STATUS.md` | HND / STS / SCP | One current repository-wide hand-off and verified status snapshot |
-| `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor and retention |
+| `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor, retention, and latest pre-/post-merge master backup pointers |
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
