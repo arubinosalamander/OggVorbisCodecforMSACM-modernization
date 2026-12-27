@@ -33,7 +33,7 @@ Keep the packages separate. They have different host dependencies, installation 
 Before promoting a release candidate from `development` to `master`, preserve **both branch tips independently**. These backups are mandatory; an existing release snapshot is not a substitute unless it is verified to represent the exact required pre-operation tip and is explicitly designated for this release. **Backup creation is never automatic.** The operator must first review the proposed exact branch names and base SHAs and give an explicit GO for creating those backup refs. Until that GO is given, stop before branch creation; this procedure is not standing or implied authorization for an assistant, script, or workflow to create them.
 
 1. **Back up `master` before merging.**
-   - After the operator's explicit GO for this specific backup, create an immutable archive branch named `archives/master-yyyymmdd`, based on the exact current `master` HEAD.
+   - After the operator's explicit GO for this specific backup, create an immutable archive branch named `archive/master-yyyymmdd`, based on the exact current `master` HEAD.
    - This backup is mandatory even when `master` is expected to equal the previous development snapshot. Important or urgent changes may have been applied to both branches, so `master` may no longer represent that snapshot.
 2. **Back up `development` before merging.**
    - After the operator's explicit GO for this specific backup, create an immutable backup branch named `(main-change-deliverable)-release-version-yyyymmdd`, based on the exact current `development` HEAD.
@@ -49,6 +49,21 @@ Before promoting a release candidate from `development` to `master`, preserve **
 
 Branch creation is still subject to the repository's branch-register process: record each planned branch before creating it, present the exact planned refs and base SHAs to the operator, and wait for an explicit GO covering those specific creations. **Do not create either backup automatically or merely because a release procedure has started.** A GO for one operation does not authorize other branch operations. This documented procedure defines the required sequence; it is not by itself authorization for an assistant or automation to create branches. Record each created branch's actual starting SHA and retain the backups unchanged as archive evidence.
 
+## Completed promotion record — 2026-12-27
+
+PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) was merged into `master` with a history-preserving merge at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
+
+The pre-merge backups are:
+- `archive/master-20261227` — exact pre-merge `master` tip `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688`.
+- `ffmpeg-v0.1.1-20261227` — exact pre-merge `development` tip `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`.
+
+After the merge:
+- `master` points to merge commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
+- `development` and `ffmpeg-v0.1.1-20261227` both point to `873bf2edbdbf26af523fdcae4cb57bd3f4cc8120`.
+- The `master` merge commit has the same resulting tree as the development head. Therefore the three post-promotion trees are equal, but the three refs do **not** resolve to the same commit: `master` is one merge commit ahead. This is the expected result of the history-preserving merge used here.
+
+Do not require commit-SHA equality across these refs after a merge commit is created. Verify instead that the development backup equals the pre-merge development SHA, that the merge commit has the expected parents, and that `master`'s tree equals the development backup's tree. Keep the pre-merge master backup distinct and unchanged. This completed record supersedes stale statements elsewhere in this checklist that describe the promotion as still pending.
+
 ## Release gates
 
 Before creating a release tag:
@@ -61,6 +76,15 @@ Before creating a release tag:
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
 The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `development` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). The current candidate still requires fresh ZIP/import-table/source integrity inspection and independent legal/compliance review; no legal conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
+
+## Current tag-run evidence — 2026-12-27
+
+The fixed `v0.1.1` tag resolves to `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. Tag workflow run [51819162477](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51819162477) completed successfully. The source-verification, MFT/CLI, DirectShow, FFmpeg package, FFmpeg FATE, release-assembly, and publish jobs all reported success. The three run artifacts remain available until 2027-01-01 UTC:
+- artifact `17861641219`: `release-vorbis-mf-transform-x64`
+- artifact `17863108667`: `release-vorbis-directshow-x64`
+- artifact `17862797213`: `release-vorbis-ffmpeg-x64`
+
+A successful workflow run and artifact presence do not, by themselves, prove the ZIP manifests and contents have been independently inspected. Complete the independent ZIP/hash/CRC/content/provenance review before treating the replacement set as qualified. The existing Release page currently has the three expected asset names; do not replace any asset until the explicit publication approval gate is satisfied.
 
 ## Versioning decision
 
