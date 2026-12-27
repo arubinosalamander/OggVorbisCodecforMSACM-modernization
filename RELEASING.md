@@ -11,7 +11,6 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 - Keep operational documentation, branch policy, and CI branch-management changes synchronized to `master` through small, reviewed, history-preserving PRs. Routine engineering work remains on `development`.
 - Promote product/release changes from `development` to `master` only after applicable validation gates and explicit release approval; do not use force-push or reset.
 - Snapshot branches are immutable historical references, not release targets or work branches. Consult `docs/project/BRANCH-REGISTER.md` for their current inventory and SHAs.
-- `ffmpeg-integration` is a legacy branch name. Do not commit new work there; the active successor is `development`.
 - Never tag the development branch or a component-only snapshot for a coordinated release. Create the coordinated release tag on the approved `master` commit only.
 - Do not infer that historical tags still exist from old documentation. Check the live tag refs before release operations; the 2026-12-27 audit found only `v0.1.1`.
 - The original ACM driver is retained in the repository but is not one of the three modernization packages in this release set.
