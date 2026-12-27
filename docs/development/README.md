@@ -36,6 +36,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs, dated evidence, and explicitly historical release proposals/drafts |
 | `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.
 | `CHMEMO.md` | CHG / REL | Internal working memo for user-visible changes during development; source for preparing the next candidate entry |
+| `CHANGELOG-POLICY.md` | CHG / MNG | Contributor-facing rules for the structure, wording, status labels, and maintenance of the public changelog |
 | `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
 | `../../SECURITY.md` and `../legal/` | SEC | Vulnerability handling and license/attribution scope |
 | Component `README.md` files | USR / DES | Component-specific build, usage and stable interfaces |
@@ -48,7 +49,7 @@ Use these tags in document metadata or headings when useful. A document may have
 4. **Experiments are separate from current specification.** Record hypothesis, baseline/control, changed variable, reproducible procedure, observations, conclusion, and follow-up. Once an experiment concludes, move its detailed log to `history/` and promote only the conclusion to the design/status document.
 5. **Scope is explicit.** Every material change identifies affected components: MFT/CLI, DirectShow, FFmpeg, shared codec, test-data, docs/repository management, CI, and security/supply-chain as applicable.
 6. **No stale live run lists.** Use GitHub Actions as the source of truth for live run state. The hand-off links the latest relevant runs and is refreshed after validation, not used as a substitute for polling.
-7. **Release notes are maintained continuously.** Record developing user-visible changes in `CHMEMO.md`. Before candidate validation and promotion-PR creation, transfer the reviewed summary into a versioned candidate entry in `../../CHANGELOG.md`; revise it from CHMEMO if validation fails or the candidate changes. After successful publication and final reconciliation against the live Release, clear the completed CHMEMO entries for the next cycle. Internal experiments and CI-only changes belong in history or PR descriptions, not the public changelog.
+7. **Release notes are maintained continuously.** Record developing user-visible changes in `CHMEMO.md`. Follow `CHANGELOG-POLICY.md` when preparing and editing the public `../../CHANGELOG.md`. Before candidate validation and promotion-PR creation, transfer the reviewed summary into a versioned candidate entry; revise it from CHMEMO if validation fails or the candidate changes. After successful publication and final reconciliation against the live Release, clear the completed CHMEMO entries for the next cycle. Internal experiments and CI-only changes belong in history or PR descriptions, not the public changelog.
 8. **Archive rather than delete useful evidence.** Old run inventories and failed experiments are retained under `history/` when they explain a decision or prevent repeating work. They must be labelled historical and excluded from current hand-off reading.
 
 ## Recommended document metadata
