@@ -118,36 +118,36 @@ jobs:
             byFile.get(path).push({ alert, rule, line: instance.location?.start_line || 0 });
           }
           for (const [path, findings] of byFile) {
-            const title = \`CodeQL: review findings in \${path}\`;
+            const title = 'CodeQL: review findings in ' + path;
             const existing = issues.find(i => i.number === managedIssueByFile[path] || i.title === title);
             if (existing) {
               const { data: comments } = await github.rest.issues.listComments({
                 owner, repo, issue_number: existing.number, per_page: 100
               });
               const recorded = [existing.body || '', ...comments.map(c => c.body || '')].join('\n');
-              const fresh = findings.filter(({alert}) => !recorded.includes(\`Alert #\${alert.number}\`));
+              const fresh = findings.filter(({alert}) => !recorded.includes('Alert #' + alert.number));
               if (fresh.length) {
                 const rows = fresh.map(({alert, rule, line}) =>
-                  \`- [Alert #\${alert.number}](\${alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning'}) — \${rule}, line \${line}: \${alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message'}\`
+                  '- [Alert #' + alert.number + '](' + (alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning') + ') — ' + rule + ', line ' + line + ': ' + (alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message')
                 ).join('\n');
                 await github.rest.issues.createComment({
                   owner, repo, issue_number: existing.number,
-                  body: \`New CodeQL alerts for \\\`\${path}\\\` (run [\${context.runId}](https://github.com/\${owner}/\${repo}/actions/runs/\${context.runId})):\\n\\n\${rows}\`
+                  body: 'New CodeQL alerts for ' + path + ' (run [' + context.runId + '](https://github.com/' + owner + '/' + repo + '/actions/runs/' + context.runId + ')):\n\n' + rows
                 });
               }
               continue;
             }
             const rows = findings.map(({alert, rule, line}) =>
-              \`- [Alert #\${alert.number}](\${alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning'}) — \${rule}, line \${line}: \${alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message'}\`
+              '- [Alert #' + alert.number + '](' + (alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning') + ') — ' + rule + ', line ' + line + ': ' + (alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message')
             ).join('\n');
             await github.rest.issues.create({
               owner, repo, title,
               body: [
                 '<!-- created-by: codeql-issue-automation -->',
-                \`<!-- codeql-file-group: \${path} -->\`,
+                '<!-- codeql-file-group: ' + path + ' -->',
                 '## CodeQL findings',
-                \`Branch: \\\`development\\\`  Run: [\${context.runId}](https://github.com/\${owner}/\${repo}/actions/runs/\${context.runId})\`,
-                \`Source file: \\\`\${path}\\\`\`,
+                'Branch: development; Run: [' + context.runId + '](https://github.com/' + owner + '/' + repo + '/actions/runs/' + context.runId + ')',
+                'Source file: ' + path,
                 '',
                 'Findings are grouped by source file. Review reachability, input bounds, and exploitability before changing code.',
                 '',
