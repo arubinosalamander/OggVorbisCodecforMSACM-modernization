@@ -16,8 +16,27 @@ This file is a development scratchpad, not a release changelog and not user-faci
 
 ## Pending user-visible changes
 
-_No entries recorded._
+### Media Foundation Transform
+- An empty end-of-stream drain now resets the ended encoder/decoder and stream timing state immediately. A subsequent stream can begin without a separate FLUSH.
+- Scope: MFT lifecycle/reuse after drain. This does not change the supported codec formats.
+
+### DirectShow
+- Decoder reset exceptions during a seek/segment transition are caught. Decoder state is cleared and the filter reports an invalid-format error rather than allowing the exception to escape.
+- This is failure handling, not a fix for upstream splitter/parser seek positioning.
+
+### FFmpeg 9.1 OVCM encoder
+- Padding-only and granule-less pages retain the last emitted audio granule as a zero-duration timestamp.
+- Padding pages (non-audio logical stream) are ignored when finding the last audio granule, preventing the encoder packet timeline from moving backward.
+
+### libvorbis and bundled VQ utilities
+- Bitrate-management setup now checks allocation-size arithmetic, allocation results, and stack bounds, and reports initialization failure cleanly.
+- Vorbis setup cleanup validates type indices and partially initialized parameters before dispatching cleanup functions.
+- Codebook/residue vector-quantization utilities validate input dimensions/counts and allocation sizes, handle empty input, and use heap allocations with explicit failure checks instead of unbounded stack allocations.
+- These are robustness/security hardening changes; do not claim that every malformed-input case is eliminated.
 
 ## Compatibility, limitations, and migration notes
 
-_No entries recorded._
+- The six legacy OVCM WAVE tags and three separate Windows x64 products remain the release scope; the original ACM driver remains reference-only.
+- Existing non-plus WAV duration/time-to-byte behavior in the Windows WAVE Parser remains a limitation. DirectShow decoder reset handling cannot correct an upstream parser's incorrect byte offset.
+- FFmpeg 9.1 AVI VBR random seeking remains a separate limitation from DirectShow graph seeking.
+- v0.1.2 is a release candidate only. Final package outputs, validation, tag, and release metadata have not yet been verified for this candidate.
