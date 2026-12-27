@@ -18,7 +18,7 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 - [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
-- [Alpha 5 historical release-note draft](docs/releases/v0.1.0-alpha.5.md) — unpublished historical proposal, not the v0.1.1 release notes.
+- [Alpha 5 historical release-note draft](docs/development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md) — unpublished archived proposal, not the v0.1.1 release notes.
 - [Local test command reference](docs/project/LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
 - [Cross-component seeking design](docs/development/SEEKING-DESIGN.md) — WAV/AVI, ACM, DirectShow, and FFmpeg seeking boundaries.
 - [User-facing changelog](CHANGELOG.md) — changes by release.
