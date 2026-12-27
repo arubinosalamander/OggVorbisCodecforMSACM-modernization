@@ -1,5 +1,7 @@
 # Project status and hand-off
 
+- Backup policy (2026-12-28): promotion backups cover `master` only. Compare with the latest post-merge backup before promotion; create a pre-merge backup only for content changes, and always create a post-merge backup after promotion, subject to explicit operator GO. Latest pointers and the one-time `archive/master-20261227` effective-baseline exception are maintained in [BRANCH-REGISTER.md](BRANCH-REGISTER.md).
+
 Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-27
 
 ## Mandatory prohibitions for every continuation
