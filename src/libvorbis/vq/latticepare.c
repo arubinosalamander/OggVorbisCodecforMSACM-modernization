@@ -231,6 +231,11 @@ int main(int argc,char *argv[]){
 	    
 	    reset_next_value();
 	    line=setup_line(in);
+	    if(!line){
+	      fprintf(stderr,"Input data file %s contains no data\n",name);
+	      fclose(in);
+	      exit(1);
+	    }
 	    /* count cols before we start reading */
 	    {
 	      char *temp=line;
