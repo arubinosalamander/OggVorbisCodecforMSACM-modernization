@@ -82,29 +82,7 @@ Before creating a new release tag or publishing a release:
 
 The coordinated three-package pipeline is integrated into `master`. Historical master run [51727479305](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51727479305) passed all three package jobs, upstream FFmpeg FATE, and the three-ZIP assembly check; publication was skipped on the non-tag push. That historical FFmpeg artifact used a static-link build and is not the current FFmpeg release design. Subsequent work on `development` adopted the shared-DLL route and added the exact patched FFmpeg 9.1 corresponding-source archive, configure materials, runtime DLL inventory, and license texts (tracked in [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10)). That historical pre-release checklist is superseded for v0.1.1 by the successful tag run [52052764127](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52052764127), which passed source verification, FFmpeg FATE, all three package jobs, and release assembly. The run's release-validator and publish jobs were skipped; GitHub currently shows the prerelease and its three uploaded ZIP assets. No independent legal opinion or blanket compliance conclusion is asserted. A partial release must fail rather than publish only whichever component happened to build successfully.
 
-## Verified repository and release state — 2026-12-28
-
-The published v0.1.1 prerelease is based on `master` commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
-
-The master-push qualification [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) completed successfully:
-- Source verification, canonical test-data validation, MFT/CLI, DirectShow, FFmpeg package, and release assembly passed.
-- FFmpeg FATE was **skipped**, because the event was a normal branch push. The successful package/assembly run is not a substitute for FATE.
-- The workflow did not publish a Release. The uploaded CI artifacts are previews, and their manifests use `version: master`; do not attach them as final `v0.1.1` release packages without a qualified release-version build and independent inspection.
-
-Live GitHub inspection on 2026-12-28 confirms:
-- [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Release ID: 499114853.
-- The live branch listing contains `master`, `development`, and the seven registered archive/snapshot branches. See `docs/project/BRANCH-REGISTER.md`.
-
-For future releases, verify the tag points to the approved source and the draft has the canonical title and three qualified assets before the operator publishes. Selecting a target branch does not retarget an existing tag. Do not silently move or recreate tags.
-
-The required assets remain:
-- `vorbis-mf-transform-x64.zip`
-- `vorbis-directshow-x64.zip`
-- `vorbis-ffmpeg-x64.zip`
-
-Before publication, all three packages must be built from the approved source commit, carry truthful version/source/architecture manifests, pass package validation and independent ZIP inspection, and be accompanied by a successful FFmpeg FATE run and release-assembly check. Never publish a partial set.
-
-**Workflow limitation:** `.github/workflows/release.yml` runs FATE only for tag refs or explicit `workflow_dispatch`. A normal master push skips FATE. Its publish job is tag-only. A controlled manual qualification path is required if FATE must run against master without changing the tag. The package version field must not be changed to `v0.1.1` in a way that misrepresents `source_commit`.
+Current tag, published-release, asset, and qualification state is recorded in [PROJECT-STATUS.md](docs/project/PROJECT-STATUS.md). This checklist contains the operator procedure only; verify live GitHub state there and in the linked Release/Actions records before each operation.
 
 ## Release page body template
 
