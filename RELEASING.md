@@ -89,11 +89,10 @@ The master-push qualification [52045006808](https://github.com/arubinosalamander
 - The workflow did not publish a Release. The uploaded CI artifacts are previews, and their manifests use `version: master`; do not attach them as final `v0.1.1` release packages without a qualified release-version build and independent inspection.
 
 Live GitHub inspection on 2026-12-27 found:
-- Exactly one tag ref: `v0.1.1` at `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. This is not the current master source SHA. The tag remains present despite the cleanup of earlier release history; do not state that all tags were deleted.
-- One draft Release object for `v0.1.1` (ID `499114853`), titled `OggVorbisCodecforMSACM-Modernization — v0.1.1`, with no attached assets. It is not published.
+- [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Release ID: 499114853.
 - The live branch listing still contains the canonical `master` and `development` refs and the registered archive/snapshot branches. See `docs/project/BRANCH-REGISTER.md`.
 
-The tag/source mismatch must be resolved before publication. Selecting `master` as the target commitish on a draft does not retarget an already-existing tag. Do not silently move or recreate the tag. The user handles the GitHub Release creation/publication step; the assistant prepares and verifies the three assets and reports the exact tag/source state. The current workflow's `softprops/action-gh-release` `name` setting still emits `${github.ref_name} — three-product preview`, which does not match the canonical title convention. Update and validate that workflow setting before relying on automated publication.
+For future releases, verify the tag points to the approved source and the draft has the canonical title and three qualified assets before the operator publishes. Selecting a target branch does not retarget an existing tag. Do not silently move or recreate tags.
 
 The required assets remain:
 - `vorbis-mf-transform-x64.zip`
