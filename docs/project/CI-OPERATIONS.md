@@ -21,7 +21,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
 | `.github/workflows/actions-history-audit.yml` | Manual-only, read-only workflow-run/artifact retention audit |
 | `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
-| `.github/workflows/codeql.yml` | Advanced CodeQL analysis on pushes and pull requests targeting `development`; uploads analysis to Code Scanning and saves each language's post-processed SARIF as a 30-day Actions Artifact |
+| `.github/workflows/codeql.yml` | Advanced CodeQL analysis only on pull requests targeting `development` that include non-documentation changes; uploads findings to Code Scanning and saves each language's post-processed SARIF as a 30-day Actions Artifact |
 
 ## Validation scope
 
@@ -69,7 +69,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## Security and supply-chain checks
 
-- `.github/workflows/codeql.yml` is the Advanced setup authority on `development`. `github/codeql-action/analyze` uploads findings to Code Scanning and writes its post-processed SARIF to a per-language directory; `actions/upload-artifact` preserves that same SARIF for 30 days. Do not enable Default setup alongside this Advanced workflow.
+- `.github/workflows/codeql.yml` is the Advanced setup authority on `development`. It runs only for PRs targeting `development`; documentation-only PRs are excluded with `paths-ignore` (`docs/**`, Markdown files, `LICENSE*`, and `NOTICE*`). Any PR that also changes non-documentation files still triggers all three language analyses. There is no `push` or scheduled trigger, avoiding duplicate scans during routine development and unnecessary scans for direct branch updates. `github/codeql-action/analyze` uploads findings to Code Scanning and writes its post-processed SARIF to a per-language directory; `actions/upload-artifact` preserves that same SARIF for 30 days. Do not enable Default setup alongside this Advanced workflow.
 - Keep dependency provenance, license/NOTICE staging, and package manifests aligned across all three product ZIPs.
 - Do not treat a successful build as a license or security audit. Record unverified legal/security questions separately.
 - Vulnerability reporting and supported-version policy live in root `SECURITY.md`; license scope and original ACM attribution live in `docs/legal/`.
