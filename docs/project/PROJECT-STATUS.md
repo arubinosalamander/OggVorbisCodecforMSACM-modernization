@@ -71,8 +71,9 @@ These results cover the product-validation cycle, not a release publication. The
 
 ## Release and legal boundaries
 
-- Published preview [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) remains untouched and immutable.
-- CI artifacts are not release assets. No new release, tag, or asset replacement is authorized.
+- Published preview [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) retains its existing tag and Release page identity. The three attached ZIPs were identified as incorrectly provenance-stamped (`master` / `2a0b1c4...`) rather than `v0.1.1` / tag commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. The agreed action is to replace those three assets with exact-tag builds only after all package/FATE/assembly gates and independent ZIP/provenance inspection pass; see Issue #2 comment 8073251141 and PR #19 comment 8072024838. Do not move the tag or create a second v0.1.1 Release page. Publication/replacement still requires explicit approval.
+- The Release page body is standardized by [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md), wired into `.github/workflows/release.yml`; do not use auto-generated commit notes as the sole user-facing description.
+- CI artifacts are not release assets. No new version/tag is authorized by this status update.
 - The original ACM distribution is retained as reference material and is not modified or included in the three modernization product packages. Its historical terms are not an open action item for this PR's three standalone modernization products.
 - No independent legal opinion or blanket compliance certification is claimed.
 
