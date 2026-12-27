@@ -88,11 +88,6 @@ int quantaux(float *res,int n,float *ebound,float *mbound,int *subgrp,int parts,
     fprintf(of,"%d, ",aux);
   }    
   fprintf(of,"\n");
-
-  free(or);
-  free(res);
-  free(buffer);
-  free(base);
   return(0);
 }
 
@@ -317,6 +312,15 @@ int main(int argc, char *argv[]){
       fclose(or[output_index]);
   }
   fprintf(stderr,"\rDone                         \n");
+  _ogg_free(vec);
+  _ogg_free(class);
+  _ogg_free(ebound);
+  _ogg_free(mbound);
+  _ogg_free(subgrp);
+  free(or);
+  free(res);
+  free(buffer);
+  free(base);
   return(0);
 }
 
