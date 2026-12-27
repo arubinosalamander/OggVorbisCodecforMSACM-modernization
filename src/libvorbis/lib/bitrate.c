@@ -399,6 +399,8 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
   /* update the min/max queues and enforce limits */
   if(bm->minmax_binstack){
     unsigned long sampledesired=eofflag?0:bm->minmax_sampledesired;
+    if(bm->minmax_stackptr<0 || bm->minmax_stackptr>bins)
+      return(-1);
     
     /* add to stack recent */
     while(minmax_head!=new_minmax_head){
@@ -497,8 +499,6 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	bitrate=(double)bitsum/bm->minmax_sampleacc*vi->rate;
 
 	/* trace the limit backward, stop when we see a lower limit */
-	if(bm->minmax_stackptr<0 || bm->minmax_stackptr>bins)
-	  return(-1);
 	newstack=(int)bm->minmax_stackptr-1;
 	while(newstack>=0){
 	  if(bm->minmax_limitstack[newstack]<limit)break;
