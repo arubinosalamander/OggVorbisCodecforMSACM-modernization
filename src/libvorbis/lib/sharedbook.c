@@ -417,7 +417,7 @@ int _best(codebook *book, float *a, int step){
     long long entry=0;
 
     /* dealing with sequentialness is a pain in the ass */
-    if(pt->quantvals>0){
+    if(pt->quantvals>0 && c->entries>0){
     if(c->q_sequencep){
       int pv;
       long long mul=1;
