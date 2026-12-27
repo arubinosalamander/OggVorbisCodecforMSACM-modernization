@@ -2,6 +2,22 @@
 
 Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12-27
 
+## Mandatory prohibitions for every continuation
+
+**Read and obey this section before taking any action.** The assistant must not create process, branches, PRs, or repository-side effects on its own initiative. A user request to fix code or documentation does not grant blanket permission for related GitHub operations.
+
+- Do not create any branch, backup branch, tag, or other ref without explicit approval naming the exact ref and its purpose/scope/base. Continue routine work on the existing `development` branch.
+- Do not create, draft, recreate, or submit a pull request unless the user explicitly requests that specific PR. A planned promotion, workflow convention, or belief that a PR is appropriate is not authorization. Never create a PR as an unsolicited workaround.
+- Do not merge, close, reopen, retarget, edit, or otherwise change a PR unless that exact action is requested.
+- Do not push to another branch, move/force-update/delete refs, or rewrite history without explicit authorization for the exact operation.
+- Do not create or modify Issues, comments, reviews, labels, assignments, or milestones unless requested.
+- Do not dispatch, rerun, cancel, enable, disable, or alter Actions workflows unless required by the requested task and authorized by the documented operating procedure.
+- Do not create, retarget, delete, or publish Releases/tags, or change draft/prerelease state, without explicit authorization. Final Release publication belongs to the user unless explicitly delegated.
+- Do not add recovery workflows, extra validation runs, branches, PRs, approval gates, cleanup, or other steps merely because they seem useful. Follow the existing canonical documents and the requested scope; do not expand it.
+- If an action would require any of the above and permission is absent, stop before acting. State the precise blocker; never substitute an unrequested workflow.
+
+The user's authorization must cover the specific side effect. Permission for one operation does not authorize adjacent operations. Read `AGENTS.md`, the relevant operating document, and the live repository state before acting. These prohibitions override any inferred convenience or assistant preference.
+
 ## Current integration and release target
 
 - PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) was merged into `master` on 2026-12-27. The release-source candidate is master commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
