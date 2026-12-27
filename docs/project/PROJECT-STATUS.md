@@ -27,9 +27,7 @@ The user's authorization must cover the specific side effect. Permission for one
 - Manual player/application playback comparison is deferred and is not a release acceptance criterion. Automated decoder, graph, seek, A/V timing, PCM-reference, package, and CI evidence define the validated scope.
 - Routine implementation, maintenance, CI, and documentation work continues on `development`. Branch creation/deletion must follow the branch register and explicit operator approval.
 - Master qualification run [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) completed successfully against `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`: source verification, test-data validation, MFT/CLI, DirectShow, FFmpeg package, and release assembly passed. **FFmpeg FATE was skipped** because this was a normal master push; no release publication occurred. The run's CI artifacts are not final release assets and their manifests use `version: master`.
-- Live GitHub inspection on 2026-12-27 found one tag, `v0.1.1`, still present at old commit `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. It does not point to the current master candidate. Do not assume the tag was deleted or that selecting `master` as a draft's target changes an already-existing tag.
-- Live GitHub inspection found one draft Release object for `v0.1.1` (release ID `499114853`), with title `OggVorbisCodecforMSACM-Modernization — v0.1.1`, no attached assets, and draft status. The Release draft is not a published release.
-- The three planned assets remain `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`. Before publication, resolve the tag/source mismatch, run FATE against the intended source, validate all three release-version manifests and ZIPs, and obtain the operator's publication approval. The user performs the GitHub Release publication step; the assistant's role is preparation and verification, not creating/publishing the Release.
+- [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The three assets are `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`.
 - The workflow currently runs FATE only for tag refs or explicit `workflow_dispatch`; a normal master push skips FATE. Its publish job is tag-only. The approved release path must qualify the intended master source without falsely claiming that the old tag SHA produced the binaries.
 
 ## DirectShow two-variant status
@@ -88,16 +86,16 @@ These results cover the product-validation cycle, not a release publication. The
 
 ## Release and repository cleanup state — 2026-12-27
 
-- The old published Release entries/assets were removed during operator cleanup. The current GitHub Releases API shows one draft Release only: ID `499114853`, tag `v0.1.1`, title `OggVorbisCodecforMSACM-Modernization — v0.1.1`, zero assets. It is not published.
-- The live tag listing shows one remaining tag ref: `v0.1.1` at `ad2ebc4901c9a9527928ee7fbb2d5921413e8599`. It is not deleted and does not point to master candidate `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Do not claim all tags were removed. Resolve this mismatch before release publication.
+- [v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1) is published as a prerelease with all three ZIP assets. The tag points to `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. Release ID: 499114853.
 - The branch listing still contains `master`, `development`, and the registered archive/snapshot branches. The source tree still contains the MFT/CLI, DirectShow, FFmpeg, test-data, and legacy/reference directories at the time of this audit. No additional source-path deletion has been attributed or documented because the exact removed paths were not identified in the available repository state.
 - The user owns the GitHub Release creation/publication step. Assistant work is limited to source qualification, FATE, package generation/inspection, and supplying verified release metadata/assets.
-- CI artifacts from master run [52045006808](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52045006808) are not published assets. All three package jobs and release assembly passed, but FATE was skipped on the push event. Do not claim full release qualification or publication.
+- Master-push CI artifacts are not the published release assets; the tag-triggered release qualification is separate.
 - The original ACM distribution is retained as reference material and is not included in the three modernization product packages. Its historical terms are not an open action item for the three standalone modernization products.
 - No independent legal opinion or blanket compliance certification is claimed.
 
 ## Canonical references
 
+- [User-facing changelog](../../CHANGELOG.md)
 - [Release design](RELEASE-DESIGN.md)
 - [Release procedure](../../RELEASING.md)
 - [CI operations](CI-OPERATIONS.md)
