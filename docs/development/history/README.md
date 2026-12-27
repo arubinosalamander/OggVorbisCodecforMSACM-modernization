@@ -1,6 +1,6 @@
 # Development history archive
 
-Tags: EXP, CHG, HND | Owner: `docs/development/history/README.md` | Updated: 2026-12-26
+Tags: EXP, CHG, HND | Owner: `docs/development/history/README.md` | Updated: 2026-12-27
 
 This directory contains superseded snapshots and detailed evidence that should not burden the current hand-off. These files are preserved for auditability and to avoid repeating experiments. They are not current operating instructions.
 
@@ -13,7 +13,7 @@ This directory contains superseded snapshots and detailed evidence that should n
 | `BRANCH-REGISTER-HISTORY-2026-12-26.md` | Prior branch cleanup candidates and hand-off diary | [Branch register](../../project/BRANCH-REGISTER.md) |
 | `RELEASE-DESIGN-ARCHIVE-2026-12-26.md` | Superseded release architecture and dated audit notes | [Release design](../../project/RELEASE-DESIGN.md) |
 | `ISSUE-2-BODY-ARCHIVE-2026-12-26.md` | Previous append-only integration tracker body | [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) |
-| `ISSUE-10-LICENSE-REVIEW-ARCHIVE-2026-12-26.md` | Original external LGPL/dependency review request and technical checklist | [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) |
+| `ISSUE-10-LICENSE-REVIEW-ARCHIVE-2026-12-26.md` | Original external LGPL/dependency review request and technical checklist | [Issue #10](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/10) |\n| `V0.1.0-ALPHA.5-RELEASE-NOTE-DRAFT.md` | Unpublished Alpha 5 release-note proposal and its proposed package scope/limitations | [Changelog](../../../CHANGELOG.md) and [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases) |
 
 ## Archive rules
 
