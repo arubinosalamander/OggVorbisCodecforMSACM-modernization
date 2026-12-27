@@ -44,9 +44,9 @@ Exclude internal CI run diaries, cache statistics, branch management, implementa
 ## Preparation and reconciliation
 
 1. Maintain `CHMEMO.md` during development as changes and limitations become clear.
-2. Before candidate validation and promotion-PR creation, review CHMEMO and transfer the complete user-relevant summary into the appropriate versioned section of `CHANGELOG.md`.
-3. Ensure the candidate entry is included in the exact commit being validated. A successful check on an earlier commit does not validate a later changelog update.
-4. If validation fails or candidate content changes, update CHMEMO and revise the candidate entry so both reflect the actual candidate.
+2. During development, keep the reviewed next-release summary under `## Unreleased` in `CHANGELOG.md` and synchronize it with CHMEMO.
+3. At release preparation, decide the version and date, replace `Unreleased` with the versioned heading, and include that exact entry in the commit being validated. A successful check on an earlier commit does not validate a later changelog update.
+4. If validation fails or candidate content changes, update CHMEMO and the Unreleased/versioned entry so both reflect the actual candidate.
 5. After the release workflow and operator publication are complete, verify that the versioned changelog entry accurately describes the changes delivered. Release assets and publication metadata are managed on the GitHub Release page, not copied into CHANGELOG. Only then clear completed CHMEMO entries for the next development cycle.
 
 For the mandatory sequence, approval boundaries, and recovery procedure, follow the release design and operator checklist linked above.
