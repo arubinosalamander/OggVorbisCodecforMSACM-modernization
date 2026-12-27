@@ -11,7 +11,7 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 
 ## Coordinated package contents
 
-The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The next coordinated package candidate is intended to contain both decoder variants described below. This source README does not imply that the already-published v0.1.1 release asset has been replaced; published release assets remain unchanged until a separately authorized release. The coordinated package candidate contains:
+The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The published v0.1.1 prerelease includes both decoder variants described below. This source README documents the current source/package layout; it does not imply that a later release asset has been published or that the existing v0.1.1 assets have been replaced. The coordinated package contains:
 
 - `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
 - `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it rebuilds decoder state (recreating the decoder for Modes 2/3 and reinitializing transport/synthesis in place for Mode 1), then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
