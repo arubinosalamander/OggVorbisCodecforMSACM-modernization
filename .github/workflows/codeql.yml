@@ -119,7 +119,9 @@ jobs:
           }
           for (const [path, findings] of byFile) {
             const title = 'CodeQL: review findings in ' + path;
-            const existing = issues.find(i => i.number === managedIssueByFile[path] || i.title === title);
+            const groupMarker = '<!-- codeql-file-group: ' + path + ' -->';
+            const existing = issues.find(i => i.number === managedIssueByFile[path]) ||
+              issues.find(i => i.title === title || (i.body || '').includes(groupMarker));
             if (existing) {
               const { data: comments } = await github.rest.issues.listComments({
                 owner, repo, issue_number: existing.number, per_page: 100
