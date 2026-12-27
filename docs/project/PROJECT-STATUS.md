@@ -18,6 +18,13 @@ Tags: HND, STS, SCP | Owner: `docs/project/PROJECT-STATUS.md` | Updated: 2026-12
 
 The user's authorization must cover the specific side effect. Permission for one operation does not authorize adjacent operations. Read `AGENTS.md`, the relevant operating document, and the live repository state before acting. These prohibitions override any inferred convenience or assistant preference.
 
+## Active phase hand-off
+
+- The three-product integration/release-readiness phase tracked by [Issue #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) is complete; Issue #2 is retained as a closed historical record.
+- [Issue #21 — Next phase](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) is the active phase-level tracker. It carries forward ACM modernization/design and unresolved seek feasibility, security/dependency maintenance, and separately approved feature proposals.
+- The existing MFT/CLI, DirectShow, FFmpeg 9.1 baseline and v0.1.1 prerelease are not reopened. The declined manual WMP matrix remains deferred and is not a required action.
+- Next action: select and scope the first independently actionable task under Issue #21; do not assume arbitrary-time ACM seek is feasible or start unspecified feature work.
+
 ## Current integration and release target
 
 - PR [#19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) was merged into `master` on 2026-12-27. The release-source candidate is master commit `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`.
