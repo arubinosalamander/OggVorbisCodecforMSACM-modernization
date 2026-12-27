@@ -213,9 +213,12 @@ static int ovcm_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
                 duration = 0;
             pts = granule - duration;
             s->emitted_granule = granule;
-        } else if (frame) {
-            pts = frame->pts;
-            duration = frame->nb_samples;
+        } else {
+            /* Padding-only or granule-less packet. Keep the previous granule
+               as PTS with duration 0 so the timeline does not jump backward
+               when the first real audio page appears later. */
+            pts = s->emitted_granule;
+            duration = 0;
         }
     }
     avpkt->pts = pts;
