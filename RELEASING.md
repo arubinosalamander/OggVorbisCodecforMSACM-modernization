@@ -108,10 +108,6 @@ Before publication, all three packages must be built from the approved source co
 
 Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) as its body. The template is part of the publication contract, not optional prose. It must identify the three packages and their product roles, direct users to each package README for installation, state the actual qualification scope without claiming universal compatibility, list known limitations/deferred acceptance, and describe the included source/license notices. Update the template when product scope or limitations change; do not rely solely on GitHub-generated commit notes.
 
-## Historical scope decision
-
-The earlier Alpha 5 scope discussion is retained as an unpublished historical archive at [`docs/development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md`](docs/development/history/V0.1.0-ALPHA.5-RELEASE-NOTE-ARCHIVE.md). It is not a published release note or the current release target. Current deferred acceptance items are listed in the versioning section above.
-
 ## Release title convention
 
 Use the following title format for every coordinated GitHub Release:
