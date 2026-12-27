@@ -34,9 +34,9 @@ static long BINBITS(bitrate_manager_state *bm,long pos,long inbin){
   ogg_uint32_t hibits=0;
   ogg_uint32_t bitdel;
   
-  if(bin>0)lobits=bm->queue_binned[pos*bins+bin-1];
+  if(bin>0)lobits=bm->queue_binned[(size_t)pos*(size_t)bins+(size_t)bin-1u];
   if(bin<bins)
-    hibits=bm->queue_binned[pos*bins+bin];
+    hibits=bm->queue_binned[(size_t)pos*(size_t)bins+(size_t)bin];
   else
     hibits=lobits;
 
