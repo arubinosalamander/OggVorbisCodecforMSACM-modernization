@@ -46,7 +46,7 @@ static long BINBITS(bitrate_manager_state *bm,long pos,long inbin){
 }
 
 #define LIMITBITS(pos,bin) ((bin)>-bins?\
-                 bm->minmax_binstack[(pos)*bins*2+((bin)+bins)-1]:0)
+                 bm->minmax_binstack[(size_t)(pos)*(size_t)bins*2u+(size_t)((bin)+bins)-1u]:0)
 
 static long LACING_ADJUST(long bits){
   int addto=((bits+7)/8+1)/256+1;
@@ -427,7 +427,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	    limited to zero (val= -bin) is implicit
 	*/
       for(i=0;i<(unsigned int)bins;i++){
-	bm->minmax_binstack[bm->minmax_stackptr*bins*2+bins+i]+=
+	bm->minmax_binstack[(size_t)bm->minmax_stackptr*(size_t)bins*2u+(size_t)bins+(size_t)i]+=
 	  LACING_ADJUST(
 	  BINBITS(bm,minmax_head,
 		  (bm->queue_actual[minmax_head]&0x7fffffffUL)>
@@ -435,7 +435,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 		  bm->queue_actual[minmax_head]:
 		  ((i+1)<<BITTRACK_BPT)));
 	
-	bm->minmax_binstack[bm->minmax_stackptr*bins*2+i]+=
+	bm->minmax_binstack[(size_t)bm->minmax_stackptr*(size_t)bins*2u+(size_t)i]+=
 	  LACING_ADJUST(
 	  BINBITS(bm,minmax_head,
 		  (bm->queue_actual[minmax_head]&0x7fffffffUL)<
@@ -505,16 +505,23 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	
 	/* update bit counter with new limit and replace any stack
            limits that have been replaced by our new lower limit */
-	stackctr=bm->minmax_stackptr;
+	if(bm->minmax_stackptr<0 || bm->minmax_stackptr>bins)
+	  return(-1);
+	stackctr=(int)bm->minmax_stackptr;
 	while(stackctr>newstack){
 	  bm->minmax_acctotal-=
 	    LIMITBITS(stackctr,bm->minmax_limitstack[stackctr]);
 	  bm->minmax_acctotal+=LIMITBITS(stackctr,limit);
 
-	  if(stackctr<bm->minmax_stackptr)
-	    for(i=0;i<bins*2;i++)
-	      bm->minmax_binstack[stackctr*bins*2+i]+=
-	      bm->minmax_binstack[(stackctr+1)*bins*2+i];
+	  if(stackctr<bm->minmax_stackptr){
+	    size_t stack_width=(size_t)bins*2u;
+	    size_t stack_base=(size_t)stackctr*stack_width;
+	    size_t next_stack_base=stack_base+stack_width;
+	    size_t offset;
+	    for(offset=0;offset<stack_width;offset++)
+	      bm->minmax_binstack[stack_base+offset]+=
+		bm->minmax_binstack[next_stack_base+offset];
+	  }
 
 	  stackctr--;
 	}
@@ -525,7 +532,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	/* set up new blank stack entry */
 	stackctr++;
 	bm->minmax_stackptr=stackctr;
-	memset(&bm->minmax_binstack[stackctr*bins*2],
+	memset(&bm->minmax_binstack[(size_t)stackctr*(size_t)bins*2u],
 	       0,
 	       sizeof(*bm->minmax_binstack)*bins*2);
 	bm->minmax_limitstack[stackctr]=0;
