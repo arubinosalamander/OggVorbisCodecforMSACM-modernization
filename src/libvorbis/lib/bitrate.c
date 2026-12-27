@@ -140,12 +140,24 @@ void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
                                    sizeof(*bm->queue_binned));
       bm->queue_actual=_ogg_malloc((size_t)maxpackets*
                                    sizeof(*bm->queue_actual));
+      if(!bm->queue_binned || !bm->queue_actual){
+        vorbis_bitrate_clear(bm);
+        return;
+      }
       
       if((bi->queue_avgmin>0 || bi->queue_avgmax>0) &&
 	 bi->queue_avg_time>0){
 	
-	bm->avg_binacc=_ogg_malloc(bins*sizeof(*bm->avg_binacc));
-	bm->avgfloat=bi->avgfloat_initial;
+        if((size_t)bins>(size_t)-1/sizeof(*bm->avg_binacc)){
+          vorbis_bitrate_clear(bm);
+          return;
+        }
+        bm->avg_binacc=_ogg_malloc((size_t)bins*sizeof(*bm->avg_binacc));
+        if(!bm->avg_binacc){
+          vorbis_bitrate_clear(bm);
+          return;
+        }
+        bm->avgfloat=bi->avgfloat_initial;
 	
 	
       }else{
