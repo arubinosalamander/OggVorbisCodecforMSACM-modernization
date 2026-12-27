@@ -16,7 +16,11 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 - Do not infer that historical tags still exist from old documentation. Check the live tag refs before release operations; the 2026-12-27 audit found only `v0.1.1`.
 - The original ACM driver is retained in the repository but is not one of the three modernization packages in this release set.
 
-## Historical release-note records\n\nUnpublished or superseded release proposals are not current release notes and must not be used as the GitHub Release body or as evidence that a version was published. When a prior proposal is retained for its historical scope/decision context, it lives in the [development history archive](docs/development/history/README.md) and is excluded from the current release checklist. The current release body is governed by [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) and the exact tagged package set.\n\n## Release package set
+## Historical release-note records
+
+Unpublished or superseded release proposals are not current release notes and must not be used as the GitHub Release body or as evidence that a version was published. When a prior proposal is retained for its historical scope/decision context, it lives in the [development history archive](docs/development/history/README.md) and is excluded from the current release checklist. The current release body is governed by [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) and the exact tagged package set.
+
+## Release package set
 
 Every coordinated release must attach all three assets, built from the exact same tagged source commit:
 
