@@ -19,7 +19,7 @@ The DirectShow package produced by the coordinated build is a standalone ZIP, se
 - This README, project/libogg/libvorbis license texts, and the Microsoft DirectShow BaseClasses MIT license
 - `NOTICE.txt` and `MANIFEST.json` with runtime and source provenance
 
-Install the Microsoft Visual C++ 2015–2022 Redistributable (x64) if it is not already present. Extract the ZIP to a permanent folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
+Install the Microsoft Visual C++ 2015–2022 Redistributable (x64) if it is not already present. Extract the ZIP to a permanent folder that standard users cannot modify; the recommended location is `%ProgramFiles%\\OggVorbisCodecforMSACM\\DirectShow` (create the directory with administrator privileges). Do not register DLLs from Downloads, Desktop, or another user-writable folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
