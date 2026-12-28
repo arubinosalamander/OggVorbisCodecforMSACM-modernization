@@ -18,20 +18,7 @@ This file is a development scratchpad, not a release changelog and not user-faci
 
 ## Pending user-visible changes since the previous release
 
-### DirectShow
-- Fixed the uninstall script so it unregisters both DirectShow filters using `regsvr32 /u`, rather than registering them again.
-- The package documentation now recommends installing the filter DLLs in a protected location under `%ProgramFiles%`, preventing standard users from replacing registered binaries.
-- Validation added for installing both filters, checking their CLSID registry entries, running the targeted graph tests, unregistering both filters, and confirming that both CLSID entries are removed. Windows CI execution is the verification source; do not describe the checks as passed until the corresponding run succeeds.
-
-### DirectShow player compatibility
-- Manual Windows x64 playback checks confirmed Windows Media Player through the original ACM codec, MPC-HC through the installed external DirectShow decoder, and MPC-BE x64 1.9.3 through the installed DirectShow decoder.
-- MPC-HC playback requires enabling the external DirectShow filter.
-- MPC-BE x64 1.9.3 playback requires disabling its internal WAV, Wave64, and RF64 filters. With those filters disabled, the observed graph includes File Source (Async.) and Wave Parser; with them enabled, MPC Audio Source replaces that source/parser path.
-- The exact MPC-BE media-type or graph-connection incompatibility remains unisolated. See the actual-player compatibility section in directshow/README.md; do not present the suspected source-filter/media-type interaction as a confirmed root cause.
-
-### libvorbis
-- Vorbis setup-header parsing now rejects codebooks with `dim=0` before maptype-specific processing. This prevents a maptype-1 quantval loop from hanging and avoids zero-dimension arithmetic in residue decoding.
-- Regression coverage directly exercises `vorbis_staticbook_unpack()` for maptype 0 and maptype 1 and requires rejection of the malformed codebooks. The broader malformed floor/residue/map and audio-payload coverage remains separate.
+<!-- Add only confirmed user-visible changes made after the latest successfully published Release. -->
 
 ## Existing compatibility limitations (context only; not new changes)
 
