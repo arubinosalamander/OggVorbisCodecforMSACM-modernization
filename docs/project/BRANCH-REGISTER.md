@@ -30,7 +30,7 @@ The previous one-time transition exception has been consumed. Use the exact post
 
 ## Backup lifecycle
 
-- Before promotion, compare the current `master` tree with `ffmpeg-v0.1.2-20261228`. The trees differ: current `master` (`546520cea38d7783bfbfe2bfc7aa5de25d7ee14e`) includes a CodeQL workflow update after the v0.1.2 post-merge snapshot (`f84ae3c920b79d928769d02c43efba63f64ddb03`). A pre-merge backup is therefore required. Proposed ref: `archive/master-20261228`, based on exact current `master` SHA `546520cea38d7783bfbfe2bfc7aa5de25d7ee14e`. **Not created; waiting for explicit operator GO.**
+- For the v0.1.3 promotion, `master` before PR #37 matched the latest post-merge backup `ffmpeg-v0.1.2-20261228` in tree and history, so no pre-merge backup was required. PR #37 was merged with a history-preserving merge; exact post-merge `master` SHA: `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5`. Proposed post-merge backup: `ffmpeg-v0.1.3-20261228`, based on that exact SHA. **Operator GO received; branch creation pending.**
 - After a successful promotion, always propose a backup of the exact post-merge master SHA named `<main-product>-<release-version>-yyyymmdd`, e.g. `ffmpeg-v0.1.1-20261228`. Use the actual backup date and release version.
 - Before creating either ref, record the proposed name and base SHA and obtain explicit operator GO for that exact creation. Verify the resulting ref and update the pointers and inventory after creation. Do not create a development backup as part of this procedure.
 - Verify merge parents and resulting tree against the merged development tip; do not require commit-SHA equality. Stop on unexpected differences. See [RELEASING.md](../../RELEASING.md) for the operator procedure.
