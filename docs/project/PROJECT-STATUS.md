@@ -4,7 +4,7 @@ Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-2
 
 ## Current hand-off
 
-- Repository: routine work is on `development`; the v0.1.3 release candidate was merged to `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` by PR #37.
+- Repository: routine work is on `development` (current documentation-updated HEAD `afd7166d1fd5f1f18fdb3a618cf883701989bec5`); the v0.1.3 release candidate was merged to `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` by PR #37.
 - Branch inventory: see [BRANCH-REGISTER.md](BRANCH-REGISTER.md). The live register records the v0.1.3 post-merge backup `ffmpeg-v0.1.3-20261228` at the exact post-merge `master` SHA.
 - Release baseline: [v0.1.3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.3) was published on 2026-12-28 at 11:47 UTC as a prerelease. Live API verification confirms `draft: false`, `prerelease: true`, the canonical title, tag `v0.1.3`, and exactly the three expected ZIP assets.
 - Tag-run [52284110116](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52284110116) passed source verification, all three Windows x64 package jobs, FFmpeg FATE, release assembly, and Draft Release asset attachment. The live Release body was checked against the v0.1.3 CHANGELOG entry; the summary is consistent.
