@@ -80,8 +80,8 @@ static int vorbis_encode_toplevel_setup(vorbis_info *vi,int small,int large,int 
     ci->time_type[0]=0;
 #if 1
 	// 2001/12/16 Modified by H.Mutsuki
-	// ç¾åœ¨ã®ãƒãƒ¼ã‚¸ãƒ§ãƒ³ã«ãŠã„ã¦ã€ã“ã®ãƒ¡ãƒ¢ãƒªã¯å‰Šé™¤ã•ã‚Œã¾ã›ã‚“ã€‚
-	// ã‚ªãƒªã‚¸ãƒŠãƒ«ã®ã‚³ãƒ¼ãƒ‰ã§ã¯ã€ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰ã®åº¦ã«ãƒ¡ãƒ¢ãƒªãƒªãƒ¼ã‚¯ã‚’ç”Ÿã˜ã¾ã™ã€‚
+	// Œ»Ý‚Ìƒo[ƒWƒ‡ƒ“‚É‚¨‚¢‚ÄA‚±‚Ìƒƒ‚ƒŠ‚Ííœ‚³‚ê‚Ü‚¹‚ñB
+	// ƒIƒŠƒWƒiƒ‹‚ÌƒR[ƒh‚Å‚ÍAƒGƒ“ƒR[ƒh‚Ì“x‚Éƒƒ‚ƒŠƒŠ[ƒN‚ð¶‚¶‚Ü‚·B
 	// This memory is not deleted in the present version.
 	// In an original code, Memory leak is brought about in at each time of encoding.
     ci->time_param[0]=&_time_dummy;

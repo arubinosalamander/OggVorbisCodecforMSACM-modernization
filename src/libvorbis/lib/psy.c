@@ -896,8 +896,8 @@ static void couple_lossless(float A, float B,
   
     *mag=A; *ang=(A>0.f?A-B:B-A);
   }else{
-    A=rint(A*igranule)*granule;
-    B=rint(B*igranule)*granule;
+    A=rint((double)(A*igranule))*granule;
+    B=rint((double)(B*igranule))*granule;
   
     *mag=B; *ang=(B>0.f?A-B:B-A);
   }
