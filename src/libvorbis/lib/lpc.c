@@ -68,7 +68,7 @@ float vorbis_lpc_from_data(float *data,float *lpc,int n,int m){
   j=m+1;
   while(j--){
     double d=0; /* double needed for accumulator depth */
-    for(i=j;i<n;i++)d+=data[i]*data[i-j];
+    for(i=j;i<n;i++)d+=(double)(data[i]*data[i-j]);
     aut[j]=d;
   }
   
