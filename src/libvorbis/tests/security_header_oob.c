@@ -5,7 +5,7 @@
  * info.c (e.g. 1556867) it SEGV/global-buffer-overflows inside
  * vorbis_info_clear.
  *
- * Covers only the time-type path. Floor/residue/map need separate cases.
+ * Also rejects zero-dimensional codebooks for maptype 0 and maptype 1.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,6 +39,43 @@ static int feed(vorbis_info *vi, vorbis_comment *vc, oggpack_buffer *opb, int ty
   int ret = vorbis_synthesis_headerin(vi, vc, &op);
   free(buf);
   return ret;
+}
+
+
+static int check_zero_dim_codebook(vorbis_info *vi, vorbis_comment *vc, int maptype) {
+  oggpack_buffer opb;
+  int ret;
+
+  oggpack_writeinit(&opb);
+  oggpack_write(&opb, 5, 8);
+  oggpack_write(&opb, 'v', 8);
+  oggpack_write(&opb, 'o', 8);
+  oggpack_write(&opb, 'r', 8);
+  oggpack_write(&opb, 'b', 8);
+  oggpack_write(&opb, 'i', 8);
+  oggpack_write(&opb, 's', 8);
+  oggpack_write(&opb, 0, 8);                 /* one codebook */
+  oggpack_write(&opb, 0x564342, 24);         /* codebook sync */
+  oggpack_write(&opb, 0, 16);                /* invalid dimension */
+  oggpack_write(&opb, 1, 24);                /* one entry */
+  oggpack_write(&opb, 0, 1);                 /* unordered */
+  oggpack_write(&opb, 0, 1);                 /* no sparse entries */
+  oggpack_write(&opb, 0, 5);                 /* codeword length - 1 */
+  oggpack_write(&opb, maptype, 4);
+  if (maptype == 1) {
+    oggpack_write(&opb, 0, 32);              /* q_min */
+    oggpack_write(&opb, 0, 32);              /* q_delta */
+    oggpack_write(&opb, 0, 4);               /* q_quant - 1 */
+    oggpack_write(&opb, 0, 1);               /* q_sequencep */
+  }
+
+  ret = feed(vi, vc, &opb, 5, 0);
+  oggpack_writeclear(&opb);
+  if (ret != OV_EBADHEADER) {
+    fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\\n", maptype, ret);
+    return 1;
+  }
+  return 0;
 }
 
 int main(void) {
@@ -87,6 +124,10 @@ int main(void) {
   ret = feed(&vi, &vc, &opb, 3, 0);
   oggpack_writeclear(&opb);
   if (ret != 0) return fail("comment header", ret);
+
+  /* Reject dim=0 before maptype-specific code can loop or divide by zero. */
+  if (check_zero_dim_codebook(&vi, &vc, 0)) return 1;
+  if (check_zero_dim_codebook(&vi, &vc, 1)) return 1;
 
   /* 3. Setup header (type 5) with invalid time type */
   oggpack_writeinit(&opb);
