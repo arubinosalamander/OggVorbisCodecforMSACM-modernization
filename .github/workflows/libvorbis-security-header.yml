@@ -21,6 +21,7 @@ permissions:
 jobs:
   asan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build and run security_header_oob with AddressSanitizer
@@ -41,4 +42,4 @@ jobs:
             src/libvorbis/lib/sharedbook.c src/libvorbis/lib/bitrate.c \
             src/libvorbis/lib/vorbisenc.c \
             src/libvorbis/tests/security_header_oob.c -lm -o security_header_oob
-          ./security_header_oob
+          timeout --signal=TERM --kill-after=2s 10s ./security_header_oob
