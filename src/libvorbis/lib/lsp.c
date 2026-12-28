@@ -254,7 +254,7 @@ void vorbis_lsp_to_curve(float *curve,int *map,int n,int ln,float *lsp,int m,
     int j,k=map[i];
     float p=.5f;
     float q=.5f;
-    float w=2.f*cos(wdel*k);
+    float w=2.f*cos((double)(wdel*k));
     for(j=1;j<m;j+=2){
       q *= w-lsp[j-1];
       p *= w-lsp[j];
