@@ -158,6 +158,7 @@ int vorbis_staticbook_unpack(oggpack_buffer *opb,static_codebook *s){
   s->dim=oggpack_read(opb,16);
   s->entries=oggpack_read(opb,24);
   if(s->entries==-1)goto _eofout;
+  if(s->dim<1)goto _eofout;
 
   /* codeword ordering.... length ordered or unordered? */
   switch((int)oggpack_read(opb,1)){
