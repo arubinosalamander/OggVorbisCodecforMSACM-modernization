@@ -762,7 +762,13 @@ jobs:
 
   ffmpeg-fate:
     needs: [verify-release-source, detect-changes, test-data-validation]
-    if: (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') && needs.detect-changes.outputs.run_ffmpeg == 'true' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
+    if: >-
+      !cancelled() &&
+      needs.verify-release-source.result == 'success' &&
+      needs.detect-changes.result == 'success' &&
+      (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') &&
+      needs.detect-changes.outputs.run_ffmpeg == 'true' &&
+      (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
