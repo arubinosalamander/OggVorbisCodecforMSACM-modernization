@@ -86,6 +86,35 @@ PR [#34](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernizati
 
 Tag run [52239525428](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52239525428) passed source verification, FFmpeg FATE, all three package jobs, release assembly, and Draft Release asset publication. The v0.1.2 GitHub prerelease was published on 2026-12-28 with the three expected ZIP assets. This record supersedes earlier references that identify v0.1.1 as the latest release.
 
+## Release hand-off tracking with GitHub Issues
+
+Every coordinated release must have one dedicated GitHub Issue on this repository, created on `development` when release preparation begins. This Issue is the authoritative, persistent hand-off and progress checklist for that release. Do not rely on chat history or create a separate hand-off document as the primary tracker.
+
+The Issue must identify:
+- Release version and intended tag.
+- Exact candidate/source commit and relevant PR.
+- Links to the applicable release procedure, CHANGELOG entry, validation workflow runs, backup refs, tag, and Draft/Published Release as they become available.
+- The ordered checklist below, with completion evidence and the next outstanding step.
+- Open blockers, deviations, operator decisions/GO approvals, and deferred items.
+
+Use GitHub task-list checkboxes and update the same Issue throughout the release. When an operator reports a step complete, verify the repository or workflow evidence, then check off only that step and add its evidence link or identifier. Never mark a step complete from the report alone when the result can be independently checked. Keep unchecked items unchecked when evidence is missing or a gate failed. After each update, state the current position and name the next unchecked procedure step; do not substitute an inferred or customary task for the documented sequence.
+
+The Issue checklist must follow the order in this document and include, as applicable:
+- [ ] Release-note preparation and candidate commit confirmation.
+- [ ] Required qualification and package validation gates.
+- [ ] Pre-merge backup decision and any explicitly approved backup operation.
+- [ ] Reviewed promotion PR and merge verification.
+- [ ] Post-merge backup, branch-register update, and source identity verification.
+- [ ] Draft Release title/body review and unused-tag confirmation.
+- [ ] Annotated tag creation and tag-triggered workflow validation.
+- [ ] Verification of all three package assets and matching manifests.
+- [ ] CHANGELOG accuracy check and operator-controlled publication.
+- [ ] Post-release CHMEMO review/reset and final state verification.
+
+Record explicit operator approvals next to the exact operation they authorize; an Issue checkbox or the existence of this procedure is not authorization to create refs, merge, tag, publish, or reset CHMEMO. A GO for one operation does not authorize another.
+
+Close the release Issue only after the applicable post-release checks, including CHMEMO handling, are verified. Preserve the closed Issue as the release audit trail. Create a new Issue for each subsequent release rather than reopening or reusing a previous release's checklist. If the release is abandoned or blocked, leave the Issue open with its state, evidence, and next action recorded.
+
 ## Release gates for a future version
 
 Before creating a new release tag or publishing a release:
