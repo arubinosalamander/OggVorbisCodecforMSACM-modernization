@@ -440,14 +440,14 @@ static int accumulate_fit(const float *flr,const float *mdct,
 	xa  += i;
 	ya  += quantized;
 	x2a += i*i;
-	y2a += quantized*quantized;
+	y2a += (long)(quantized*quantized);
 	xya += i*quantized;
 	na++;
       }else{
 	xb  += i;
 	yb  += quantized;
 	x2b += i*i;
-	y2b += quantized*quantized;
+	y2b += (long)(quantized*quantized);
 	xyb += i*quantized;
 	nb++;
       }
@@ -510,7 +510,7 @@ static int fit_line(lsfit_acc *a,int fits,int *y0,int *y1){
     x+=   x0;
     y+=  *y0;
     x2+=  x0 *  x0;
-    y2+= *y0 * *y0;
+    y2+= (long)(*y0 * *y0);
     xy+= *y0 *  x0;
     n++;
     an++;
@@ -520,7 +520,7 @@ static int fit_line(lsfit_acc *a,int fits,int *y0,int *y1){
     x+=   x1;
     y+=  *y1;
     x2+=  x1 *  x1;
-    y2+= *y1 * *y1;
+    y2+= (long)(*y1 * *y1);
     xy+= *y1 *  x1;
     n++;
     an++;
