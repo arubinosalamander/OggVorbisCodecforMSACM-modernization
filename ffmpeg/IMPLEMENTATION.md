@@ -1,6 +1,6 @@
 # FFmpeg integration implementation design
 
-Status: the FFmpeg 9.1 integration baseline is implemented and included in the published v0.1.1 prerelease. This document remains the technical design and validation contract; it is not a live progress tracker. The current component status and exact validation evidence are maintained in [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md). Some broader lifecycle, malformed-input, discontinuity/reconnect, and platform-specific compatibility cases remain follow-up coverage; do not interpret the design checklist as a claim that every proposed test has passed.
+Status: the FFmpeg 9.1 integration baseline is implemented and included in the published v0.1.2 prerelease. This document remains the technical design and validation contract; it is not a live progress tracker. The current component status and exact validation evidence are maintained in [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md). Some broader lifecycle, malformed-input, discontinuity/reconnect, and platform-specific compatibility cases remain follow-up coverage; do not interpret the design checklist as a claim that every proposed test has passed.
 
 ## Objective
 
