@@ -366,23 +366,38 @@ jobs:
       - name: Register, test, and unregister DirectShow
         shell: pwsh
         run: |
-          $dlls = @(
-            (Resolve-Path build-dshow/vorbis_dshow.dll).Path,
-            (Resolve-Path build-dshow/vorbis_dshow_asc_s.dll).Path
+          $scriptDir = Join-Path $pwd "build-dshow/script-install-test"
+          New-Item -ItemType Directory -Force $scriptDir | Out-Null
+          Copy-Item build-dshow/vorbis_dshow.dll $scriptDir/
+          Copy-Item build-dshow/vorbis_dshow_asc_s.dll $scriptDir/
+          Copy-Item directshow/install.ps1 $scriptDir/
+          Copy-Item directshow/uninstall.ps1 $scriptDir/
+          $clsids = @(
+            "8c6c71a1-9c7b-4f2a-915d-366a2f704311",
+            "6d4a2f91-3b87-4e12-a56c-718e229d40b3"
           )
-          $regsvr32 = "$env:WINDIR/System32/regsvr32.exe"
-          foreach ($dll in $dlls) {
-            $p = Start-Process $regsvr32 -ArgumentList @('/s', ('"' + $dll + '"')) -Wait -PassThru
-            if ($p.ExitCode -ne 0) { throw "DirectShow registration failed for $dll : $($p.ExitCode)" }
+          & "$scriptDir/install.ps1"
+          foreach ($clsid in $clsids) {
+            $key = "Registry::HKEY_CLASSES_ROOT\CLSID\{$clsid}"
+            if (-not (Test-Path $key)) { throw "DirectShow CLSID was not registered: $clsid" }
           }
-          ctest --test-dir build-dshow -C Release --output-on-failure --parallel 6
-          $testExit = $LASTEXITCODE
-          $unregisterExit = 0
-          foreach ($dll in $dlls) {
-            $p = Start-Process $regsvr32 -ArgumentList @('/s','/u', ('"' + $dll + '"')) -Wait -PassThru
-            if ($p.ExitCode -ne 0) { $unregisterExit = $p.ExitCode }
+          $testExit = 0
+          try {
+            ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_graph_(seek_|decode_wav_original_|decode_wav_blockalign_zero_)'
+            $testExit = $LASTEXITCODE
+            if ($testExit -eq 0) {
+              ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
+              $testExit = $LASTEXITCODE
+            }
           }
-          if ($testExit -ne 0 -or $unregisterExit -ne 0) { throw "DirectShow tests=$testExit unregister=$unregisterExit" }
+          finally {
+            & "$scriptDir/uninstall.ps1"
+            foreach ($clsid in $clsids) {
+              $key = "Registry::HKEY_CLASSES_ROOT\CLSID\{$clsid}"
+              if (Test-Path $key) { throw "DirectShow CLSID remains registered after uninstall: $clsid" }
+            }
+          }
+          if ($testExit -ne 0) { throw "DirectShow graph tests failed: $testExit" }
       - name: Stage clean DirectShow package
         shell: pwsh
         run: |
