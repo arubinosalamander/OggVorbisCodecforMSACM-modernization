@@ -34,7 +34,7 @@ The active development and cross-component validation work is on `development`. 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Next-phase tracker #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) — active hand-off for deferred ACM modernization design and explicitly scoped feature proposals.
 - [Completed integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) — closed historical record of the three-product integration/release-readiness phase.
-- [Merged release PR #34](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/34) — promoted the v0.1.2 candidate to `master` at `f84ae3c920b79d928769d02c43efba63f64ddb03`. The published `v0.1.2` prerelease contains the three product ZIPs.
+- [Merged release PR #37](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/37) — promoted v0.1.3 to `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5`. Tag-run [52284110116](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52284110116) passed all three package builds, FFmpeg FATE, release assembly, and automatic Draft Release asset attachment. Check the live [v0.1.3 Release](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.3) for its final Published state.
 
 ## Media Foundation Transform and command-line tools
 
