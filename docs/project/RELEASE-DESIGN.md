@@ -87,7 +87,7 @@ The GitHub Release title is a separate, standardized field; it is not the releas
 
 `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
 
-The Git tag remains the bare version string (for example, `v0.1.1`). The Release title uses the canonical project name, an em dash, and that same version. For the current v0.1.1 release, use `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
+The Git tag remains the bare version string (for example, `v0.1.3`). The Release title uses the canonical project name, an em dash, and that same version. The latest published release is `OggVorbisCodecforMSACM-Modernization — v0.1.2`; use the approved candidate version for the next release. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
 
 ## Release-note preparation: CHMEMO to CHANGELOG
 
