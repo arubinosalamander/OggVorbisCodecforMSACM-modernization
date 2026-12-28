@@ -39,6 +39,25 @@ The package contains two independently registered DirectShow filters:
 
 ASC_S is an implementation analogue of the restart intent behind `ACM_STREAMCONVERTF_START`; it does not pass that ACM flag to DirectShow and does not claim to reproduce the ACM API's exact call semantics. A decoder restart alone is not sufficient for arbitrary Vorbis seeking: source delivery must include a usable earlier Ogg page and the filter must decode preroll before the requested segment boundary.
 
+## Actual-player playback compatibility
+
+The following Windows x64 player checks were performed manually with the installed codec components. These are operator-reported real-machine results, not automated CI coverage:
+
+| Player | Tested decode path | Result / required setting |
+| --- | --- | --- |
+| Windows Media Player | Original ACM codec | Playback verified. |
+| MPC-HC | Installed DirectShow decoder filter | Playback verified when the external DirectShow filter is enabled. |
+| MPC-BE x64 1.9.3 | Installed DirectShow decoder filter | Playback verified only after disabling MPC-BE's internal WAV, Wave64, and RF64 filters. |
+
+For MPC-BE x64 1.9.3, the observed loaded-filter lists were:
+
+- **Internal WAV/Wave64/RF64 filters disabled:** `Default DirectSound Device`, `Audio Switcher`, `Legacy Vorbis ACM WAVE Decoder`, `Wave Parser`, and `File Source (Async.)`.
+- **Internal WAV/Wave64/RF64 filters enabled:** `Default DirectSound Device`, `Audio Switcher`, `Legacy Vorbis ACM WAVE Decoder`, and `MPC Audio Source`.
+
+The setting changes the source side of the DirectShow graph: with the internal filters disabled, the file is handled by `File Source (Async.)` and the standard `Wave Parser`; with them enabled, `MPC Audio Source` replaces that source/parser path. The custom decoder's input contract is a compressed WAVE media type (`MEDIATYPE_Audio` / `FORMAT_WaveFormatEx`) containing one of the six OVCM tags and its codec-specific extra format bytes. A different source filter can negotiate or deliver that media type differently, even though the decoder filter appears in the player's loaded-filter list.
+
+The exact MPC-BE-side incompatibility has not yet been isolated to a specific media-type field or graph connection. The loaded-filter list alone does not prove that the decoder's input pin connected successfully or received the expected WAVEFORMATEX block. Therefore, document this as a tested configuration requirement, not as a confirmed MPC-BE defect or a proven root cause. To isolate it, inspect the actual graph connections and the media type delivered to the decoder input pin with each source-filter setting.
+
 ## Validation status
 
 The current branch/PR check state is maintained in [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md); the run records below are historical evidence, not a live status indicator.
