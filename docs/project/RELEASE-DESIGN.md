@@ -83,42 +83,45 @@ Every GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](../../.github/RELE
 
 ## Release title convention
 
-The GitHub Release title is a separate, standardized field; it is not the release-notes body and is not generated from the asset names. Use this exact format for every coordinated release:
+The GitHub Release title is a separate standardized field; it is not the release-notes body and is not generated from asset names. Use this exact format:
 
 `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
 
-The Git tag remains the bare version string (for example, `v0.1.3`). The Release title uses the canonical project name, an em dash, and that same version. The latest published release is `OggVorbisCodecforMSACM-Modernization — v0.1.2`; use the approved candidate version for the next release. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
+The bare Git tag and title version must match. The tag-triggered workflow sets the title from the tag. Before each release, inspect the live Releases page to identify the latest published version; do not hardcode a current version in this design. The body comes from [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
 
 ## Release-note preparation: CHMEMO to CHANGELOG
 
 Maintain user-visible change notes continuously, but decide the release version only when preparing an actual release.
 
-- During ordinary development on `development`, record user-visible changes, compatibility effects, and limitations in [`docs/development/CHMEMO.md`](../development/CHMEMO.md). CHMEMO is an internal working memo.
-- Keep the root [`CHANGELOG.md`](../../CHANGELOG.md) focused on user-visible changes expected in the next release under `## Unreleased`. Do not assign a version number or date during routine development.
-- When a release is being prepared, review CHMEMO, determine the version through the project's versioning decision, and promote the reviewed notes into a dated, versioned CHANGELOG entry. For a prerelease, use the established `(prerelease)` suffix.
-- Candidate validation must run against a commit that already contains the reviewed CHANGELOG content. A result for an earlier SHA does not validate a later changelog-bearing commit.
-- If pre-merge validation fails or the candidate changes, update CHMEMO and the Unreleased/versioned notes to reflect the actual candidate, then rerun applicable checks. Do not clear CHMEMO.
-- Once PR checks pass, continue with the documented backup and history-preserving promotion procedure.
-- After the tag-triggered workflow and operator publication, clear completed CHMEMO entries after verifying that the versioned change summary describes what was delivered. Do not copy release asset names, asset lists, download links, or publication metadata into CHANGELOG; maintain those on the GitHub Release page.
-- If the tag-triggered workflow fails after promotion, keep CHMEMO and the changelog notes. Correct the source on `development` and follow the documented new-PR/new-tag recovery path; do not rewrite or move an existing tag.
-
-The normal release path does not require a manual full-pipeline `workflow_dispatch` preflight. The required PR checks and the single tag-triggered release run retain their distinct roles.
+- Keep root `CHANGELOG.md` focused on user-visible changes expected in the next release under `## Unreleased`. Do not assign a version number or date during routine development.
+- At release preparation, create the dedicated release Issue. The operator selects the version and date.
+- Review CHMEMO, Unreleased, and the actual source diff against the latest successfully published Release. Convert only confirmed user-visible changes into the dated, versioned CHANGELOG entry.
+- Before opening or merging the promotion PR, update `.github/RELEASE_TEMPLATE.md` with the complete user-facing Release body. Its `## 更新内容` section must match the versioned CHANGELOG entry and appear before `## ダウンロード`; remove all placeholders, examples, empty bullets, and inapplicable headings.
+- The operator must review and explicitly approve the selected version, CHANGELOG entry, and Release body before the promotion PR. Candidate validation must run against a commit that already contains both approved documents.
+- If pre-merge validation fails or the candidate changes, update CHMEMO, CHANGELOG, and the Release body to reflect the actual candidate, then rerun applicable checks. Do not clear CHMEMO.
+- After the tag-triggered workflow succeeds, inspect the generated Draft Release and compare its body with CHANGELOG. After operator publication, verify the live Release state, assets, and body/CHANGELOG consistency; only then clear completed CHMEMO entries.
+- If the tag-triggered workflow fails after promotion, keep CHMEMO and candidate notes. Correct the source on `development` and follow the reviewed PR/new-unused-tag recovery path; do not rewrite or move an existing tag.
 
 ## Normative release execution: one tag run, no duplicate preflight
 
-For an ordinary coordinated release, the tag-triggered workflow is the **single authoritative release qualification and packaging run**. Required PR checks validate the changes before promotion. After those checks pass and the approved change is merged to `master`, do not run the full `workflow_dispatch` pipeline as an additional pre-release test against the same source. That duplicates the three Windows package builds and FFmpeg FATE, consumes CI time, and does not replace the tag run because only the tag run publishes the version-stamped packages to the draft Release.
+For an ordinary coordinated release, the tag-triggered workflow is the **single authoritative release qualification and packaging run**. Required PR checks validate the candidate before promotion. Do not run the full `workflow_dispatch` pipeline as an additional pre-release test against the same source.
 
-The required sequence is:
-
-1. Maintain CHMEMO during development and keep the next user-visible changes under `## Unreleased` in `CHANGELOG.md`. Decide the version and date when preparing the release, then create the versioned entry before candidate validation. Ensure the commit being validated contains the reviewed entry. Then open the promotion PR to `master` and pass its required checks. Fix failures before merge by updating CHMEMO and CHANGELOG; do not add a manual full-pipeline run merely as routine release ceremony.
-2. Execute the mandatory pre-/post-merge backup and reviewed, history-preserving promotion procedure in `RELEASING.md`. Each backup ref requires the operator's explicit approval before creation.
-3. Verify the resulting `master` merge commit, expected parents, tree equality with the merged `development` tip, that the post-merge backup points to the post-merge `master`, and successful PR checks. Verify that the next version tag is unused.
-4. Prepare the Draft Release with canonical title `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`, bare tag `vX.Y.Z`, and body from `.github/RELEASE_TEMPLATE.md`. The `softprops/action-gh-release` name input must use the same canonical title, not a tag-only or “three-product preview” title.
-5. Create and push one annotated version tag on the verified `master` commit. This push starts the release workflow.
-6. Let that one tag run perform source verification, all three Windows x64 package builds, FFmpeg FATE, exact three-ZIP assembly/package validation, and attachment of the three ZIPs to the existing Draft Release. Do not manually attach branch/manual-run CI artifacts. Wait for all required jobs and asset attachment to finish.
-7. Verify the tag target, successful FATE/package/assembly/publication jobs, canonical Draft title/body/prerelease state, and exactly these three assets: `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`. Confirm their manifests identify the same tag version, source commit, and Windows x64 architecture.
-8. Verify that the versioned `CHANGELOG.md` entry accurately describes the user-visible changes delivered. Do not add Release asset names, asset lists, download links, or publication metadata to CHANGELOG; those belong on the GitHub Release page.
-9. The human operator performs the final GitHub Publish release action. Automation and assistants prepare and verify the draft; they do not publish it without the operator's explicit instruction.
+1. During development, maintain CHMEMO and `CHANGELOG.md` `## Unreleased`.
+2. At release preparation, create the dedicated release Issue. The operator specifies the next version and date.
+3. Review CHMEMO and Unreleased against the actual source changes. Prepare the versioned CHANGELOG entry and update `.github/RELEASE_TEMPLATE.md` with the complete matching Release body. The `## 更新内容` section must be before `## ダウンロード`; no prompts or placeholders may remain.
+4. Obtain the operator's explicit approval of the version, CHANGELOG entry, and Release body **before opening or merging the promotion PR**. The candidate commit must contain both approved documents. Pass required PR checks; fix failures on `development` before merge.
+5. Execute the mandatory pre-/post-merge backup and reviewed, history-preserving promotion procedure in `RELEASING.md`. Each backup ref requires the operator's explicit approval before creation.
+6. Verify the resulting `master` merge commit, expected parents, tree equality with the merged `development` tip, post-merge backup identity, and successful PR checks. Verify that the next version tag is unused.
+7. Create and push one annotated version tag on the verified `master` commit. This push starts the release workflow. **Do not manually create a Draft Release.**
+8. Let that one tag run perform source verification, all three Windows x64 package builds, FFmpeg FATE, exact three-ZIP assembly/package validation, and the final Draft Release operation. If every required job succeeds, `softprops/action-gh-release` creates or updates the Draft Release using:
+   - canonical title `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`;
+   - the pushed bare version tag;
+   - body from `.github/RELEASE_TEMPLATE.md`;
+   - `prerelease: true` and `draft: true`;
+   - the three validated ZIP assets.
+9. Verify the tag target, successful FATE/package/assembly/Draft-creation jobs, canonical Draft title/body/prerelease state, and exactly these three assets: `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`. Confirm their manifests identify the same tag version, source commit, and Windows x64 architecture. Compare the actual Draft body with CHANGELOG.
+10. The human operator performs the final GitHub Publish release action. Automation and assistants do not publish without the operator's explicit instruction.
+11. After publication, verify that the Release is no longer a draft, retains the intended prerelease status, title/body/assets, and still matches CHANGELOG. Only after this final reconciliation may completed CHMEMO entries be cleared.
 
 ### Permitted manual dispatches
 
