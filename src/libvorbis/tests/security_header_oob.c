@@ -44,27 +44,30 @@ static int feed(vorbis_info *vi, vorbis_comment *vc, oggpack_buffer *opb, int ty
 
 
 static int check_zero_dim_codebook(int maptype) {
-  oggpack_buffer opb;
+  oggpack_buffer write;
+  oggpack_buffer read;
   static_codebook book;
   int ret;
 
-  oggpack_writeinit(&opb);
-  oggpack_write(&opb, 0x564342, 24);         /* codebook sync */
-  oggpack_write(&opb, 0, 16);                /* invalid dimension */
-  oggpack_write(&opb, 1, 24);                /* one entry */
-  oggpack_write(&opb, 0, 1);                 /* unordered */
-  oggpack_write(&opb, 0, 1);                 /* no sparse entries */
-  oggpack_write(&opb, 0, 5);                 /* codeword length - 1 */
-  oggpack_write(&opb, maptype, 4);
+  oggpack_writeinit(&write);
+  oggpack_write(&write, 0x564342, 24);        /* codebook sync */
+  oggpack_write(&write, 0, 16);               /* invalid dimension */
+  oggpack_write(&write, 1, 24);               /* one entry */
+  oggpack_write(&write, 0, 1);                /* unordered */
+  oggpack_write(&write, 0, 1);                /* no sparse entries */
+  oggpack_write(&write, 0, 5);                /* codeword length - 1 */
+  oggpack_write(&write, maptype, 4);
   if (maptype == 1) {
-    oggpack_write(&opb, 0, 32);              /* q_min */
-    oggpack_write(&opb, 0, 32);              /* q_delta */
-    oggpack_write(&opb, 0, 4);               /* q_quant - 1 */
-    oggpack_write(&opb, 0, 1);               /* q_sequencep */
+    oggpack_write(&write, 0, 32);             /* q_min */
+    oggpack_write(&write, 0, 32);             /* q_delta */
+    oggpack_write(&write, 0, 4);              /* q_quant - 1 */
+    oggpack_write(&write, 0, 1);              /* q_sequencep */
   }
 
-  ret = vorbis_staticbook_unpack(&opb, &book);
-  oggpack_writeclear(&opb);
+  /* Unpack from a distinct read buffer, as the real packet parser does. */
+  oggpack_readinit(&read, oggpack_get_buffer(&write), oggpack_bytes(&write));
+  ret = vorbis_staticbook_unpack(&read, &book);
+  oggpack_writeclear(&write);
   if (ret == 0) vorbis_staticbook_clear(&book);
   if (ret != -1) {
     fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\n", maptype, ret);
