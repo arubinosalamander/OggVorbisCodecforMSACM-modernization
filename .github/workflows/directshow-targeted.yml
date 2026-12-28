@@ -1,6 +1,12 @@
 name: DirectShow targeted Windows x64 # dual baseline/ASC_S validation
 
 on:
+  push:
+    branches: [development]
+    paths:
+      - 'directshow/install.ps1'
+      - 'directshow/uninstall.ps1'
+      - '.github/workflows/directshow-targeted.yml'
   workflow_dispatch:
 
 permissions:
