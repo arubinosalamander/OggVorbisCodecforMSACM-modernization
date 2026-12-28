@@ -324,13 +324,13 @@ jobs:
           retention-days: 7
       - name: Save pinned FFmpeg 9.1 source
         if: always() && steps.restore-ffmpeg-source.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ffmpeg-n9.1.git
           key: ubuntu-ffmpeg-74e4393595cf2b5857f0da925c4e0dd74ea306e5
       - name: Save compiler cache
         if: always() && steps.restore-ccache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
           key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-runtime-linux.yml') }}
