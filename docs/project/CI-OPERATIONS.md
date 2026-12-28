@@ -8,7 +8,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 
 | Workflow | Responsibility |
 |---|---|
-| `.github/workflows/release.yml` | Sole automatic Windows product coordinator for PRs to `master` (only changed components), `master` pushes, and tags; manual dispatch for full qualification or explicit corpus refresh. Full FATE is skipped on PRs and runs only on manual qualification/tag. |
+| `.github/workflows/release.yml` | Sole automatic Windows product coordinator for PRs to `master` (only changed components), `master` pushes, and tags; manual dispatch only for a concrete diagnostic or explicit corpus refresh. On a tag, it runs all three package jobs and FATE, validates the complete ZIP set, then creates or updates a Draft GitHub Release with the canonical tag-derived title, `.github/RELEASE_TEMPLATE.md` body, `prerelease: true`, `draft: true`, and all three ZIP assets. |
 | `.github/workflows/mf-transform.yml` | Manual-only isolated MFT/CLI build and tests; automatic PR product coverage is owned by `release.yml` |
 | `.github/workflows/directshow-targeted.yml` | Manual-only isolated DirectShow graph/seek/A/V validation for both baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`; automatic PR product coverage is owned by `release.yml` |
 | `.github/workflows/ffmpeg-windows-package.yml` | Manual-only isolated FFmpeg Windows package/runtime matrix; automatic package gate is owned by `release.yml` |
@@ -33,7 +33,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - Documentation-only changes must not trigger product builds.
 - Component-only changes run only the affected component gates. Shared codec/dependency changes run every affected consumer.
 - `test-data/**` changes trigger corpus integrity validation and the component consumer matrix. Ordinary component CI consumes the immutable committed corpus and does not regenerate it.
-- Release tags always run all three package/test jobs, FATE, and final package validation.
+- Release tags always run all three package/test jobs, FATE, and final package validation. Only after all required jobs succeed does `publish-release` create or update the Draft Release and attach the validated ZIPs; it does not publish the Release. The human operator reviews the Draft and performs the final Publish action.
 - DirectShow tests must not depend on FFmpeg package artifacts.
 - Both standalone DirectShow validation and the coordinated release gate use `ctest --parallel 6`; the graph tests are separate processes and read the shared fixture corpus without modifying it.
 - A test against a temporary normalized WAV is evidence only for that normalized input; it does not establish compatibility with the unchanged canonical file.
