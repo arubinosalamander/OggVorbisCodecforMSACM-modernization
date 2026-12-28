@@ -80,8 +80,8 @@ static int vorbis_encode_toplevel_setup(vorbis_info *vi,int small,int large,int 
     ci->time_type[0]=0;
 #if 1
 	// 2001/12/16 Modified by H.Mutsuki
-	// Œ»İ‚Ìƒo[ƒWƒ‡ƒ“‚É‚¨‚¢‚ÄA‚±‚Ìƒƒ‚ƒŠ‚Ííœ‚³‚ê‚Ü‚¹‚ñB
-	// ƒIƒŠƒWƒiƒ‹‚ÌƒR[ƒh‚Å‚ÍAƒGƒ“ƒR[ƒh‚Ì“x‚Éƒƒ‚ƒŠƒŠ[ƒN‚ğ¶‚¶‚Ü‚·B
+	// ç¾åœ¨ã®ãƒãƒ¼ã‚¸ãƒ§ãƒ³ã«ãŠã„ã¦ã€ã“ã®ãƒ¡ãƒ¢ãƒªã¯å‰Šé™¤ã•ã‚Œã¾ã›ã‚“ã€‚
+	// ã‚ªãƒªã‚¸ãƒŠãƒ«ã®ã‚³ãƒ¼ãƒ‰ã§ã¯ã€ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰ã®åº¦ã«ãƒ¡ãƒ¢ãƒªãƒªãƒ¼ã‚¯ã‚’ç”Ÿã˜ã¾ã™ã€‚
 	// This memory is not deleted in the present version.
 	// In an original code, Memory leak is brought about in at each time of encoding.
     ci->time_param[0]=&_time_dummy;
@@ -600,11 +600,11 @@ static int vorbis_encode_lowpass_setup(vorbis_info *vi,double q,int block){
      here to next boundary, or the vorbis spec will round it *down* to
      previous boundary in encode/decode */
   if(ci->residue_type[block]==2)
-    r->end=(int)((freq/nyq*blocksize*2)/r->grouping+.9)* /* round up only if we're well past */
-      r->grouping;
+    r->end=(long)((int)((freq/nyq*blocksize*2)/r->grouping+.9)* /* round up only if we're well past */
+      r->grouping);
   else
-    r->end=(int)((freq/nyq*blocksize)/r->grouping+.9)* /* round up only if we're well past */
-      r->grouping;
+    r->end=(long)((int)((freq/nyq*blocksize)/r->grouping+.9)* /* round up only if we're well past */
+      r->grouping);
   return(0);
 }
 
