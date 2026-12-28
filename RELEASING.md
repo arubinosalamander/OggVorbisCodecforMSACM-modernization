@@ -103,7 +103,11 @@ Current tag, published-release, asset, and qualification state is recorded in [P
 
 ## Release page body template
 
-Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) as its body. The template is part of the publication contract, not optional prose. It must identify the three packages and their product roles, direct users to each package README for installation, state the actual qualification scope without claiming universal compatibility, list known limitations/deferred acceptance, and describe the included source/license notices. Update the template when product scope or limitations change; do not rely solely on GitHub-generated commit notes.
+Every coordinated GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md) as its body. The template is part of the publication contract, not optional prose.
+
+**The `## 更新内容` section is mandatory and must appear before `## ダウンロード`.** For each release, replace the template prompts with a concise, user-facing summary derived from the matching version entry in `CHANGELOG.md`. Include the actual additions, fixes, security/robustness changes, and compatibility effects that apply to that release. Remove headings that do not apply; do not leave bracketed prompts, generic examples, or empty bullets in a published Release. If there are genuinely no user-facing changes, state that explicitly rather than omitting the section.
+
+Keep the Release body and versioned CHANGELOG entry consistent, but do not copy asset names, asset lists, download links, or publication metadata into CHANGELOG. After inserting the update summary, retain the template's package descriptions, README directions, actual qualification scope, known limitations/deferred acceptance, and source/license notices. Update the template itself when product scope, qualification evidence, or known limitations change. Do not rely solely on GitHub-generated commit notes.
 
 ## Release title convention
 
@@ -120,7 +124,7 @@ The latest published release is `OggVorbisCodecforMSACM-Modernization — v0.1.2
 1. 開発中は `docs/development/CHMEMO.md` にユーザー向け変更を随時記録し、`CHANGELOG.md` は `## Unreleased` で管理する。Release準備時にバージョンと日付を決定し、候補検証前にバージョン付き項目へ切り替える。その変更を含むコミットで必須PRチェックを通す。失敗時はマージせず、developmentで修正してCHMEMOとCHANGELOGを更新し、新しいSHAで再検証する。通常のリリース準備を理由に、同じ全体ワークフローを手動起動しない。
 2. 上記「Mandatory pre-/post-merge backup and promotion procedure」に従う。Merge前Backupは前回のMerge後Backupとツリー比較し、実質同一なら省略する。Merge後Backupはマージ後に必ず作成する。各バックアップ作成について操作者の個別GOを得てから作成し、レビュー済みのPRを履歴保持マージする。
 3. `master` のマージ結果、親コミット、マージした `development` tip とのツリー一致、およびPRチェック成功を確認する。Merge後Backupがマージ後の `master` を指していることも確認する。次のバージョンタグが未使用であることも確認する。
-4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使う。ワークフローのRelease名設定もこの正規タイトルと一致させる。
+4. Draft Releaseのタイトルを `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`、タグを `vX.Y.Z` とする。本文には `.github/RELEASE_TEMPLATE.md` を使い、`## 更新内容` を必ず `## ダウンロード` より前に置く。対象バージョンの `CHANGELOG.md` から実際のユーザー向け変更を記入し、未記入の例示・プレースホルダーを残さない。ワークフローのRelease名設定もこの正規タイトルと一致させる。
 5. 検証済みの `master` コミットに注釈付きタグを作成してpushする。このタグpushが唯一のリリース実行トリガーとなる。
 6. タグ起点の1回の実行で、ソース確認、MFT/CLI・DirectShow・FFmpegの3パッケージビルド、FFmpeg FATE、3 ZIPの完全性検証、Draft Releaseへの3 ZIP添付を行う。完了まで待つ。ブランチpushや手動実行のCI artifactをRelease assetとして流用・手動添付しない。
 7. 実行成功後、タグが承認済みmasterコミットを指すこと、FATE・全パッケージ・assembly・asset添付が成功したこと、Draftのタイトル・本文・prerelease状態、および次の3 assetが各1つ存在することを確認する。
