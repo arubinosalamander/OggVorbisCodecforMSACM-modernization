@@ -26,7 +26,7 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 
 ## Current hand-off — 2026-12-28
 
-- PR #19 has been merged into `master`; the three-product integration baseline described above is now the promoted v0.1.1 prerelease baseline. The historical run IDs above remain evidence for the commits they actually tested; they are not claims about the current `development` HEAD.
+- PR #34 has been merged into `master`; the three-product integration baseline described above is included in the published v0.1.2 prerelease. The historical run IDs above remain evidence for the commits they actually tested; they are not claims about the current `development` HEAD.
 - This document is the FFmpeg component status record, not the repository-wide release hand-off. Current release scope, branch state, and next repository actions are owned by [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md).
 - No new FFmpeg implementation or validation action is implied by the completion of PR #19. For a later FFmpeg change, first identify the changed component and exact source SHA, then run the applicable gates in [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) and record the resulting evidence here.
 - Keep the established boundary: FFmpeg 9.1 CLI/API results do not establish DirectShow or ACM behavior; the AVI random-seek limitation remains separate from DirectShow graph-seek results.
