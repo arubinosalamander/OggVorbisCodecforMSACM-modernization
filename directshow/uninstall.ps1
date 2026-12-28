@@ -1,3 +1,4 @@
+# Unregister both DirectShow filters from the current protected package directory.
 param([Parameter(Position=0)][string]$DllPath)
 $ErrorActionPreference="Stop"
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
