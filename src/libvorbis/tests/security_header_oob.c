@@ -79,7 +79,7 @@ static int check_zero_dim_codebook(int maptype) {
   vorbis_comment_clear(&vc);
   vorbis_info_clear(&vi);
   if (ret != OV_EBADHEADER) {
-    fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\\n", maptype, ret);
+    fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\n", maptype, ret);
     return 1;
   }
   return 0;
