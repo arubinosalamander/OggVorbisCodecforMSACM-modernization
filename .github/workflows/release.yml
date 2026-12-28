@@ -386,12 +386,8 @@ jobs:
           }
           $testExit = 0
           try {
-            ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_graph_(seek_|decode_wav_original_|decode_wav_blockalign_zero_)'
+            ctest --test-dir build-dshow -C Release --output-on-failure --parallel 6
             $testExit = $LASTEXITCODE
-            if ($testExit -eq 0) {
-              ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
-              $testExit = $LASTEXITCODE
-            }
           }
           finally {
             & "$scriptDir/uninstall.ps1"
