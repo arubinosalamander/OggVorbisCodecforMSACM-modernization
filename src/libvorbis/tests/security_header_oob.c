@@ -12,6 +12,7 @@
 #include <string.h>
 #include <ogg/ogg.h>
 #include "vorbis/codec.h"
+#include "codebook.h"
 
 static int fail(const char *msg, int ret) {
   fprintf(stderr, "FAIL: %s (ret=%d)\n", msg, ret);
@@ -43,23 +44,11 @@ static int feed(vorbis_info *vi, vorbis_comment *vc, oggpack_buffer *opb, int ty
 
 
 static int check_zero_dim_codebook(int maptype) {
-  vorbis_info vi;
-  vorbis_comment vc;
   oggpack_buffer opb;
+  static_codebook book;
   int ret;
 
-  vorbis_info_init(&vi);
-  vorbis_comment_init(&vc);
-
   oggpack_writeinit(&opb);
-  oggpack_write(&opb, 5, 8);
-  oggpack_write(&opb, 'v', 8);
-  oggpack_write(&opb, 'o', 8);
-  oggpack_write(&opb, 'r', 8);
-  oggpack_write(&opb, 'b', 8);
-  oggpack_write(&opb, 'i', 8);
-  oggpack_write(&opb, 's', 8);
-  oggpack_write(&opb, 0, 8);                 /* one codebook */
   oggpack_write(&opb, 0x564342, 24);         /* codebook sync */
   oggpack_write(&opb, 0, 16);                /* invalid dimension */
   oggpack_write(&opb, 1, 24);                /* one entry */
@@ -74,11 +63,10 @@ static int check_zero_dim_codebook(int maptype) {
     oggpack_write(&opb, 0, 1);               /* q_sequencep */
   }
 
-  ret = feed(&vi, &vc, &opb, 5, 0);
+  ret = vorbis_staticbook_unpack(&opb, &book);
   oggpack_writeclear(&opb);
-  vorbis_comment_clear(&vc);
-  vorbis_info_clear(&vi);
-  if (ret != OV_EBADHEADER) {
+  if (ret == 0) vorbis_staticbook_clear(&book);
+  if (ret != -1) {
     fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\n", maptype, ret);
     return 1;
   }
