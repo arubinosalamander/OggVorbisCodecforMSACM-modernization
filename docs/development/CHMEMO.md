@@ -21,6 +21,7 @@ This file is a development scratchpad, not a release changelog and not user-faci
 - Scope: MFT lifecycle/reuse after drain. This does not change the supported codec formats.
 
 ### DirectShow
+- The DirectShow uninstall script now unregisters both filters instead of registering them again. The package README recommends a protected location under `%ProgramFiles%` so standard users cannot replace registered DLLs.
 - Decoder reset exceptions during a seek/segment transition are caught. Decoder state is cleared and the filter reports an invalid-format error rather than allowing the exception to escape.
 - This is failure handling, not a fix for upstream splitter/parser seek positioning.
 
@@ -29,6 +30,7 @@ This file is a development scratchpad, not a release changelog and not user-faci
 - Padding pages (non-audio logical stream) are ignored when finding the last audio granule, preventing the encoder packet timeline from moving backward.
 
 ### libvorbis and bundled VQ utilities
+- Vorbis setup-header parsing rejects codebooks with `dim=0` before maptype-specific processing. This prevents a maptype-1 quantval loop from hanging and avoids zero-dimension arithmetic in residue decoding. Regression coverage includes maptype 0 and maptype 1; broader malformed floor/residue/map coverage remains separate.
 - Bitrate-management setup now checks allocation-size arithmetic, allocation results, and stack bounds, and reports initialization failure cleanly.
 - Vorbis setup cleanup validates type indices and partially initialized parameters before dispatching cleanup functions.
 - Codebook/residue vector-quantization utilities validate input dimensions/counts and allocation sizes, handle empty input, and use heap allocations with explicit failure checks instead of unbounded stack allocations.
