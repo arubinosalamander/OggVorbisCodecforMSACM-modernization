@@ -42,9 +42,14 @@ static int feed(vorbis_info *vi, vorbis_comment *vc, oggpack_buffer *opb, int ty
 }
 
 
-static int check_zero_dim_codebook(vorbis_info *vi, vorbis_comment *vc, int maptype) {
+static int check_zero_dim_codebook(int maptype) {
+  vorbis_info vi;
+  vorbis_comment vc;
   oggpack_buffer opb;
   int ret;
+
+  vorbis_info_init(&vi);
+  vorbis_comment_init(&vc);
 
   oggpack_writeinit(&opb);
   oggpack_write(&opb, 5, 8);
@@ -69,8 +74,10 @@ static int check_zero_dim_codebook(vorbis_info *vi, vorbis_comment *vc, int mapt
     oggpack_write(&opb, 0, 1);               /* q_sequencep */
   }
 
-  ret = feed(vi, vc, &opb, 5, 0);
+  ret = feed(&vi, &vc, &opb, 5, 0);
   oggpack_writeclear(&opb);
+  vorbis_comment_clear(&vc);
+  vorbis_info_clear(&vi);
   if (ret != OV_EBADHEADER) {
     fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\\n", maptype, ret);
     return 1;
@@ -126,8 +133,8 @@ int main(void) {
   if (ret != 0) return fail("comment header", ret);
 
   /* Reject dim=0 before maptype-specific code can loop or divide by zero. */
-  if (check_zero_dim_codebook(&vi, &vc, 0)) return 1;
-  if (check_zero_dim_codebook(&vi, &vc, 1)) return 1;
+  if (check_zero_dim_codebook(0)) return 1;
+  if (check_zero_dim_codebook(1)) return 1;
 
   /* 3. Setup header (type 5) with invalid time type */
   oggpack_writeinit(&opb);
