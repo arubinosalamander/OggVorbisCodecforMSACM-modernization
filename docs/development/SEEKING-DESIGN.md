@@ -90,7 +90,7 @@ A second, non-gating diagnostic compares each decoded PCM channel with the canon
 1. **DirectShow two-variant validation:** implementation and the targeted two-variant test matrix are complete. The targeted run passed; the broader coordinated PR run was cancelled. The completed PR #19 promotion is not reopened absent new evidence.
 2. **Player-level follow-up:** the user's MPC-HC comparison found no playback difference between baseline and ASC_S. If a specific seek scenario remains in question, reproduce it with unchanged canonical WAV/AVI inputs and record the selected CLSID, duration, seek position, resumed audio, and any silence/corruption. Do not treat normalized diagnostic WAV copies as fidelity references.
 3. **Container limitation:** keep the non-plus WAV duration/time-to-byte defect attributed to the upstream Windows WAVE Parser unless new evidence changes that diagnosis. Do not rewrite canonical fixture headers to conceal it.
-4. **Integration:** PR #19 has been merged to `master`, and v0.1.1 has been published as a prerelease. This integration step is complete; do not present PR #19 as awaiting a merge decision.
+4. **Integration:** PR #34 has been merged to `master`, and v0.1.2 has been published as a prerelease. This integration step is complete; do not present PR #34 as awaiting a merge decision.
 5. **Separate workstreams:** FFmpeg AVI demuxer timestamp repair and optional ACM modernization remain separate workstreams. The next repository-level non-release task is the standalone ACM design described in `PROJECT-STATUS.md`; this seeking document does not authorize implementation.
 
 ## References

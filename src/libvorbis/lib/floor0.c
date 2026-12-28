@@ -299,7 +299,7 @@ static int floor0_forward(vorbis_block *vb,vorbis_look_floor *in,
   {
     long maxval=(1L<<info->ampbits)-1;
     
-    val=rint(amp/info->ampdB*maxval);
+    val=rint((double)(amp/info->ampdB*maxval));
 
     if(val<0)val=0;           /* likely */
     if(val>maxval)val=maxval; /* not bloody likely */

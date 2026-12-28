@@ -6,13 +6,9 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 
 ## Branch and source policy
 
-- `development` is the active development branch for implementation, maintenance, documentation, and CI fixes.
-- `master` is the default/entry-point and release branch. It carries current startup instructions and task handoff so fresh repository loads lead contributors to `development`.
-- Keep operational documentation, branch policy, and CI branch-management changes synchronized to `master` through small, reviewed, history-preserving PRs. Routine engineering work remains on `development`.
-- Promote product/release changes from `development` to `master` only after applicable validation gates and explicit release approval; do not use force-push or reset.
 - Snapshot branches are immutable historical references, not release targets or work branches. Consult `docs/project/BRANCH-REGISTER.md` for their current inventory and SHAs.
 - Never tag the development branch or a component-only snapshot for a coordinated release. Create the coordinated release tag on the approved `master` commit only.
-- Do not infer that historical tags still exist from old documentation. Check the live tag refs before release operations; the 2026-12-27 audit found only `v0.1.1`.
+- Do not infer that historical tags still exist from old documentation. Check the live tag refs before release operations; the 2026-12-28 audit confirms `v0.1.1` and `v0.1.2`.
 - The original ACM driver is retained in the repository but is not one of the three modernization packages in this release set.
 
 ## Release package set
@@ -84,6 +80,12 @@ After the merge:
 
 Do not require commit-SHA equality across these refs after a merge commit is created. Verify instead that the development backup equals the pre-merge development SHA, that the merge commit has the expected parents, and that `master`'s tree equals the development backup's tree. Keep the pre-merge master backup distinct and unchanged. This completed record supersedes stale statements elsewhere in this checklist that describe the promotion as still pending.
 
+## Completed promotion and release record — 2026-12-28 (v0.1.2)
+
+PR [#34](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/34) promoted the v0.1.2 candidate to `master` at `f84ae3c920b79d928769d02c43efba63f64ddb03`. The pre-merge backup was omitted under the operator's one-time exception documented in that PR. The post-merge backup `ffmpeg-v0.1.2-20261228` points to the exact post-merge `master` SHA.
+
+Tag run [52239525428](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52239525428) passed source verification, FFmpeg FATE, all three package jobs, release assembly, and Draft Release asset publication. The v0.1.2 GitHub prerelease was published on 2026-12-28 with the three expected ZIP assets. This record supersedes earlier references that identify v0.1.1 as the latest release.
+
 ## Release gates for a future version
 
 Before creating a new release tag or publishing a release:
@@ -109,7 +111,7 @@ Use the following title format for every coordinated GitHub Release:
 
 `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
 
-For the current release, the exact title is `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The Git tag remains the bare version (`v0.1.1`); the title includes the project name, an em dash separator, and the same version. Keep the release title distinct from the release-notes body, which must follow [the release-page body template](.github/RELEASE_TEMPLATE.md).
+The latest published release is `OggVorbisCodecforMSACM-Modernization — v0.1.2`. For the next release, substitute the approved version in both the title and bare Git tag; the title includes the project name, an em dash separator, and the same version. Keep the release title distinct from the release-notes body, which must follow [the release-page body template](.github/RELEASE_TEMPLATE.md).
 
 ## 正式リリース実行手順（重複検証禁止）
 

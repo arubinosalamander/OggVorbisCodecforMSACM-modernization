@@ -34,7 +34,7 @@ The active development and cross-component validation work is on `development`. 
 - [FFmpeg technical status](ffmpeg/INTEGRATION-STATUS.md)
 - [Next-phase tracker #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) — active hand-off for deferred ACM modernization design and explicitly scoped feature proposals.
 - [Completed integration tracker #2](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/2) — closed historical record of the three-product integration/release-readiness phase.
-- [Merged integration PR #19](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/19) — promoted the validated three-product baseline to `master` at `e1b10744e0ab13abf5f33e1e699bc6ac687882a6`. The `v0.1.1` prerelease contains the three product ZIPs.
+- [Merged release PR #34](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/34) — promoted the v0.1.2 candidate to `master` at `f84ae3c920b79d928769d02c43efba63f64ddb03`. The published `v0.1.2` prerelease contains the three product ZIPs.
 
 ## Media Foundation Transform and command-line tools
 
@@ -56,7 +56,7 @@ Available modes are `1`, `2`, `3`, `1p`, `2p`, and `3p`. See the [MFT/CLI docume
 
 ## DirectShow
 
-The DirectShow Windows x64 package contains two independently selectable filters built from the same source tree: baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`, each with its own CLSID. CI validates both variants across the six legacy tags, playback/decode/seek, Stop/Run, segment behavior, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and the [cross-component seeking design](docs/development/SEEKING-DESIGN.md).
+The DirectShow Windows x64 package contains two independently selectable filters built from the same source tree: baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`, each with its own CLSID. Install them from a protected, administrator-managed directory under `%ProgramFiles%`; do not register DLLs from a standard-user-writable location. CI validates both variants across the six legacy tags, playback/decode/seek, Stop/Run, segment behavior, and moving-picture A/V timestamp alignment. The test suite does not establish universal player compatibility or perceptual lip-sync. See [DirectShow documentation](directshow/README.md) and the [cross-component seeking design](docs/development/SEEKING-DESIGN.md).
 
 ## FFmpeg
 

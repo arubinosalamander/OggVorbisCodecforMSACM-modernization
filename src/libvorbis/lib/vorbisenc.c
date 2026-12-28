@@ -600,11 +600,11 @@ static int vorbis_encode_lowpass_setup(vorbis_info *vi,double q,int block){
      here to next boundary, or the vorbis spec will round it *down* to
      previous boundary in encode/decode */
   if(ci->residue_type[block]==2)
-    r->end=(int)((freq/nyq*blocksize*2)/r->grouping+.9)* /* round up only if we're well past */
-      r->grouping;
+    r->end=(long)((int)((freq/nyq*blocksize*2)/r->grouping+.9)* /* round up only if we're well past */
+      r->grouping);
   else
-    r->end=(int)((freq/nyq*blocksize)/r->grouping+.9)* /* round up only if we're well past */
-      r->grouping;
+    r->end=(long)((int)((freq/nyq*blocksize)/r->grouping+.9)* /* round up only if we're well past */
+      r->grouping);
   return(0);
 }
 

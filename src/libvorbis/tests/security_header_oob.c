@@ -5,13 +5,14 @@
  * info.c (e.g. 1556867) it SEGV/global-buffer-overflows inside
  * vorbis_info_clear.
  *
- * Covers only the time-type path. Floor/residue/map need separate cases.
+ * Also rejects zero-dimensional codebooks for maptype 0 and maptype 1.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ogg/ogg.h>
 #include "vorbis/codec.h"
+#include "codebook.h"
 
 static int fail(const char *msg, int ret) {
   fprintf(stderr, "FAIL: %s (ret=%d)\n", msg, ret);
@@ -39,6 +40,40 @@ static int feed(vorbis_info *vi, vorbis_comment *vc, oggpack_buffer *opb, int ty
   int ret = vorbis_synthesis_headerin(vi, vc, &op);
   free(buf);
   return ret;
+}
+
+
+static int check_zero_dim_codebook(int maptype) {
+  oggpack_buffer write;
+  oggpack_buffer read;
+  static_codebook book;
+  int ret;
+
+  oggpack_writeinit(&write);
+  oggpack_write(&write, 0x564342, 24);        /* codebook sync */
+  oggpack_write(&write, 0, 16);               /* invalid dimension */
+  oggpack_write(&write, 1, 24);               /* one entry */
+  oggpack_write(&write, 0, 1);                /* unordered */
+  oggpack_write(&write, 0, 1);                /* no sparse entries */
+  oggpack_write(&write, 0, 5);                /* codeword length - 1 */
+  oggpack_write(&write, maptype, 4);
+  if (maptype == 1) {
+    oggpack_write(&write, 0, 32);             /* q_min */
+    oggpack_write(&write, 0, 32);             /* q_delta */
+    oggpack_write(&write, 0, 4);              /* q_quant - 1 */
+    oggpack_write(&write, 0, 1);              /* q_sequencep */
+  }
+
+  /* Unpack from a distinct read buffer, as the real packet parser does. */
+  oggpack_readinit(&read, oggpack_get_buffer(&write), oggpack_bytes(&write));
+  ret = vorbis_staticbook_unpack(&read, &book);
+  oggpack_writeclear(&write);
+  if (ret == 0) vorbis_staticbook_clear(&book);
+  if (ret != -1) {
+    fprintf(stderr, "FAIL: dim=0 maptype=%d should be rejected (ret=%d)\n", maptype, ret);
+    return 1;
+  }
+  return 0;
 }
 
 int main(void) {
@@ -87,6 +122,10 @@ int main(void) {
   ret = feed(&vi, &vc, &opb, 3, 0);
   oggpack_writeclear(&opb);
   if (ret != 0) return fail("comment header", ret);
+
+  /* Reject dim=0 before maptype-specific code can loop or divide by zero. */
+  if (check_zero_dim_codebook(0)) return 1;
+  if (check_zero_dim_codebook(1)) return 1;
 
   /* 3. Setup header (type 5) with invalid time type */
   oggpack_writeinit(&opb);

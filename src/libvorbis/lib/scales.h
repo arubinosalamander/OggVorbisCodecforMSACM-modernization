@@ -101,7 +101,7 @@ static float todB(const float *x){
 
 #else
 
-#define todB(x)   (*(x)==0?-400.f:log(*(x)**(x))*4.34294480f)
+#define todB(x)   (*(x)==0?-400.f:log((double)(*(x)**(x)))*4.34294480f)
 #define todB_nn(x)   (*(x)==0.f?-400.f:log(*(x))*8.6858896f)
 
 #endif 
@@ -117,7 +117,7 @@ static float todB(const float *x){
 
    all f in Hz, z in Bark */
 
-#define toBARK(n)   (13.1f*atan(.00074f*(n))+2.24f*atan((n)*(n)*1.85e-8f)+1e-4f*(n))
+#define toBARK(n)   (13.1f*atan((double)(.00074f*(n)))+2.24f*atan((double)((n)*(n)*1.85e-8f))+(double)(1e-4f*(n)))
 #define fromBARK(z) (102.f*(z)-2.f*pow(z,2.f)+.4f*pow(z,3.f)+pow(1.46f,z)-1.f)
 #define toMEL(n)    (log(1.f+(n)*.001f)*1442.695f)
 #define fromMEL(m)  (1000.f*exp((m)/1442.695f)-1000.f)

@@ -93,7 +93,7 @@ void _analysis_output_always(char *base,int i,float *v,int n,int bark,int dB){
 	fprintf(of,"\n\n");
       else{
 	if(bark)
-	  fprintf(of,"%g ",toBARK(22050.0 * (double)j / (double)n));
+	  fprintf(of,"%g ",toBARK(22050.f*j/n));
 	else
 	  fprintf(of,"%g ",(double)j);
 	

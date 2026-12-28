@@ -1,3 +1,4 @@
+# Unregister both DirectShow filters from the current protected package directory.
 param([Parameter(Position=0)][string]$DllPath)
 $ErrorActionPreference="Stop"
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
@@ -9,7 +10,7 @@ $targets = if ($DllPath) { @($DllPath) } else {
 }
 foreach ($target in $targets) {
     $resolved=(Resolve-Path -LiteralPath $target).Path
-    $p=Start-Process "$env:WINDIR\System32\regsvr32.exe" -ArgumentList @("/s",('"{0}"' -f $resolved)) -Wait -PassThru
-    if($p.ExitCode -ne 0){throw "DirectShow filter registration failed for $resolved : $($p.ExitCode)"}
-    Write-Host "Registered $resolved"
+    $p=Start-Process "$env:WINDIR\System32\regsvr32.exe" -ArgumentList @("/s", "/u",('"{0}"' -f $resolved)) -Wait -PassThru
+    if($p.ExitCode -ne 0){throw "DirectShow filter unregistration failed for $resolved : $($p.ExitCode)"}
+    Write-Host "Unregistered $resolved"
 }

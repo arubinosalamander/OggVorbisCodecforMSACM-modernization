@@ -53,8 +53,6 @@ Automated tests prove only the exercised behavior. Keep actual-player compatibil
 
 ## Branch and change policy
 
-- Routine code, docs, and CI changes occur on `development`.
-- Promote a reviewed release candidate to `master` through a history-preserving PR after applicable validation and explicit approval.
 - Before and after every release-candidate promotion, preserve only `master` according to the pre-/post-merge rules in [RELEASING.md](../../RELEASING.md). The latest pre-merge and post-merge refs and exact SHAs are maintained in [BRANCH-REGISTER.md](BRANCH-REGISTER.md). Pre-merge: compare current `master` against the latest post-merge backup (for the transition only, `archive/master-20261227` is accepted as the effective baseline despite one merge-commit difference); if the trees differ (ignoring pure merge-commit differences that do not change content), create `archive/master-yyyymmdd` from the exact pre-merge `master` HEAD. Post-merge: always create `<main-product>-<release-version>-yyyymmdd` from the exact post-merge `master` HEAD. After a history-preserving merge, verify the expected merge-parent topology, that the post-merge backup points to the exact post-merge `master` SHA, and that the resulting `master` tree equals the `development` tip that was merged. Do not require commit-SHA equality: the merge commit makes `master` one commit ahead even when the resulting tree is identical. If a pre-merge backup was created, it intentionally remains at the pre-merge master commit. Stop and investigate any unexpected tree or parent mismatch. Backup creation is never automatic. Before either ref is created, register the exact planned name and base SHA, present the proposed refs to the operator, and obtain an explicit GO for those specific branch creations. Do not create a backup merely because the release process has begun; this design is not authorization to create branches. See [RELEASING.md](../../RELEASING.md) for the operator checklist.
 - Never force-push or move a published tag. Inspect live tags and Releases before each release; verify tag/source identity before attaching assets.
 - Versioned snapshot branches are immutable evidence, not work branches.
@@ -89,7 +87,7 @@ The GitHub Release title is a separate, standardized field; it is not the releas
 
 `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
 
-The Git tag remains the bare version string (for example, `v0.1.1`). The Release title uses the canonical project name, an em dash, and that same version. For the current v0.1.1 release, use `OggVorbisCodecforMSACM-Modernization — v0.1.1`. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
+The Git tag remains the bare version string (for example, `v0.1.3`). The Release title uses the canonical project name, an em dash, and that same version. The latest published release is `OggVorbisCodecforMSACM-Modernization — v0.1.2`; use the approved candidate version for the next release. The body continues to follow [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
 
 ## Release-note preparation: CHMEMO to CHANGELOG
 

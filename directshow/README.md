@@ -11,7 +11,7 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 
 ## Coordinated package contents
 
-The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The published v0.1.1 prerelease includes both decoder variants described below. This source README documents the current source/package layout; it does not imply that a later release asset has been published or that the existing v0.1.1 assets have been replaced. The coordinated package contains:
+The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The published v0.1.2 prerelease includes both decoder variants described below. This source README documents the current source/package layout; later source changes do not alter the immutable assets attached to v0.1.2. The coordinated package contains:
 
 - `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
 - `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it rebuilds decoder state (recreating the decoder for Modes 2/3 and reinitializing transport/synthesis in place for Mode 1), then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
@@ -19,7 +19,7 @@ The DirectShow package produced by the coordinated build is a standalone ZIP, se
 - This README, project/libogg/libvorbis license texts, and the Microsoft DirectShow BaseClasses MIT license
 - `NOTICE.txt` and `MANIFEST.json` with runtime and source provenance
 
-Install the Microsoft Visual C++ 2015–2022 Redistributable (x64) if it is not already present. Extract the ZIP to a permanent folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
+Install the Microsoft Visual C++ 2015–2022 Redistributable (x64) if it is not already present. Extract the ZIP to a permanent folder that standard users cannot modify; the recommended location is `%ProgramFiles%/OggVorbisCodecforMSACM/DirectShow` (create the directory with administrator privileges). Do not register DLLs from Downloads, Desktop, or another user-writable folder. Open **64-bit PowerShell as Administrator**, change to the extracted folder, then run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -38,6 +38,25 @@ The package contains two independently registered DirectShow filters:
 | `vorbis_dshow_asc_s.dll` | `6d4a2f91-3b87-4e12-a56c-718e229d40b3` | ASC_S: preserves true Stop/Run resume. On a non-resume NewSegment, Modes 2/3 destroy the decoder object and lazily reconstruct setup from WAVEFORMATEX on the next input; Mode 1 retains its parsed in-band setup and rebuilds transport/synthesis state in place because a random seek no longer carries the original header pages. Both paths perform Vorbis preroll and granule-aligned trimming. |
 
 ASC_S is an implementation analogue of the restart intent behind `ACM_STREAMCONVERTF_START`; it does not pass that ACM flag to DirectShow and does not claim to reproduce the ACM API's exact call semantics. A decoder restart alone is not sufficient for arbitrary Vorbis seeking: source delivery must include a usable earlier Ogg page and the filter must decode preroll before the requested segment boundary.
+
+## Actual-player playback compatibility
+
+The following Windows x64 player checks were performed manually with the installed codec components. These are operator-reported real-machine results, not automated CI coverage:
+
+| Player | Tested decode path | Result / required setting |
+| --- | --- | --- |
+| Windows Media Player | Original ACM codec | Playback verified. |
+| MPC-HC | Installed DirectShow decoder filter | Playback verified when the external DirectShow filter is enabled. |
+| MPC-BE x64 1.9.3 | Installed DirectShow decoder filter | Playback verified only after disabling MPC-BE's internal WAV, Wave64, and RF64 filters. |
+
+For MPC-BE x64 1.9.3, the observed loaded-filter lists were:
+
+- **Internal WAV/Wave64/RF64 filters disabled:** `Default DirectSound Device`, `Audio Switcher`, `Legacy Vorbis ACM WAVE Decoder`, `Wave Parser`, and `File Source (Async.)`.
+- **Internal WAV/Wave64/RF64 filters enabled:** `Default DirectSound Device`, `Audio Switcher`, `Legacy Vorbis ACM WAVE Decoder`, and `MPC Audio Source`.
+
+The setting changes the source side of the DirectShow graph: with the internal filters disabled, the file is handled by `File Source (Async.)` and the standard `Wave Parser`; with them enabled, `MPC Audio Source` replaces that source/parser path. The custom decoder's input contract is a compressed WAVE media type (`MEDIATYPE_Audio` / `FORMAT_WaveFormatEx`) containing one of the six OVCM tags and its codec-specific extra format bytes. A different source filter can negotiate or deliver that media type differently, even though the decoder filter appears in the player's loaded-filter list.
+
+The exact MPC-BE-side incompatibility has not yet been isolated to a specific media-type field or graph connection. The loaded-filter list alone does not prove that the decoder's input pin connected successfully or received the expected WAVEFORMATEX block. Therefore, document this as a tested configuration requirement, not as a confirmed MPC-BE defect or a proven root cause. To isolate it, inspect the actual graph connections and the media type delivered to the decoder input pin with each source-filter setting.
 
 ## Validation status
 

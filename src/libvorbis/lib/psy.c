@@ -891,13 +891,13 @@ static void couple_lossless(float A, float B,
 			    int flip_p){
 
   if(fabs(A)>fabs(B)){
-    A=rint(A*igranule)*granule; /* must be done *after* the comparison */
-    B=rint(B*igranule)*granule;
+    A=rint((double)(A*igranule))*granule; /* must be done *after* the comparison */
+    B=rint((double)(B*igranule))*granule;
   
     *mag=A; *ang=(A>0.f?A-B:B-A);
   }else{
-    A=rint(A*igranule)*granule;
-    B=rint(B*igranule)*granule;
+    A=rint((double)(A*igranule))*granule;
+    B=rint((double)(B*igranule))*granule;
   
     *mag=B; *ang=(B>0.f?A-B:B-A);
   }
@@ -912,7 +912,7 @@ static void couple_point(float A, float B, float fA, float fB,
 			 float granule,float igranule,
 			 float fmag, float *mag, float *ang){
 
-  float origmag=FAST_HYPOT(A*fA,B*fB),corr;
+  float origmag=FAST_HYPOT((double)(A*fA),(double)(B*fB)),corr;
 
   if(fmag!=0.f){
     
@@ -922,8 +922,8 @@ static void couple_point(float A, float B, float fA, float fB,
       *mag=B;
     }
     
-    corr=origmag/FAST_HYPOT(fmag*fA,fmag*fB);
-    *mag=rint(*mag*corr*igranule)*granule; 
+    corr=origmag/FAST_HYPOT((double)(fmag*fA),(double)(fmag*fB));
+    *mag=rint((double)(*mag*corr*igranule))*granule; 
     *ang=0.f;
 
   }else{
