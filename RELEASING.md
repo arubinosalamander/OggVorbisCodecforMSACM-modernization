@@ -1,15 +1,13 @@
 # Releasing
 
-The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`docs/project/RELEASE-DESIGN.md`](docs/project/RELEASE-DESIGN.md). This file is the operator-facing release checklist. `development` is the canonical and latest source for project documentation, including release procedures, branch policy, and CI operations. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent routine fixes are developed on `development`. `master` is the release/entry-point branch and may retain only the documentation needed for its entry-point role; it is not a second documentation authority. Do not create a documentation-sync PR to `master` merely to mirror routine documentation changes. Product release promotion, tagging, and publication remain subject to the release gates below.
+The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`docs/project/RELEASE-DESIGN.md`](docs/project/RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent routine fixes are developed on `development`. Product release promotion, tagging, and publication remain subject to the release gates below.
 
 A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
 
 ## Branch and source policy
 
 - `development` is the active development branch for implementation, maintenance, documentation, and CI fixes.
-- `master` is the default/entry-point and release branch. Its entry-point material should direct contributors to the canonical documentation and active work on `development`.
-- `development` is the sole canonical source for current project documentation and routine implementation/maintenance/CI work. Documentation fixes, including corrections to release procedures and cross-document inconsistencies, are made directly on `development`; they do not require a separate documentation promotion or synchronization PR to `master`.
-- A PR from `development` to `master` is the product/release-candidate promotion step described below, not a general mechanism for syncing documentation. Only content required for the approved release/entry-point role is carried to `master` as part of an explicitly approved promotion.
+- `master` is the default/entry-point and release branch.
 - Promote product/release changes from `development` to `master` only after applicable validation gates and explicit release approval; do not use force-push or reset.
 - Snapshot branches are immutable historical references, not release targets or work branches. Consult `docs/project/BRANCH-REGISTER.md` for their current inventory and SHAs.
 - Never tag the development branch or a component-only snapshot for a coordinated release. Create the coordinated release tag on the approved `master` commit only.
