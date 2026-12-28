@@ -1,6 +1,6 @@
 # CI and Actions operations policy
 
-Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-27
+Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-28
 
 This document defines current CI behavior and policy. It is not a run diary. GitHub Actions is the source of truth for live run state; link relevant run IDs from the project hand-off.
 
@@ -21,6 +21,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
 | `.github/workflows/actions-history-audit.yml` | Manual-only, read-only workflow-run/artifact retention audit |
 | `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
+| `.github/workflows/codeql.yml` | Advanced CodeQL analysis on pushes and pull requests targeting `development` when non-documentation files change; uploads findings to Code Scanning, saves each language's post-processed SARIF as a 30-day Actions Artifact, and on successful development pushes creates deduplicated GitHub Issues for new unaccepted source-file groups |
 
 ## Validation scope
 
@@ -68,7 +69,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## Security and supply-chain checks
 
-- Keep CodeQL/default code scanning configuration authoritative; do not add a competing workflow without first checking the repository's active scanning setup.
+- `.github/workflows/codeql.yml` is the Advanced setup authority on `development`. It runs on pushes to `development` and PRs targeting `development`; both events exclude documentation-only changes with `paths-ignore` (`docs/**`, Markdown files, `LICENSE*`, and `NOTICE*`). A mixed change that includes any non-documentation file still triggers all three language analyses. There is no `master` or scheduled trigger. `github/codeql-action/analyze` uploads findings to Code Scanning and writes its post-processed SARIF to a per-language directory; `actions/upload-artifact` preserves that same SARIF for 30 days. A dependent job on successful `development` push runs after analysis, reads open Code Scanning alerts, and creates at most one open issue per source file. It skips the accepted/deferred rule-path set recorded in [Issue #28](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/28) and the five existing remediation groups [#22–#26](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/22). New alerts in those groups do not create duplicate issues. Findings remain in Code Scanning; the automation does not dismiss or suppress alerts. It uses a narrowly scoped `security-events: read` and `issues: write` token in the issue-creation job. Do not enable Default setup alongside this Advanced workflow.
 - Keep dependency provenance, license/NOTICE staging, and package manifests aligned across all three product ZIPs.
 - Do not treat a successful build as a license or security audit. Record unverified legal/security questions separately.
 - Vulnerability reporting and supported-version policy live in root `SECURITY.md`; license scope and original ACM attribution live in `docs/legal/`.
@@ -84,7 +85,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## PR lifecycle and scope freeze
 
-- Treat PR #19 as the promotion vehicle for the validated three-product baseline. Do not add new product features, exploratory ACM work, player-specific diagnostics, or unrelated CI experiments to it.
+- PR #19 is the completed historical promotion vehicle for the v0.1.1 three-product baseline. For future work, keep new product features, exploratory ACM work, player-specific diagnostics, and unrelated CI experiments scoped to their own PRs.
 - Required automatic checks are the path-filtered `release.yml` Windows product jobs, `ffmpeg-runtime-linux.yml` when FFmpeg/shared-code/corpus paths are changed, and the applicable documentation/static checks. Full FATE and standalone component/diagnostic workflows are not routine PR gates.
 - A documentation-only follow-up after product validation must use the `[docs-only]` commit-subject prefix and contain no source, fixtures, workflow, license, or package changes. It skips product package jobs without cancelling an active product run.
 - Corpus refresh is an explicit maintenance operation only. A PR title, commit subject, push, or changed test-data path must never regenerate or commit canonical fixtures.

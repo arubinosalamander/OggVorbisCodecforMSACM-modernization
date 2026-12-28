@@ -27,13 +27,16 @@ Use these tags in document metadata or headings when useful. A document may have
 | Document | Tags | Canonical responsibility |
 |---|---|---|
 | `../project/PROJECT-STATUS.md` | HND / STS / SCP | One current repository-wide hand-off and verified status snapshot |
-| `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor and retention |
+| `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor, retention, and latest pre-/post-merge master backup pointers |
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
-| `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
-| `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs and dated evidence |
+| `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
+| `PLAYER-SEEK-TRACE-MANIFEST.md` | TST / EXP | Blank evidence template for a future player/ACM API and file-I/O trace; not a completed test record |
+| `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs, dated evidence, and explicitly historical release proposals/drafts |
 | `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.
+| `CHMEMO.md` | CHG / REL | Internal working memo for user-visible changes during development; source for preparing the next candidate entry |
+| `CHANGELOG-POLICY.md` | CHG / MNG | Contributor-facing rules for the structure, wording, status labels, and maintenance of the public changelog |
 | `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
 | `../../SECURITY.md` and `../legal/` | SEC | Vulnerability handling and license/attribution scope |
 | Component `README.md` files | USR / DES | Component-specific build, usage and stable interfaces |
@@ -46,7 +49,7 @@ Use these tags in document metadata or headings when useful. A document may have
 4. **Experiments are separate from current specification.** Record hypothesis, baseline/control, changed variable, reproducible procedure, observations, conclusion, and follow-up. Once an experiment concludes, move its detailed log to `history/` and promote only the conclusion to the design/status document.
 5. **Scope is explicit.** Every material change identifies affected components: MFT/CLI, DirectShow, FFmpeg, shared codec, test-data, docs/repository management, CI, and security/supply-chain as applicable.
 6. **No stale live run lists.** Use GitHub Actions as the source of truth for live run state. The hand-off links the latest relevant runs and is refreshed after validation, not used as a substitute for polling.
-7. **Release history is user-facing.** Update `CHANGELOG.md` for user-visible behavior, compatibility, installation, packaging, or known-limit changes. Internal experiments and CI-only changes belong in history or PR descriptions, not the public changelog.
+7. **Release notes are maintained continuously.** Record developing user-visible changes in `CHMEMO.md` and maintain the next-release summary under `## Unreleased` in `../../CHANGELOG.md`. Follow `CHANGELOG-POLICY.md`; decide the version and date only at release preparation, before candidate validation. Revise CHMEMO and CHANGELOG if validation fails or the candidate changes. After successful publication and final reconciliation against the live Release, clear the completed CHMEMO entries for the next cycle. Internal experiments and CI-only changes belong in history or PR descriptions, not the public changelog.
 8. **Archive rather than delete useful evidence.** Old run inventories and failed experiments are retained under `history/` when they explain a decision or prevent repeating work. They must be labelled historical and excluded from current hand-off reading.
 
 ## Recommended document metadata
@@ -59,4 +62,4 @@ Do not add metadata to every short README or user guide. The canonical map above
 
 ## History archive
 
-Files under `history/` are immutable snapshots or preserved logs; see the [history archive index](history/README.md). Do not append new status updates to them. If a historical conclusion is superseded, add a link from the current document explaining what changed; do not rewrite the old observation.
+Files under `history/` are immutable snapshots or preserved records with continuing audit value; see the [history archive index](history/README.md). This includes explicitly historical release proposals/drafts when they document prior scope or decisions; label them unpublished/historical and exclude them from current hand-off and release instructions. Do not archive superseded operating guidance or append new status updates to history files. If a historical conclusion remains relevant after being superseded, explain the current conclusion in its owning document and retain only the evidence needed to understand the decision.

@@ -133,9 +133,13 @@ static int64_t ovcm_last_granule(const uint8_t *data, size_t size)
             body_size += data[pos + 27 + i];
         if (body_size > size - pos - header_size)
             break;
-        granule = (int64_t)AV_RL64(data + pos + 6);
-        if (granule >= 0)
-            result = granule;
+        /* Ignore padding pages (serial != 0). Their granule 0 would otherwise
+           reset the running PTS when the page is appended after real audio. */
+        if (AV_RL32(data + pos + 14) == 0) {
+            granule = (int64_t)AV_RL64(data + pos + 6);
+            if (granule >= 0)
+                result = granule;
+        }
         pos += header_size + body_size;
     }
     return result;
@@ -209,9 +213,12 @@ static int ovcm_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
                 duration = 0;
             pts = granule - duration;
             s->emitted_granule = granule;
-        } else if (frame) {
-            pts = frame->pts;
-            duration = frame->nb_samples;
+        } else {
+            /* Padding-only or granule-less packet. Keep the previous granule
+               as PTS with duration 0 so the timeline does not jump backward
+               when the first real audio page appears later. */
+            pts = s->emitted_granule;
+            duration = 0;
         }
     }
     avpkt->pts = pts;

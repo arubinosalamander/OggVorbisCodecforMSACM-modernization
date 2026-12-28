@@ -79,7 +79,9 @@ select the OVCM codec and set the intended WAVE tag, e.g. through FFmpeg's
 to Mode 1 (0x674f). Also set a supported sample rate, channel count and target
 bitrate corresponding to the legacy ACM rate table.
 
-## Current implementation status
+## Implemented baseline and remaining validation
+
+The FFmpeg 9.1 integration is included in the published v0.1.1 prerelease. This checklist records implementation and validation evidence, not a live task queue. The current component hand-off is [INTEGRATION-STATUS.md](../../INTEGRATION-STATUS.md).
 
 - [x] Existing RC3-based encoder/decoder exposed through a C ABI.
 - [x] Irregular-fragment bridge round-trip test across six modes.
@@ -99,4 +101,4 @@ bitrate corresponding to the legacy ACM rate table.
 - [x] Verify Windows WAVE/Wave64 random access for all six tags in the package matrix (AVI random access remains a DirectShow test).
 - [x] Resolve generated-AVI segment-stop PCM truncation; the issue #3 fix is covered by the DirectShow graph matrix in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620).
 
-The Linux runtime matrix passed the six-tag WAV/Wave64/AVI decode and seek checks, 22.05 kHz mono cases, and non-seekable pipe round trips in [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425). The standalone Windows FFmpeg package matrix passed in [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579). DirectShow's coordinated Windows package matrix passed 19/19 tests in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620). The coordinated Windows FFmpeg package build is still in progress in that run; a newer parallelized release run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) is queued.
+The Linux runtime matrix passed the six-tag WAV/Wave64/AVI decode and seek checks, 22.05 kHz mono cases, and non-seekable pipe round trips in [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425). The standalone Windows FFmpeg package matrix passed in [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579). DirectShow's coordinated Windows package matrix passed 19/19 tests in [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620). The coordinated run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) completed with conclusion `cancelled`; the later run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) also completed `cancelled`. Neither is pending or queued. The release-tag run [52052764127](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52052764127) subsequently passed the FFmpeg FATE job and FFmpeg package job for the v0.1.1 source commit. These run records apply only to their exact SHAs.

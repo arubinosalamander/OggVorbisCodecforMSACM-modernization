@@ -147,13 +147,15 @@ public:
     // Ogg stream; retain that parsed setup and reinitialize its transport and
     // synthesis state in place rather than losing the headers at a random seek.
     if(input_.tag==0x674f || input_.tag==0x676f) {
-     decoder_->reset_for_seek(start>0);
+     try { decoder_->reset_for_seek(start>0); }
+     catch(...) { decoder_.reset(); format_ready_=false; return VFW_E_INVALID_FILE_FORMAT; }
     } else {
      decoder_.reset();
      format_ready_=false;
     }
 #else
-    decoder_->reset_for_seek(start>0);
+    try { decoder_->reset_for_seek(start>0); }
+    catch(...) { decoder_.reset(); format_ready_=false; return VFW_E_INVALID_FILE_FORMAT; }
 #endif
    }
   } else format_ready_=false;

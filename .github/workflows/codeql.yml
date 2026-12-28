@@ -1,0 +1,161 @@
+name: "CodeQL Advanced"
+
+on:
+  push:
+    branches: [ "development" ]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE*"
+      - "NOTICE*"
+  pull_request:
+    branches: [ "development" ]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE*"
+      - "NOTICE*"
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - language: actions
+          build-mode: none
+        - language: c-cpp
+          build-mode: none
+        - language: python
+          build-mode: none
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+      with:
+        languages: ${{ matrix.language }}
+        build-mode: ${{ matrix.build-mode }}
+
+    - name: Perform CodeQL Analysis
+      id: analyze
+      uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+      with:
+        category: "/language:${{ matrix.language }}"
+        post-processed-sarif-path: ${{ runner.temp }}/codeql-sarif/${{ matrix.language }}
+
+    - name: Upload SARIF Artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: codeql-sarif-${{ matrix.language }}
+        path: ${{ runner.temp }}/codeql-sarif/${{ matrix.language }}/
+        if-no-files-found: warn
+        retention-days: 30
+
+  create-finding-issues:
+    name: Create deduplicated CodeQL issues
+    needs: analyze
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: read
+      issues: write
+      contents: read
+    steps:
+    - name: Create one issue per new source-file group
+      uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7
+      with:
+        script: |
+          const owner = context.repo.owner;
+          const repo = context.repo.repo;
+          const ref = 'refs/heads/development';
+          const accepted = new Set([
+            'src/libvorbis/lib/analysis.c',
+            'src/libvorbis/lib/floor0.c',
+            'src/libvorbis/lib/envelope.c',
+            'src/libvorbis/lib/lpc.c',
+            'src/libvorbis/lib/lsp.c',
+            'src/libvorbis/lib/mapping0.c',
+            'src/libvorbis/lib/psytune.c',
+            'src/libvorbis/lib/psy.c',
+            'src/libvorbis/lib/floor1.c',
+            'src/libvorbis/lib/vorbisenc.c'
+          ]);
+          const managedIssueByFile = {
+            'src/libvorbis/lib/sharedbook.c': 22,
+            'src/libvorbis/vq/latticepare.c': 23,
+            'src/libvorbis/vq/residuesplit.c': 24,
+            'src/libvorbis/vq/run.c': 25,
+            'src/libvorbis/lib/bitrate.c': 26
+          };
+          const { data: alerts } = await github.rest.codeScanning.listAlertsForRepo({
+            owner, repo, ref, state: 'open', per_page: 100
+          });
+          const { data: issues } = await github.rest.issues.listForRepo({
+            owner, repo, state: 'open', per_page: 100
+          });
+          const byFile = new Map();
+          for (const alert of alerts) {
+            const instance = alert.most_recent_instance || {};
+            const path = instance.location?.path;
+            const rule = alert.rule?.id || 'unknown-rule';
+            if (!path) continue;
+            // Known accepted/deferred findings stay in Code Scanning and are
+            // tracked together in #28. Never create alert-specific issues for them.
+            if (accepted.has(path) && rule === 'cpp/integer-multiplication-cast-to-long') continue;
+            if (!byFile.has(path)) byFile.set(path, []);
+            byFile.get(path).push({ alert, rule, line: instance.location?.start_line || 0 });
+          }
+          for (const [path, findings] of byFile) {
+            const title = 'CodeQL: review findings in ' + path;
+            const groupMarker = '<!-- codeql-file-group: ' + path + ' -->';
+            const existing = issues.find(i => i.number === managedIssueByFile[path]) ||
+              issues.find(i => i.title === title || (i.body || '').includes(groupMarker));
+            if (existing) {
+              const { data: comments } = await github.rest.issues.listComments({
+                owner, repo, issue_number: existing.number, per_page: 100
+              });
+              const recorded = [existing.body || '', ...comments.map(c => c.body || '')].join('\n');
+              const fresh = findings.filter(({alert}) => !recorded.includes('Alert #' + alert.number));
+              if (fresh.length) {
+                const rows = fresh.map(({alert, rule, line}) =>
+                  '- [Alert #' + alert.number + '](' + (alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning') + ') — ' + rule + ', line ' + line + ': ' + (alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message')
+                ).join('\n');
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: existing.number,
+                  body: 'New CodeQL alerts for ' + path + ' (run [' + context.runId + '](https://github.com/' + owner + '/' + repo + '/actions/runs/' + context.runId + ')):\n\n' + rows
+                });
+              }
+              continue;
+            }
+            const rows = findings.map(({alert, rule, line}) =>
+              '- [Alert #' + alert.number + '](' + (alert.html_url || 'https://github.com/' + owner + '/' + repo + '/security/code-scanning') + ') — ' + rule + ', line ' + line + ': ' + (alert.most_recent_instance?.message?.text || alert.rule?.description || 'No message')
+            ).join('\n');
+            await github.rest.issues.create({
+              owner, repo, title,
+              body: [
+                '<!-- created-by: codeql-issue-automation -->',
+                '<!-- codeql-file-group: ' + path + ' -->',
+                '## CodeQL findings',
+                'Branch: development; Run: [' + context.runId + '](https://github.com/' + owner + '/' + repo + '/actions/runs/' + context.runId + ')',
+                'Source file: ' + path,
+                '',
+                'Findings are grouped by source file. Review reachability, input bounds, and exploitability before changing code.',
+                '',
+                rows,
+                '',
+                'Do not create duplicate issues for this file; update this issue as additional alerts appear.'
+              ].join('\n')
+            });
+          }

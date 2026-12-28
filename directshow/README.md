@@ -11,7 +11,7 @@ This is an experimental native Windows x64 DirectShow decoder for the six legacy
 
 ## Coordinated package contents
 
-The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The next coordinated package candidate is intended to contain both decoder variants described below. This source README does not imply that the already-published v0.1.1 release asset has been replaced; published release assets remain unchanged until a separately authorized release. The coordinated package candidate contains:
+The DirectShow package produced by the coordinated build is a standalone ZIP, separate from the MFT/CLI and FFmpeg ZIPs. The published v0.1.1 prerelease includes both decoder variants described below. This source README documents the current source/package layout; it does not imply that a later release asset has been published or that the existing v0.1.1 assets have been replaced. The coordinated package contains:
 
 - `vorbis_dshow.dll` — baseline DirectShow decoder; preserves the existing seek/resume behavior
 - `vorbis_dshow_asc_s.dll` — separate ASC_S DirectShow decoder; on a non-resume seek segment it rebuilds decoder state (recreating the decoder for Modes 2/3 and reinitializing transport/synthesis in place for Mode 1), then performs Vorbis preroll before emitting PCM. It has a distinct CLSID and can be selected independently in MPC-HC.
@@ -45,7 +45,7 @@ The current branch/PR check state is maintained in [PROJECT-STATUS.md](../docs/p
 
 - The earlier Windows x64 build and graph validation passed in [run 51904582705](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51904582705): 12/12 graph-seek tests (six canonical AVI fixtures and six temporary duration-normalized WAV copies) and 6/6 moving-picture A/V synchronization tests. The Ninja/sccache build reported 59/59 compile-cache hits.
 - The later targeted two-variant validation passed in [run 51971724086](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51971724086): 48/48 playback/decode/seek tests and 12/12 six-tag A/V-sync tests across baseline and ASC_S builds.
-- The latest integrated PR validation is tracked in `PROJECT-STATUS.md`; do not infer its result from these historical runs.
+- The integrated PR run [51980237863](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51980237863) completed with conclusion `cancelled`; it is not a passing full-matrix result. The targeted dual-variant run above passed. Current repository hand-off is maintained in `PROJECT-STATUS.md`.
 - The AVI graph tests exercise playback, active/nonzero seek, Stop/Run, PCM alignment and the tested segment behavior for all six tags. The A/V tests verify changing video frames and audio/video timestamp alignment; they do not prove subjective lip-sync or universal player compatibility.
 - The WAVE Parser tests use temporary copies whose `nAvgBytesPerSec` is recalculated from the 12-second PCM reference. They validate the decoder graph path with duration-consistent source metadata, not the unchanged canonical non-plus WAV headers.
 - The unchanged non-plus tags `0x674f`, `0x6750`, and `0x6751` retain the legacy nominal 56,250 bytes/sec field, while the data size and `fact` duration imply a 12-second stream. The Windows WAVE Parser estimates only about 2.95–3.01 seconds, so its time-to-byte mapping is not reliable for these headers. A decoder reset cannot correct an upstream source parser's incorrect byte offset.

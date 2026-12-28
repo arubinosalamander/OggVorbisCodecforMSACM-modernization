@@ -8,6 +8,23 @@
 5. At session end, commit the updated status and task evidence on `development`. Promote documentation/CI or product changes to `master` only through a reviewed, history-preserving PR after checking the diff and applicable validation gates.
 
 ## Scope and changes
+
+## Prohibited actions — mandatory hand-off rules
+
+These restrictions apply to the assistant and any automation acting on the repository. They are hard prohibitions unless the user explicitly authorizes the specific operation. A task request, a commit, a release goal, or a procedure documented below is not implied authorization.
+
+- **No unsolicited branch creation.** Never create a branch, worktree, backup ref, tag, or other Git ref on the assistant's initiative. Routine work stays on the existing `development` branch. A separate branch is allowed only after explicit user approval naming the exact ref and its purpose/scope/base.
+- **No unsolicited pull-request creation.** Never open, draft, recreate, or convert work into a PR unless the user explicitly asks for that PR. Do not create a PR merely because changes might eventually be promoted, because a workflow expects one, or because it seems cleaner or safer. Do not bundle unrelated or unfinished work into a PR.
+- **No unauthorized PR changes.** Do not merge, close, reopen, retarget, mark ready/draft, update, or otherwise alter an existing PR unless the user explicitly requests that exact action.
+- **No unsolicited branch/ref mutation.** Do not push commits to a branch other than the authorized working branch, move or force-update refs, delete branches/tags, or rewrite history without explicit approval for the exact operation.
+- **No unsolicited Issues or review activity.** Do not create, edit, close, assign, label, comment on, or review Issues/PRs unless specifically requested.
+- **No unsolicited workflow or CI operations.** Do not dispatch, cancel, rerun, enable, disable, or modify workflows merely as a precaution or convenience. Run only the validation required by the requested task and documented policy.
+- **No unauthorized release operations.** Do not create, retarget, delete, publish, or change the draft/prerelease state of Releases or tags without explicit authorization. The user retains final Release publication unless they explicitly delegate it.
+- **No invented process or scope expansion.** Do not add recovery workflows, extra branches, PRs, preflight runs, approval stages, checklists, or other procedural steps that the user did not request and the canonical documents do not require. Do not turn a narrow task into a broader cleanup/refactor.
+- **Stop when authorization is missing.** If the requested result appears to require a prohibited operation, do not perform it and do not silently substitute another process. Explain the exact blocker and ask one concise question only when a decision is necessary.
+
+Before any GitHub write or operational action, identify the exact target ref/resource and confirm that the user's instruction authorizes that specific action. When uncertain, read and follow this hand-off and `AGENTS.md`; do not infer permission.
+
 - Retain the original ACM codec source and documentation as historical/reference material only; do not maintain it as a release product or add ACM-path release tests. The products being modernized are standalone MFT/CLI, DirectShow, and FFmpeg integration.
 - Prefer small, reviewable changes and regression tests. Do not claim a fix until the relevant tests pass on the affected platform.
 - Keep the committed `test-data/` WAV/AVI corpus immutable during component tests. FFmpeg, Media Foundation/CLI, and DirectShow consume the same checked-in inputs unchanged; DirectShow must not depend on FFmpeg build artifacts. Any AVI authoring or compatibility preparation belongs only in the explicit corpus-maintenance procedure before validation and commit.
@@ -35,7 +52,7 @@
 
 - `development` is the only routine development branch. `master` is the default/entry-point and release branch; it must carry the current startup instructions, project handoff, branch policy, release policy, and CI branch-management configuration. Synchronize these operating files from `development` through reviewed PRs. Versioned snapshot branches are immutable records, not work branches.
 
-- Maintain `docs/project/BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger; promote its current copy to `master` with the rest of the operating documentation.
+- Maintain `docs/project/BRANCH-REGISTER.md` on `development` as the canonical branch inventory and lifecycle ledger, including the latest pre-merge and post-merge master backup refs and exact SHAs. Promote its current copy to `master` with the rest of the operating documentation. Before promotion, compare master content with the latest post-merge backup (or the explicitly recorded transition baseline); skip pre-merge backup only when effectively identical. After promotion, always back up the exact master tip using the main-product-release-version-yyyymmdd convention. Record and verify each ref; explicit operator GO remains mandatory. Do not back up development as part of this procedure.
 - The assistant must never create or delete a branch on its own initiative. The default is to continue on `development`. Branch creation is permitted only after the user explicitly authorizes the creation and identifies the branch's purpose and scope; a separate branch is not categorically prohibited. After approval, record its exact name, base ref/SHA, purpose, scope, acceptance criteria, successor/recipient, intended disposition, and deletion trigger in the register; commit that plan before creating the ref. Record the actual starting SHA immediately afterward.
 - Before deleting a branch, record its exact HEAD SHA, why its purpose is complete, where its work was handed off (successor commit or merged PR), and the evidence that no unique commits, open PRs, active CI dependencies, or required artifacts remain. Obtain explicit user approval for the specific ref before deletion.
 - After deletion, verify the ref is absent and record the date and evidence. If a ref disappears outside this process, mark it `absent-unverified`; never infer who deleted it or when.
@@ -54,7 +71,7 @@
 - Component READMEs: stable component build/use instructions.
 - `ffmpeg/INTEGRATION-STATUS.md`: concise current FFmpeg-specific status only.
 - `CHANGELOG.md`: user-facing release changes; keep aligned with GitHub Releases.
-- GitHub Issues: individual tasks, acceptance criteria, discussion, and evidence; #2 is the integration tracker.
+- GitHub Issues: individual tasks, acceptance criteria, discussion, and evidence; #2 is the closed historical integration tracker, and #21 is the active next-phase hand-off index.
 
 ## End of session / handoff
 Update docs/project/PROJECT-STATUS.md only when branch, verified commit/run IDs, blockers, next action, or user decisions change. Keep it concise; put detailed experiment/failed-run evidence in the owning document or docs/development/history/. Update affected issues with evidence and link to the status file; do not duplicate the entire log. Mark stale results as historical. Record any unverified result as unverified. Update CHANGELOG.md only for user-visible changes. Keep README and docs indexes current. Never rely on chat memory alone.

@@ -1,86 +1,37 @@
-# Branch register and lifecycle handoff
+# Branch register
 
-Snapshot: 2026-12-27  
-Canonical registry: this file on `development`; keep the current copy synchronized to `master` through the operating-documentation PR. Update it before creating or deleting any branch.
+Snapshot: 2026-12-28. This register lists **only branches that currently exist on GitHub**. It is not a branch-history log; deleted or absent refs are not recorded here.
 
-## Operating rule
+Routine development takes place on `development`. `master` is the release/entry-point branch. Update this table when the live branch inventory changes.
 
-A branch must never appear without a recorded purpose and handoff. Branch creation and deletion are repository changes with lifecycle records, not informal cleanup. **The assistant must not create or delete branches on its own initiative.** The default is to continue on the canonical `development` branch. A separate work branch is not categorically prohibited, but may be created only after the user explicitly authorizes its creation and specifies its purpose and scope.
-
-### Before creating a branch
-
-1. Add a `planned` entry here **before** creating the ref. Record:
-   - exact branch name and intended base ref/commit;
-   - purpose, scope, and why an existing branch cannot be used;
-   - expected deliverable and acceptance criteria;
-   - accountable workstream and intended successor/recipient;
-   - disposition: `temporary-delete`, `archive`, or `long-lived`;
-   - deletion trigger and evidence required if temporary.
-2. Commit the registry entry on the canonical work branch.
-3. Create the branch from the recorded base, then immediately update the entry with its actual starting SHA and creation date.
-4. If the branch is created by an external automation (e.g. Dependabot), record it as soon as it is observed and before doing branch work.
-
-### Before deleting a branch
-
-1. Change its entry to `pending-delete` and record the exact branch HEAD SHA, reason, successor branch/commit or merged PR, and evidence that its work is preserved.
-2. Verify there is no open PR, unique unmerged commit, active workflow dependency, required artifact/evidence, or release/tag dependency.
-3. State the deletion criterion explicitly (for example: “PR #N merged into master at SHA …; branch HEAD … is contained in master; no remaining consumer”).
-4. Obtain explicit user approval for the specific branch selection. Do not delete a branch merely because it looks stale.
-5. After deletion, verify the ref is absent and update the entry to `deleted` with date and verification evidence.
-
-### Disposition meanings
-
-- `long-lived`: canonical or active work line; retain until the user changes the repository strategy.
-- `archive`: immutable historical baseline/evidence; retain even when behind.
-- `temporary-delete`: work branch whose changes are expected to land in a named successor; delete only after the recorded criterion is met and approval is given.
-- `pending-delete`: criterion appears met, but deletion/approval/verification is still outstanding.
-
-Do not rewrite a branch's purpose after the fact to justify deletion. Preserve the original intent and append the actual outcome. If a branch disappears outside this process, record it as `absent-unverified`; do not claim who deleted it or when.
-
-## Standard release-backup branch roles
-
-The operator procedure in [RELEASING.md](../../RELEASING.md) requires two immutable backups before each `development` → `master` release promotion:
-
-- `archives/master-yyyymmdd`: exact pre-merge `master` HEAD. This is mandatory because urgent or important changes may mean `master` differs from the previous development snapshot.
-- `(main-change-deliverable)-release-version-yyyymmdd`: exact pre-merge `development` HEAD. This is mandatory because `development` is the sole routine development branch.
-
-These are standard archive roles, not pre-authorized branch refs. For each release, add the exact planned names, base SHAs, purpose, and archive disposition to this register before creating either ref; commit that registry entry first. Then present the exact proposed refs and base SHAs to the operator and wait for an explicit GO covering those specific creations. **Backup creation is never automatic** and must not be triggered merely by starting the release procedure. After the merge, verify that `master`, `development`, and the development backup resolve to the same commit. The master backup intentionally remains at its pre-merge commit. Retain both backups unchanged.
-
-## Tracked refs and branch dispositions
-
-| Branch | Purpose and role | Successor / handoff | Disposition and deletion criterion |
-|---|---|---|---|
-| `master` | Default/entry-point and release branch. Carries current startup instructions, project handoff, branch policy, and CI branch-management configuration; receives approved product release candidates from `development`. | `development` is the sole routine work branch; reviewed operating docs/CI config are synchronized here through PRs. | `long-lived`; never delete. |
-| `development` | Canonical active development line for all implementation and CI fixes. | Release candidates are promoted to `master` after validation and approval. | `long-lived`; current work branch. |
-| `ffmpeg-integration` | Legacy name for the former active work line; the ref was absent from the complete branch listing checked after PR #16. Its disappearance time and actor are unverified. | Replaced by `development`. | `absent-unverified`; do not infer who deleted it or when. |
-| `ffmpeg-v0.1.1-20261226` | Release snapshot matching `master` at `2b9d85b9fb350f6175425e67de009e53e57f035e`. | `master` release candidate baseline. | `archive`; retain unchanged. |
-| `ffmpeg-v0.1.0-20261225` | Frozen feature snapshot from 2026-12-25; preserves the pre-follow-up state for comparison/rollback evidence. | `development` is the continuing work line. | `archive`; retain even though behind. Do not fast-forward or repurpose. |
-| `archive/master-legacy` | Historical master baseline preserved for archaeology and comparison; HEAD `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238`. | No successor; read-only reference. | `archive`; retain. |
-| `archive/master-20261226` | Backup of the pre-reconciliation master at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`. | Superseded by the reconciled release line; read-only recovery point. | `archive`; retain. |
-| `archive/ffmpeg-integration-20261226` | Backup of the pre-reconciliation development line at `ebb07879ac718839f7767f416419410bac1d939b`. | Superseded by `development`; read-only recovery point. | `archive`; retain. |
-| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot from 2026-12-24. | Current DirectShow implementation is maintained through the coordinated work on `development`. | `archive`; retain as historical evidence. |
-| `dependabot/github_actions/actions/github-script-9.0.0` | Automation-created one-commit dependency update branch for PR #7. | PR #7 merged to `master` at `19cf891aacf5a7e7738c40f4c314fdefbad493cf`; the same immutable v9 pin is already on `development`. | `deleted` (verified absent 2026-12-25 after merge; full branch search returned five refs and no continuation results). The exact deletion actor/mechanism is not attributed. |
-| `backup/pre-directshow-asc-s-2026-12-27` | Unplanned duplicate ref created without a prior registry entry; it contained no work distinct from `development`. Last verified HEAD while present: `a6c7ccc12c3640bee00216f7fa51464074c2d553`. | No successor needed; its contents were already present on `development`. | `deleted` (verified absent from GitHub branch search on 2026-12-27). The deletion actor and mechanism are unknown and are not attributed. |
-
-
-## Current verified ref snapshot — 2026-12-27
-
-Fetched from GitHub after PR #19 base synchronization on 2026-12-26. The development branch now contains master as a second parent at merge commit `9deba4810f9e71b77af4bc6819425db753c2c727`; the working tree remained the development tree. This is the extant-ref inventory. The live `development` HEAD is recorded only in [PROJECT-STATUS.md](PROJECT-STATUS.md) to avoid duplicating a fast-changing hand-off SHA.
-
-| Branch | HEAD SHA | Role |
+| Branch | Purpose | Role |
 |---|---|---|
-| `development` | See [PROJECT-STATUS.md](PROJECT-STATUS.md) for the current code HEAD | Sole routine work branch |
-| `master` | `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` | Default / release branch |
-| `ffmpeg-v0.1.1-20261226` | `2b9d85b9fb350f6175425e67de009e53e57f035e` | Immutable v0.1.1 release snapshot |
-| `ffmpeg-v0.1.0-20261225` | `84037dd7820d8c670d327d9005ceeae5e7547987` | Immutable historical snapshot |
-| `directshow-v0.1.0-20261224` | `c10ad8bf8dcd1212d6d795b7b674781455ae942b` | Immutable historical snapshot |
-| `archive/ffmpeg-integration-20261226` | `ebb07879ac718839f7767f416419410bac1d939b` | Immutable recovery snapshot |
-| `archive/master-20261226` | `19cf891aacf5a7e7738c40f4c314fdefbad493cf` | Immutable recovery snapshot |
-| `archive/master-legacy` | `65e5a9dc4de4f4bd8e1e5c00f7c77b90fbf13238` | Immutable historical baseline |
+| `master` | Release/entry-point branch; receives approved release candidates from `development`. | Long-lived |
+| `development` | Canonical branch for routine implementation, documentation, and CI work. | Long-lived |
+| `archive/master-20261227` | Exact pre-merge `master` backup for the 2026-12-27 promotion. | Archive |
+| `archive/master-20261226` | Earlier `master` recovery snapshot. | Archive |
+| `archive/master-legacy` | Historical `master` baseline. | Archive |
+| `directshow-v0.1.0-20261224` | Historical DirectShow snapshot. | Archive |
+| `ffmpeg-v0.1.0-20261225` | Historical FFmpeg feature snapshot. | Archive |
+| `ffmpeg-v0.1.1-20261226` | FFmpeg v0.1.1-era integration snapshot. | Archive |
+| `ffmpeg-v0.1.1-20261227` | Exact pre-merge `development` backup for the 2026-12-27 promotion. | Archive |
 
+## Current backup pointers
 
-2026-12-26 branch-history note: commit `5c743b830f07127e8fb1427191caa746dca19a09` briefly added the ACM Manager probe file to `master` because the creation operation omitted the target branch. Commit `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` immediately deleted that file. The file is absent from the current `master` tree; the add/delete commits remain in history, and no force rewrite was performed. The development branch now contains master as a second parent through the PR #19 synchronization merge.
+Only `master` is a backup target for promotion. These pointers are the canonical record; update them after verifying the actual refs and SHAs. A skipped pre-merge backup does not replace the latest pre-merge pointer.
 
-2026-12-27 corrective record: the backup ref above was created without the required pre-creation registry entry. GitHub comparison confirmed it was identical to `development` at `a6c7ccc12c3640bee00216f7fa51464074c2d553` (zero ahead/behind commits); no PR targeted it, and no development work was moved to it. A later GitHub branch search verified the ref absent on 2026-12-27. The deletion actor and mechanism are unknown; this record does not attribute the deletion.
+| Role | Ref | Exact SHA | Date / interpretation |
+|---|---|---|---|
+| Latest pre-merge master backup | `archive/master-20261227` | `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` | 2026-12-27; exact pre-PR #19 master tip |
+| Latest post-merge backup (effective baseline) | `archive/master-20261227` | `3ec8f731bad60f9dd7f3bee81b7a6f0d3af10688` | 2026-12-27; operator-designated equivalent for the next comparison, not an exact post-merge snapshot |
 
-Refresh this table whenever a branch is created, deleted, or promoted. Detailed prior cleanup decisions are retained in [branch register history](../development/history/BRANCH-REGISTER-HISTORY-2026-12-26.md).
+For this transition only, the operator accepts the one-commit difference between `archive/master-20261227` and the post-PR #19 `master` as effectively equivalent. This is an explicit exception, not a general one-commit tolerance. The historical `ffmpeg-v0.1.1-20261227` is a development snapshot, not a master backup.
+
+## Backup lifecycle
+
+- Before promotion, compare the current `master` tree with the latest post-merge backup (or the explicitly recorded transition baseline). Ignore commit-only differences when trees match. If content differs, propose `archive/master-yyyymmdd` at the exact pre-merge master SHA; if equal, skip creation.
+- After a successful promotion, always propose a backup of the exact post-merge master SHA named `<main-product>-<release-version>-yyyymmdd`, e.g. `ffmpeg-v0.1.1-20261228`. Use the actual backup date and release version.
+- Before creating either ref, record the proposed name and base SHA and obtain explicit operator GO for that exact creation. Verify the resulting ref and update the pointers and inventory after creation. Do not create a development backup as part of this procedure.
+- Verify merge parents and resulting tree against the merged development tip; do not require commit-SHA equality. Stop on unexpected differences. See [RELEASING.md](../../RELEASING.md) for the operator procedure.
+
+Branch creation and deletion must be deliberate and approved. Do not create or delete a branch merely to tidy the repository. Before changing the live branch inventory, verify open PRs, unique commits, workflow dependencies, and release/tag dependencies. Obtain explicit user approval for the specific branch operation, then update this table to match the resulting live refs.

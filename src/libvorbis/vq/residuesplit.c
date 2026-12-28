@@ -19,6 +19,8 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#include <limits.h>
+#include <errno.h>
 #include "bookutil.h"
 
 /* does not guard against invalid settings; eg, a subn of 16 and a
@@ -88,7 +90,6 @@ int quantaux(float *res,int n,float *ebound,float *mbound,int *subgrp,int parts,
     fprintf(of,"%d, ",aux);
   }    
   fprintf(of,"\n");
-
   return(0);
 }
 
@@ -149,50 +150,108 @@ int main(int argc, char *argv[]){
   int i,j,parts,begin,n,subn,*subgrp,*class;
   FILE **res;
   int resfiles=0;
+  int groups;
   float *ebound,*mbound,*vec;
   long c=0;
   if(argc<5)usage();
 
-  /* count the res file names, open the files */
-  while(!strcmp(argv[resfiles+1]+strlen(argv[resfiles+1])-4,".vqd"))
+  /* Count only existing arguments with a complete .vqd suffix. */
+  while(resfiles+1<argc){
+    size_t input_length=strlen(argv[resfiles+1]);
+    if(input_length<4 ||
+       strcmp(argv[resfiles+1]+input_length-4,".vqd"))
+      break;
     resfiles++;
-  if(resfiles<1)usage();
+  }
+  if(resfiles<1 || argc-resfiles<4)usage();
 
-  res=alloca(sizeof(*res)*resfiles);
+  if(resfiles<=0 || (size_t)resfiles>(size_t)-1/sizeof(*res)){
+    fprintf(stderr,"Too many residue input files\n");
+    exit(1);
+  }
+  res=malloc(sizeof(*res)*(size_t)resfiles);
+  if(!res){
+    fprintf(stderr,"Out of memory allocating residue input list\n");
+    exit(1);
+  }
   for(i=0;i<resfiles;i++){
     res[i]=fopen(argv[i+1],"r");
-    if(!(res+i)){
+    if(!res[i]){
       fprintf(stderr,"Could not open file %s\n",argv[1+i]);
       exit(1);
     }
   }
 
   base=strdup(argv[2+resfiles]);
-  buffer=alloca(strlen(base)+20);
+  if(!base){
+    fprintf(stderr,"Out of memory allocating output base name\n");
+    exit(1);
+  }
   {
-    char *pos=strchr(argv[1+resfiles],',');
-    begin=atoi(argv[1+resfiles]);
-    if(!pos)
+    size_t base_length=strlen(base);
+    if(base_length>(size_t)-1-20){
+      fprintf(stderr,"Output base name is too long\n");
+      exit(1);
+    }
+    buffer=malloc(base_length+20);
+    if(!buffer){
+      fprintf(stderr,"Out of memory allocating output filename\n");
+      exit(1);
+    }
+  }
+  {
+    char *setting=argv[1+resfiles];
+    char *end;
+    long parsed_begin,parsed_n,parsed_subn;
+
+    errno=0;
+    parsed_begin=strtol(setting,&end,10);
+    if(errno || end==setting || *end!=',')
       usage();
-    else
-      n=atoi(pos+1);
-    pos=strchr(pos+1,',');
-    if(!pos)
+    setting=end+1;
+    errno=0;
+    parsed_n=strtol(setting,&end,10);
+    if(errno || end==setting || *end!=',')
       usage();
-    else
-      subn=atoi(pos+1);
-    if(n/subn*subn != n){
+    setting=end+1;
+    errno=0;
+    parsed_subn=strtol(setting,&end,10);
+    if(errno || end==setting || *end!='\0' ||
+       parsed_begin<0 || parsed_begin>INT_MAX ||
+       parsed_n<=0 || parsed_n>INT_MAX ||
+       parsed_subn<=0 || parsed_subn>128 || parsed_subn>parsed_n){
+      fprintf(stderr,"Invalid begin, length, or group setting\n");
+      exit(1);
+    }
+    begin=(int)parsed_begin;
+    n=(int)parsed_n;
+    subn=(int)parsed_subn;
+    if(n%subn){
       fprintf(stderr,"n must be divisible by group\n");
       exit(1);
     }
+    groups=n/subn;
   }
 
   /* how many parts?... */
   parts=argc-resfiles-2;
+  if(parts<=0 || resfiles<=0 || parts>INT_MAX/resfiles ||
+     (size_t)parts>(size_t)-1/sizeof(*ebound) ||
+     (size_t)parts>(size_t)-1/sizeof(*mbound) ||
+     (size_t)parts>(size_t)-1/sizeof(*subgrp) ||
+     (size_t)parts>(size_t)-1/(size_t)resfiles ||
+     (size_t)parts*(size_t)resfiles>(size_t)-1/sizeof(*or)){
+    fprintf(stderr,"Invalid or oversized residue partition count\n");
+    exit(1);
+  }
   
-  ebound=_ogg_malloc(sizeof(float)*parts);
-  mbound=_ogg_malloc(sizeof(float)*parts);
-  subgrp=_ogg_malloc(sizeof(int)*parts);
+  ebound=_ogg_malloc(sizeof(*ebound)*(size_t)parts);
+  mbound=_ogg_malloc(sizeof(*mbound)*(size_t)parts);
+  subgrp=_ogg_malloc(sizeof(*subgrp)*(size_t)parts);
+  if(!ebound || !mbound || !subgrp){
+    fprintf(stderr,"Out of memory allocating residue partition bounds\n");
+    exit(1);
+  }
   
   for(i=0;i<parts-1;i++){
     char *pos=strchr(argv[3+i+resfiles],',');
@@ -211,8 +270,18 @@ int main(int argc, char *argv[]){
 	mbound[i]=atof(pos+1);
       pos=strchr(pos+1,',');
       
-       if(pos)
-	 subgrp[i]=atoi(pos+1);
+       if(pos && *(pos+1)){
+         char *end;
+         long parsed_subgroup;
+         errno=0;
+         parsed_subgroup=strtol(pos+1,&end,10);
+         if(errno || end==pos+1 || *end!='\0' ||
+            parsed_subgroup<INT_MIN || parsed_subgroup>INT_MAX){
+           fprintf(stderr,"Invalid subgroup limit in partition setting\n");
+           exit(1);
+         }
+         subgrp[i]=(int)parsed_subgroup;
+       }
        
     }
     if(subgrp[i]<=0)subgrp[i]=99999;
@@ -222,7 +291,11 @@ int main(int argc, char *argv[]){
   mbound[i]=1e50f;
   subgrp[i]=9999999;
 
-  or=alloca(parts*resfiles*sizeof(FILE*));
+  or=malloc((size_t)parts*(size_t)resfiles*sizeof(*or));
+  if(!or){
+    fprintf(stderr,"Out of memory allocating residue output list\n");
+    exit(1);
+  }
   sprintf(buffer,"%saux.vqd",base);
   of=fopen(buffer,"w");
   if(!of){
@@ -233,16 +306,25 @@ int main(int argc, char *argv[]){
   for(j=0;j<resfiles;j++){
     for(i=0;i<parts;i++){
       sprintf(buffer,"%s_%d%c.vqd",base,i,j+65);
-      or[i+j*parts]=fopen(buffer,"w");
-      if(!or[i+j*parts]){
+      or[(size_t)i+(size_t)j*(size_t)parts]=fopen(buffer,"w");
+      if(!or[(size_t)i+(size_t)j*(size_t)parts]){
 	fprintf(stderr,"Could not open file %s for writing\n",buffer);
 	exit(1);
       }
     }
   }
   
-  vec=_ogg_malloc(sizeof(float)*n);
-  class=_ogg_malloc(sizeof(float)*n);
+  if((size_t)n>(size_t)-1/sizeof(*vec) ||
+     (size_t)groups>(size_t)-1/sizeof(*class)){
+    fprintf(stderr,"Residue vector allocation size overflow\n");
+    exit(1);
+  }
+  vec=_ogg_malloc(sizeof(*vec)*(size_t)n);
+  class=_ogg_malloc(sizeof(*class)*(size_t)groups);
+  if(!vec || !class){
+    fprintf(stderr,"Out of memory allocating residue input buffers\n");
+    exit(1);
+  }
   /* get the input line by line and process it */
   while(1){
     if(getline(res[0],vec,begin,n)){
@@ -271,9 +353,22 @@ int main(int argc, char *argv[]){
   for(i=0;i<resfiles;i++)
     fclose(res[i]);
   fclose(of);
-  for(i=0;i<parts*resfiles;i++)
-    fclose(or[i]);
+  {
+    size_t output_count=(size_t)parts*(size_t)resfiles;
+    size_t output_index;
+    for(output_index=0;output_index<output_count;output_index++)
+      fclose(or[output_index]);
+  }
   fprintf(stderr,"\rDone                         \n");
+  _ogg_free(vec);
+  _ogg_free(class);
+  _ogg_free(ebound);
+  _ogg_free(mbound);
+  _ogg_free(subgrp);
+  free(or);
+  free(res);
+  free(buffer);
+  free(base);
   return(0);
 }
 

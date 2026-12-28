@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 #include <errno.h>
@@ -140,17 +141,39 @@ int main(int argc,char *argv[]){
 
 	reset_next_value();
 	line=setup_line(in);
+	if(!line){
+	  fprintf(stderr,"Input data file %s contains no data\n",name);
+	  fclose(in);
+	  exit(1);
+	}
 	/* count cols before we start reading */
 	{
 	  char *temp=line;
 	  while(*temp==' ')temp++;
-	  for(cols=0;*temp;cols++){
+	  for(cols=0;*temp;){
+            if(cols==INT_MAX){
+              fprintf(stderr,"Input column count exceeds supported range\n");
+              exit(1);
+            }
+            cols++;
 	    while(*temp>32)temp++;
 	    while(*temp==' ')temp++;
 	  }
 	}
-	vec=alloca(cols*sizeof(float));
+	if(cols<=0 || (size_t)cols>(size_t)-1/sizeof(*vec)){
+	  fprintf(stderr,"Invalid or oversized column count in %s\n",name);
+	  exit(1);
+	}
+	vec=malloc((size_t)cols*sizeof(*vec));
+	if(!vec){
+	  fprintf(stderr,"Out of memory allocating input vector\n");
+	  exit(1);
+	}
 	while(line){
+	  if(lines==LONG_MAX){
+	    fprintf(stderr,"Input row count exceeds supported range\n");
+	    exit(1);
+	  }
 	  lines++;
 	  for(j=0;j<cols;j++)
 	    if(get_line_value(in,vec+j)){
@@ -163,6 +186,7 @@ int main(int argc,char *argv[]){
 	  line=setup_line(in);
 	}
 	fclose(in);
+	free(vec);
       }
     }
   }
@@ -185,17 +209,38 @@ int main(int argc,char *argv[]){
       }
       
       line=setup_line(stdin);
+      if(!line){
+        fprintf(stderr,"Standard input contains no data\n");
+        exit(1);
+      }
       /* count cols before we start reading */
       {
 	char *temp=line;
 	while(*temp==' ')temp++;
-	for(cols=0;*temp;cols++){
+	for(cols=0;*temp;){
+            if(cols==INT_MAX){
+              fprintf(stderr,"Input column count exceeds supported range\n");
+              exit(1);
+            }
+            cols++;
 	  while(*temp>32)temp++;
 	  while(*temp==' ')temp++;
 	}
       }
-      vec=alloca(cols*sizeof(float));
+      if(cols<=0 || (size_t)cols>(size_t)-1/sizeof(*vec)){
+	fprintf(stderr,"Invalid or oversized column count on standard input\n");
+	exit(1);
+      }
+      vec=malloc((size_t)cols*sizeof(*vec));
+      if(!vec){
+	fprintf(stderr,"Out of memory allocating standard input vector\n");
+	exit(1);
+      }
       while(line){
+	if(lines==LONG_MAX){
+	  fprintf(stderr,"Input row count exceeds supported range\n");
+	  exit(1);
+	}
 	lines++;
 	for(j=0;j<cols;j++)
 	  if(get_line_value(stdin,vec+j)){
@@ -207,6 +252,7 @@ int main(int argc,char *argv[]){
 	
 	line=setup_line(stdin);
       }
+      free(vec);
     }
   }
 

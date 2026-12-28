@@ -414,31 +414,49 @@ int _best(codebook *book, float *a, int step){
     const static_codebook *c=book->c;
     int i,besti=-1;
     float best=0.f;
-    int entry=0;
+    long long entry=0;
 
     /* dealing with sequentialness is a pain in the ass */
+    if(pt->quantvals>0 && c->entries>0){
     if(c->q_sequencep){
       int pv;
-      long mul=1;
+      long long mul=1;
       float qlast=0;
       for(k=0,o=0;k<dim;k++,o+=step){
+	long digit;
 	pv=(int)((a[o]-qlast-pt->min)/pt->del);
 	if(pv<0 || pv>=pt->mapentries)break;
-	entry+=pt->pigeonmap[pv]*mul;
-	mul*=pt->quantvals;
+	digit=pt->pigeonmap[pv];
+	if(digit<0 || digit>=pt->quantvals ||
+	   (digit>0 && mul>((long long)c->entries-1-entry)/digit))break;
+	entry+=digit*mul;
+	if(k+1<dim){
+	  if(mul>((long long)c->entries-1)/pt->quantvals)
+	    mul=c->entries;
+	  else
+	    mul*=pt->quantvals;
+	}
 	qlast+=pv*pt->del+pt->min;
       }
     }else{
       for(k=0,o=step*(dim-1);k<dim;k++,o-=step){
 	int pv=(int)((a[o]-pt->min)/pt->del);
+	long digit;
+	long long next_entry;
 	if(pv<0 || pv>=pt->mapentries)break;
-	entry=entry*pt->quantvals+pt->pigeonmap[pv];
+	digit=pt->pigeonmap[pv];
+	if(digit<0 || digit>=pt->quantvals)break;
+	if(digit>(long long)c->entries-1-entry ||
+	   entry>((long long)c->entries-1-digit)/pt->quantvals)
+	  break;
+	next_entry=entry*(long long)pt->quantvals+digit;
+	entry=next_entry;
       }
     }
 
     /* must be within the pigeonholable range; if we quant outside (or
        in an entry that we define no list for), brute force it */
-    if(k==dim && pt->fitlength[entry]){
+    if(k==dim && entry>=0 && entry<c->entries && pt->fitlength[(long)entry]){
       /* search the abbreviated list */
       long *list=pt->fitlist+pt->fitmap[entry];
       for(i=0;i<pt->fitlength[entry];i++){
@@ -450,6 +468,7 @@ int _best(codebook *book, float *a, int step){
       }
 
       return(besti); 
+    }
     }
   }
 

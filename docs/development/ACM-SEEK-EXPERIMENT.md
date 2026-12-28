@@ -1,6 +1,6 @@
 # Original ACM baseline and synchronous restart experiment
 
-Tags: EXP, DES, SCP | Owner: `docs/development/ACM-SEEK-EXPERIMENT.md` | Updated: 2026-12-27
+Tags: EXP, DES, SCP | Owner: `docs/development/ACM-SEEK-EXPERIMENT.md` | Updated: 2026-12-28
 
 This is a reference-only experiment. It does not authorize installing, registering, packaging, or releasing an ACM driver.
 

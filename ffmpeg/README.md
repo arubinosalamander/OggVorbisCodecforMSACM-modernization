@@ -31,7 +31,7 @@ rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
 subtract the initial Ogg granule origin again: doing so can shift Mode 2
 timestamps negative and trim the first samples on seek to zero. AVI preserves packet PTS/DTS so FFmpeg can apply demuxer seek offsets. Earlier
 FFmpeg matrices exercised AVI VBR index seeks with bounded preroll, but the
-latest Windows n9.1 package run did not emit audio after a five-second AVI seek.
+A Windows n9.1 package test observed no audio after a five-second AVI seek.
 Until that platform discrepancy is resolved, the FFmpeg package gate checks AVI
 header metadata and full decode only; DirectShow graph tests are the current
 Windows AVI random-seek authority. WAV/Wave64 random-seek coverage remains in
@@ -225,15 +225,15 @@ MFT CMake project. The MFT workflow builds and tests the Windows integration;
 the FFmpeg package workflow produces a portable `ffmpeg.exe`, bridge DLL and
 required runtime DLLs. The runtime matrix exercises OVCM WAVE input from non-seekable stdin pipes and OVCM WAVE output through stdout pipes.
 
-## Validation status
+## Historical validation evidence and current status
 
 - The current Linux FFmpeg 9.1 runtime matrix passed in [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425): bridge and CLI build, six-tag WAV/Wave64/AVI decode and seek checks, 22.05 kHz mono cases, and non-seekable pipe round trips.
 - Patch application/idempotency and adapter compile checks passed in [run 51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585).
 - The standalone Windows FFmpeg package matrix passed in [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579): six-tag WAVE/Wave64 seek checks, AVI header/full-decode checks, and clean-PATH runtime validation.
 - The Windows package gate does not claim FFmpeg AVI random-seek success; the n9.1 AVI demuxer has shown VBR index/timebase inconsistencies. DirectShow graph tests are the current Windows AVI random-seek authority.
-- The coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed MFT/CLI, DirectShow (19/19 CTests), and FFmpeg package build/clean-PATH validation. The run-level conclusion was cancelled because its upstream FATE job did not complete and tag-only publication jobs were not applicable; do not claim an FATE pass. A newer coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299), with DirectShow CTest parallelism set to six, is pending.
+- The coordinated Windows run [51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) passed MFT/CLI, DirectShow (19/19 CTests), and FFmpeg package build/clean-PATH validation. The run-level conclusion was cancelled because its upstream FATE job did not complete and tag-only publication jobs were not applicable; do not claim an FATE pass. The later coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) completed with conclusion `cancelled`; it is not pending and does not establish a complete qualification.
 - The unchanged non-plus WAV header issue remains: DirectShow's WAVE Parser tests use temporary duration-normalized copies and do not establish seeking on the original headers. Do not infer DirectShow or ACM behavior from FFmpeg CLI/API results; see [cross-component seeking design](../docs/development/SEEKING-DESIGN.md).
-- Broader discontinuity/reconnect fixtures and real-player compatibility remain separate follow-up coverage.
+- These run IDs are historical evidence for their listed source revisions, not validation of the current `development` HEAD. The PR #19 integration baseline was promoted to `master` and published as v0.1.1; current FFmpeg-specific hand-off is maintained in [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md). Broader discontinuity/reconnect fixtures and real-player compatibility remain separate follow-up coverage.
 
 ## CI operations
 

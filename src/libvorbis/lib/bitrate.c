@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <limits.h>
 #include <ogg/ogg.h>
 #include "vorbis/codec.h"
 #include "codec_internal.h"
@@ -33,9 +34,9 @@ static long BINBITS(bitrate_manager_state *bm,long pos,long inbin){
   ogg_uint32_t hibits=0;
   ogg_uint32_t bitdel;
   
-  if(bin>0)lobits=bm->queue_binned[pos*bins+bin-1];
+  if(bin>0)lobits=bm->queue_binned[(size_t)pos*(size_t)bins+(size_t)bin-1u];
   if(bin<bins)
-    hibits=bm->queue_binned[pos*bins+bin];
+    hibits=bm->queue_binned[(size_t)pos*(size_t)bins+(size_t)bin];
   else
     hibits=lobits;
 
@@ -46,7 +47,7 @@ static long BINBITS(bitrate_manager_state *bm,long pos,long inbin){
 }
 
 #define LIMITBITS(pos,bin) ((bin)>-bins?\
-                 bm->minmax_binstack[(pos)*bins*2+((bin)+bins)-1]:0)
+                 bm->minmax_binstack[(size_t)(pos)*(size_t)bins*2u+(size_t)((bin)+bins)-1u]:0)
 
 static long LACING_ADJUST(long bits){
   int addto=((bits+7)/8+1)/256+1;
@@ -100,7 +101,7 @@ static long limit_sum(bitrate_manager_state *bm,int limit){
 }
 
 /* compute bitrate tracking setup, allocate circular packet size queue */
-void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
+int vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
   int i;
   codec_setup_info *ci=vi->codec_setup;
   bitrate_manager_info *bi=&ci->bi;
@@ -124,16 +125,40 @@ void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
       long maxpackets=maxlatency/(ci->blocksizes[0]>>1)+3;
       long bins=BITTRACK_DIVISOR*ci->passlimit[ci->coupling_passes-1];
       
-      bm->queue_size=maxpackets;
-      bm->queue_bins=bins;
-      bm->queue_binned=_ogg_malloc(maxpackets*bins*sizeof(*bm->queue_binned));
-      bm->queue_actual=_ogg_malloc(maxpackets*sizeof(*bm->queue_actual));
+      if(maxpackets<=0 || maxpackets>INT_MAX ||
+         bins<=0 || bins>INT_MAX/2 ||
+         (size_t)maxpackets>(size_t)-1/(size_t)bins ||
+         (size_t)maxpackets*(size_t)bins>
+           (size_t)-1/sizeof(*bm->queue_binned) ||
+         (size_t)maxpackets>(size_t)-1/sizeof(*bm->queue_actual)){
+        bm->queue_size=0;
+        bm->queue_bins=0;
+        return(-1);
+      }
+      bm->queue_size=(int)maxpackets;
+      bm->queue_bins=(int)bins;
+      bm->queue_binned=_ogg_malloc((size_t)maxpackets*(size_t)bins*
+                                   sizeof(*bm->queue_binned));
+      bm->queue_actual=_ogg_malloc((size_t)maxpackets*
+                                   sizeof(*bm->queue_actual));
+      if(!bm->queue_binned || !bm->queue_actual){
+        vorbis_bitrate_clear(bm);
+        return(-1);
+      }
       
       if((bi->queue_avgmin>0 || bi->queue_avgmax>0) &&
 	 bi->queue_avg_time>0){
 	
-	bm->avg_binacc=_ogg_malloc(bins*sizeof(*bm->avg_binacc));
-	bm->avgfloat=bi->avgfloat_initial;
+        if((size_t)bins>(size_t)-1/sizeof(*bm->avg_binacc)){
+          vorbis_bitrate_clear(bm);
+          return(-1);
+        }
+        bm->avg_binacc=_ogg_malloc((size_t)bins*sizeof(*bm->avg_binacc));
+        if(!bm->avg_binacc){
+          vorbis_bitrate_clear(bm);
+          return(-1);
+        }
+        bm->avgfloat=bi->avgfloat_initial;
 	
 	
       }else{
@@ -143,28 +168,63 @@ void vorbis_bitrate_init(vorbis_info *vi,bitrate_manager_state *bm){
       if((bi->queue_hardmin>0 || bi->queue_hardmax>0) &&
 	 bi->queue_minmax_time>0){
 	
-	bm->minmax_binstack=_ogg_calloc((bins+1)*bins*2,
-					sizeof(bm->minmax_binstack));
-	bm->minmax_posstack=_ogg_calloc((bins+1),
-				      sizeof(bm->minmax_posstack));
-	bm->minmax_limitstack=_ogg_calloc((bins+1),
-					  sizeof(bm->minmax_limitstack));
+        {
+          size_t stack_rows=(size_t)bins+1u;
+          size_t stack_width=(size_t)bins*2u;
+          if(stack_width/2u!=(size_t)bins ||
+             stack_rows>(size_t)-1/stack_width ||
+             stack_rows*stack_width>(size_t)-1/
+               sizeof(*bm->minmax_binstack) ||
+             stack_rows>(size_t)-1/sizeof(*bm->minmax_posstack) ||
+             stack_rows>(size_t)-1/sizeof(*bm->minmax_limitstack)){
+            vorbis_bitrate_clear(bm);
+            return(-1);
+          }
+          bm->minmax_binstack=_ogg_calloc(stack_rows*stack_width,
+                                          sizeof(*bm->minmax_binstack));
+          bm->minmax_posstack=_ogg_calloc(stack_rows,
+                                          sizeof(*bm->minmax_posstack));
+          bm->minmax_limitstack=_ogg_calloc(stack_rows,
+                                            sizeof(*bm->minmax_limitstack));
+          if(!bm->minmax_binstack || !bm->minmax_posstack ||
+             !bm->minmax_limitstack){
+            vorbis_bitrate_clear(bm);
+            return(-1);
+          }
+        }
       }else{
 	bm->minmax_tail= -1;
       }
       
       /* space for the packet queueing */
-      bm->queue_packet_buffers=calloc(maxpackets,sizeof(*bm->queue_packet_buffers));
-      bm->queue_packets=calloc(maxpackets,sizeof(*bm->queue_packets));
+      if((size_t)maxpackets>(size_t)-1/
+           sizeof(*bm->queue_packet_buffers) ||
+         (size_t)maxpackets>(size_t)-1/sizeof(*bm->queue_packets)){
+        vorbis_bitrate_clear(bm);
+        return(-1);
+      }
+      bm->queue_packet_buffers=calloc((size_t)maxpackets,
+                                      sizeof(*bm->queue_packet_buffers));
+      bm->queue_packets=calloc((size_t)maxpackets,
+                               sizeof(*bm->queue_packets));
+      if(!bm->queue_packet_buffers || !bm->queue_packets){
+        vorbis_bitrate_clear(bm);
+        return(-1);
+      }
       for(i=0;i<maxpackets;i++)
 	oggpack_writeinit(bm->queue_packet_buffers+i);
       
     }else{
       bm->queue_packet_buffers=calloc(1,sizeof(*bm->queue_packet_buffers));
       bm->queue_packets=calloc(1,sizeof(*bm->queue_packets));
+      if(!bm->queue_packet_buffers || !bm->queue_packets){
+        vorbis_bitrate_clear(bm);
+        return(-1);
+      }
       oggpack_writeinit(bm->queue_packet_buffers);
     }      
   }
+  return(0);
 }
 
 void vorbis_bitrate_clear(bitrate_manager_state *bm){
@@ -399,6 +459,8 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
   /* update the min/max queues and enforce limits */
   if(bm->minmax_binstack){
     unsigned long sampledesired=eofflag?0:bm->minmax_sampledesired;
+    if(bm->minmax_stackptr<0 || bm->minmax_stackptr>bins)
+      return(-1);
     
     /* add to stack recent */
     while(minmax_head!=new_minmax_head){
@@ -427,7 +489,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	    limited to zero (val= -bin) is implicit
 	*/
       for(i=0;i<(unsigned int)bins;i++){
-	bm->minmax_binstack[bm->minmax_stackptr*bins*2+bins+i]+=
+	bm->minmax_binstack[(size_t)bm->minmax_stackptr*(size_t)bins*2u+(size_t)bins+(size_t)i]+=
 	  LACING_ADJUST(
 	  BINBITS(bm,minmax_head,
 		  (bm->queue_actual[minmax_head]&0x7fffffffUL)>
@@ -435,7 +497,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 		  bm->queue_actual[minmax_head]:
 		  ((i+1)<<BITTRACK_BPT)));
 	
-	bm->minmax_binstack[bm->minmax_stackptr*bins*2+i]+=
+	bm->minmax_binstack[(size_t)bm->minmax_stackptr*(size_t)bins*2u+(size_t)i]+=
 	  LACING_ADJUST(
 	  BINBITS(bm,minmax_head,
 		  (bm->queue_actual[minmax_head]&0x7fffffffUL)<
@@ -497,7 +559,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	bitrate=(double)bitsum/bm->minmax_sampleacc*vi->rate;
 
 	/* trace the limit backward, stop when we see a lower limit */
-	newstack=bm->minmax_stackptr-1;
+	newstack=(int)bm->minmax_stackptr-1;
 	while(newstack>=0){
 	  if(bm->minmax_limitstack[newstack]<limit)break;
 	  newstack--;
@@ -505,19 +567,25 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	
 	/* update bit counter with new limit and replace any stack
            limits that have been replaced by our new lower limit */
-	stackctr=bm->minmax_stackptr;
+	stackctr=(int)bm->minmax_stackptr;
 	while(stackctr>newstack){
 	  bm->minmax_acctotal-=
 	    LIMITBITS(stackctr,bm->minmax_limitstack[stackctr]);
 	  bm->minmax_acctotal+=LIMITBITS(stackctr,limit);
 
-	  if(stackctr<bm->minmax_stackptr)
-	    for(i=0;i<bins*2;i++)
-	      bm->minmax_binstack[stackctr*bins*2+i]+=
-	      bm->minmax_binstack[(stackctr+1)*bins*2+i];
+	  if(stackctr<bm->minmax_stackptr){
+	    size_t stack_width=(size_t)bins*2u;
+	    size_t stack_base=(size_t)stackctr*stack_width;
+	    size_t next_stack_base=stack_base+stack_width;
+	    size_t offset;
+	    for(offset=0;offset<stack_width;offset++)
+	      bm->minmax_binstack[stack_base+offset]+=
+		bm->minmax_binstack[next_stack_base+offset];
+	  }
 
 	  stackctr--;
 	}
+	if(stackctr>bins-2)return(-1);
 	stackctr++;
 	bm->minmax_posstack[stackctr]=bm->minmax_posstack[bm->minmax_stackptr];
 	bm->minmax_limitstack[stackctr]=limit;
@@ -525,7 +593,7 @@ int vorbis_bitrate_addblock(vorbis_block *vb){
 	/* set up new blank stack entry */
 	stackctr++;
 	bm->minmax_stackptr=stackctr;
-	memset(&bm->minmax_binstack[stackctr*bins*2],
+	memset(&bm->minmax_binstack[(size_t)stackctr*(size_t)bins*2u],
 	       0,
 	       sizeof(*bm->minmax_binstack)*bins*2);
 	bm->minmax_limitstack[stackctr]=0;

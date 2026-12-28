@@ -1,18 +1,30 @@
 # Changelog
 
-User-facing changes by release. This file records published behavior and known limitations; internal CI runs, experiments, and repository-only maintenance are not listed unless they affect users.
+## [v0.1.2] — 2026-12-28 (prerelease)
 
-## [Unreleased]
+### Fixed
+- Media Foundation Transform now completes an empty end-of-stream drain by resetting its codec and timing state, allowing a subsequent stream to start without requiring a separate flush.
+- DirectShow now handles decoder-reset failures during seek by clearing decoder state and returning an invalid-format error instead of allowing an exception to escape.
+- FFmpeg OVCM encoding no longer lets padding-only or granule-less pages move packet timestamps backward; padding pages are excluded from the audio granule calculation.
 
-### Changed
-- No user-facing changes recorded yet.
+### Security and robustness
+- Hardened libvorbis bitrate-management allocation and indexing against size overflow, invalid stack state, and allocation failure; initialization now reports failure cleanly.
+- Hardened Vorbis setup cleanup for invalid or partially initialized mapping, time, floor, and residue structures.
+- Added bounds and allocation checks to the bundled codebook/residue vector-quantization utilities to reject empty, malformed, or oversized input safely.
 
-## [v0.1.1] — 2026-12-26 (pre-release preview)
+### Compatibility and limitations
+- The original ACM driver remains reference-only and is not replaced, registered, or included as a modernized release product.
+- The six legacy OVCM WAVE tags and the three independent Windows x64 products remain the release scope.
+- Existing seeking limitations remain: unchanged non-plus WAV headers can cause the Windows WAVE Parser to estimate an incorrect duration; FFmpeg 9.1 AVI VBR random seeking remains separately limited. The DirectShow decoder-reset change does not resolve upstream parser or splitter byte-position limitations.
+
+---
+
+## [v0.1.1] — 2026-12-27 (prerelease)
 
 ### Added
 - Three independent Windows x64 preview packages:
   - Media Foundation Transform and command-line encoder/decoder.
-  - DirectShow decoder filter.
+  - DirectShow baseline and ASC_S decoder filters, independently selectable.
   - FFmpeg 9.1 integration with OVCM encode/decode support.
 - Six legacy OVCM WAVE tags are represented: `0x674f`, `0x6750`, `0x6751`, `0x676f`, `0x6770`, and `0x6771`.
 - Package-specific installation/use documentation, manifests, notices, and applicable license/attribution files.
@@ -22,20 +34,3 @@ User-facing changes by release. This file records published behavior and known l
 - DirectShow graph tests cover the six AVI tags and duration-normalized WAV Parser inputs. They do not establish correct time-based seeking for unchanged non-plus VBR WAVE headers whose nominal average byte rate causes the Windows WAVE Parser to estimate a shorter duration.
 - FFmpeg 9.1 AVI VBR random seeking has a separate demuxer limitation; full AVI decode and header validation are tested. Do not assume that the FFmpeg seek limitation applies to DirectShow.
 - This is a preview release. Review the component READMEs and known limitations before deployment.
-
-### Release assets
-- `vorbis-mf-transform-x64.zip`
-- `vorbis-directshow-x64.zip`
-- `vorbis-ffmpeg-x64.zip`
-
-Published release: [GitHub v0.1.1](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.1).
-
----
-
-## Changelog policy
-
-- Update `[Unreleased]` when a user-visible change is merged to the release line.
-- On release, move the accumulated entries under the exact version and date; keep the GitHub Release description aligned.
-- Use categories such as Added, Changed, Fixed, Removed, Security, and Compatibility/Limitations.
-- Do not include internal test-run diaries, cache statistics, branch management, or unverified claims.
-- Mark prereleases clearly. Never describe a CI artifact as a published release asset.
