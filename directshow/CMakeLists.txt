@@ -112,6 +112,13 @@ if(BUILD_TESTING)
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
     set_tests_properties(directshow_graph_seek_${tag} PROPERTIES TIMEOUT 120)
   endforeach()
+
+  # Exercise 674f through the real AVI Splitter path. Decoder rejection is
+  # expected when the splitter omits in-band BOS and Vorbis headers.
+  add_test(NAME directshow_mode1_avi_input_probe
+    COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-674f.avi" "0x674f")
+  set_tests_properties(directshow_mode1_avi_input_probe
+    PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
   foreach(tag 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_av_sync_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}" --av-sync)
@@ -140,6 +147,11 @@ if(BUILD_TESTING)
   # The ASC_S executable uses the same valid AVI corpus subset. The
   # malformed 674f AVI is excluded for the same missing-BOS reason above;
   # all six WAVE fixtures remain covered below.
+  # Run the same 674f AVI input probe against the ASC_S filter variant.
+  add_test(NAME directshow_mode1_avi_input_probe_asc_s
+    COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-674f.avi" "0x674f")
+  set_tests_properties(directshow_mode1_avi_input_probe_asc_s
+    PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
   foreach(tag 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_asc_s_${tag}
       COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")

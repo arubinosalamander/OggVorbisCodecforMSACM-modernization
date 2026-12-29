@@ -43,6 +43,7 @@ class LegacyVorbisFilter final : public CTransformFilter {
  bool last_output_end_valid_=false;
  bool segment_origin_logged_=false;
  uint64_t segment_input_count_=0;
+ uint64_t mode1_input_sample_count_=0;
  REFERENCE_TIME first_input_time_=0;
  bool first_input_time_valid_=false;
  bool pending_discontinuity_=true;
@@ -197,6 +198,32 @@ public:
   BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
+  if(input_.tag==0x674f || input_.tag==0x676f) {
+   ++mode1_input_sample_count_;
+   if(mode1_input_sample_count_<=8) {
+    const size_t length=static_cast<size_t>(n);
+    const size_t prefix=std::min<size_t>(length,24);
+    std::fprintf(stderr,"OVCM MODE1 INPUT tag=0x%04x sample=%llu bytes=%ld prefix=",
+     unsigned(input_.tag),static_cast<unsigned long long>(mode1_input_sample_count_),static_cast<long>(n));
+    for(size_t i=0;i<prefix;++i) std::fprintf(stderr,"%02x",unsigned(src[i]));
+    unsigned pages=0,bos_pages=0;
+    for(size_t i=0;i+4<=length;++i) {
+     if(src[i]=='O' && src[i+1]=='g' && src[i+2]=='g' && src[i+3]=='S') {
+      ++pages;
+      if(i+27<=length) {
+       const unsigned flags=src[i+5];
+       const uint32_t sequence=uint32_t(src[i+18]) | (uint32_t(src[i+19])<<8) |
+        (uint32_t(src[i+20])<<16) | (uint32_t(src[i+21])<<24);
+       if(flags&0x02) ++bos_pages;
+       std::fprintf(stderr," page_offset=%zu flags=0x%02x sequence=%lu",
+        i,flags,static_cast<unsigned long>(sequence));
+      } else std::fprintf(stderr," page_offset=%zu truncated_page_header",i);
+     }
+    }
+    std::fprintf(stderr," ogg_signatures=%u bos_pages=%u discontinuity=%d\\n",
+     pages,bos_pages,in->IsDiscontinuity()==S_OK?1:0);
+   }
+  }
   try {
    if(in->IsDiscontinuity()==S_OK) {
     pending_discontinuity_=true;
@@ -213,7 +240,14 @@ public:
     first_input_time_=SUCCEEDED(in->GetTime(&input_start,&input_stop)) ? input_start : 0;
     first_input_time_valid_=true;
    }
-   Bytes pcm=decoder_->push(src,size_t(n));
+   Bytes pcm;
+   try { pcm=decoder_->push(src,size_t(n)); }
+   catch(...) {
+    if(input_.tag==0x674f || input_.tag==0x676f)
+     std::fprintf(stderr,"OVCM MODE1 DECODE REJECT tag=0x%04x sample=%llu\\n",
+      unsigned(input_.tag),static_cast<unsigned long long>(mode1_input_sample_count_));
+    throw;
+   }
    if(segment_start_==0 && segment_stop_<=60000000) {
     ++segment_input_count_;
     if(segment_input_count_<=5 || segment_input_count_%32==0) {

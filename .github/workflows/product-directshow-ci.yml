@@ -134,9 +134,15 @@ jobs:
           }
           $testExit = 0
           try {
-            ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_graph_(seek_|decode_wav_original_|decode_wav_blockalign_zero_)'
+            $probeLog = Join-Path $pwd "build-dshow/directshow-test-output.log"
+            ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_(mode1_avi_input_probe|graph_(seek_|decode_wav_original_|decode_wav_blockalign_zero_))' 2>&1 | Tee-Object -FilePath $probeLog
             $testExit = $LASTEXITCODE
             if ($testExit -eq 0) {
+              $probeLines = Select-String -Path $probeLog -Pattern 'OVCM MODE1 INPUT tag=0x674f'
+              if (-not $probeLines -or $probeLines.Count -lt 2) {
+                throw "The 674f AVI probe did not capture input samples for both DirectShow variants."
+              }
+              Write-Host "Captured 674f AVI input samples in both DirectShow variants."
               ctest --test-dir build-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
               $testExit = $LASTEXITCODE
             }
