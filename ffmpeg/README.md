@@ -22,12 +22,13 @@ OggVorbisCodecforMSACM. It is not current Ogg Vorbis and must never be mapped
 to `AV_CODEC_ID_VORBIS` or sent through FFmpeg's native Vorbis decoder.
 
 The integration uses a distinct `AV_CODEC_ID_OVCM` and maps all six legacy
-WAVE tags to it. Mode 1 carries headers in-band in the file; the decoder also
-reconstructs the deterministic mode-specific headers from supported WAVE
-parameters so an initial random seek can start at a later audio page, skipping
-duplicate in-band headers during normal playback. Mode 2 carries Ogg header
-pages in WAVEFORMATEX extra data, and Mode 3 uses the legacy header-generation
-rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
+WAVE tags to it. Mode 1 obtains its original RC3 setup only from the in-band
+BOS/header sequence; it never synthesizes replacement setup from WAVE
+parameters. A fresh Mode 1 decoder must start at BOS. A seek on an existing
+decoder retains the setup already parsed from BOS while resetting transport
+and synthesis state; if the decoder is recreated, input must restart at BOS.
+Mode 2 carries Ogg header pages in WAVEFORMATEX extra data, and Mode 3 uses
+the legacy header-generation rules. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
 subtract the initial Ogg granule origin again: doing so can shift Mode 2
 timestamps negative and trim the first samples on seek to zero. AVI preserves packet PTS/DTS so FFmpeg can apply demuxer seek offsets. Earlier
 FFmpeg matrices exercised AVI VBR index seeks with bounded preroll, but the
