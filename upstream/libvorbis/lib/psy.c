@@ -308,13 +308,13 @@ void _vp_psy_init(vorbis_look_psy *p,vorbis_info_psy *vi,
   }
 
   for(i=0;i<n;i++){
-    float bark=toBARK(rate/(2*n)*i);
+    float bark=toBARK((float)(rate/(2*n)*i));
 
     for(;lo+vi->noisewindowlomin<i &&
-          toBARK(rate/(2*n)*lo)<(bark-vi->noisewindowlo);lo++);
+          toBARK((float)(rate/(2*n)*lo))<(bark-vi->noisewindowlo);lo++);
 
     for(;hi<=n && (hi<i+vi->noisewindowhimin ||
-          toBARK(rate/(2*n)*hi)<(bark+vi->noisewindowhi));hi++);
+          toBARK((float)(rate/(2*n)*hi))<(bark+vi->noisewindowhi));hi++);
 
     p->bark[i]=((lo-1)*(1<<16))+(hi-1);
 
@@ -1056,10 +1056,10 @@ void _vp_couple_quantize_normalize(int blobno,
   if(n > 1000)
     postpoint=stereo_threshholds_limited[g->coupling_postpointamp[blobno]];
 
-  raw[0]   = alloca(ch*partition*sizeof(**raw));
-  quant[0] = alloca(ch*partition*sizeof(**quant));
-  floor[0] = alloca(ch*partition*sizeof(**floor));
-  flag[0]  = alloca(ch*partition*sizeof(**flag));
+  raw[0]   = alloca((size_t)ch*partition*sizeof(**raw));
+  quant[0] = alloca((size_t)ch*partition*sizeof(**quant));
+  floor[0] = alloca((size_t)ch*partition*sizeof(**floor));
+  flag[0]  = alloca((size_t)ch*partition*sizeof(**flag));
 
   for(i=1;i<ch;i++){
     raw[i]   = &raw[0][partition*i];
@@ -1077,7 +1077,7 @@ void _vp_couple_quantize_normalize(int blobno,
     memcpy(nz,nonzero,sizeof(*nz)*ch);
 
     /* prefill */
-    memset(flag[0],0,ch*partition*sizeof(**flag));
+    memset(flag[0],0,(size_t)ch*partition*sizeof(**flag));
     for(k=0;k<ch;k++){
       int *iout = &iwork[k][i];
       if(nz[k]){
