@@ -139,10 +139,48 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
  std::printf("AVI fixture: %zu audio chunks, %zu decoded PCM bytes, seek PCM %zu bytes\n",
              audio.size(),pcm.size(),seek_pcm.size());
 }
+
+void mode1_header_reconstruction_test() {
+ std::ifstream file("test-data/wav/ovcm-674f.wav",std::ios::binary);
+ require(bool(file),"cannot open Mode 1 WAVE fixture");
+ Bytes b((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+ require(b.size()>=12 && avi_fourcc(b,0)=="RIFF" && avi_fourcc(b,8)=="WAVE",
+         "invalid Mode 1 WAVE fixture");
+ const size_t riff_end=8+avi_u32(b,4);
+ require(riff_end<=b.size() && riff_end>=12,"invalid Mode 1 RIFF size");
+ size_t fmt=0,data=0,data_size=0;
+ for(size_t p=12;p+8<=riff_end;) {
+  const auto name=avi_fourcc(b,p);
+  const size_t size=avi_u32(b,p+4),payload=p+8,next=payload+size+(size&1);
+  require(next<=riff_end,"Mode 1 WAVE chunk truncated");
+  if(name=="fmt ") fmt=payload;
+  if(name=="data") { data=payload; data_size=size; }
+  p=next;
+ }
+ require(fmt && data && data_size>=27,"Mode 1 WAVE fmt/data chunk missing");
+ const uint16_t tag=avi_u16(b,fmt),channels=avi_u16(b,fmt+2);
+ const uint32_t rate=avi_u32(b,fmt+4),avg=avi_u32(b,fmt+8);
+ const uint16_t bits=avi_u16(b,fmt+14),cb_size=avi_u16(b,fmt+16);
+ require(tag==0x674f && channels==2 && rate==44100 && bits==16 && cb_size==8,
+         "unexpected Mode 1 WAVEFORMATEX");
+ Bytes extra(b.begin()+static_cast<std::ptrdiff_t>(fmt+18),
+             b.begin()+static_cast<std::ptrdiff_t>(fmt+18+cb_size));
+ const Mode* mode=find_mode(tag); require(mode!=nullptr,"Mode 1 tag not registered");
+ Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
+ require(!headers.empty() && headers.size()<=data_size,
+         "Mode 1 RC3 setup header reconstruction is empty or oversized");
+ require(std::memcmp(b.data()+data,headers.data(),headers.size())==0,
+         "reconstructed Mode 1 RC3 headers differ from in-band WAVE headers");
+ Decoder header_check(rate,channels,headers);
+ header_check.finish();
+ std::printf("Mode 1 RC3 header reconstruction: exact %zu-byte match with in-band WAVE headers\n",
+             headers.size());
+}
 }
 
 int main() {
  try {
+  mode1_header_reconstruction_test();
   for (const auto& fixture : {std::pair<uint16_t,const char*>{0x674f,"test-data/avi/ovcm-674f.avi"},
        {0x6750,"test-data/avi/ovcm-6750.avi"}, {0x6751,"test-data/avi/ovcm-6751.avi"},
        {0x676f,"test-data/avi/ovcm-676f.avi"}, {0x6770,"test-data/avi/ovcm-6770.avi"},
