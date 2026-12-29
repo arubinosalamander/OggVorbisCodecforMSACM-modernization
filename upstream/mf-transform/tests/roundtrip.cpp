@@ -97,6 +97,13 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
          bits==16 && extra_valid,"unexpected OVCM AVI WAVEFORMATEX");
  const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown AVI Vorbis tag");
  Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
+ if(mode->number==1) {
+  require(headers.empty(),
+          "Mode 1 WAVE must parse its original in-band setup, not synthesize upstream headers");
+  // AVI Splitters can omit the original BOS/header pages from delivered
+  // samples. Preserve the explicit legacy fallback for that headerless path.
+  headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size(),true);
+ }
  Decoder decoder(rate,channels,headers);
  decoder.reset_for_seek(false);
  const size_t unit=size_t(channels)*2;

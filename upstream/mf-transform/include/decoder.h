@@ -15,12 +15,31 @@ class Decoder {
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
  bool granule_offset_valid_=false;
+ Bytes pending_pcm_;
+ ogg_int64_t pending_pcm_samples_=0;
  void clear() noexcept {
   if(block) vorbis_block_clear(&vb);
   if(dsp) vorbis_dsp_clear(&vd);
   if(stream_ok) ogg_stream_clear(&stream);
   if(sync_ok) ogg_sync_clear(&sync);
   vorbis_comment_clear(&vc); vorbis_info_clear(&vi);
+  pending_pcm_.clear(); pending_pcm_samples_=0;
+ }
+ void drain_synthesis() {
+  float** pcm=nullptr; int n;
+  while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
+   if(!seek_preroll_) {
+    for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
+     float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
+     int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
+     uint16_t u=uint16_t(v); pending_pcm_.push_back(uint8_t(u));
+     pending_pcm_.push_back(uint8_t(u>>8));
+    }
+    pending_pcm_samples_+=n;
+   }
+   require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
+   if(seek_preroll_) seek_preroll_=false;
+  }
  }
  void consume(Bytes& out) {
   ogg_page pg{}; ogg_packet op{};
@@ -100,40 +119,27 @@ class Decoder {
      duplicate_headers_pending_=false;
      require(vorbis_synthesis(&vb,&op)==0,"invalid audio packet");
      require(vorbis_synthesis_blockin(&vd,&vb)==0,"blockin");
+     drain_synthesis();
      audio_packet_seen=true;
     }
    }
-   // A page granule position is a PCM sample landmark for the last complete
-   // packet on that page. Do not drain overlap PCM before this landmark is
-   // available; otherwise the first output block after a seek has no
-   // trustworthy absolute sample position.
+   // The page granule position is the absolute end landmark for all PCM
+   // accumulated since the preceding landmark. The pending buffer allows
+   // upstream libvorbis to release each synthesis window between packets.
    if(audio_packet_seen && headers==3 && ogg_page_granulepos(&pg)>=0) {
-    // After a random seek libvorbis may restart its internal PCM counter at
-    // zero even though the Ogg page still carries an absolute granule. Rebase
-    // the decoder's sample counter to that first post-seek page landmark.
+    const ogg_int64_t page_granule=ogg_page_granulepos(&pg);
     if(granule_rebase_pending_ && !granule_offset_valid_ && vd.granulepos>=0) {
-     const ogg_int64_t page_granule=ogg_page_granulepos(&pg);
-     if(page_granule>=0) {
-      granule_offset_=page_granule-vd.granulepos;
-      granule_offset_valid_=true;
-      granule_rebase_pending_=false;
-     }
+     granule_offset_=page_granule-vd.granulepos;
+     granule_offset_valid_=true;
+     granule_rebase_pending_=false;
     }
-    float** pcm=nullptr; int n;
-    while((n=vorbis_synthesis_pcmout(&vd,&pcm))>0) {
+    if(!pending_pcm_.empty()) {
      require(vd.granulepos>=0,"missing PCM granule position");
-     if(!seek_preroll_) {
-      if(last_pcm_start_<0) last_pcm_start_=vd.granulepos-n+granule_offset_;
-      for(int i=0;i<n;++i) for(unsigned ch=0;ch<channels;++ch) {
-       float x=pcm[ch][i]; require(std::isfinite(x),"invalid PCM");
-       int v=int(std::max(-32768.f,std::min(32767.f,x*32767.f)));
-       uint16_t u=uint16_t(v); out.push_back(uint8_t(u)); out.push_back(uint8_t(u>>8));
-      }
-     }
-     // Consume the first post-seek PCM block while retaining Vorbis overlap
-     // history; keep the granule rebase active until that block is consumed.
-     require(vorbis_synthesis_read(&vd,n)==0,"synthesis read");
-     if(seek_preroll_) seek_preroll_=false;
+     if(last_pcm_start_<0)
+      last_pcm_start_=vd.granulepos-pending_pcm_samples_+granule_offset_;
+     append(out,pending_pcm_.data(),pending_pcm_.size());
+     pending_pcm_.clear();
+     pending_pcm_samples_=0;
     }
    }
   }
@@ -190,6 +196,7 @@ public:
   // requiring the caller to reconstruct in-band Mode 1 headers.
   ended=false;
   last_pcm_start_=-1;
+  pending_pcm_.clear(); pending_pcm_samples_=0;
   granule_offset_=0;
   granule_offset_valid_=false;
   granule_rebase_pending_=true;
