@@ -48,6 +48,42 @@ int main() {
         const Mode* mode = find_mode(0x6771);
         require(mode != nullptr, "Mode 3+ tag not found");
 
+        unsigned profiles_checked = 0;
+        for (const Mode* profile_mode : {find_mode(0x6751), find_mode(0x6771)}) {
+            require(profile_mode != nullptr, "Mode 3 profile tag not found");
+            for (unsigned profile_rate : rates) {
+                for (unsigned profile_channels : {2u, 1u}) {
+                    const int profile_row = row(profile_rate, profile_channels);
+                    require(profile_row >= 0, "invalid profile row");
+                    for (unsigned quality = 0; quality < 11; ++quality) {
+                        const uint32_t profile_average =
+                            bytes_per_sec[profile_row][quality];
+                        const Bytes profile_extra = make_extra(
+                            *profile_mode, profile_rate, profile_channels,
+                            profile_average);
+                        const Bytes fixed = decoder_headers(
+                            *profile_mode, profile_rate, profile_channels,
+                            profile_average, profile_extra.data(),
+                            profile_extra.size(), true);
+                        const Bytes generated = decoder_headers(
+                            *profile_mode, profile_rate, profile_channels,
+                            profile_average, profile_extra.data(),
+                            profile_extra.size(), false);
+                        if (fixed != generated) {
+                            throw std::runtime_error(
+                                "fixed/generated Setup Header mismatch: tag=" +
+                                std::to_string(profile_mode->tag) +
+                                " rate=" + std::to_string(profile_rate) +
+                                " channels=" + std::to_string(profile_channels) +
+                                " average=" + std::to_string(profile_average));
+                        }
+                        ++profiles_checked;
+                    }
+                }
+            }
+        }
+        require(profiles_checked == 176, "did not check all 176 Mode 3 profiles");
+
         const Bytes extra = make_extra(*mode, rate, channels, average);
         const Bytes fixed_headers = decoder_headers(
             *mode, rate, channels, average, extra.data(), extra.size(), true);
@@ -55,6 +91,9 @@ int main() {
             *mode, rate, channels, average, extra.data(), extra.size(), false);
         require(fixed_headers.size() == sizeof(mode3plus_mono_22050_21000_headers),
                 "fixed Mode 3+ header size changed");
+        require(std::equal(fixed_headers.begin(), fixed_headers.end(),
+                           mode3plus_mono_22050_21000_headers),
+                "full fixed table differs from the preserved sample header");
         require(!generated_headers.empty(), "generated Mode 3+ headers are empty");
 
         Encoder encoder(rate, channels, average, *mode);
@@ -80,6 +119,7 @@ int main() {
                   << fixed_headers.size()
                   << " generated_header_bytes=" << generated_headers.size()
                   << " headers_byte_identical=yes"
+                  << " profiles_checked=" << profiles_checked
                   << " decoded_pcm_bytes=" << fixed_pcm.size()
                   << " pcm_identical=yes\n";
         return 0;

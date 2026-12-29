@@ -183,7 +183,7 @@ def emit_table(tables: dict[str, list[dict[str, object]]], output: Path) -> None
         ]
     )
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text("\n".join(lines), encoding="ascii", newline="\n")
+    output.write_bytes("\n".join(lines).encode("ascii"))
 
 
 def main() -> int:
