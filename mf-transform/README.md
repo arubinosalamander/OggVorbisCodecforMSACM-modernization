@@ -93,3 +93,16 @@ A user-run test has verified one Mode 3+ file in the decode direction:
 - MediaInfo identified the decoded output as PCM, and listening tests found no obvious audio issue.
 
 This is a useful end-to-end interoperability result for the tested file and configuration, but it is a single-file test—not proof for all Mode 3+ streams, quality settings, or the other five modes. Broader validation should include multiple source files and files created by the original `vorbis.acm`, in both directions, especially mode 2 extra data, mode 3 codebooks and plus-mode padding.
+
+
+### Experimental external Mode 3 profile sidecar
+
+An approved design (not yet implemented) allows the CLI to export the exact
+raw Setup Header packet selected by the encoder and later decode with that
+packet supplied from a sidecar file, bypassing the fixed table only when
+explicitly requested. The default RC3 fixed-table behavior is unchanged.
+This experiment is for file encode/decode only; the MFT and DirectShow paths
+remain unchanged. See
+[`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md)
+for packet format, rejection rules, known mismatch-detection limits, and the
+verification matrix. The CLI options and implementation do not exist yet.

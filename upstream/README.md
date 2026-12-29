@@ -90,3 +90,15 @@ headers. The upstream workspace's current Mode 3 table is generated from the
 vendored upstream libvorbis source and is distinct from the RC3 table retained
 for old files. The root-level product still defaults to the fixed RC3 table;
 the upstream table does not replace it.
+
+
+## Experimental external Mode 3 profile sidecar
+
+The approved external-profile experiment is documented in
+[`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md).
+It keeps this workspace's generated upstream profile table as the default.
+For explicitly selected file workflows, the encoder may export the exact raw
+Setup Header packet it used, and the decoder may consume that packet without
+consulting the generated table. The sidecar is the profile itself, not an
+identifier or a table. This path is not implemented yet; it is intended for
+the CLI and FFmpeg file workflows, not DirectShow or MFT.

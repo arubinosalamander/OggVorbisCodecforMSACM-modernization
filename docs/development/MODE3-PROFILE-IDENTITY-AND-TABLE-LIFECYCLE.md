@@ -4,7 +4,9 @@ Tags: DES, SCP, EXP | Owner: `docs/development/MODE3-PROFILE-IDENTITY-AND-TABLE-
 
 **Status: partially implemented on `development`.** The current product now defaults to the fixed RC3 profile table generated from `src/vorbisacm/dump.inl`, with `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` as an opt-in decoder comparison path. The upstream workspace generates a separate 88-profile table from its vendored libvorbis 1.3.7 source at build time. The on-disk generation identifier, metadata layout, provisional-file provenance, and metadata-only assignment utility remain design proposals and are not implemented.
 
-## Problem statement
+> **Superseded experimental direction (2026-12-30):** The proposed generation identifiers, provisional provenance, and identifier-assignment utility below are not the selected experiment. Keep identifier plus fixed-table lookup as the default. For the optional file-I/O experiment, export/import the exact raw Setup Header packet as a sidecar, with no profile ID or table lookup. See [MODE3-EXTERNAL-PROFILE-EXPERIMENT.md](MODE3-EXTERNAL-PROFILE-EXPERIMENT.md). DirectShow and MFT remain unchanged. This does not alter the implemented RC3 product table or the upstream-generated default table.
+
+## Historical problem statement
 
 Mode 3 deliberately omits the Vorbis header packets from each compressed stream to avoid repeating several kilobytes of header/setup data across many short samples. The decoder must therefore reconstruct the setup that was used by the encoder.
 
