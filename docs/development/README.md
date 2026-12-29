@@ -31,11 +31,13 @@ Use these tags in document metadata or headings when useful. A document may have
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
+| `VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | DES / SCP / STS | RC3 versus current upstream setup generation, Mode 3 compatibility, and comparison evidence |
+| `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Proposed Mode 3 generation identifiers, fixed/dynamic table policy, provisional metadata, and deferred identifier assignment; not implemented |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
 | `PLAYER-SEEK-TRACE-MANIFEST.md` | TST / EXP | Blank evidence template for a future player/ACM API and file-I/O trace; not a completed test record |
 | `history/` | EXP / CHG | Superseded status snapshots, detailed experiment logs, dated evidence, and explicitly historical release proposals/drafts |
-| `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure | Keep design constraints separate from the step-by-step publication checklist.
+| `../project/RELEASE-DESIGN.md` and `../../RELEASING.md` | MNG / SCP / CI / SEC | Release architecture and operator procedure. Keep design constraints separate from the step-by-step publication checklist. |
 | `CHMEMO.md` | CHG / REL | Internal working memo for user-visible changes during development; source for preparing the next candidate entry |
 | `CHANGELOG-POLICY.md` | CHG / MNG | Contributor-facing rules for the structure, wording, status labels, and maintenance of the public changelog |
 | `../../CHANGELOG.md` | CHG / USR | User-facing changes by release |
