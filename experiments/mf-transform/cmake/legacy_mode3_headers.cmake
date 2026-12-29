@@ -9,7 +9,7 @@ set(_OVCM_MODE3_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 if(NOT EXISTS "${_OVCM_MODE3_DUMP}")
   message(FATAL_ERROR "Missing preserved RC3 header table: ${_OVCM_MODE3_DUMP}")
 endif()
-find_package(Python3 COMPONENTS Interpreter REQUIRED)
+find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
 file(MAKE_DIRECTORY "${_OVCM_MODE3_GENERATED_DIR}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${_OVCM_MODE3_DUMP}" "${_OVCM_MODE3_GENERATOR}")
