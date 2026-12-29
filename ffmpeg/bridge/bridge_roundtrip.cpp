@@ -361,9 +361,19 @@ void test_mode(const Mode& mode) {
     // in-band BOS/header pages. Starting it at a later page is intentionally
     // unsupported, matching the legacy ACM decoder. Modes 2/3 have
     // out-of-band setup and retain direct-start seek coverage.
-    const std::vector<size_t> initial_seek_pages = page_offsets(compressed);
+    const std::vector<size_t> all_pages = page_offsets(compressed);
+    std::vector<size_t> initial_seek_pages;
+    for (size_t page : all_pages) {
+        const uint32_t serial =
+            uint32_t(compressed[page + 14]) |
+            (uint32_t(compressed[page + 15]) << 8) |
+            (uint32_t(compressed[page + 16]) << 16) |
+            (uint32_t(compressed[page + 17]) << 24);
+        if (serial != UINT32_MAX)
+            initial_seek_pages.push_back(page);
+    }
     if (initial_seek_pages.size() < 4) {
-        std::fprintf(stderr, "mode %04x: insufficient pages for initial seek\\n",
+        std::fprintf(stderr, "mode %04x: insufficient audio pages for initial seek\n",
             mode.tag);
         std::exit(1);
     }
@@ -380,7 +390,7 @@ void test_mode(const Mode& mode) {
         int64_t first_sample = -1;
         const int status = ovcm_decoder_push(initial_seek_decoder,
             compressed.data() + initial_seek_offset,
-            std::min(compressed_chunk, compressed.size() - initial_seek_offset),
+            compressed.size() - initial_seek_offset,
             &pcm, &pcm_size, &first_sample);
         ovcm_bridge_free(pcm);
         const bool rejected_without_bos = status < 0 &&
@@ -388,7 +398,7 @@ void test_mode(const Mode& mode) {
         ovcm_decoder_destroy(initial_seek_decoder);
         if (!rejected_without_bos) {
             std::fprintf(stderr,
-                "mode %04x: fresh Mode 1 decoder did not reject a non-BOS start\\n",
+                "mode %04x: fresh Mode 1 decoder did not reject a non-BOS start\n",
                 mode.tag);
             std::exit(1);
         }
@@ -411,7 +421,7 @@ void test_mode(const Mode& mode) {
         }
         check(ovcm_decoder_finish(initial_seek_decoder), "initial seek finish");
         if (initial_seek_pcm.empty() || initial_seek_pcm.size() % 2) {
-            std::fprintf(stderr, "mode %04x: empty output on initial seek\\n",
+            std::fprintf(stderr, "mode %04x: empty output on initial seek\n",
                 mode.tag);
             std::exit(1);
         }
