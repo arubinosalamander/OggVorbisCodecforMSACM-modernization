@@ -357,6 +357,7 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
+    constexpr size_t compressed_chunk = 137;
     // Mode 1 carries setup only in-band, so a decoder cannot start at an
     // arbitrary later page before it has received the BOS/header pages.
     // Out-of-band modes can and must support this initial demuxer seek.
@@ -375,7 +376,6 @@ void test_mode(const Mode& mode) {
             extra, extra_size, &initial_seek_decoder), "initial seek decoder create");
         check(ovcm_decoder_reset(initial_seek_decoder, 1), "initial seek reset");
         std::vector<uint8_t> initial_seek_pcm;
-        constexpr size_t compressed_chunk = 137;
         const size_t initial_seek_offset =
             initial_seek_pages[initial_seek_pages.size() / 2];
         for (size_t offset = initial_seek_offset; offset < compressed.size();
