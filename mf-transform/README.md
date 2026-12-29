@@ -70,7 +70,7 @@ The product decoder uses the fixed RC3 profile table by default. CMake generates
 
 For comparison testing, configure with `-DOVCM_MODE3_USE_DYNAMIC_HEADERS=ON`. This makes the decoder reconstruct setup headers with the linked RC3 encoder instead of looking them up in the fixed table. The default is `OFF` (fixed table). The same option is available in the DirectShow and standalone FFmpeg bridge builds.
 
-This switch selects the decoder's setup-header source. Audio encoding continues to use the RC3 encoder and its legacy profile selection. It does not affect Mode 1's in-band headers or Mode 2 headers stored in WAVEFORMATEX extra data. File-level generation identifiers and cross-generation selection are not implemented yet; the current product path assumes RC3 Mode 3/3+ profiles.
+This switch selects the decoder's setup-header source. Audio encoding continues to use the RC3 encoder and its legacy profile selection. It does not affect Mode 1's in-band headers or Mode 2 headers stored in WAVEFORMATEX extra data. File-level generation identifiers are not implemented; the explicit external-profile sidecar is the experimental alternative for carrying the selected profile itself without relying on profile-selection metadata.
 
 ### Build from bundled RC3 source trees
 

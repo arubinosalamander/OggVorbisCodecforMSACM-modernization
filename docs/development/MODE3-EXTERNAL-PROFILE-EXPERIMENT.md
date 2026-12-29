@@ -2,41 +2,45 @@
 
 Tags: DES, EXP, TST | Owner: `docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | Updated: 2026-12-30
 
-**Status: approved design; core bridge and CLI implementation added on development, FFmpeg codec options added, CI qualification pending.** This supersedes the identifier/provenance/assignment direction in [MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md](MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md) for the experimental file-I/O path. Existing fixed-table defaults are unchanged.
+**Status: implemented in the shared bridge, `vorbis.exe`, and the FFmpeg 9.1 codec adapter.** The default fixed-table behavior is unchanged. Linux FFmpeg runtime, Windows MFT/CLI, and DirectShow regression workflows have passed. The full Windows x64 release/package workflow is still running.
+
+This supersedes the identifier/provenance/assignment direction in [MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md](MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md) for the experimental file-I/O path.
 
 ## Goal and boundary
 
-Keep identifier/profile-table lookup as the default, while adding an explicitly selected experimental path for file encoding and decoding. It must not affect DirectShow, MFT operation, or default FFmpeg/CLI behavior.
+Keep identifier/profile-table lookup as the default, while providing an explicitly selected experimental path for file encoding and decoding. It must not affect DirectShow, MFT operation, or default FFmpeg/CLI behavior.
 
 The external file carries **one selected profile's complete Vorbis header bundle**: Identification, Comment, and Setup Header packets serialized in Ogg pages. This is the per-profile bundle already returned by the current table lookup and held in `Encoder::headers`. It is not the complete profile table and contains no project-specific profile number, generation identifier, or encoder-selection provenance.
 
-The sidecar is deliberately required for decoding in this mode. Losing it means the encoded Mode 3/3+ file is not decodable through this experimental path. This feature is limited to Mode 3/3+: Mode 1 retains in-band headers and Mode 2 retains its WAVEFORMATEX header mechanism.
+The sidecar is required for decoding in this mode. Losing it means the encoded Mode 3/3+ file is not decodable through this experimental path. The feature is limited to Mode 3/3+: Mode 1 retains in-band headers and Mode 2 retains its WAVEFORMATEX header mechanism.
 
 ## Operating paths
 
 | Area | Default path | Experimental external-profile path |
 |---|---|---|
-| Profile choice | Existing format identifier and fixed table | Active encoder selects a profile using its own current selection logic |
+| Profile choice | Existing format identifier and fixed table | Active encoder selects a profile using its current selection logic |
 | Encode | Existing RC3/upstream behavior | Encode normally; export the exact header bundle actually used |
 | Decode | Resolve profile through the matching fixed table | Load the selected profile's header bundle; do not consult a profile table |
 | Failure fallback | Existing behavior | No fallback if the file is absent, malformed, or incompatible |
 | DirectShow / MFT | Existing fixed-table behavior | Unsupported; no behavior change |
 
-The product tree continues to default to the fixed RC3 table generated from `dump.inl`. The upstream workspace continues to default to its build-generated table from vendored upstream libvorbis. The external option bypasses either table only when explicitly requested and does not change the encoder implementation.
+The product tree continues to default to the fixed RC3 table generated from `dump.inl`. The upstream workspace continues to default to its build-generated table from vendored libvorbis 1.3.7. The external option bypasses the product decoder's table only when explicitly requested and does not change the encoder implementation.
+
+For default Mode 3/3+ encoding, the requested bitrate is mapped to the nearest supported quality index and output WAVE metadata uses that profile's canonical average-bytes-per-second table key. This prevents a high requested bitrate from being written as a lookup key that the fixed table cannot resolve. The FFmpeg adapter obtains the canonical key from the bridge and updates its output bitrate metadata; the MFT/CLI path already uses the same profile matrix.
 
 ## External profile file
 
 The file contains exactly one profile's complete three-header Ogg-page bundle, not the full profile table.
 
-- `Encoder::headers` already contains the complete header pages produced from the three packets returned by `vorbis_analysis_headerout`.
+- `Encoder::headers` contains the complete header pages produced from the three packets returned by `vorbis_analysis_headerout`.
 - Fixed Mode 3 table entries are also complete header bundles accepted by the existing `Decoder` constructor.
 - Export `Encoder::headers` byte-for-byte and pass the loaded bytes to the existing out-of-band decoder initialization path.
 
-Do not reduce the sidecar to only the Setup Header packet. The Identification Header carries essential stream parameters, including channels, sample rate, and block-size exponents; the Comment Header is also part of the three-header initialization contract. Keeping the complete bundle avoids synthetic headers and assumptions about values that are not carried in the Setup Header alone.
+Do not reduce the sidecar to only the Setup Header packet. The Identification Header carries essential stream parameters, including channels, sample rate, and block-size exponents; the Comment Header is also part of the three-header initialization contract. Keeping the complete bundle avoids synthetic headers and assumptions about values not carried in the Setup Header alone.
 
-No project-specific profile ID, library version, table generation, or selection-algorithm ID is required. A generic wrapper may later add length/checksum framing for robust I/O, but it must not become a profile identity scheme. The initial experiment should reuse the existing complete Ogg header bundle representation.
+No project-specific profile ID, library version, table generation, or selection-algorithm ID is required. The sidecar is an explicit dependency; automatic sidecar discovery and embedding in the media file are not part of this design.
 
-The sidecar is explicit. Automatic sidecar discovery and embedding in the media file are not part of this design.
+The loader enforces a 1 MiB maximum, validates Ogg page framing and the three Vorbis headers, and rejects malformed or mismatched input. Sidecar writes use a temporary file and replacement/rename where supported.
 
 ## Encode behavior
 
@@ -46,7 +50,7 @@ The sidecar is explicit. Automatic sidecar discovery and embedding in the media 
 4. Audio is encoded normally.
 5. Write the exact `Encoder::headers` bytes to the sidecar. A write failure fails the operation; never report successful export with a missing or partial sidecar.
 
-The encoder does not need to accept a profile as input. It exports the exact profile it selected and used. This matters because current RC3 and upstream encoders select profiles internally.
+The encoder does not accept a profile as input. It exports the exact profile it selected and used.
 
 ## Decode behavior
 
@@ -57,7 +61,7 @@ The encoder does not need to accept a profile as input. It exports the exact pro
 5. Initialize synthesis from the parsed `vorbis_info`; do not call the Mode 3 fixed-table lookup or dynamic profile-selection helper.
 6. Any validation or initialization failure is fatal. Never fall back to the RC3 or upstream table.
 
-The existing decoder already accepts complete out-of-band header pages and parses all three packets. Implementation therefore needs a bounded sidecar loader and an explicit selection path that supplies those bytes instead of calling `decoder_headers`. No synthetic Identification/Comment headers or new packet-injection API are needed.
+The existing decoder accepts complete out-of-band header pages and parses all three packets. The implementation uses a bounded sidecar loader and supplies those bytes instead of calling `decoder_headers`; no synthetic headers or new packet-injection API are required.
 
 ## Validation and rejection
 
@@ -65,7 +69,7 @@ The sidecar is untrusted input and must be bounded and validated.
 
 ### Malformed profile rejection
 
-Reject empty, truncated, oversized, or unreadable files; invalid Ogg capture pattern/version/lacing/page bounds/CRC; invalid BOS or page sequence; header packets not ordered exactly Identification, Comment, Setup; invalid Vorbis header syntax; invalid codebooks/floors/residues/mappings/modes/references; and any libvorbis header-parser or synthesis-initialization failure. Guard integer arithmetic and allocation sizes. Define a conservative maximum sidecar size above every supported generated bundle and check the actual file size before allocation.
+Reject empty, truncated, oversized, or unreadable files; invalid Ogg capture pattern/version/lacing/page bounds/CRC; invalid BOS or page sequence; header packets not ordered exactly Identification, Comment, Setup; invalid Vorbis header syntax; invalid codebooks/floors/residues/mappings/modes/references; and any libvorbis header-parser or synthesis-initialization failure. Guard integer arithmetic and allocation sizes.
 
 ### Format incompatibility rejection
 
@@ -75,41 +79,36 @@ The parsed Identification Header must match the media stream's declared/actual s
 
 Mode 3/3+ omits the header bundle from the compressed audio stream. Therefore the stream contains no independent profile fingerprint against which an arbitrary external bundle can always be compared. A syntactically valid profile with the same channel count and sample rate may still be wrong and may, in some cases, accept audio packets while producing incorrect PCM.
 
-The implementation must reject all detectable mismatches (format mismatch, invalid headers/setup, synthesis/audio-packet errors, non-finite PCM, invalid granule/stream progression), fail immediately on decoder errors, and never fall back. Add negative tests pairing a stream with a different valid profile of the same rate/channels; record whether libvorbis rejects it or whether the mismatch is intrinsically undetectable.
-
-Do not claim perfect detection of every wrong-but-well-formed same-format profile unless the media format is later extended with an independent profile digest. Such a digest is outside this experiment and must not be introduced as a hidden profile identifier.
+The implementation rejects all detectable mismatches (format mismatch, invalid headers/setup, synthesis/audio-packet errors, non-finite PCM, invalid granule/stream progression), fails on decoder errors, and never falls back. The bridge test pairs audio with a different valid same-rate/channel profile and records whether header initialization or audio decode rejects it. Perfect detection is not guaranteed without an independent digest in the media format; adding such a digest is outside this experiment.
 
 ## Interfaces
 
-Only CLI and FFmpeg file workflows are in scope.
+Only file workflows in `vorbis.exe` and FFmpeg are in scope.
 
-- CLI: explicit encode-side profile-output path and decode-side profile-input path. Exact option spelling is an implementation decision.
-- FFmpeg: `profile_out=FILE` is the encoder private option; `profile_in=FILE` is the decoder private option. Select the `ovcm` codec explicitly when passing these options.
+- CLI: `--profile-out FILE` exports the selected profile; `--profile-in FILE` supplies it for decoding.
+- FFmpeg 9.1: encoder/decoder private options `-profile_out FILE` and `-profile_in FILE`.
 - Reject these options for Mode 1/1+/2/2+ rather than silently ignoring them.
 - Do not allow simultaneous external-profile and future table-override options.
 - DirectShow and MFT APIs remain unchanged; no external file I/O is added there.
 
-Write sidecars through a temporary file followed by atomic replace/rename where supported. The media output and sidecar form a pair; report failure if either required output cannot be completed.
+## Verification evidence
 
-## Verification plan
+1. **Export fidelity and parity:** bridge, CLI, and FFmpeg tests export the exact `Encoder::headers` bundle and verify external decode parity with the default table path.
+2. **Table bypass:** the bridge test uses a requested average of 450000 bytes/s. The raw value is not a fixed-table key; the canonical selected key resolves through the table, while external-profile initialization succeeds using the original value without table lookup.
+3. **Malformed and incompatible input:** bridge and front-end tests cover truncated bundles, invalid Ogg framing/signature, oversized sidecars, invalid setup, wrong header count/order, format mismatch, and use with unsupported modes.
+4. **Same-format alternate profile:** the bridge test pairs a stream with a different valid same-rate/channel profile and records whether libvorbis rejects it. This is intentionally not treated as a guarantee of perfect mismatch detection.
+5. **Default behavior and regression:** RC3 176-profile and upstream 88-profile tests remain green; DirectShow regression passes; fixed-table defaults remain unchanged.
+6. **Runtime:** FFmpeg Linux runtime run [52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed sidecar, Mode 1/3 seek, 22050 Hz mono/high-bitrate, and pipe tests. Windows MFT/CLI and DirectShow workflows passed. Full Windows x64 release/package run [52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) remains in progress.
 
-1. **Export fidelity:** for every supported Mode 3 and 3+ profile in the RC3 and upstream matrices, export and compare byte-for-byte with `Encoder::headers`.
-2. **External decode parity:** encode normally; decode through the default fixed-table path and through the exported bundle. Require identical PCM for profiles matching the active table.
-3. **No-table proof:** use a test seam with table lookup disabled/unavailable and verify that a valid external bundle still initializes and decodes.
-4. **Selection changes:** produce a sidecar with one encoder implementation and decode with the corresponding supported decoder without profile indices or selection-algorithm metadata.
-5. **Malformed inputs:** empty, truncated, invalid Ogg capture/version/lacing/CRC, wrong header order, missing header, oversized file, invalid setup, and read failure must fail cleanly without crash, hang, excessive allocation, or fallback.
-6. **Format mismatch:** a valid bundle with different channel count or sample rate must be rejected.
-7. **Different valid profile, same format:** pair a stream with another valid same-rate/channel bundle and record exact parser/synthesis behavior; do not assume guaranteed mismatch detection.
-8. **Sidecar lifecycle:** missing file, unwritable output, interrupted write, replacement, and sidecar deletion.
-9. **Regression:** default behavior remains byte-for-byte and PCM-identical; existing RC3 176-profile and upstream 88-profile tests remain green; DirectShow tests remain unchanged.
+Cross-libvorbis-version encode/decode runs and filesystem fault-injection tests for interrupted writes remain future validation. They are not prerequisites for the current same-build experimental path.
 
-## Implementation order
+## Implementation status
 
-1. **Implemented in development:** expose/export existing `Encoder::headers` without changing its current Ogg header output.
-2. **Implemented in development:** bounded external header-bundle loading and strict three-header Decoder initialization, with table lookup bypassed.
-3. **Implemented in development:** bridge parity, truncation, signature, size-limit, format-mismatch, wrong-mode, and same-format alternate-profile probes.
-4. **Implemented in development:** CLI `--profile-out` / `--profile-in` options.
-5. **Implemented in development:** FFmpeg `profile_out` / `profile_in` private options and runtime test cases.
-6. **Implemented:** update component documentation and record the current validation boundary.
+1. Exact `Encoder::headers` export: implemented.
+2. Bounded external header-bundle loader and strict three-header Decoder initialization: implemented.
+3. Malformed, format-mismatch, oversized, wrong-mode, and same-format alternate-profile probes: implemented.
+4. CLI `--profile-out` / `--profile-in`: implemented and tested.
+5. FFmpeg `profile_out` / `profile_in` private options: implemented and Linux-runtime tested.
+6. Component documentation: updated.
 
-Current implementation status: the shared Decoder rejects packets beyond the three supplied initialization headers; the C bridge exports the encoder's exact header bundle and creates a decoder directly from an external bundle; `vorbis.exe` exposes `--profile-out`/`--profile-in`; the FFmpeg 9.1 adapters expose `profile_out`/`profile_in`. Linux FFmpeg runtime, Windows MFT/CLI, and DirectShow regression CI have passed. The full Windows x64 release/package workflow remains in progress. The default fixed-table paths remain the shipping behavior.
+The default fixed-table paths remain the shipping behavior. The external-profile path is an explicit experimental alternative for file encode/decode only.
