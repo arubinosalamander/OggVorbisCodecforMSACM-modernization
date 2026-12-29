@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
             *mode, rate, channels, average, fmt.data() + 18, cb_size,
             false);
         if (headers.empty())
-            throw std::runtime_error("default Mode 3 header reconstruction returned empty data");
+            throw std::runtime_error("Mode 3 header reconstruction returned empty data");
         vorbis_mf::Decoder decoder(rate, channels, headers);
         const Bytes decoded = decoder.push(compressed.data(), compressed.size());
         decoder.finish();
