@@ -1,4 +1,4 @@
-name: [PRODUCT] Release artifact recovery
+name: PRODUCT - Release artifact recovery
 
 on:
   workflow_dispatch:
