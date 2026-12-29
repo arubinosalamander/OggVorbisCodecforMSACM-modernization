@@ -97,9 +97,9 @@ This is a useful end-to-end interoperability result for the tested file and conf
 
 ### Experimental external Mode 3 profile sidecar
 
-An approved design (not yet implemented) allows the CLI to export the exact
-raw Setup Header packet selected by the encoder and later decode with that
-packet supplied from a sidecar file, bypassing the fixed table only when
+An approved design (not yet implemented) allows the CLI to export the exact complete three-header Vorbis Ogg-page bundle
+selected by the encoder and later decode with that bundle supplied from a
+sidecar file, bypassing the fixed table only when
 explicitly requested. The default RC3 fixed-table behavior is unchanged.
 This experiment is for file encode/decode only; the MFT and DirectShow paths
 remain unchanged. See

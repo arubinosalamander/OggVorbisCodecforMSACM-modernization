@@ -265,15 +265,15 @@ An approved but **not yet implemented** experiment is specified in
 [`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md).
 It preserves the current fixed-table default (RC3 in the product bridge and
 the generated upstream table in the upstream workspace). When explicitly
-selected for file encoding, the encoder exports the exact raw Vorbis Setup
-Header packet it actually used. When explicitly selected for file decoding,
-the decoder reads that packet and bypasses profile-table lookup. The sidecar
+selected for file encoding, the encoder exports the exact complete three-header Vorbis Ogg-page
+bundle it actually used. When explicitly selected for file decoding,
+the decoder reads that bundle and bypasses profile-table lookup. The sidecar
 contains the profile itself, not a profile number or generation identifier.
 
 This is intended for FFmpeg file workflows and the CLI only; DirectShow and
 MFT behavior remain unchanged. The sidecar is mandatory for decoding in this
 mode. Malformed profiles and detectable format mismatches must fail without
-fallback. Because Mode 3 streams omit their Setup Header, a different but
+fallback. Because Mode 3 streams omit their header bundle, a different but
 well-formed profile with the same rate/channels cannot always be identified
 as wrong from the stream alone; the design document defines this validation
 boundary and its negative tests. No external-profile option is available in
