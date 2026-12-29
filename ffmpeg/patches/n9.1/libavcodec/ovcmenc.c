@@ -28,6 +28,7 @@
 #define OVCM_PAD_BUDGET (64 * 1024)
 
 typedef struct OVCMEncoderContext {
+    const AVClass *class;
     ovcm_encoder *encoder;
     uint32_t tag;
     uint32_t average_bytes_per_second;

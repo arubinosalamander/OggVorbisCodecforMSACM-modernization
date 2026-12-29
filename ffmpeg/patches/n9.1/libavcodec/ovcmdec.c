@@ -29,6 +29,7 @@
 #include "ovcm_ffmpeg_bridge.h"
 
 typedef struct OVCMDecoderContext {
+    const AVClass *class;
     ovcm_decoder *decoder;
     uint32_t tag;
     uint32_t average_bytes_per_second;
