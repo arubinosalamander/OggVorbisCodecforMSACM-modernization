@@ -1,7 +1,11 @@
 name: EXPERIMENTS - Release
 on:
   push:
+    branches: [development]
     tags: ['experiments-v*']
+    paths:
+      - 'experiments/**'
+      - '.github/workflows/experiments-release.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -105,6 +109,23 @@ jobs:
           git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           python experiments/ffmpeg/patches/n9.1/apply.py ffmpeg-src
           git -C ffmpeg-src diff --check
+      - name: Stage experiments FFmpeg bridge package
+        shell: pwsh
+        run: |
+          $stage = 'stage/experiments-ffmpeg-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Get-ChildItem build-experiments-ffmpeg-bridge -Recurse -File -Filter '*.dll' |
+            Where-Object { $_.Name -eq 'ovcm_ffmpeg_bridge.dll' } |
+            ForEach-Object { Copy-Item $_.FullName $stage -Force }
+          if (-not (Get-ChildItem $stage -File)) { throw 'No experiments FFmpeg bridge binary was staged.' }
+          Copy-Item experiments/README.md $stage/EXPERIMENTS-README.md
+          Compress-Archive -Path "$stage/*" -DestinationPath experiments-ffmpeg-x64.zip -Force
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: experiments-ffmpeg-x64
+          path: experiments-ffmpeg-x64.zip
+          if-no-files-found: error
+          retention-days: 30
   publish-experiments-release:
     name: Publish experiments release
     if: startsWith(github.ref, 'refs/tags/experiments-v')
@@ -122,10 +143,11 @@ jobs:
         run: |
           test -s release-assets/experiments-mft-cli-x64.zip
           test -s release-assets/experiments-directshow-x64.zip
+          test -s release-assets/experiments-ffmpeg-x64.zip
       - name: Publish experiments GitHub Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
-          name: Experiments codec ${ github.ref_name }
-          tag_name: ${ github.ref_name }
+          name: Experiments codec ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
           prerelease: true
           files: release-assets/*.zip
