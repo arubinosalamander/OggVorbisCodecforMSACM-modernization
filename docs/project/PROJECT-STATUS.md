@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Functional implementation baseline: `012fe640b77468b5d24cc5774c030a42d8687b37`  
+Functional implementation baseline: `a0c526a762493dac488a6a0778306c9e86ae3e54`  
 `master` has not been modified.
 
 ## Mode 3 profile handling
@@ -36,7 +36,7 @@ A test-only fixture utility, `test-data/tools/restore_mode1_avi_headers.py`, val
 - DirectShow run [52592383246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592383246): 48/48 tests passed. Both filter variants decode/seek the restored AVI. The generic five-second segment-stop assertion is disabled only for this AVI because its packet/timestamp behavior produces 4.796 seconds for that request.
 - FFmpeg run [52591359920](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591359920): the restored AVI decoded with exact PCM alignment against the WAVE decode. The original AVI was rejected and produced no valid PCM.
 
-Mode 1 WAVE also stores headers in-band. A nonzero input-side seek before the decoder has consumed the BOS/header pages cannot initialize a fresh decoder. Repeated same-context seeks pass after priming the decoder with those headers. The FFmpeg runtime matrix now uses output-side trimming for nonzero Mode 1 seeks and retains input-side seek tests for Modes 2/3.
+Mode 1 WAVE also stores headers in-band. A nonzero input-side seek before the decoder has consumed the BOS/header pages cannot initialize a fresh decoder. The in-process seek test primes the decoder, then exercises same-context seeks. A run exposed that a start-seek metadata path recreated the decoder and discarded the cached in-band setup; commit `a0c526a762493dac488a6a0778306c9e86ae3e54` changes this to reset the existing decoder with zero preroll. Validation is pending. The runtime matrix uses output-side trimming for nonzero Mode 1 seeks and retains input-side seek tests for Modes 2/3.
 
 Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
@@ -51,7 +51,7 @@ Passed:
 
 Pending:
 
-- FFmpeg Linux runtime rerun with external-profile options and Mode 1 seek-boundary adjustments: [run 52593510569](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52593510569).
-- Windows x64 release build covering MFT, DirectShow, and FFmpeg: [run 52592901552](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592901552).
+- FFmpeg Linux runtime rerun with external-profile options and Mode 1 seek-boundary adjustments: [run 52594113275](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52594113275).
+- Windows x64 release build covering MFT, DirectShow, and FFmpeg: [run 52594113183](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52594113183).
 
 Do not call the full integration work complete until both pending workflows finish successfully. The remaining known limitation is Mode 1 input-side seeking before in-band headers have been read.

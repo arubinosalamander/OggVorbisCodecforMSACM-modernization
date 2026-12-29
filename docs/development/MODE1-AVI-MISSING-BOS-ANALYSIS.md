@@ -74,12 +74,16 @@ has the parsed `vorbis_info`, and `avcodec_flush_buffers` can restart
 synthesis while preserving that setup.
 
 The FFmpeg in-process seek test primes Mode 1 by decoding enough initial
-audio to parse the in-band headers, then performs repeated non-monotonic
-seeks in the same decoder context. This sequence passed with zero PCM error
-in run 52592901681. Modes 2/3 retain the original pre-initialization first-seek
-test because their setup is available out-of-band. The WAVE/Wave64 matrix now
-uses output-side trimming for Mode 1 at nonzero offsets; the input-side seek
-before the first Mode 1 header remains unsupported. The full rerun is pending.
+audio to parse the in-band headers. Run 52592901681 confirmed the priming,
+but then exposed that the FFmpeg adapter recreated the decoder on a
+start-seek metadata marker, losing those in-band headers. The adapter now
+resets the existing decoder with zero preroll instead, preserving its parsed
+setup; this fix is in development commit
+a0c526a762493dac488a6a0778306c9e86ae3e54 and the rerun is pending. Modes 2/3
+retain the original pre-initialization first-seek test because their setup is
+available out-of-band. The WAVE/Wave64 matrix uses output-side trimming for
+Mode 1 at nonzero offsets; input-side seeking before the first Mode 1 header
+remains unsupported.
 
 The restored AVI fixture has already decoded through FFmpeg with PCM matching
 the corresponding WAVE decode exactly (`mean_abs_error=0.00`, zero-frame
