@@ -127,6 +127,7 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
  feed(0,audio.size(),loop_pcm,loop_end);
  decoder.finish();
  require(loop_pcm==pcm,"AVI loop-to-zero changed decoded PCM");
+ Bytes seek_pcm;
  // Mode 1 has no out-of-band setup header. A decoder starting in the
  // middle of its stream cannot initialize until it has received the in-band
  // BOS/header pages, so a pre-header random seek is not a valid test case.
@@ -135,7 +136,7 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
   // page is synthesis preroll; subsequent pages must decode with continuous
   // absolute granule positions.
   decoder.reset_for_seek(true);
-  Bytes seek_pcm; ogg_int64_t seek_end=-1; first_sample=-1;
+  ogg_int64_t seek_end=-1; first_sample=-1;
   feed(audio.size()/2,audio.size(),seek_pcm,seek_end);
   decoder.finish();
   require(!seek_pcm.empty() && first_sample>0,"AVI nonzero seek did not recover audio");
