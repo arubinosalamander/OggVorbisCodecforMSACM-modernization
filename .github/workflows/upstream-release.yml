@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: upstream-release-${ github.ref }
+  group: upstream-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   upstream-mft-cli:
