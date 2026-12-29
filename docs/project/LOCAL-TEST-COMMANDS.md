@@ -94,15 +94,15 @@ python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav -
 ctest --test-dir build-dshow -C Release --output-on-failure
 ```
 
-DirectShow の6タグ AVI graph / A/V sync test は、共通 corpus の `test-data/avi/ovcm-674f.avi` など6ファイルを直接使用します。WAVE Parser seek test は `prepare_wav_seek_fixtures.py` が `test-data/wav/` から作成した一時コピーを使います。非plus VBR WAVの `nAvgBytesPerSec` が公称値のまま実データ平均と大きく異なり、WAVE Parserのduration/seek byte offsetが誤る問題を分離するためです。canonical corpus自体は変更しません。
+DirectShow の AVI graph / A/V sync test は、共通 corpus のうち BOS/header を含む5ファイルを使用します。`ovcm-674f.avi` は Ogg page sequence 2 から始まり Mode 1 の in-band BOS/header を欠くため、旧 ACM の仕様に従って decoder が拒否し、graph test 対象外です。WAVE Parser seek test は `prepare_wav_seek_fixtures.py` が `test-data/wav/` から作成した一時コピーを使います。非plus VBR WAVの `nAvgBytesPerSec` が公称値のまま実データ平均と大きく異なり、WAVE Parserのduration/seek byte offsetが誤る問題を分離するためです。canonical corpus自体は変更しません。
 
 ```powershell
-ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(674f|6750|6751|676f|6770|6771)"
+ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(6750|6751|676f|6770|6771)"
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_wav_(674f|6750|6751|676f|6770|6771)"
-ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(674f|6750|6751|676f|6770|6771)"
+ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_av_sync_(6750|6751|676f|6770|6771)"
 ```
 
-共通入力 WAV は `test-data/wav/input.wav` です。MFT/CLI と FFmpeg はこれを encode source として使い、`test-data/wav/ovcm-674f.wav` など6つの圧縮WAVE fixtureを decoder input として使います。AVI 6ファイルは各タグの AVI demux / seek / playback regression に共用します。デコード出力は component test 内で検査し、PCM形式・長さ・非無音を確認する共通補助スクリプトは `python test-data/tools/validate_pcm_output.py decoded.wav` です。source corpus validator は corpus 更新時だけ実行します。
+共通入力 WAV は `test-data/wav/input.wav` です。MFT/CLI と FFmpeg はこれを encode source として使い、`test-data/wav/ovcm-674f.wav` など6つの圧縮WAVE fixtureを decoder input として使います。AVI fixture は6タグ分を保持しますが、674f は欠落ヘッダーの拒否確認に使い、残る5ファイルを AVI demux / seek / playback regression に使います。デコード出力は component test 内で検査し、PCM形式・長さ・非無音を確認する共通補助スクリプトは `python test-data/tools/validate_pcm_output.py decoded.wav` です。source corpus validator は corpus 更新時だけ実行します。
 
 COM 登録が必要な graph test は、管理者権限の 64-bit PowerShell で実行します。登録解除も必ず行ってください。
 
@@ -215,7 +215,7 @@ DirectShow capture デバイスの列挙と入力確認:
 
 - `build-mf`、`build-dshow`、`bridge-build` は例示の build directory です。既存 build と混在させないでください。
 - CTest の成功は、実機のスピーカー出力、WASAPI / DirectSound の実デバイス動作、HTTP(S) / RTSP の実ネットワーク入力、DirectShow capture デバイスの互換性を保証しません。
-- DirectShow の6タグ graph/A/V テストは `test-data/avi/` の6つの canonical fixture を使います。WAVE Parser seek matrix は build directory に作る duration-normalized temporary WAV copies を使います。両方の実行結果を混同しないでください。
+- DirectShow の6タグ graph/A/V テストは `test-data/avi/` のうち BOS/header を含む5つの canonical fixture を使います。674f AVI は欠落ヘッダーのため decoder が拒否する負例です。WAVE Parser seek matrix は build directory に作る duration-normalized temporary WAV copies を使います。両方の実行結果を混同しないでください。
 - MFT / DirectShow の COM 登録は管理者権限とシステム変更を伴います。テスト後は必ず登録解除してください。
 - テスト入力・出力ファイルは作業用ディレクトリに置き、元 fixture や canonical test artifact を上書きしないでください。
 - FFmpeg Windows product package は通常の upstream configure feature set を基礎にする一方、Linux runtime workflow は最小構成の regression build です。両者の configure profile を同一視しないでください。
