@@ -14,7 +14,7 @@ Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-2
 - Active phase tracker: [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains open. Its remaining work is ACM modernization design and separately scoped feature proposals. Security-maintenance work is complete.
 - Security-work disposition: remediation Issues #22–#26 are closed. Their former in-progress narrative and CodeQL follow-up history are preserved in [the archived status snapshot](../development/history/PROJECT-STATUS-ARCHIVE-2026-12-28.md). Issue #28 is closed and superseded; CodeQL automation routes open findings through the normal per-file issue workflow.
 - Release tracking deviation: no dedicated v0.1.3 release Issue was found during the post-release audit. Create the dedicated Issue at the beginning of the next release preparation, as required by [RELEASING.md](../../RELEASING.md).
-- Current task: release-process documentation was updated on `development` after v0.1.3. These documentation-only changes have not been promoted to `master`; use a reviewed PR when promotion is authorized.
+- Current task: the preserved RC3 ACM encoder/decoder behavior and its seeking consequences are documented in [LEGACY-ACM-CODEC-FORMAT.md](../development/LEGACY-ACM-CODEC-FORMAT.md) and linked from [SEEKING-DESIGN.md](../development/SEEKING-DESIGN.md). Actual execution of the original x86 `vorbis.exe` generator and byte-for-byte comparison of all 88 regenerated profiles against `src/vorbisacm/dump.inl` remain unverified. The next technical action is to run that generator on Windows x86 and retain per-profile comparison results; source inspection alone is not acceptance evidence. The current `acm-seek-experiment.yml` does not execute this regeneration test. Existing release-process documentation changes remain development-only and require a reviewed PR before promotion to `master`.
 
 ## Canonical references
 
@@ -23,6 +23,7 @@ Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-2
 - [Release design](RELEASE-DESIGN.md)
 - [Release procedure](../../RELEASING.md)
 - [FFmpeg integration status](../../ffmpeg/INTEGRATION-STATUS.md)
+- [Legacy ACM codec and WAVE format behavior](../development/LEGACY-ACM-CODEC-FORMAT.md)
 - [Development history archive](../development/history/README.md)
 
 Detailed historical run inventories and superseded status statements belong in docs/development/history/, not in this live hand-off.
