@@ -21,6 +21,14 @@ The script defaults to Visual C++ v143 and Windows SDK 10.0.22621.0, and builds 
 
 Outputs are copied to `experiments/artifacts/baseline/vorbis.acm`, `experiments/artifacts/stream-start/vorbis-startreset.acm`, `experiments/artifacts/acm_seek_probe.exe`, and `experiments/artifacts/acm_manager_probe.exe`; the artifact directory is ignored by Git. The project file's `OVCM_ACM_EXPERIMENT=true` property disables its historical post-build driver installation step.
 
+## Reproducing the original RC3 header dump
+
+The dedicated GitHub Actions workflow `.github/workflows/legacy-vorbis-header-regeneration.yml` is manual-only. In GitHub, open **Actions → Legacy Vorbis header regeneration → Run workflow** and select the `development` branch. It builds the original x86 `vorbis.exe`, runs its process-local ACM callback without installing a driver, regenerates a temporary `dump.inl`, and compares the Mode 2 (`0x6750`) and Mode 2+ (`0x6770`) 88-profile header sets against the checked-in `src/vorbisacm/dump.inl`.
+
+The comparison helper is `compare_dump_headers.py`. It checks both the Ogg header-page bytes (excluding the two ACM version DWORDs preceding them in `OGGWAVEFORMAT`) and the complete `WAVEFORMATEX` words for each profile. It fails unless each tag has exactly 88 profiles and all 88 match. The generated dump and JSON report are uploaded as a 14-day artifact. The checked-in `dump.inl` is never overwritten.
+
+The workflow is intentionally separate from `acm-seek-experiment.yml` and is not a release gate. This repository workflow can be started from GitHub's Actions UI; the connected ChatGPT GitHub interface currently has no workflow-dispatch operation.
+
 ## Behavioral comparison
 
 Two independent probes are built. `acm_seek_probe.exe` loads each DLL and calls its exported `DriverProc` directly with the normal synchronous driver messages; it never registers the driver. `acm_manager_probe.exe` adds the callback through `acmDriverAdd(ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL)`, then uses `acmDriverOpen`, `acmStreamOpen`, one stable prepared `ACMSTREAMHEADER`, and synchronous `acmStreamConvert`. The ACM Manager registration is process-local and is removed before exit; it does not create a registry entry or install a system driver. The Manager probe keeps prepared source/destination pointers stable and stages input chunks into the same buffer.
