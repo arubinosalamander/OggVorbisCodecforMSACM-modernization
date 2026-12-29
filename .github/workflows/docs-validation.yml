@@ -1,4 +1,4 @@
-name: [DOCS] Documentation validation
+name: DOCS - Documentation validation
 
 on:
   pull_request:
