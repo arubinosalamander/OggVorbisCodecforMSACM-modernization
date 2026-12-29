@@ -85,6 +85,9 @@ int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
     if (!mode)
         return fail("unsupported legacy WAVE format tag");
     try {
+        // Mode 1 intentionally receives no synthesized setup here: the
+        // decoder must parse its original RC3 headers from the input BOS page.
+        // Modes 2/3 obtain their format-specific setup out of band.
         Bytes initial_headers = decoder_headers(*mode, sample_rate, channels,
             average_bytes_per_second, format_extra, format_extra_size);
         std::unique_ptr<ovcm_decoder> result(new ovcm_decoder);
