@@ -6,10 +6,12 @@ Tags: DES, EXP, STS, TST | Owner: `docs/development/MODE1-AVI-MISSING-BOS-ANALYS
 
 The canonical `0x674f` AVI fixture is not a valid Mode 1 decoder input as delivered by its AVI index. The original Vorbis header pages still exist physically in the AVI, but they are stored in unindexed `JUNK` chunks inside `movi`; the AVI Splitter does not deliver them as audio samples. The decoder must reject this input rather than invent a replacement setup.
 
-A new fixture-preparation utility and DirectShow graph tests now distinguish two cases:
+A fixture-preparation utility and DirectShow graph tests distinguish two cases:
 
 1. The original canonical AVI, which is expected to fail because its first delivered audio sample does not contain BOS/header initialization.
-2. A derived test AVI that promotes the preserved BOS/header bundle into an indexed audio chunk. This fixture should exercise successful Mode 1 initialization through the real AVI Splitter path. The new tests are pending CI execution; do not describe them as passed until the workflow result is inspected.
+2. A derived test AVI that promotes the preserved BOS/header bundle into an indexed audio chunk.
+
+**DirectShow validation passed:** run [52592383246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592383246) passed all 48/48 graph tests. The fixture-preparation test and both restored-AVI filter variants passed.
 
 ## Source-file structure
 
@@ -71,12 +73,13 @@ is distinct from a repeated seek after initialization: the decoder already
 has the parsed `vorbis_info`, and `avcodec_flush_buffers` can restart
 synthesis while preserving that setup.
 
-The FFmpeg in-process seek test now primes Mode 1 by decoding enough initial
+The FFmpeg in-process seek test primes Mode 1 by decoding enough initial
 audio to parse the in-band headers, then performs repeated non-monotonic
-seeks in the same decoder context. Modes 2/3 retain the original
-pre-initialization first-seek test because their setup is available
-out-of-band. This does not claim that input-side seeking before the first
-Mode 1 header is supported.
+seeks in the same decoder context. This sequence passed with zero PCM error
+in run 52592901681. Modes 2/3 retain the original pre-initialization first-seek
+test because their setup is available out-of-band. The WAVE/Wave64 matrix now
+uses output-side trimming for Mode 1 at nonzero offsets; the input-side seek
+before the first Mode 1 header remains unsupported. The full rerun is pending.
 
 The restored AVI fixture has already decoded through FFmpeg with PCM matching
 the corresponding WAVE decode exactly (`mean_abs_error=0.00`, zero-frame
@@ -89,7 +92,7 @@ checking whether the output file exists.
 
 The FFmpeg OVCM decoder adapter also expects Mode 1 headers in-band. The current canonical AVI therefore has the same initialization limitation if the AVI demuxer emits only indexed audio chunks. The FFmpeg runtime's observed failure on `674f` is separate from Mode 3 table handling.
 
-Follow-up validation should decode the derived restored AVI through FFmpeg and compare its PCM with the reference WAV. A future FFmpeg AVI-demuxer enhancement could optionally expose preserved unindexed Ogg header pages, but it must be explicit, bounded, validate page sequence/CRC/serial, and avoid feeding unrelated JUNK payloads to the codec. No such demuxer behavior is implemented by this fixture utility.
+FFmpeg decoded the derived restored AVI and matched the corresponding WAVE decode exactly (`mean_abs_error=0.00`, zero-frame alignment shift) in run [52591359920](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591359920). The original canonical AVI returned a decoder error and contained no valid PCM. The latest FFmpeg runtime rerun is pending after the Mode 1 input-seek test was adjusted to respect the in-band-header boundary. A future FFmpeg AVI-demuxer enhancement could optionally expose preserved unindexed Ogg header pages, but it must be explicit, bounded, validate page sequence/CRC/serial, and avoid feeding unrelated JUNK payloads to the codec. No such demuxer behavior is implemented by this fixture utility.
 
 ## Acceptance criteria
 

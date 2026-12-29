@@ -36,3 +36,11 @@ Working branch: `development`
 
 WMP-specific parser behavior and Vorbis ACM implementation/seek work are deferred; neither is an FFmpeg integration acceptance gate.
 
+
+
+## Mode 1 and external Mode 3 work (development, 2026-12-30)
+
+- Mode 3 external profile support is implemented in the shared bridge, CLI, and FFmpeg 9.1 codec adapters. It exports/imports the exact complete three-header Ogg-page bundle; the fixed RC3 product table and generated upstream table remain the defaults. CLI sidecar parity and rejection tests passed in the Windows MFT workflow. FFmpeg Linux sidecar runtime tests are part of the latest rerun.
+- The FFmpeg private options are `profile_out` (encoder) and `profile_in` (decoder), available only for Mode 3/3+. They use a bounded 1 MiB sidecar and fail without table fallback.
+- The canonical Mode 1 674f AVI keeps its BOS/header pages in one unindexed JUNK chunk. The original file is rejected when the AVI demuxer does not deliver BOS. A derived test AVI indexes the preserved two-page header bundle; DirectShow passed 48/48 tests (run 52592383246), and FFmpeg decoded the restored fixture with zero PCM error (run 52591359920).
+- Mode 1 WAVE headers are in-band. FFmpeg repeated same-context seeks pass after the decoder is primed with the initial headers; pre-initialization nonzero input seeks remain unsupported. The latest runtime matrix uses output-side trimming for those Mode 1 seeks and is pending.

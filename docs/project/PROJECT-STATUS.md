@@ -1,33 +1,57 @@
-# Project status and hand-off
+# Project status
 
-Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-30
+Updated: 2026-12-30  
+Active branch: `development`  
+Functional implementation baseline: `012fe640b77468b5d24cc5774c030a42d8687b37`  
+`master` has not been modified.
 
-## Current hand-off
+## Mode 3 profile handling
 
-- Repository: routine work is on `development`; the post-v0.1.3 release-process documentation refresh is committed there. The v0.1.3 release candidate was merged to `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` by PR #37.
-- Branch inventory: see [BRANCH-REGISTER.md](BRANCH-REGISTER.md). The live register records the v0.1.3 post-merge backup `ffmpeg-v0.1.3-20261228` at the exact post-merge `master` SHA.
-- Release baseline: [v0.1.3](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases/tag/v0.1.3) was published on 2026-12-28 at 11:47 UTC as a prerelease. Live API verification confirms `draft: false`, `prerelease: true`, the canonical title, tag `v0.1.3`, and exactly the three expected ZIP assets.
-- Tag-run [52284110116](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52284110116) passed source verification, all three Windows x64 package jobs, FFmpeg FATE, release assembly, and Draft Release asset attachment. The live Release body was checked against the v0.1.3 CHANGELOG entry; the summary is consistent.
-- CHMEMO was reset after publication and reconciliation. It is now the empty working template for changes after v0.1.3.
-- Release procedure correction: the next release must select its version and approve both the versioned CHANGELOG entry and completed `.github/RELEASE_TEMPLATE.md` body before the promotion PR. The tag-triggered Action creates/updates the Draft automatically; no manual Draft creation is part of the process.
-- Completed product scope: PR #19 established MFT/CLI, DirectShow (baseline and ASC_S), and FFmpeg 9.1 integration. The legacy ACM driver is not a released product. Manual playback is confirmed on Windows Media Player via ACM, MPC-HC via the installed DirectShow filter, and MPC-BE x64 1.9.3 via DirectShow with its internal WAV/Wave64/RF64 filters disabled; see [DirectShow player compatibility](../../directshow/README.md#actual-player-playback-compatibility). Manual player seeking comparisons remain deferred and non-blocking.
-- Active phase tracker: [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains open. Its remaining work is ACM modernization design and separately scoped feature proposals. Security-maintenance work is complete.
-- Security-work disposition: remediation Issues #22–#26 are closed. Their former in-progress narrative and CodeQL follow-up history are preserved in [the archived status snapshot](../development/history/PROJECT-STATUS-ARCHIVE-2026-12-28.md). Issue #28 is closed and superseded; CodeQL automation routes open findings through the normal per-file issue workflow.
-- Release tracking deviation: no dedicated v0.1.3 release Issue was found during the post-release audit. Create the dedicated Issue at the beginning of the next release preparation, as required by [RELEASING.md](../../RELEASING.md).
-- Isolated compatibility experiment: `experiments/` contains the 176-profile Mode 3/3+ fixed-header generator, fixed/generated header selection, and decode/PCM fidelity tests. The generator validates Ogg page boundaries, lengths, and CRCs; a read-only check of the preserved `dump.inl` confirmed 176 profiles, 352 pages, and zero CRC mismatches. Windows x64 MFT/codec/FFmpeg bridge run [52493715662](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52493715662) built successfully and passed all 9 CTest cases, including byte-exact Mode 1 header reconstruction against the canonical WAVE fixture and all four fixed/generated Mode 3/3+ fixture decode tests. Both isolated DirectShow variants also build successfully. An initial graph run exposed that Mode 1 AVI playback needs RC3 setup reconstruction when AVI Splitter starts at audio page 2; the experiment now reconstructs those headers with its pinned RC3 encoder and tests the in-band duplicate-header path. The updated DirectShow graph/A/V-sync matrix is running in the same workflow; its final result is pending. The canonical corpus and product `src/` remain unchanged.
-- Reference-data regeneration: the preserved RC3 ACM encoder/decoder behavior and its seeking consequences are documented in [LEGACY-ACM-CODEC-FORMAT.md](../development/LEGACY-ACM-CODEC-FORMAT.md). A dedicated [product-legacy-header-regeneration.yml](../../.github/workflows/product-legacy-header-regeneration.yml) workflow now builds and runs the original x86 `vorbis.exe` generator, then compares the Mode 2 and Mode 2+ 88-profile header sets against `dump.inl` without overwriting it. Because the connector lacks a workflow-dispatch operation and `master` remains untouched, a narrow push trigger on `src/vorbisacm/experiments/header-regeneration.trigger` provides a connector-compatible dispatch shim; each run request is a small auditable commit on `development`. Initial run [52475578130](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52475578130) failed before compilation because `msbuild` was not on `PATH`; the workflow now locates MSBuild through `vswhere`. Retry [52475737807](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52475737807) then reached compilation but failed because the legacy HMC source includes the removed `typeinfo.h`; the workflow now supplies a temporary compatibility shim without editing historical source. Run [52475890582](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52475890582) completed successfully: Mode 2 and Mode 2+ each matched 88/88 profiles (176/176 total). The result and setup-generation analysis are documented in [VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md](../development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md). A prior modern-upstream comparison found no exact header matches; a fresh reproducible upstream comparison and any audio-quality comparison remain separate work. The technical note also records a prioritized source-watch list for changes that could affect Setup Header construction or serialization; whether current-upstream templates can reproduce all 88 RC3 setups remains unverified. Existing release-process documentation changes remain development-only and require a reviewed PR before promotion to `master`.
+The default behavior remains identifier-based fixed-table lookup:
 
-- Current Mode 3 compatibility work: implementation is on `development` at `86a963712d16c32eb63a902866ab5d26d3dd1b9c`. The current MFT/CLI, DirectShow (both filters), and standalone FFmpeg bridge now expose `OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS`; it defaults to `OFF`, while explicit opt-in retains the embedded legacy fixed-header path. Product tests verify the configured default and the explicit fixed/generated paths. `experiments/` remains separate and uses the original ACM-derived `dump.inl` data (88 Mode 2 plus 88 Mode 2+ profiles) by default; its existing comparison checks all 176 profiles. Validation for this implementation commit is pending: Product Release run [52551363897](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52551363897) is pending and CodeQL run [52551363893](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52551363893) is in progress. No PR or manual workflow dispatch was created. The next step is to inspect these runs and, if product validation passes, perform the isolated experiment's fixed/generated matrix.
+- Product/RC3 path: fixed RC3 table generated from `src/vorbisacm/dump.inl`.
+- Upstream path: build-generated table from the vendored libvorbis 1.3.7 snapshot.
+- Existing dynamic-header comparison switch remains optional and decoder-side.
 
-## Canonical references
+An explicitly selected experimental file-I/O path is now implemented in the shared bridge, `vorbis.exe`, and FFmpeg 9.1 codec adapters:
 
-- [Branch register](BRANCH-REGISTER.md)
-- [CI operations](CI-OPERATIONS.md)
-- [Release design](RELEASE-DESIGN.md)
-- [Release procedure](../../RELEASING.md)
-- [FFmpeg integration status](../../ffmpeg/INTEGRATION-STATUS.md)
-- [Legacy ACM codec and WAVE format behavior](../development/LEGACY-ACM-CODEC-FORMAT.md)
-- [Vorbis setup generation and Mode 3 compatibility](../development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md)
-- [Development history archive](../development/history/README.md)
+- Encode exports the exact complete three-header Ogg-page bundle used by the encoder.
+- Decode reads that bundle and bypasses profile-table lookup.
+- CLI options: `--profile-out FILE` and `--profile-in FILE`.
+- FFmpeg private options: `profile_out=FILE` and `profile_in=FILE`.
+- Sidecars are bounded to 1 MiB, validated as exactly the three Vorbis headers, and have no table fallback.
+- This experiment is for file workflows only. DirectShow and MFT are unchanged; default table behavior is unchanged.
+- A syntactically valid but different same-rate/channel profile may not always be detectable because Mode 3 audio packets carry no independent setup fingerprint. The bridge test records the actual behavior rather than claiming perfect detection.
 
-Detailed historical run inventories and superseded status statements belong in docs/development/history/, not in this live hand-off.
+Design: [MODE3-EXTERNAL-PROFILE-EXPERIMENT.md](../development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md).
+
+## Mode 1 AVI and seeking
+
+The canonical `0x674f` AVI retains the two original Ogg header pages (BOS sequence 0 and sequence 1) concatenated in one unindexed `JUNK` chunk. A separate JUNK chunk contains a padding-stream page and must remain unindexed. The first indexed audio page is sequence 2.
+
+The AVI Splitter does not deliver the unindexed BOS/header pages to the DirectShow transform. The decoder correctly rejects the original AVI rather than synthesizing a setup from WAVEFORMATEX, which contains only the Mode 1 version prefix.
+
+A test-only fixture utility, `test-data/tools/restore_mode1_avi_headers.py`, validates the header pages and CRCs, promotes the header bundle into an indexed audio chunk, and leaves the canonical corpus untouched.
+
+- DirectShow run [52592383246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592383246): 48/48 tests passed. Both filter variants decode/seek the restored AVI. The generic five-second segment-stop assertion is disabled only for this AVI because its packet/timestamp behavior produces 4.796 seconds for that request.
+- FFmpeg run [52591359920](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591359920): the restored AVI decoded with exact PCM alignment against the WAVE decode. The original AVI was rejected and produced no valid PCM.
+
+Mode 1 WAVE also stores headers in-band. A nonzero input-side seek before the decoder has consumed the BOS/header pages cannot initialize a fresh decoder. Repeated same-context seeks pass after priming the decoder with those headers. The FFmpeg runtime matrix now uses output-side trimming for nonzero Mode 1 seeks and retains input-side seek tests for Modes 2/3.
+
+Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
+
+## CI status
+
+Passed:
+
+- Windows MFT/CLI external-profile tests: [run 52591584874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591584874).
+- Mode 3 experiment build/test and DirectShow regression: [run 52591191748](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591191748).
+- DirectShow restored Mode 1 AVI and full graph suite: [run 52592383246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592383246).
+- Documentation validation: [run 52592901589](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592901589).
+
+Pending:
+
+- FFmpeg Linux runtime rerun with external-profile options and Mode 1 seek-boundary adjustments: [run 52593510569](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52593510569).
+- Windows x64 release build covering MFT, DirectShow, and FFmpeg: [run 52592901552](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592901552).
+
+Do not call the full integration work complete until both pending workflows finish successfully. The remaining known limitation is Mode 1 input-side seeking before in-band headers have been read.
