@@ -44,12 +44,17 @@ in the Issue #38 investigation:
   RC3-era assumption that synthesis PCM is released only at the same points.
 - Mode 1 uses its original in-band RC3 headers; it does not synthesize a
   replacement setup with the upstream encoder.
-- Mode 3/3+ uses a generated table for the 88 supported RC3 profiles
-  (82 unique header blobs). The upstream synthesis decoder accepts those
-  legacy setup headers; upstream-generated setup templates are not treated
-  as bitstream-compatible replacements.
-- CTest covers the 96/192 kHz encoder regression, all 88 Mode 3 header
-  profiles, and canonical Mode 3/3+ PCM fidelity.
+- Mode 3/3+ uses a table generated at build time by the vendored upstream
+  libvorbis encoder (configure.ac version 1.3.7): 88 supported profiles and
+  88 unique setup-header blobs. The generator compiles against the upstream
+  libvorbis targets and validates each generated header with the upstream
+  synthesis decoder.
+- The original RC3 table is preserved separately in
+  `legacy_mode3_headers_rc3.generated.h` and is used only by the explicit
+  legacy RC3 fixture probes. It is not substituted for the current upstream
+  table.
+- CTest covers the 96/192 kHz encoder regression, all 88 current-upstream
+  Mode 3 profiles, both legacy RC3 Mode 3/3+ PCM fixtures, and codec round trips.
 
 The initial direct-link build exposed three adapter regressions
 (`codec_roundtrip`, `ffmpeg_bridge_roundtrip`, and `mft_host`). The
@@ -80,8 +85,8 @@ source-patching/package workflow remains a separate integration step.
 ## Compatibility boundary
 
 The upstream codec libraries are not a drop-in replacement for the RC3
-production baseline. In particular, Mode 1 must consume its authoritative
-in-band RC3 headers, and Mode 3/3+ must use the exact legacy RC3 setup-header
-data rather than newly generated upstream setup headers. Do not change the
-root-level product dependencies until the isolated upstream compatibility
-and regression gates pass.
+production baseline. Mode 1 must consume its authoritative in-band RC3
+headers. The upstream workspace's current Mode 3 table is generated from the
+vendored upstream libvorbis source and is distinct from the RC3 table retained
+for old files. The root-level product still defaults to the fixed RC3 table;
+the upstream table does not replace it.

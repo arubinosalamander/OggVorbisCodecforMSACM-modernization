@@ -58,9 +58,13 @@ The MFT/CLI package is installed independently of the DirectShow filter and FFmp
 
 GitHub Actions builds and tests this component as part of the coordinated three-package release pipeline. The independent release asset `vorbis-mf-transform-x64.zip` contains the DLL, both CLI executable names, `install.ps1`, `uninstall.ps1`, this README, `NOTICE.txt`, `MANIFEST.json`, and the project/libogg/libvorbis license texts. It is separate from `vorbis-directshow-x64.zip` and `vorbis-ffmpeg-x64.zip`; all three are built from the same release-tag commit. The MFT DLL requires the Microsoft Visual C++ 2015–2022 Redistributable (x64), which is not bundled. The release asset is a binary package; source remains in the tagged repository tree.
 
-### Mode 3 fixed-header compatibility switch
+### Mode 3 profile-table selection
 
-The product decoder reconstructs Mode 3/3+ setup headers with the active RC3 encoder by default. It does not select the embedded legacy fixed-header compatibility data unless explicitly enabled. To opt into that data for controlled compatibility checks or future deployment decisions, configure with `-DOVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=ON`; the default is `OFF`. This switch does not affect Mode 1 in-band headers or Mode 2 headers stored in WAVEFORMATEX extra data.
+The product decoder uses the fixed RC3 profile table by default. CMake generates that table from the preserved original `src/vorbisacm/dump.inl` data at configure time; the table covers all 176 Mode 3/3+ profile combinations.
+
+For comparison testing, configure with `-DOVCM_MODE3_USE_DYNAMIC_HEADERS=ON`. This makes the decoder reconstruct setup headers with the linked RC3 encoder instead of looking them up in the fixed table. The default is `OFF` (fixed table). The same option is available in the DirectShow and standalone FFmpeg bridge builds.
+
+This switch selects the decoder's setup-header source. Audio encoding continues to use the RC3 encoder and its legacy profile selection. It does not affect Mode 1's in-band headers or Mode 2 headers stored in WAVEFORMATEX extra data. File-level generation identifiers and cross-generation selection are not implemented yet; the current product path assumes RC3 Mode 3/3+ profiles.
 
 ### Build from bundled RC3 source trees
 

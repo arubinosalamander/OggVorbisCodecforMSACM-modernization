@@ -27,8 +27,14 @@ BOS/header sequence; it never synthesizes replacement setup from WAVE
 parameters. A fresh Mode 1 decoder must start at BOS. A seek on an existing
 decoder retains the setup already parsed from BOS while resetting transport
 and synthesis state; if the decoder is recreated, input must restart at BOS.
-Mode 2 carries Ogg header pages in WAVEFORMATEX extra data, and Mode 3 uses
-the legacy profile-based header-generation rules. The product default reconstructs Mode 3/3+ headers through the active encoder; the embedded legacy fixed-header data is opt-in via `-DOVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=ON` when building the bridge (default `OFF`). The canonical `674f` AVI fixture omits its
+Mode 2 carries Ogg header pages in WAVEFORMATEX extra data. Mode 3/3+
+uses the fixed RC3 setup-header table generated from the preserved
+`src/vorbisacm/dump.inl` by default. For decoder comparison testing, configure
+the standalone bridge with `-DOVCM_MODE3_USE_DYNAMIC_HEADERS=ON` to generate
+headers through the linked RC3 encoder instead; the default is `OFF`.
+Encoding continues to use the RC3 encoder's profile selection. File-level
+profile-generation identifiers are not implemented, so the current product
+assumes RC3 Mode 3/3+ files. The canonical `674f` AVI fixture omits its
 in-band BOS/header pages and is expected to fail Mode 1 decoding; this does not
 apply to valid Mode 1 streams or to the `674f` WAVE fixture. WAV/Wave64 timestamps use PCM-relative decoder sample positions. Do not
 subtract the initial Ogg granule origin again: doing so can shift Mode 2

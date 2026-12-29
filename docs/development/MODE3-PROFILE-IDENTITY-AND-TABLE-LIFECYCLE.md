@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, EXP | Owner: `docs/development/MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | Updated: 2026-12-30
 
-**Status: design proposal / not implemented.** This document records a proposed direction from the Mode 3 design discussion. It does not define a finalized on-disk identifier encoding, metadata layout, or implementation plan.
+**Status: partially implemented on `development`.** The current product now defaults to the fixed RC3 profile table generated from `src/vorbisacm/dump.inl`, with `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` as an opt-in decoder comparison path. The upstream workspace generates a separate 88-profile table from its vendored libvorbis 1.3.7 source at build time. The on-disk generation identifier, metadata layout, provisional-file provenance, and metadata-only assignment utility remain design proposals and are not implemented.
 
 ## Problem statement
 
@@ -43,23 +43,21 @@ The identifier should identify a stable Mode 3 setup/profile contract, not merel
 
 ## Fixed and dynamic operation
 
-Provide independently selectable fixed-table and dynamic-generation paths for both encoding and decoding.
+The initial implementation provides a fixed-table default and an opt-in dynamic-generation comparison path for decoder setup-header reconstruction. Independently selectable fixed/dynamic encoding and decoding modes remain a future design goal.
 
 ### Fixed-table path
 
-- Encoder uses the selected generation's fixed profile definition/setup data.
-- Decoder resolves the file identifier and reconstructs the matching setup from the same generation.
-- This is the normal compatibility-oriented product path.
-- RC3 remains the implicit generation for files without an identifier.
+- The current product decoder uses the fixed RC3 table generated from `dump.inl` by default.
+- The fixed table covers all 176 Mode 3/3+ profile combinations.
+- The current encoder continues to use the RC3 encoder's profile selection and setup generation; the fixed table is currently a decoder-side source of setup headers.
+- There is no file identifier yet. The product currently assumes RC3 for Mode 3/3+ files.
 
 ### Dynamic path
 
-- Encoder performs profile selection and setup generation using the currently built Vorbis implementation, without consulting the fixed profile table.
-- Decoder can also bypass the fixed table and generate setup dynamically, using the profile-selection inputs and generator provenance recorded with the stream.
-- Dynamic mode is intended for experiments, candidate-profile evaluation, and compatibility testing. It does not automatically guarantee that a file encoded by one library build can be decoded by a different build.
-- The dynamic path should remain available regardless of whether the file already has a permanent table identifier. This permits direct comparison between a fixed generation and the current generator.
-
-The exact command-line options, API switches, and default values are implementation decisions still to be made. Encoding and decoding switches should be independently controllable so that fixed-vs-dynamic cross-combinations can be tested.
+- The current product decoder can bypass the fixed RC3 table with `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` and generate setup headers through the linked RC3 encoder.
+- This option is intended for comparison tests. It does not automatically guarantee cross-version compatibility.
+- The upstream workspace separately generates a fixed 88-profile table from its vendored libvorbis 1.3.7 source at build time. This is a candidate upstream generation, not a replacement for the product's RC3 table.
+- Independent encoder/decoder switches and file-generation identity are still future work.
 
 ## Deferred identifier assignment for dynamically encoded files
 
@@ -114,7 +112,7 @@ Before implementation or format adoption, define tests for:
 - Metadata-only identifier updates preserving compressed audio payload bytes and container integrity.
 - Backward compatibility of existing Mode 3 and Mode 3+ files.
 
-The existing 176-combination RC3 header/PCM comparison is useful evidence for the legacy generation. It does not by itself validate a new upstream generation, arbitrary dynamic cross-version decoding, or the proposed identifier-assignment workflow.
+The 176-combination RC3 header/PCM comparison now validates both the fixed RC3 table and the opt-in dynamic RC3 path, including decoded PCM equality. The upstream 88-profile table is separately generated and checked against the current upstream encoder and synthesis decoder. These tests do not validate file-generation identifiers, arbitrary dynamic cross-version decoding, or the proposed identifier-assignment workflow.
 
 ## Open design decisions
 

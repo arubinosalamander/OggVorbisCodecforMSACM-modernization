@@ -39,6 +39,17 @@ The package contains two independently registered DirectShow filters:
 
 ASC_S is an implementation analogue of the restart intent behind `ACM_STREAMCONVERTF_START`; it does not pass that ACM flag to DirectShow and does not claim to reproduce the ACM API's exact call semantics. A decoder restart alone is not sufficient for arbitrary Vorbis seeking: source delivery must include a usable earlier Ogg page and the filter must decode preroll before the requested segment boundary.
 
+## Mode 3 profile-table selection
+
+Both DirectShow filter variants use the fixed RC3 Mode 3/3+ table by default.
+The table is generated from the preserved `src/vorbisacm/dump.inl` data during
+CMake configuration. For comparison testing only, configure with
+`-DOVCM_MODE3_USE_DYNAMIC_HEADERS=ON` to reconstruct decoder setup headers
+through the linked RC3 encoder; the default is `OFF`. This option does not
+change the RC3 encoder used to produce audio packets. File-level profile
+generation identifiers are not implemented, so the product currently assumes
+RC3 Mode 3/3+ profiles.
+
 ## Actual-player playback compatibility
 
 The following Windows x64 player checks were performed manually with the installed codec components. These are operator-reported real-machine results, not automated CI coverage:
