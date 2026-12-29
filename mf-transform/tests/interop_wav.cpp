@@ -75,8 +75,7 @@ int wmain(int argc,wchar_t** argv) {
    const Mode* m=find_mode(uint16_t(tag)); require(m && fmt.size()>=18,"input is not a supported legacy Vorbis WAVE");
    size_t n=u16(fmt.data()+16); require(n<=fmt.size()-18,"truncated format extra data");
    Bytes hdr=decoder_headers(*m,rate,ch,avg,fmt.data()+18,n);
-   Bytes fallback=decoder_fallback_headers(*m,rate,ch,avg);
-   Decoder d(rate,ch,hdr,fallback);
+   Decoder d(rate,ch,hdr);
    for(size_t pos=0;pos<data.size();) {
     size_t nread=std::min<size_t>(16384,data.size()-pos); Bytes x=d.push(data.data()+pos,nread);
     append(converted,x.data(),x.size()); pos+=nread;

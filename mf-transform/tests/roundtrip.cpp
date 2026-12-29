@@ -97,8 +97,7 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
          bits==16 && extra_valid,"unexpected OVCM AVI WAVEFORMATEX");
  const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown AVI Vorbis tag");
  Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
- Bytes fallback=decoder_fallback_headers(*mode,rate,channels,avg);
- Decoder decoder(rate,channels,headers,fallback);
+ Decoder decoder(rate,channels,headers);
  decoder.reset_for_seek(false);
  const size_t unit=size_t(channels)*2;
  Bytes pcm; ogg_int64_t previous_end=-1; ogg_int64_t first_sample=-1;

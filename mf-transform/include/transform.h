@@ -70,8 +70,7 @@ class Transform final : public IMFTransform {
    if(encode) enc=std::make_unique<Encoder>(c.rate,c.ch,c.avg,m);
    else {
     Bytes hdr=decoder_headers(m,c.rate,c.ch,c.avg,c.extra.data(),c.extra.size());
-    Bytes fallback=decoder_fallback_headers(m,c.rate,c.ch,c.avg);
-    dec=std::make_unique<Decoder>(c.rate,c.ch,hdr,fallback);
+    dec=std::make_unique<Decoder>(c.rate,c.ch,hdr);
    }
    return S_OK;
   } catch(...) { return MF_E_INVALIDMEDIATYPE; }

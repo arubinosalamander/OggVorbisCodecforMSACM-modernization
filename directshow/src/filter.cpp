@@ -186,11 +186,9 @@ public:
    HRESULT hr=ReadInputFormat(&m_pInput->CurrentMediaType(),input_); if(FAILED(hr))return hr;
    try {const Mode* mode=find_mode(uint16_t(input_.tag));
     Bytes hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,input_.extra.data(),input_.extra.size());
-    Bytes fallback=decoder_fallback_headers(*mode,input_.rate,input_.ch,input_.avg);
-    decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr,fallback);
-    // The constructor consumes the synthetic/fixed Vorbis headers. Start
-    // the media segment with fresh Ogg page tracking so the first source
-    // page may be either BOS (normal playback) or a later page (seek).
+    decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr);
+    // The constructor consumes only authoritative in-band or format headers.
+    // Mode 1 therefore requires the source to provide BOS before audio.
     decoder_->reset_for_seek(seek_preroll_);
    } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
    format_ready_=true;

@@ -87,10 +87,8 @@ int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
     try {
         Bytes initial_headers = decoder_headers(*mode, sample_rate, channels,
             average_bytes_per_second, format_extra, format_extra_size);
-        Bytes fallback_headers = decoder_fallback_headers(*mode, sample_rate,
-            channels, average_bytes_per_second);
         std::unique_ptr<ovcm_decoder> result(new ovcm_decoder);
-        result->value.reset(new Decoder(sample_rate, channels, initial_headers, fallback_headers));
+        result->value.reset(new Decoder(sample_rate, channels, initial_headers));
         *decoder = result.release();
         return 0;
     } catch (const std::exception& e) {

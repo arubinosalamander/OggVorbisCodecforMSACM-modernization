@@ -75,16 +75,6 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     return encoder.headers;
 }
 
-// Encoder-generated Mode 1 setup is a seek fallback only. The Decoder
-// first accepts the authoritative RC3 headers when they arrive in-band.
-inline Bytes decoder_fallback_headers(Mode mode, unsigned rate, unsigned channels,
-                                      uint32_t average_bytes_per_second) {
-    if (mode.number != 1)
-        return {};
-    Encoder encoder(rate, channels, average_bytes_per_second, mode);
-    return encoder.headers;
-}
-
 inline bool valid_pcm(unsigned rate, unsigned channels, unsigned bits) {
     return bits == 16 && row(rate, channels) >= 0;
 }
