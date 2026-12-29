@@ -30,6 +30,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor, retention, and latest pre-/post-merge master backup pointers |
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
+| `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
 | `PLAYER-SEEK-TRACE-MANIFEST.md` | TST / EXP | Blank evidence template for a future player/ACM API and file-I/O trace; not a completed test record |
