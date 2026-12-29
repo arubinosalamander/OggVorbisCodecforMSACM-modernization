@@ -1,3 +1,4 @@
+# Playback/seek integration validation also exercises this registration path.
 param([Parameter(Position=0)][string]$DllPath)
 $ErrorActionPreference="Stop"
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()

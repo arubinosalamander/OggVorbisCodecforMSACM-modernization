@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - master
+      - development
     paths:
       - 'ffmpeg/**'
       - 'test-data/**'
@@ -17,6 +18,7 @@ on:
   pull_request:
     branches:
       - master
+      - development
     paths:
       - 'ffmpeg/**'
       - 'test-data/**'

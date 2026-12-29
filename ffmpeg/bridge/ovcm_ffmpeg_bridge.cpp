@@ -1,3 +1,4 @@
+// Keep container/streaming integration validation tied to the current shared decoder contract.
 #include "ovcm_ffmpeg_bridge.h"
 
 #include "legacy_wave_format.h"

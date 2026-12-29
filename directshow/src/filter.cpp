@@ -1,3 +1,4 @@
+// Keep DirectShow playback, segment-seek, and A/V-sync matrix tied to current decoder behavior.
 #include <streams.h>
 #include <initguid.h>
 #include <mmreg.h>
