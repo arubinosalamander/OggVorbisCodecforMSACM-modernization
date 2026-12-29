@@ -50,6 +50,19 @@ change the RC3 encoder used to produce audio packets. File-level profile
 generation identifiers are not implemented, so the product currently assumes
 RC3 Mode 3/3+ profiles.
 
+## Mode 1 AVI BOS/header delivery
+
+The canonical `0x674f` AVI stores its original Ogg BOS/header pages in
+unindexed `JUNK` chunks. The AVI Splitter therefore does not deliver those
+pages to the decoder, and both DirectShow variants reject the canonical file.
+This is a container-indexing limitation, not a reason to synthesize a Mode 1
+setup header. The CTest suite now prepares a separate AVI by promoting the
+preserved pages into indexed audio chunks and tests both filters through the
+real AVI Splitter path. See
+[`MODE1-AVI-MISSING-BOS-ANALYSIS.md`](../docs/development/MODE1-AVI-MISSING-BOS-ANALYSIS.md)
+for the observed samples, repair utility, and acceptance criteria. The
+restored-fixture tests are pending CI qualification.
+
 ## Actual-player playback compatibility
 
 The following Windows x64 player checks were performed manually with the installed codec components. These are operator-reported real-machine results, not automated CI coverage:

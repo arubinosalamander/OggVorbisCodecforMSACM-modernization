@@ -21,6 +21,10 @@ Decode a legacy Vorbis WAVE file to PCM WAVE. The mode is detected from the inpu
 
 ```bat
 vorbis.exe -d -i encoded.wav -o decoded.wav
+
+# Experimental Mode 3/3+ profile sidecar round trip
+vorbis.exe -e -i input.wav -o mode3.wav -m 3 -q 5 --profile-out mode3.ovp
+vorbis.exe -d -i mode3.wav -o mode3-decoded.wav --profile-in mode3.ovp
 ```
 
 Arguments:
@@ -33,6 +37,8 @@ Arguments:
 | `-o`, `--output` | Output WAVE path |
 | `-m`, `--mode` | Encoding mode; required for encode |
 | `-q`, `--quality` | Quality index 0–10; default 5 |
+| `--profile-out` | Export the selected Mode 3/3+ complete header bundle to a sidecar file (encode only) |
+| `--profile-in` | Decode Mode 3/3+ using a supplied complete header-bundle sidecar, bypassing the fixed table (decode only) |
 | `-h`, `--help` | Show help |
 
 Mode mapping:
@@ -97,12 +103,7 @@ This is a useful end-to-end interoperability result for the tested file and conf
 
 ### Experimental external Mode 3 profile sidecar
 
-An approved design (not yet implemented) allows the CLI to export the exact complete three-header Vorbis Ogg-page bundle
-selected by the encoder and later decode with that bundle supplied from a
-sidecar file, bypassing the fixed table only when
-explicitly requested. The default RC3 fixed-table behavior is unchanged.
-This experiment is for file encode/decode only; the MFT and DirectShow paths
-remain unchanged. See
+The CLI now exposes `--profile-out` and `--profile-in` for explicit Mode 3/3+ file workflows. The encoder exports its exact complete three-header Ogg-page bundle; the decoder loads that bundle and bypasses fixed-table lookup. The default RC3 fixed-table behavior is unchanged. The sidecar is limited to 1 MiB, must contain exactly the three Vorbis headers, and is required for decoding in this mode. This experiment is file-I/O only; MFT and DirectShow remain unchanged. See
 [`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md)
-for packet format, rejection rules, known mismatch-detection limits, and the
-verification matrix. The CLI options and implementation do not exist yet.
+for the sidecar format, rejection rules, known mismatch-detection limits, and the
+verification matrix. The current CI matrix exercises export/import parity and malformed-profile rejection.

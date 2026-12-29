@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "libavutil/channel_layout.h"
@@ -14,6 +15,10 @@
 #include "libavutil/frame.h"
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"
+#include "libavutil/file_open.h"
+#include "libavutil/wchar_filename.h"
+#include "libavutil/opt.h"
+#include "libavutil/avstring.h"
 #include "libavutil/samplefmt.h"
 #include "libavcodec/avcodec.h"
 #include "libavcodec/codec_internal.h"
@@ -29,6 +34,7 @@ typedef struct OVCMEncoderContext {
     int64_t submitted_samples;
     int64_t emitted_granule;
     int drained;
+    char *profile_out;
 } OVCMEncoderContext;
 
 static int ovcm_encoder_tag_valid(uint32_t tag)
@@ -40,6 +46,66 @@ static int ovcm_encoder_tag_valid(uint32_t tag)
     default:
         return 0;
     }
+}
+
+static int ovcm_replace_profile_file(const char *temporary,
+                                      const char *destination)
+{
+#ifdef _WIN32
+    wchar_t *temporary_w = NULL;
+    wchar_t *destination_w = NULL;
+    int ret = 0;
+
+    if (utf8towchar(temporary, &temporary_w) < 0 ||
+        utf8towchar(destination, &destination_w) < 0) {
+        ret = AVERROR(errno ? errno : EINVAL);
+        goto end;
+    }
+    if (!MoveFileExW(temporary_w, destination_w,
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        ret = AVERROR(EIO);
+end:
+    av_free(temporary_w);
+    av_free(destination_w);
+    return ret;
+#else
+    return rename(temporary, destination) < 0
+        ? AVERROR(errno ? errno : EIO) : 0;
+#endif
+}
+
+static int ovcm_write_profile_file(AVCodecContext *avctx,
+                                    const char *path,
+                                    const uint8_t *data, size_t size)
+{
+    char *temporary;
+    FILE *file;
+    int ret = 0;
+
+    if (!path || !path[0] || !data || !size || size > 1024 * 1024)
+        return AVERROR(EINVAL);
+    temporary = av_asprintf("%s.tmp", path);
+    if (!temporary)
+        return AVERROR(ENOMEM);
+    file = avpriv_fopen_utf8(temporary, "wb");
+    if (!file) {
+        ret = AVERROR(errno ? errno : EIO);
+        goto end;
+    }
+    if (fwrite(data, 1, size, file) != size || fflush(file) != 0)
+        ret = AVERROR(EIO);
+    if (fclose(file) != 0 && ret >= 0)
+        ret = AVERROR(EIO);
+    if (ret >= 0)
+        ret = ovcm_replace_profile_file(temporary, path);
+    if (ret < 0)
+        remove(temporary);
+end:
+    if (ret < 0)
+        av_log(avctx, AV_LOG_ERROR,
+               "Could not write external Mode 3 profile '%s'\n", path);
+    av_free(temporary);
+    return ret;
 }
 
 static av_cold int ovcm_encode_init(AVCodecContext *avctx)
@@ -75,6 +141,30 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
         av_log(avctx, AV_LOG_ERROR, "OVCM-M encoder initialization failed: %s\n",
                ovcm_bridge_last_error());
         return AVERROR(EINVAL);
+    }
+
+    if (s->profile_out) {
+        uint8_t *profile = NULL;
+        size_t profile_size = 0;
+        if (s->tag != 0x6751 && s->tag != 0x6771) {
+            ovcm_encoder_destroy(s->encoder);
+            s->encoder = NULL;
+            ovcm_bridge_free(extra);
+            av_log(avctx, AV_LOG_ERROR,
+                   "External profile export is supported only for Mode 3/3+\n");
+            return AVERROR(EINVAL);
+        }
+        ret = ovcm_encoder_get_profile(s->encoder, &profile, &profile_size);
+        if (ret >= 0)
+            ret = ovcm_write_profile_file(avctx, s->profile_out,
+                profile, profile_size);
+        ovcm_bridge_free(profile);
+        if (ret < 0) {
+            ovcm_encoder_destroy(s->encoder);
+            s->encoder = NULL;
+            ovcm_bridge_free(extra);
+            return ret;
+        }
     }
 
     av_freep(&avctx->extradata);
@@ -247,12 +337,28 @@ static av_cold int ovcm_encode_close(AVCodecContext *avctx)
     return 0;
 }
 
+#define OFFSET(x) offsetof(OVCMEncoderContext, x)
+#define FLAGS AV_OPT_FLAG_AUDIO_PARAM | AV_OPT_FLAG_ENCODING_PARAM
+static const AVOption ovcm_encoder_options[] = {
+    { "profile_out", "write the selected Mode 3 profile sidecar",
+      OFFSET(profile_out), AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
+    { NULL },
+};
+
+static const AVClass ovcm_encoder_class = {
+    .class_name = "ovcm encoder",
+    .item_name  = av_default_item_name,
+    .option     = ovcm_encoder_options,
+    .version    = LIBAVUTIL_VERSION_INT,
+};
+
 const FFCodec ff_ovcm_encoder = {
     .p.name         = "ovcm",
     CODEC_LONG_NAME("OVCM-M legacy Vorbis ACM-WAVE"),
     .p.type         = AVMEDIA_TYPE_AUDIO,
     .p.id           = AV_CODEC_ID_OVCM,
     .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME,
+    .p.priv_class    = &ovcm_encoder_class,
     .priv_data_size = sizeof(OVCMEncoderContext),
     .init           = ovcm_encode_init,
     FF_CODEC_ENCODE_CB(ovcm_encode_frame),

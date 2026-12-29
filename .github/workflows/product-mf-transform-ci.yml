@@ -53,6 +53,32 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "CLI canonical WAVE decode failed for $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $fixtureOutput
           }
+          # Mode 3/3+ external profile sidecars must reproduce the default
+          # fixed-table decode byte-for-byte, while malformed inputs fail.
+          foreach ($item in @(@{ Tag = '6751'; Mode = '3' }, @{ Tag = '6771'; Mode = '3p' })) {
+            $encoded = "cli-external-$($item.Tag).wav"
+            $profile = "cli-external-$($item.Tag).ovp"
+            $defaultDecoded = "cli-external-default-$($item.Tag).wav"
+            $externalDecoded = "cli-external-decoded-$($item.Tag).wav"
+            & $exe -e -i test-data/wav/input.wav -o $encoded -m $item.Mode -q 5 --profile-out $profile
+            if ($LASTEXITCODE -ne 0) { throw "CLI external-profile export failed for $($item.Tag)" }
+            & $exe -d -i $encoded -o $defaultDecoded
+            if ($LASTEXITCODE -ne 0) { throw "CLI default decode failed for $($item.Tag)" }
+            & $exe -d -i $encoded -o $externalDecoded --profile-in $profile
+            if ($LASTEXITCODE -ne 0) { throw "CLI external-profile decode failed for $($item.Tag)" }
+            $defaultHash = (Get-FileHash $defaultDecoded -Algorithm SHA256).Hash
+            $externalHash = (Get-FileHash $externalDecoded -Algorithm SHA256).Hash
+            if ($defaultHash -ne $externalHash) { throw "External profile PCM/WAVE differs from default for $($item.Tag)" }
+
+            $badProfile = "cli-external-truncated-$($item.Tag).ovp"
+            $profileBytes = [IO.File]::ReadAllBytes($profile)
+            if ($profileBytes.Length -lt 2) { throw "Exported profile is unexpectedly short for $($item.Tag)" }
+            [IO.File]::WriteAllBytes($badProfile, $profileBytes[0..($profileBytes.Length - 2)])
+            & $exe -d -i $encoded -o "cli-external-bad-$($item.Tag).wav" --profile-in $badProfile
+            if ($LASTEXITCODE -eq 0) { throw "CLI accepted truncated external profile for $($item.Tag)" }
+          }
+          & $exe -e -i test-data/wav/input.wav -o cli-invalid-profile-mode1.wav -m 1 -q 5 --profile-out cli-invalid-profile-mode1.ovp
+          if ($LASTEXITCODE -eq 0) { throw "CLI accepted external profile export for Mode 1" }
       - name: COM registration smoke test
         shell: pwsh
         run: |

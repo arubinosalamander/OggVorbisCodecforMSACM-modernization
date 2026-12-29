@@ -30,12 +30,18 @@ class Decoder {
    // A byte-level seek may start in the middle of an Ogg page. libogg
    // returns -1 after skipping unsynchronized bytes; keep scanning until
    // the next complete capture pattern instead of aborting the stream.
-   if(result<0) continue;
+   if(result<0) {
+    require(!initial_headers_only_,"invalid Ogg page in initial headers");
+    continue;
+   }
    int serial=ogg_page_serialno(&pg);
    // The legacy pseudo-CBR padding stream uses serial -1. Ogg audio stream
    // serial numbers are otherwise arbitrary; do not assume the encoder's
    // historical value 0 when decoding files produced by other muxers.
-   if(serial==-1) continue;
+   if(serial==-1) {
+    require(!initial_headers_only_,"padding stream in initial headers");
+    continue;
+   }
    if(!stream_ok) {
 
     // Mode 1 must begin with its authoritative in-band BOS/header sequence.
@@ -50,10 +56,23 @@ class Decoder {
    }
    // Ignore other logical streams (including muxer-specific metadata or
    // padding streams) after binding to the first audio candidate.
-   if(serial!=audio_serial_) continue;
+   if(serial!=audio_serial_) {
+    require(!initial_headers_only_,"multiple logical streams in initial headers");
+    continue;
+   }
    const uint32_t page_sequence=uint32_t(pg.header[18]) |
      (uint32_t(pg.header[19])<<8) | (uint32_t(pg.header[20])<<16) |
      (uint32_t(pg.header[21])<<24);
+   if(initial_headers_only_) {
+    if(last_page_sequence_valid_) {
+     require(page_sequence==last_page_sequence_+1,
+             "nonsequential Ogg pages in initial headers");
+     require(ogg_page_bos(&pg)==0,"unexpected BOS page in initial headers");
+    } else {
+     require(ogg_page_bos(&pg)!=0,"initial Ogg header page lacks BOS");
+    }
+    require(ogg_page_eos(&pg)==0,"unexpected EOS page in initial headers");
+   }
    // AVI Splitter may replay one or more pages already consumed before
    // Stop/Run. Do not feed those pages to Vorbis synthesis a second time.
    // Keep ogg_stream_state intact so a packet continued across the resume
@@ -154,6 +173,7 @@ public:
     // Out-of-band setup is a complete three-packet contract. Do not defer
     // missing comment/setup headers until the first audio page or finish().
     require(headers==3,"incomplete Vorbis headers");
+    require(sync.fill==sync.returned,"trailing bytes in initial Vorbis headers");
     duplicate_headers_pending_=(headers==3);
     // The generated/extradata header pages use their own serial number.
     // Do not bind the decoder to it: real Ogg streams may use any serial.

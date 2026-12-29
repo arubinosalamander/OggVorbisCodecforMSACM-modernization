@@ -2,7 +2,7 @@
 
 Tags: DES, EXP, TST | Owner: `docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | Updated: 2026-12-30
 
-**Status: approved design; implementation not yet present.** This supersedes the identifier/provenance/assignment direction in [MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md](MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md) for the experimental file-I/O path. Existing fixed-table defaults are unchanged.
+**Status: approved design; core bridge and CLI implementation added on development, FFmpeg codec options added, CI qualification pending.** This supersedes the identifier/provenance/assignment direction in [MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md](MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md) for the experimental file-I/O path. Existing fixed-table defaults are unchanged.
 
 ## Goal and boundary
 
@@ -84,7 +84,7 @@ Do not claim perfect detection of every wrong-but-well-formed same-format profil
 Only CLI and FFmpeg file workflows are in scope.
 
 - CLI: explicit encode-side profile-output path and decode-side profile-input path. Exact option spelling is an implementation decision.
-- FFmpeg: equivalent encoder/decoder private options for file workflows.
+- FFmpeg: `profile_out=FILE` is the encoder private option; `profile_in=FILE` is the decoder private option. Select the `ovcm` codec explicitly when passing these options.
 - Reject these options for Mode 1/1+/2/2+ rather than silently ignoring them.
 - Do not allow simultaneous external-profile and future table-override options.
 - DirectShow and MFT APIs remain unchanged; no external file I/O is added there.
@@ -105,11 +105,11 @@ Write sidecars through a temporary file followed by atomic replace/rename where 
 
 ## Implementation order
 
-1. Expose/export existing `Encoder::headers` without changing its current Ogg header output.
-2. Add a bounded external header-bundle loader and pass validated bytes to the existing Decoder initialization.
-3. Add validation/rejection tests, including the same-format wrong-profile limitation test.
-4. Wire CLI options.
-5. Wire FFmpeg private options and file workflow tests.
-6. Update user-facing component docs after interfaces and behavior are implemented and tested.
+1. **Implemented in development:** expose/export existing `Encoder::headers` without changing its current Ogg header output.
+2. **Implemented in development:** bounded external header-bundle loading and strict three-header Decoder initialization, with table lookup bypassed.
+3. **Implemented in development:** bridge parity, truncation, signature, size-limit, format-mismatch, wrong-mode, and same-format alternate-profile probes.
+4. **Implemented in development:** CLI `--profile-out` / `--profile-in` options.
+5. **Implemented in development:** FFmpeg `profile_out` / `profile_in` private options and runtime test cases.
+6. **In progress:** execute the MFT/CLI, FFmpeg Linux/Windows, and DirectShow regression workflows; resolve any failures before claiming the feature validated.
 
-Until these steps land, this is an approved design, not an available CLI or FFmpeg feature.
+Current implementation status: the shared Decoder now rejects packets beyond the three supplied initialization headers; the C bridge can export the encoder's exact header bundle and create a decoder directly from an external bundle; `vorbis.exe` exposes `--profile-out`/`--profile-in`; the FFmpeg 9.1 adapters expose `profile_out`/`profile_in`. These changes are not qualified until the MFT/CLI, FFmpeg Linux runtime, FFmpeg Windows package, and DirectShow regression workflows pass. The default fixed-table paths remain the shipping behavior.

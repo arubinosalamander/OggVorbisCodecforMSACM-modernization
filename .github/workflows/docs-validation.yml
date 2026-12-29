@@ -8,7 +8,7 @@ on:
       - '.github/scripts/check_docs.py'
       - '.github/workflows/docs-validation.yml'
   push:
-    branches: [master]
+    branches: [master, development]
     paths:
       - '**/*.md'
       - '.markdownlint-cli2.jsonc'

@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,8 @@
 #include "libavutil/frame.h"
 #include "libavutil/intreadwrite.h"
 #include "libavutil/mem.h"
+#include "libavutil/file_open.h"
+#include "libavutil/opt.h"
 #include "libavutil/mathematics.h"
 #include "libavutil/samplefmt.h"
 #include "libavcodec/avcodec.h"
@@ -29,6 +32,9 @@ typedef struct OVCMDecoderContext {
     ovcm_decoder *decoder;
     uint32_t tag;
     uint32_t average_bytes_per_second;
+    char *profile_in;
+    uint8_t *profile_data;
+    size_t profile_size;
 } OVCMDecoderContext;
 
 static int ovcm_valid_tag(uint32_t tag)
@@ -40,6 +46,69 @@ static int ovcm_valid_tag(uint32_t tag)
     default:
         return 0;
     }
+}
+
+static int ovcm_load_profile_file(AVCodecContext *avctx,
+                                  OVCMDecoderContext *s)
+{
+    FILE *file;
+    long size;
+
+    if (!s->profile_in || !s->profile_in[0])
+        return AVERROR(EINVAL);
+    file = avpriv_fopen_utf8(s->profile_in, "rb");
+    if (!file) {
+        av_log(avctx, AV_LOG_ERROR, "Cannot open external Mode 3 profile '%s'\n",
+               s->profile_in);
+        return AVERROR(errno ? errno : EIO);
+    }
+    if (fseek(file, 0, SEEK_END) != 0 || (size = ftell(file)) <= 0 ||
+        size > 1024 * 1024 || fseek(file, 0, SEEK_SET) != 0) {
+        fclose(file);
+        av_log(avctx, AV_LOG_ERROR,
+               "External Mode 3 profile must be 1..1048576 bytes\n");
+        return AVERROR_INVALIDDATA;
+    }
+    s->profile_data = av_malloc((size_t)size);
+    if (!s->profile_data) {
+        fclose(file);
+        return AVERROR(ENOMEM);
+    }
+    if (fread(s->profile_data, 1, (size_t)size, file) != (size_t)size) {
+        fclose(file);
+        av_freep(&s->profile_data);
+        return AVERROR(EIO);
+    }
+    if (fclose(file) != 0) {
+        av_freep(&s->profile_data);
+        return AVERROR(EIO);
+    }
+    s->profile_size = (size_t)size;
+    return 0;
+}
+
+static int ovcm_create_decoder(AVCodecContext *avctx,
+                               OVCMDecoderContext *s)
+{
+    if (s->profile_in) {
+        if (s->tag != 0x6751 && s->tag != 0x6771) {
+            av_log(avctx, AV_LOG_ERROR,
+                   "External profiles are supported only for Mode 3/3+\n");
+            return AVERROR(EINVAL);
+        }
+        if (!s->profile_data) {
+            int ret = ovcm_load_profile_file(avctx, s);
+            if (ret < 0)
+                return ret;
+        }
+        return ovcm_decoder_create_with_profile(s->tag, avctx->sample_rate,
+            avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+            avctx->extradata, avctx->extradata_size, s->profile_data,
+            s->profile_size, &s->decoder);
+    }
+    return ovcm_decoder_create(s->tag, avctx->sample_rate,
+        avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+        avctx->extradata, avctx->extradata_size, &s->decoder);
 }
 
 static av_cold int ovcm_decode_init(AVCodecContext *avctx)
@@ -64,9 +133,7 @@ static av_cold int ovcm_decode_init(AVCodecContext *avctx)
 
     s->average_bytes_per_second = avctx->bit_rate > 0 ?
         (uint32_t)(avctx->bit_rate / 8) : 0;
-    ret = ovcm_decoder_create(s->tag, avctx->sample_rate,
-        avctx->ch_layout.nb_channels, s->average_bytes_per_second,
-        avctx->extradata, avctx->extradata_size, &s->decoder);
+    ret = ovcm_create_decoder(avctx, s);
     if (ret < 0) {
         av_log(avctx, AV_LOG_ERROR, "OVCM-M decoder initialization failed: %s\n",
                ovcm_bridge_last_error());
@@ -114,9 +181,7 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             if (entry && !strcmp(entry->value, "0")) {
                 ovcm_decoder_destroy(s->decoder);
                 s->decoder = NULL;
-                ret = ovcm_decoder_create(s->tag, avctx->sample_rate,
-                    avctx->ch_layout.nb_channels, s->average_bytes_per_second,
-                    avctx->extradata, avctx->extradata_size, &s->decoder);
+                ret = ovcm_create_decoder(avctx, s);
                 if (ret < 0) {
                     av_dict_free(&dict);
                     av_log(avctx, AV_LOG_ERROR,
@@ -209,6 +274,8 @@ static av_cold int ovcm_decode_close(AVCodecContext *avctx)
     OVCMDecoderContext *s = avctx->priv_data;
     ovcm_decoder_destroy(s->decoder);
     s->decoder = NULL;
+    av_freep(&s->profile_data);
+    s->profile_size = 0;
     return 0;
 }
 
@@ -219,6 +286,21 @@ static av_cold void ovcm_decode_flush(AVCodecContext *avctx)
         av_log(avctx, AV_LOG_WARNING, "OVCM-M decoder reset failed: %s\n",
                ovcm_bridge_last_error());
 }
+
+#define OFFSET(x) offsetof(OVCMDecoderContext, x)
+#define FLAGS AV_OPT_FLAG_AUDIO_PARAM | AV_OPT_FLAG_DECODING_PARAM
+static const AVOption ovcm_decoder_options[] = {
+    { "profile_in", "external Mode 3 profile sidecar file",
+      OFFSET(profile_in), AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
+    { NULL },
+};
+
+static const AVClass ovcm_decoder_class = {
+    .class_name = "ovcm decoder",
+    .item_name  = av_default_item_name,
+    .option     = ovcm_decoder_options,
+    .version    = LIBAVUTIL_VERSION_INT,
+};
 
 const FFCodec ff_ovcm_decoder = {
     .p.name          = "ovcm",
@@ -231,6 +313,7 @@ const FFCodec ff_ovcm_decoder = {
     FF_CODEC_DECODE_CB(ovcm_decode_frame),
     .flush           = ovcm_decode_flush,
     .p.capabilities  = AV_CODEC_CAP_CHANNEL_CONF,
+    .p.priv_class     = &ovcm_decoder_class,
     .caps_internal   = FF_CODEC_CAP_INIT_CLEANUP,
     CODEC_SAMPLEFMTS(AV_SAMPLE_FMT_S16),
 };

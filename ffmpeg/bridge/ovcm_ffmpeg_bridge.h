@@ -27,6 +27,10 @@ typedef struct ovcm_encoder ovcm_encoder;
 OVCM_BRIDGE_API const char *ovcm_bridge_last_error(void);
 OVCM_BRIDGE_API void ovcm_bridge_free(void *memory);
 
+/* Pass a non-empty external header bundle only for Mode 3/3+. The bridge
+ * bypasses profile-table lookup and validates the supplied three-header
+ * Ogg-page bundle before creating the decoder. The maximum size is 1 MiB.
+ */
 OVCM_BRIDGE_API int ovcm_decoder_create_with_profile(
     uint32_t format_tag, unsigned sample_rate, unsigned channels,
     uint32_t average_bytes_per_second,
@@ -50,6 +54,7 @@ OVCM_BRIDGE_API int ovcm_encoder_create(
     uint32_t average_bytes_per_second,
     ovcm_encoder **encoder,
     uint8_t **format_extra, size_t *format_extra_size);
+/* Copy the exact complete header bundle used by a Mode 3/3+ encoder. */
 OVCM_BRIDGE_API int ovcm_encoder_get_profile(
     ovcm_encoder *encoder, uint8_t **profile, size_t *profile_size);
 OVCM_BRIDGE_API int ovcm_encoder_push(

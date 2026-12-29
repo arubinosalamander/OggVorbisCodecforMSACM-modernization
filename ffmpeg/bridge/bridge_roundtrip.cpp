@@ -520,6 +520,100 @@ void test_mode(const Mode& mode) {
                 mode.tag);
             std::exit(1);
         }
+
+        std::vector<uint8_t> bad_signature = external_profile;
+        bad_signature[0] = 'X';
+        const int signature_status = ovcm_decoder_create_with_profile(
+            mode.tag, rate, channels, average, format_extra.data(),
+            format_extra.size(), bad_signature.data(), bad_signature.size(),
+            &invalid_profile_decoder);
+        if (signature_status == 0) {
+            ovcm_decoder_destroy(invalid_profile_decoder);
+            std::fprintf(stderr, "mode %04x: accepted invalid external Ogg signature\n",
+                mode.tag);
+            std::exit(1);
+        }
+        std::vector<uint8_t> oversized_profile(1024 * 1024 + 1, 0);
+        const int oversized_status = ovcm_decoder_create_with_profile(
+            mode.tag, rate, channels, average, format_extra.data(),
+            format_extra.size(), oversized_profile.data(), oversized_profile.size(),
+            &invalid_profile_decoder);
+        if (oversized_status == 0) {
+            ovcm_decoder_destroy(invalid_profile_decoder);
+            std::fprintf(stderr, "mode %04x: accepted oversized external profile\n",
+                mode.tag);
+            std::exit(1);
+        }
+        const int wrong_mode_status = ovcm_decoder_create_with_profile(
+            0x674f, rate, channels, average, format_extra.data(),
+            format_extra.size(), external_profile.data(), external_profile.size(),
+            &invalid_profile_decoder);
+        if (wrong_mode_status == 0) {
+            ovcm_decoder_destroy(invalid_profile_decoder);
+            std::fprintf(stderr, "mode %04x: accepted external profile for Mode 1\n",
+                mode.tag);
+            std::exit(1);
+        }
+        // A second valid profile with the same rate/channels is a deliberate
+        // wrong-profile probe. Mode 3 has no in-band setup fingerprint, so
+        // initialization may accept it; record the actual decoder behavior.
+        const unsigned alternate_quality = quality == 5 ? 10 : 0;
+        const uint32_t alternate_average =
+            bytes_per_sec[row(rate, channels)][alternate_quality];
+        ovcm_encoder *alternate_encoder = nullptr;
+        uint8_t *alternate_extra = nullptr;
+        size_t alternate_extra_size = 0;
+        check(ovcm_encoder_create(mode.tag, rate, channels, alternate_average,
+            &alternate_encoder, &alternate_extra, &alternate_extra_size),
+            "alternate-profile encoder create");
+        uint8_t *alternate_data = nullptr;
+        size_t alternate_size = 0;
+        check(ovcm_encoder_get_profile(alternate_encoder,
+            &alternate_data, &alternate_size), "alternate-profile export");
+        std::vector<uint8_t> alternate_profile;
+        append(alternate_profile, alternate_data, alternate_size);
+        ovcm_bridge_free(alternate_extra);
+        ovcm_encoder_destroy(alternate_encoder);
+        if (alternate_profile == external_profile) {
+            std::fprintf(stderr,
+                "mode %04x: alternate quality unexpectedly produced identical profile bytes\n",
+                mode.tag);
+            std::exit(1);
+        }
+        ovcm_decoder *wrong_profile_decoder = nullptr;
+        const int wrong_profile_status = ovcm_decoder_create_with_profile(
+            mode.tag, rate, channels, average, format_extra.data(),
+            format_extra.size(), alternate_profile.data(),
+            alternate_profile.size(), &wrong_profile_decoder);
+        if (wrong_profile_status < 0) {
+            std::printf("mode %04x: same-format alternate profile rejected at header initialization\n",
+                mode.tag);
+        } else {
+            bool wrong_profile_audio_accepted = true;
+            for (size_t offset = 0; offset < compressed.size();
+                 offset += compressed_chunk) {
+                const size_t count = std::min(compressed_chunk,
+                    compressed.size() - offset);
+                uint8_t *pcm = nullptr;
+                size_t pcm_size = 0;
+                int64_t first_sample = -1;
+                const int status = ovcm_decoder_push(wrong_profile_decoder,
+                    compressed.data() + offset, count, &pcm, &pcm_size,
+                    &first_sample);
+                ovcm_bridge_free(pcm);
+                if (status < 0) {
+                    wrong_profile_audio_accepted = false;
+                    break;
+                }
+            }
+            if (wrong_profile_audio_accepted &&
+                ovcm_decoder_finish(wrong_profile_decoder) < 0)
+                wrong_profile_audio_accepted = false;
+            std::printf("mode %04x: same-format alternate profile %s during audio decode; "
+                "the stream has no independent profile fingerprint\n",
+                mode.tag, wrong_profile_audio_accepted ? "was accepted" : "was rejected");
+            ovcm_decoder_destroy(wrong_profile_decoder);
+        }
         std::printf("mode %04x: external profile parity and rejection checks passed\n",
             mode.tag);
     }

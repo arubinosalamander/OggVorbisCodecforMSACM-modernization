@@ -202,6 +202,14 @@ jobs:
           else
             echo "PASS: malformed Mode 1 AVI 674f produced no PCM"
           fi
+          # Promote the preserved unindexed BOS pages into the AVI index
+          # and prove Mode 1 works when the demuxer actually delivers them.
+          python3 test-data/tools/restore_mode1_avi_headers.py \
+            test-data/avi/ovcm-674f.avi restored-mode1-674f.avi
+          check "restored Mode 1 AVI full decode" ffmpeg-src/ffmpeg -y -v error \
+            -i restored-mode1-674f.avi -map 0:a:0 -c:a pcm_s16le restored-mode1-674f.wav
+          check "restored Mode 1 AVI matches WAVE decode" python3 \
+            ffmpeg/tests/compare_seek.py shared-wav-decoded-674f.wav restored-mode1-674f.wav 0.0 0.001 200
           for name in 6750 6751 676f 6770 6771; do
             fixture="test-data/avi/ovcm-$name.avi"
             decoded="fixture-decoded-$name.wav"
@@ -223,6 +231,29 @@ jobs:
             python3 ffmpeg/tests/check_wave_header.py "encoded-$name.wav" "$tag"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -c:a pcm_s16le "decoded-$name.wav"
             test -s "decoded-$name.wav"
+            if [ "$name" = "6751" ] || [ "$name" = "6771" ]; then
+              ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -profile_out "profile-$name.ovp" "external-encoded-$name.wav"
+              test -s "profile-$name.ovp"
+              ffmpeg-src/ffmpeg -y -v error -i "external-encoded-$name.wav" -c:a pcm_s16le "external-default-$name.wav"
+              ffmpeg-src/ffmpeg -y -v error -c:a ovcm -profile_in "profile-$name.ovp" -i "external-encoded-$name.wav" -c:a pcm_s16le "external-import-$name.wav"
+              cmp "external-default-$name.wav" "external-import-$name.wav"
+              if [ "$name" = "6751" ]; then
+                if ffmpeg-src/ffmpeg -y -v error -profile_in "profile-$name.ovp" -i test-data/wav/ovcm-674f.wav -f null -; then
+                  echo "FAIL: FFmpeg accepted an external Mode 3 profile for Mode 1"
+                  exit 1
+                fi
+                if ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a 0x674f -b:a 450000 -profile_out "invalid-mode1.ovp" invalid-mode1-profile.wav; then
+                  echo "FAIL: FFmpeg exported an external profile for Mode 1"
+                  exit 1
+                fi
+              fi
+              python3 -c "from pathlib import Path; p=Path('profile-$name.ovp'); p.write_bytes(p.read_bytes()[:-1])"
+              if ffmpeg-src/ffmpeg -y -v error -profile_in "profile-$name.ovp" -i "external-encoded-$name.wav" -f null -; then
+                echo "FAIL: FFmpeg accepted a truncated external Mode 3 profile ($name)"
+                exit 1
+              fi
+              rm -f "profile-$name.ovp"
+            fi
             # Reuse one AVFormatContext and AVCodecContext for 9 -> 1 -> 5 -> 1 s.
             LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffmpeg-src/libavformat:$GITHUB_WORKSPACE/ffmpeg-src/libavcodec:$GITHUB_WORKSPACE/ffmpeg-src/libavutil:$GITHUB_WORKSPACE/bridge-build" \
               ffmpeg-src/seek-in-process "encoded-$name.wav"

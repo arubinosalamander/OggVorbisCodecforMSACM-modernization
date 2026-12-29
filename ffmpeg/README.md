@@ -261,20 +261,33 @@ See [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) for current workflow ti
 
 ## Experimental external Mode 3 profile sidecar
 
-An approved but **not yet implemented** experiment is specified in
+An approved experiment is specified in
 [`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md).
-It preserves the current fixed-table default (RC3 in the product bridge and
-the generated upstream table in the upstream workspace). When explicitly
+The FFmpeg bridge and codec adapters now have an explicit sidecar path while
+preserving the current fixed-table default (RC3 in the product bridge and the
+generated upstream table in the upstream workspace). When explicitly
 selected for file encoding, the encoder exports the exact complete three-header Vorbis Ogg-page
 bundle it actually used. When explicitly selected for file decoding,
 the decoder reads that bundle and bypasses profile-table lookup. The sidecar
 contains the profile itself, not a profile number or generation identifier.
 
-This is intended for FFmpeg file workflows and the CLI only; DirectShow and
-MFT behavior remain unchanged. The sidecar is mandatory for decoding in this
-mode. Malformed profiles and detectable format mismatches must fail without
+The FFmpeg codec now exposes private options for file workflows:
+
+```sh
+# Encode Mode 3 and export the selected profile
+ffmpeg -i input.wav -c:a ovcm -tag:a 0x6751 -b:a 450000 -profile_out mode3.ovp mode3.wav
+
+# Decode using that exact profile instead of the fixed table
+ffmpeg -c:a ovcm -profile_in mode3.ovp -i mode3.wav -c:a pcm_s16le decoded.wav
+```
+
+The options are valid only for Mode 3/3+. The decoder reads the sidecar once,
+bounds it to 1 MiB, and rejects malformed/incomplete headers or format
+mismatches without falling back to a table. The encoder writes through a
+temporary file and replaces the destination where the platform supports it.
+DirectShow and MFT behavior remain unchanged. The sidecar is mandatory for
+decoding in this mode. Malformed profiles and detectable format mismatches must fail without
 fallback. Because Mode 3 streams omit their header bundle, a different but
 well-formed profile with the same rate/channels cannot always be identified
 as wrong from the stream alone; the design document defines this validation
-boundary and its negative tests. No external-profile option is available in
-the current build yet.
+boundary and its negative tests. The CLI options are part of the current development implementation; their CI qualification is in progress.

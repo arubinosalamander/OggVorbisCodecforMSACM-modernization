@@ -120,6 +120,26 @@ if(BUILD_TESTING)
     COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-674f.avi" "0x674f")
   set_tests_properties(directshow_mode1_avi_input_probe
     PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
+
+  # The canonical 674f AVI retains Mode-1 BOS/header pages as unindexed JUNK.
+  # Build a separate fixture that restores those exact pages to indexed audio.
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  set(OVCM_MODE1_RESTORED_AVI "${CMAKE_CURRENT_BINARY_DIR}/mode1-restored/ovcm-674f-restored.avi")
+  add_test(NAME directshow_prepare_mode1_avi
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/tools/restore_mode1_avi_headers.py"
+      "${OVCM_TEST_DATA_DIR}/ovcm-674f.avi"
+      "${OVCM_MODE1_RESTORED_AVI}")
+  set_tests_properties(directshow_prepare_mode1_avi
+    PROPERTIES FIXTURES_SETUP OVCM_MODE1_RESTORED_AVI TIMEOUT 30)
+  add_test(NAME directshow_graph_seek_674f_restored
+    COMMAND directshow_graph_seek "${OVCM_MODE1_RESTORED_AVI}" "0x674f")
+  set_tests_properties(directshow_graph_seek_674f_restored
+    PROPERTIES FIXTURES_REQUIRED OVCM_MODE1_RESTORED_AVI TIMEOUT 120)
+  add_test(NAME directshow_graph_seek_674f_restored_asc_s
+    COMMAND directshow_graph_seek_asc_s "${OVCM_MODE1_RESTORED_AVI}" "0x674f")
+  set_tests_properties(directshow_graph_seek_674f_restored_asc_s
+    PROPERTIES FIXTURES_REQUIRED OVCM_MODE1_RESTORED_AVI TIMEOUT 120)
   foreach(tag 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_av_sync_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}" --av-sync)
