@@ -4,6 +4,14 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches: [development]
+    paths:
+      - 'mf-transform/**'
+      - 'test-data/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - '.github/workflows/mf-transform.yml'
   workflow_dispatch:
 
 permissions:
