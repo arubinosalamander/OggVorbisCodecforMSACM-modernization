@@ -1,4 +1,4 @@
-# Legacy Vorbis Media Foundation Transform and CLI
+# Upstream-backed Vorbis Media Foundation Transform and CLI
 
 Windows 10/11 x64. The binary DLLs require the Microsoft Visual C++ 2015–2022 Redistributable (x64). This project builds a synchronous Media Foundation Transform (MFT) DLL and a command-line encoder/decoder for the six legacy WAVE modes used by vorbis.acm. The original ACM source is unchanged.
 
@@ -58,15 +58,17 @@ The MFT/CLI package is installed independently of the DirectShow filter and FFmp
 
 GitHub Actions builds and tests this component as part of the coordinated three-package release pipeline. The independent release asset `vorbis-mf-transform-x64.zip` contains the DLL, both CLI executable names, `install.ps1`, `uninstall.ps1`, this README, `NOTICE.txt`, `MANIFEST.json`, and the project/libogg/libvorbis license texts. It is separate from `vorbis-directshow-x64.zip` and `vorbis-ffmpeg-x64.zip`; all three are built from the same release-tag commit. The MFT DLL requires the Microsoft Visual C++ 2015–2022 Redistributable (x64), which is not bundled. The release asset is a binary package; source remains in the tagged repository tree.
 
-### Build from bundled RC3 source trees
+### Build against the isolated current upstream sources
 
-Install Visual Studio 2022 C++ tools, Windows SDK and CMake 3.20+.
+Install Visual Studio 2022 C++ tools, Windows SDK and CMake 3.20+. From the repository root:
 
 ```powershell
-cmake -S mf-transform -B build-mf -A x64 -DOGG_SOURCE_DIR=src/libogg -DVORBIS_SOURCE_DIR=src/libvorbis
-cmake --build build-mf --config Release
-ctest --test-dir build-mf -C Release --output-on-failure
+cmake -S upstream -B build-upstream -A x64 -DBUILD_TESTING=ON
+cmake --build build-upstream --config Release
+ctest --test-dir build-upstream -C Release --output-on-failure
 ```
+
+This builds the vendored `upstream/libogg` and `upstream/libvorbis` targets first, then links this adapter and its regression tests against them. The RC3 production projects and dependencies outside `upstream/` are not modified.
 
 To register the MFT, open 64-bit PowerShell as Administrator and run `./install.ps1` from the extracted binary package, or `./mf-transform/install.ps1` from the source checkout. To unregister, run the corresponding `uninstall.ps1`. Both scripts automatically use the DLL beside the script when packaged, otherwise they use `build-mf/Release/vorbis_mf.dll`; you can also pass an explicit DLL path as the first argument. They check for 64-bit Windows, 64-bit PowerShell and elevation, invoke the x64 System32 `regsvr32.exe`, and report failures. Manual alternatives are `regsvr32 build-mf/Release/vorbis_mf.dll` and `regsvr32 /u build-mf/Release/vorbis_mf.dll`. The COM host smoke test exercises type negotiation, input, output and drain without installing the DLL.
 
