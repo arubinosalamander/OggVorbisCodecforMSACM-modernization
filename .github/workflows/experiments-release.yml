@@ -247,7 +247,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure MFT/CLI
         shell: pwsh
-        run: cmake -S mf-transform -B build-mf -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis"
+        run: cmake -S experiments/mf-transform -B build-mf -A x64 "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis"
       - name: Build MFT/CLI
         run: cmake --build build-mf --config Release
       - name: Test MFT/CLI
@@ -337,7 +337,7 @@ jobs:
             git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
             git -C external/Windows-classic-samples config core.longpaths true
             git -C external/Windows-classic-samples sparse-checkout init --cone
-            git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/experiments/directshow/baseclasses
+            git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
           }
           git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
       - name: Configure MSVC developer environment for Ninja
@@ -351,8 +351,8 @@ jobs:
       - name: Configure DirectShow
         shell: pwsh
         run: |
-          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/experiments/directshow/baseclasses"
-          cmake -S directshow -B build-dshow -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+          cmake -S experiments/directshow -B build-dshow -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
       - name: Build DirectShow
         run: cmake --build build-dshow --config Release
       - name: Report MSVC compiler cache statistics
@@ -491,8 +491,8 @@ jobs:
       - name: Build and test OVCM bridge
         run: |
           cmake -S experiments/ffmpeg/bridge -B bridge-build -G Ninja \
-            -DOGG_SOURCE_DIR="$(cygpath -m "$PWD/src/libogg")" \
-            -DVORBIS_SOURCE_DIR="$(cygpath -m "$PWD/src/libvorbis")" \
+            -DOGG_SOURCE_DIR="$(cygpath -m "$PWD/experiments/src/libogg")" \
+            -DVORBIS_SOURCE_DIR="$(cygpath -m "$PWD/experiments/src/libvorbis")" \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
           cmake --build bridge-build --parallel 2
@@ -780,8 +780,8 @@ jobs:
       - name: Build and test OVCM bridge
         run: |
           cmake -S experiments/ffmpeg/bridge -B bridge-build \
-            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/src/libogg" \
-            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/src/libvorbis" \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/experiments/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/experiments/src/libvorbis" \
             -DBUILD_TESTING=ON
           cmake --build bridge-build --parallel 2
           ctest --test-dir bridge-build --output-on-failure
