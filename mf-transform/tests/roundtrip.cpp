@@ -89,6 +89,25 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
  require(movi_end<=riff_end,"AVI movi LIST exceeds RIFF boundary");
  collect_movi_audio(b,movi+12,movi_end,audio_id,audio);
  require(!audio.empty(),"AVI audio chunks not found");
+ const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown OVCM AVI tag");
+ // The 674f corpus AVI starts at Ogg page sequence 2 and omits the three
+ // in-band Mode 1 headers. The legacy ACM decoder cannot decode that stream:
+ // Mode 1 setup must come from the original BOS pages, never synthesized.
+ if(mode->number==1) {
+  const auto& first=audio.front();
+  require(first.size>=28 && std::memcmp(b.data()+first.offset,"OggS",4)==0,
+          "Mode 1 AVI does not begin with an Ogg page");
+  if((b[first.offset+5]&0x02)==0) {
+   require(tag==0x674f,"Mode 1+ AVI fixture unexpectedly lacks BOS headers");
+   Decoder invalid_mode1(rate,channels,{});
+   bool rejected=false;
+   try { (void)invalid_mode1.push(b.data()+first.offset,first.size); }
+   catch(const std::exception&) { rejected=true; }
+   require(rejected,"Mode 1 accepted AVI input without its original BOS headers");
+   std::printf("AVI fixture 674f: rejected missing in-band BOS headers per legacy contract\\n");
+   return;
+  }
+ }
  const bool mode2_extra = tag==0x6750 || tag==0x6770;
  const bool extra_valid = mode2_extra
      ? cb_size>8 && extra.size()>=12 && std::equal(extra.begin()+8,extra.begin()+12,"OggS")
