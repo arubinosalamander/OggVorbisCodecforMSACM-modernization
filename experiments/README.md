@@ -69,3 +69,5 @@ The full FFmpeg integration applies the OVCM patch set to the pinned FFmpeg 9.1 
 ## Scope boundary
 
 This is a non-release experiment. Do not install or register the historical ACM driver, modify `legacy/vorbis.acm`, change the root product directories, or alter the shared test corpus. A passing codec-level test does not by itself establish DirectShow graph, MFT host, or FFmpeg package compatibility; run the component-specific tests as well.
+
+The isolated Windows x64 build and full CTest suite run from `.github/workflows/experiments-mode3.yml` on changes under `experiments/` or `test-data/`. This workflow builds only the experiment tree and uses the preserved RC3 sources under `experiments/src/`.
