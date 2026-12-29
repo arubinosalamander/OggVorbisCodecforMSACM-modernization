@@ -71,12 +71,16 @@ int main() {
                 "fixed-header and generated-header PCM lengths differ");
         require(fixed_pcm == generated_pcm,
                 "fixed-header and generated-header PCM samples differ");
+        require(fixed_headers == generated_headers,
+                "fixed and generated Mode 3+ setup headers are not byte-identical");
+        require(std::any_of(fixed_pcm.begin(), fixed_pcm.end(),
+                            [](uint8_t value) { return value != 0; }),
+                "Mode 3+ decode produced only zero PCM");
 
-        const bool headers_equal = fixed_headers == generated_headers;
         std::cout << "Mode 3+ table ON/OFF: fixed_header_bytes="
                   << fixed_headers.size()
                   << " generated_header_bytes=" << generated_headers.size()
-                  << " headers_byte_identical=" << (headers_equal ? "yes" : "no")
+                  << " headers_byte_identical=yes"
                   << " decoded_pcm_bytes=" << fixed_pcm.size()
                   << " pcm_identical=yes\n";
         return 0;

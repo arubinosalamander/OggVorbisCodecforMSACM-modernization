@@ -1,0 +1,69 @@
+# Isolated Vorbis ACM-compatibility experiment
+
+This directory is an isolated working copy of the product components. All implementation changes for this experiment belong under `experiments/`; the production directories at the repository root remain unchanged.
+
+## Component layout
+
+- `src/`: RC3 libogg/libvorbis dependencies and preserved ACM reference sources.
+- `mf-transform/`: Media Foundation Transform and CLI encoder/decoder.
+- `directshow/`: DirectShow decoder filter.
+- `ffmpeg/`: FFmpeg 9.1 integration and the shared codec bridge.
+- `legacy/`: preserved original distribution material; it is not the active implementation.
+
+The product components use the RC3 codec sources under `experiments/src/libogg` and `experiments/src/libvorbis`. The original ACM implementation under `experiments/src/vorbisacm` is reference material, not a driver to install or ship from this experiment.
+
+The checked-in `test-data/` corpus at the repository root is shared read-only by the experiment. Do not modify or regenerate it as part of ordinary tests.
+
+## Media Foundation Transform / CLI
+
+Run from the repository root in a Visual Studio 2022 x64 developer environment:
+
+```powershell
+cmake -S experiments/mf-transform -B build-experiments-mf -A x64 `
+  "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" `
+  "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis"
+cmake --build build-experiments-mf --config Release
+ctest --test-dir build-experiments-mf -C Release --output-on-failure
+```
+
+The CTest suite includes:
+
+- `codec_roundtrip`: encode/decode coverage across the six legacy WAVE modes, supported rates, channels and quality profiles.
+- `mode3_default_decode_6751` and `mode3_default_decode_6771`: Mode 3 decoding with fixed headers explicitly disabled, using the immutable legacy fixtures.
+- `mode3_header_table_compare`: Mode 3+ decoding with the fixed header table enabled and disabled. It requires identical generated/fixed Setup Header bytes and identical decoded PCM.
+- `ffmpeg_bridge_roundtrip`: shared codec bridge regression.
+- `mft_host`: MFT COM activation, negotiation, input, output and drain.
+- `vorbis_cli_help`: CLI startup smoke test.
+
+## DirectShow
+
+Configure with the same RC3 source paths and the pinned Microsoft DirectShow BaseClasses source:
+
+```powershell
+cmake -S experiments/directshow -B build-experiments-dshow -A x64 `
+  "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" `
+  "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" `
+  "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+cmake --build build-experiments-dshow --config Release
+```
+
+Use the existing DirectShow test preparation and registration procedure documented in `docs/project/LOCAL-TEST-COMMANDS.md`, substituting the `experiments/directshow` source path and `build-experiments-dshow` build path. Tests consume the unchanged repository-root WAV/AVI fixtures.
+
+## FFmpeg bridge
+
+The codec bridge can be built independently on Linux or Windows:
+
+```sh
+cmake -S experiments/ffmpeg/bridge -B build-experiments-bridge \
+  -DOGG_SOURCE_DIR="$PWD/experiments/src/libogg" \
+  -DVORBIS_SOURCE_DIR="$PWD/experiments/src/libvorbis" \
+  -DBUILD_TESTING=ON
+cmake --build build-experiments-bridge --parallel
+ctest --test-dir build-experiments-bridge --output-on-failure
+```
+
+The full FFmpeg integration applies the OVCM patch set to the pinned FFmpeg 9.1 source checkout. That external FFmpeg checkout is a build dependency; it is not the repository-level Vorbis `upstream/` tree and is not copied into `experiments/`.
+
+## Scope boundary
+
+This is a non-release experiment. Do not install or register the historical ACM driver, modify `legacy/vorbis.acm`, change the root product directories, or alter the shared test corpus. A passing codec-level test does not by itself establish DirectShow graph, MFT host, or FFmpeg package compatibility; run the component-specific tests as well.
