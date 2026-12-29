@@ -31,7 +31,7 @@ ctest --test-dir build-experiments-mf -C Release --output-on-failure
 The CTest suite includes:
 
 - `codec_roundtrip`: encode/decode coverage across the six legacy WAVE modes, supported rates, channels and quality profiles.
-- `mode3_default_decode_6751` and `mode3_default_decode_6771`: Mode 3 decoding with fixed headers explicitly disabled, using the immutable legacy fixtures.
+- `mode3_decode_6751_fixed`, `mode3_decode_6751_generated`, `mode3_decode_6771_fixed` and `mode3_decode_6771_generated`: both header paths decode the original Mode 3/3+ fixtures and are checked against the canonical PCM.
 - `mode3_header_table_compare`: Mode 3 and Mode 3+ table ON/OFF comparisons across all 176 profiles. It requires identical generated/fixed Setup Header bytes, then decodes the same synthetic Mode 3+ stream through both paths and compares PCM.
 - `ffmpeg_bridge_roundtrip`: shared codec bridge regression.
 - `mft_host`: MFT COM activation, negotiation, input, output and drain.
