@@ -15,6 +15,19 @@ ARRAY_RE = re.compile(
 WORD_RE = re.compile(r"0x([0-9a-fA-F]{4})")
 
 
+def ogg_crc(data: bytes | bytearray) -> int:
+    """Calculate the Ogg MSB-first CRC (polynomial 0x04C11DB7)."""
+    crc = 0
+    for value in data:
+        crc ^= value << 24
+        for _ in range(8):
+            if crc & 0x80000000:
+                crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF
+            else:
+                crc = (crc << 1) & 0xFFFFFFFF
+    return crc
+
+
 def extract_ogg_pages(words: list[int], label: str) -> bytes:
     if len(words) < 13:
         raise ValueError(f"{label}: truncated WAVEFORMATEX record")
@@ -50,6 +63,13 @@ def extract_ogg_pages(words: list[int], label: str) -> bytes:
         page_end = segment_end + body_size
         if page_end > len(raw):
             raise ValueError(f"{label}: truncated Ogg page body")
+
+        page = bytearray(raw[offset:page_end])
+        stored_crc = int.from_bytes(page[22:26], "little")
+        page[22:26] = b"\\x00\\x00\\x00\\x00"
+        if ogg_crc(page) != stored_crc:
+            raise ValueError(f"{label}: invalid Ogg page CRC at {offset}")
+
         offset = page_end
         page_count += 1
 
