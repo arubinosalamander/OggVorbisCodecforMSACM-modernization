@@ -1,0 +1,79 @@
+# Legacy Vorbis ACM codec and WAVE format behavior
+
+Tags: DES, STS, SCP, EXP | Owner: `docs/development/LEGACY-ACM-CODEC-FORMAT.md` | Updated: 2026-12-29
+
+This document records the behavior found in the preserved RC3-era implementation under `src/vorbisacm/`. It is a compatibility and design reference, not a proposal to restore the original ACM driver as a product. The source and `legacy/vorbis.acm` remain historical/reference material.
+
+## Encoder profile selection
+
+The legacy driver exposes 88 standard profiles:
+
+- Sample rates: 48,000, 44,100, 22,050, and 11,025 Hz.
+- Channel counts: mono and stereo.
+- Quality values: 0.0 through 1.0 in 0.1 increments.
+- The source profile table also fixes the nominal `nAvgBytesPerSec` value for each sample-rate/channel/quality combination.
+
+`oggFormatToIndex()` selects a profile using the WAVE format tuple, including sample rate, channel count, bit depth, and `nAvgBytesPerSec`. The selected profile's quality value is passed to `vorbis_encode_init_vbr()`.
+
+The normal encoder path is therefore VBR. `nAvgBytesPerSec` is not an ABR target: the old ABR initialization path is disabled in the source. The value is still semantically important because it selects the profile and, for Mode 3, the decoder setup reconstruction.
+
+The encoder initializes the Vorbis identification, comment, and setup headers. The comment includes `ENCODER=vorbis.acm`. Audio is written to one Ogg logical stream. The pseudo-CBR (“plus”) modes use a second logical stream for padding; padding pages are not audio and must not be submitted to Vorbis synthesis.
+
+## Header storage by mode
+
+| Mode | WAVE tags | Header source | Header behavior |
+|---|---|---|---|
+| Mode 1 | `0x674f`, `0x676f` | In-band Ogg stream | The three Vorbis headers are emitted at the beginning of the compressed stream. |
+| Mode 2 | `0x6750`, `0x6770` | `WAVEFORMATEX` extra data | Header pages are removed from the compressed payload; the format metadata carries the header data. |
+| Mode 3 | `0x6751`, `0x6771` | Reconstructed from the legacy profile | Header pages are removed from the payload; the decoder selects the profile and recreates the corresponding setup/header data. |
+
+The “plus” forms add pseudo-CBR padding; they do not change the audio encoder into ABR/CBR.
+
+## Mode 3 header reconstruction and the fixed dump
+
+During decode, `PrepareHeader()` follows the mode-specific path:
+
+1. Mode 1 reads the headers from the compressed stream.
+2. Mode 2 reads the headers from the WAVE format's extra bytes.
+3. Mode 3 maps its tag to the corresponding Mode 2/2+ form and calls `oggFormatMakeupExtraByte()`.
+
+For Mode 3, `oggFormatToIndex()` uses the input WAVE format parameters to select the profile. In the normal original ACM project configurations, `_HAVE_DUMPEDFORMATDETAILS` is defined, so the decoder uses the pre-dumped format details in `dump.inl`. If that define is absent, the fallback creates a `COggVorbisEncode` instance with the selected profile and flushes its Ogg header pages to reconstruct the extra data.
+
+The dump is not one universal Vorbis header. It contains per-profile WAVE format details: 88 Mode 2 entries and 88 Mode 2+ entries. The investigation found 82 unique header byte sequences in each group; corresponding Mode 2 and Mode 2+ header bytes are identical. Profile selection still matters: the entries are not interchangeable.
+
+The original generator is `src/vorbisacm/dump.cpp`. It registers the local `DriverProc` with the ACM Manager, enumerates the driver's standard formats, and prints their `WAVEFORMATEX` details. It does not independently invent a generic header. The build recipe in `src/vorbisacm/dump.mak` runs `vorbis.exe > dump.inl`; `vorbis.exe` is built from the legacy source with the dumped-details define absent, exercising the generated-header fallback.
+
+For a safe regeneration check, build the x86 `vorbisexe` project, copy its executable to a temporary directory, and run it there with stdout redirected to a temporary file. Do not overwrite the checked-in `dump.inl` until the regenerated 88-profile output has been compared and reviewed.
+
+## Decode and container consequences
+
+- The compressed audio payload is an Ogg stream, not a raw sequence of independent Vorbis frames.
+- Ogg pages provide transport/framing boundaries; Vorbis packets may span pages. Page granule positions provide sample-position landmarks.
+- Mode 1's first headers are in-band. Modes 2/3 depend on WAVE metadata for setup before audio packets can be decoded.
+- Mode 3 setup reconstruction depends on the selected legacy profile. Changing `nAvgBytesPerSec` can select a different setup, not merely alter a duration estimate.
+- Plus-mode padding is a separate logical stream. A demuxer/decoder must distinguish it from the audio logical stream and must not feed padding packets to Vorbis synthesis.
+- The nominal `nAvgBytesPerSec` value is a format/profile selector and nominal clock value; it is not a promise that the VBR audio payload has that sustained rate.
+
+## Implications for seeking design
+
+A seek implementation must keep container time-to-byte mapping separate from codec restart and Vorbis synthesis recovery.
+
+1. First establish the correct compressed byte offset from the source container. A wrong WAVE duration/byte-rate estimate cannot be repaired by resetting the decoder.
+2. Identify the mode and make its header/setup available. Mode 1 requires the in-band headers to have been parsed or retained; Mode 2 requires the exact WAVE extra data; Mode 3 requires the exact legacy profile selection and matching reconstructed setup.
+3. Resume from a valid Ogg page/packet boundary, not an arbitrary byte or an assumed one-packet-per-page boundary.
+4. Decode sufficient Vorbis preroll to rebuild overlap/synthesis history, then trim decoded PCM to the requested sample position using valid granule/sample-position information.
+5. For plus modes, ignore the padding logical stream when producing audio, while preserving any container/timing behavior that depends on it.
+
+Consequently, `ACM_STREAMCONVERTF_START` or a generic decoder reset is not by itself an arbitrary-time seek solution. It can reset state for a new conversion sequence, but it does not locate a valid compressed packet, recreate missing mode-specific setup unless that path explicitly does so, or supply Vorbis overlap preroll.
+
+The shared seeking contract is maintained in [SEEKING-DESIGN.md](SEEKING-DESIGN.md).
+
+## Validation status and open work
+
+**Source-verified:** the 88-profile table, VBR quality selection, mode-specific header paths, pseudo-CBR padding stream, fixed-dump use, and fallback header-generation path described above were inspected in the preserved RC3 source.
+
+**Not yet empirically verified in this task:** execution of the original x86 `vorbis.exe` generator and byte-for-byte comparison of all 88 regenerated profiles against `dump.inl`. Source inspection establishes the intended generation path, not the comparison result.
+
+**Previous upstream comparison:** an earlier investigation reported zero exact header matches across the 88 profiles when using the modern `upstream/libvorbis` source. This is evidence that current upstream setup generation is not a drop-in replacement for the RC3 snapshots; it does not replace a reproducible same-harness comparison report.
+
+The actual RC3 regeneration check requires a Windows x86 runtime because the generator uses the Windows ACM Manager and the legacy `DriverProc`. The current repository workflow `acm-seek-experiment.yml` does not run this generator. Do not claim a successful 88/88 comparison until the Windows generation and comparison have completed and their per-profile results have been retained.
