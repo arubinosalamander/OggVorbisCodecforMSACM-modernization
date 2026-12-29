@@ -103,7 +103,7 @@ This is a useful end-to-end interoperability result for the tested file and conf
 
 ### Experimental external Mode 3 profile sidecar
 
-The CLI now exposes `--profile-out` and `--profile-in` for explicit Mode 3/3+ file workflows. The encoder exports its exact complete three-header Ogg-page bundle; the decoder loads that bundle and bypasses fixed-table lookup. The default RC3 fixed-table behavior is unchanged. The sidecar is limited to 1 MiB, must contain exactly the three Vorbis headers, and is required for decoding in this mode. This experiment is file-I/O only; MFT and DirectShow remain unchanged. See
+The CLI implements `--profile-out` and `--profile-in` for explicit Mode 3/3+ file workflows. The encoder exports its exact complete three-header Ogg-page bundle; the decoder loads that bundle and bypasses fixed-table lookup. The default RC3 fixed-table behavior is unchanged. The sidecar is limited to 1 MiB, must contain exactly the three Vorbis headers, and is required for decoding in this mode. This experiment is file-I/O only; MFT and DirectShow remain unchanged. See
 [`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md)
 for the sidecar format, rejection rules, known mismatch-detection limits, and the
-verification matrix. The current CI matrix exercises export/import parity and malformed-profile rejection.
+verification matrix. The Windows MFT/CLI CI passed all 8 tests, including CLI external-profile export/import parity and malformed-profile rejection.

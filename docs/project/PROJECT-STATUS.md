@@ -44,9 +44,10 @@ Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-B
 
 Passed:
 
-- Windows MFT/CLI external-profile tests: [run 52591584874](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591584874).
-- Mode 3 experiment build/test and DirectShow regression: [run 52591191748](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52591191748).
-- DirectShow restored Mode 1 AVI and full graph suite: [run 52592383246](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592383246).
+- Windows MFT/CLI package and external-profile tests: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) MFT/CLI job passed.
+- Mode 3 bridge round-trip, external-profile validation, and canonical-rate tests: [run 52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed.
+- DirectShow restored Mode 1 AVI and full graph suite: [run 52596686316](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686316) passed.
+- FFmpeg Linux runtime: [run 52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed all WAV/Wave64/AVI, sidecar, seek, high-bitrate, and pipe tests.
 - Documentation validation: [run 52592901589](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52592901589).
 
 Pending:

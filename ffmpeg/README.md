@@ -261,9 +261,9 @@ See [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) for current workflow ti
 
 ## Experimental external Mode 3 profile sidecar
 
-An approved experiment is specified in
+The implemented experiment is specified in
 [`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md).
-The FFmpeg bridge and codec adapters now have an explicit sidecar path while
+The FFmpeg bridge and codec adapters implement an explicit sidecar path while
 preserving the current fixed-table default (RC3 in the product bridge and the
 generated upstream table in the upstream workspace). When explicitly
 selected for file encoding, the encoder exports the exact complete three-header Vorbis Ogg-page
@@ -281,11 +281,11 @@ ffmpeg -i input.wav -c:a ovcm -tag:a 0x6751 -b:a 450000 -profile_out mode3.ovp m
 ffmpeg -c:a ovcm -profile_in mode3.ovp -i mode3.wav -c:a pcm_s16le decoded.wav
 ```
 
-The options are valid only for Mode 3/3+. The decoder reads the sidecar once,
+The options are valid only for Mode 3/3+. The encoder maps the requested bitrate to the nearest supported profile and writes the canonical table-key average rate into output metadata; this prevents the decoder from receiving a noncanonical lookup key. The decoder reads the sidecar once,
 bounds it to 1 MiB, and rejects malformed/incomplete headers or format
 mismatches without falling back to a table. The encoder writes through a
 temporary file and replaces the destination where the platform supports it.
-DirectShow and MFT behavior remain unchanged. The sidecar is mandatory for
+DirectShow and MFT behavior remain unchanged. Linux runtime CI passed the Mode 3/3+ export/import parity and malformed-profile checks; the Windows x64 package build is the remaining platform gate. The sidecar is mandatory for
 decoding in this mode. Malformed profiles and detectable format mismatches must fail without
 fallback. Because Mode 3 streams omit their header bundle, a different but
 well-formed profile with the same rate/channels cannot always be identified

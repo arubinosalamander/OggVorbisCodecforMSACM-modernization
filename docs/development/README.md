@@ -33,7 +33,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
 | `VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | DES / SCP / STS | RC3 versus current upstream setup generation, Mode 3 compatibility, and comparison evidence |
 | `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Historical identifier/provenance proposal, superseded for the file-I/O experiment by the external profile bundle design |
-| `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | DES / EXP / TST | Optional Mode 3/3+ profile sidecar path for CLI and FFmpeg; default fixed-table behavior remains unchanged |
+| `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | DES / EXP / TST | Implemented Mode 3/3+ sidecar path for CLI and FFmpeg; default fixed-table behavior remains unchanged; records validation and limitations |
 | `MODE1-AVI-MISSING-BOS-ANALYSIS.md` | DES / EXP / STS / TST | Missing/unindexed Mode 1 AVI BOS pages, actual DirectShow delivery evidence, and a repaired-fixture path validated by DirectShow and FFmpeg |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |

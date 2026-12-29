@@ -97,8 +97,4 @@ the upstream table does not replace it.
 The approved external-profile experiment is documented in
 [`docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`](../docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md).
 It keeps this workspace's generated upstream profile table as the default.
-For explicitly selected file workflows, the encoder may export the exact complete three-header Vorbis Ogg-page
-bundle it used, and the decoder may consume that bundle without
-consulting the generated table. The sidecar is the profile itself, not an
-identifier or a table. This path is not implemented yet; it is intended for
-the CLI and FFmpeg file workflows, not DirectShow or MFT.
+The product `vorbis.exe` CLI and FFmpeg 9.1 adapter implement the explicit file-I/O sidecar path: they export/import the exact complete three-header Vorbis Ogg-page bundle and bypass table lookup only when requested. The sidecar is the profile itself, not an identifier or a table. This upstream workspace remains a table-generation and compatibility-test workspace; it does not expose its own sidecar CLI options. Its generated upstream table remains the default for upstream tests. DirectShow and MFT do not use sidecars.
