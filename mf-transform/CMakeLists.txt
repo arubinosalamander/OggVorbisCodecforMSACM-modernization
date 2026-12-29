@@ -52,6 +52,18 @@ if(BUILD_TESTING)
   target_include_directories(codec_roundtrip PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(codec_roundtrip PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
   add_test(NAME codec_roundtrip COMMAND codec_roundtrip)
+  add_executable(mode3_default_decode_probe tests/mode3_default_decode_probe.cpp)
+  target_compile_features(mode3_default_decode_probe PRIVATE cxx_std_17)
+  target_compile_definitions(mode3_default_decode_probe PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_include_directories(mode3_default_decode_probe PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+  target_link_libraries(mode3_default_decode_probe PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+  foreach(tag 6751 6771)
+    add_test(NAME mode3_default_decode_${tag}
+      COMMAND mode3_default_decode_probe
+        "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/ovcm-${tag}.wav"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/input.wav")
+    set_tests_properties(mode3_default_decode_${tag} PROPERTIES TIMEOUT 120 LABELS "codec;mode3;pcm-fidelity;no-fixed-headers")
+  endforeach()
   add_executable(ffmpeg_bridge_roundtrip ../ffmpeg/bridge/bridge_roundtrip.cpp)
   target_compile_features(ffmpeg_bridge_roundtrip PRIVATE cxx_std_17)
   target_compile_definitions(ffmpeg_bridge_roundtrip PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
