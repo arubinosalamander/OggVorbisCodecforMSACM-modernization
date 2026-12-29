@@ -30,7 +30,8 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
 
 inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
                              uint32_t average_bytes_per_second,
-                             const uint8_t *extra, size_t extra_size) {
+                             const uint8_t *extra, size_t extra_size,
+                             bool allow_legacy_fixed_headers = true) {
     require(extra && extra_size >= 8, "missing Vorbis format extra");
     // Mode 1 carries its authoritative RC3 Vorbis headers in-band.
     // Never replace them with headers synthesized by the active encoder:
@@ -63,7 +64,7 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     if (mode.number == 3) {
         // Legacy Mode 3 stores no headers in the WAVEFORMATEX extension.
         // Reconstruct them using the original mode-specific encoder rules.
-        if (mode.plus && rate == 22050 && channels == 1 &&
+        if (allow_legacy_fixed_headers && mode.plus && rate == 22050 && channels == 1 &&
             average_bytes_per_second == 21000) {
             return Bytes(mode3plus_mono_22050_21000_headers,
                 mode3plus_mono_22050_21000_headers +
