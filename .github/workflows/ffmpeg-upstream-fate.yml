@@ -1,4 +1,4 @@
-name: FFmpeg 9.1 upstream FATE
+name: [FFMPEG] Upstream FATE qualification
 
 on:
   workflow_dispatch:
