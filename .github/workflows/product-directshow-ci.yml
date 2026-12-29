@@ -1,4 +1,4 @@
-name: [PRODUCT] DirectShow CI
+name: PRODUCT - DirectShow CI
 
 on:
   push:
