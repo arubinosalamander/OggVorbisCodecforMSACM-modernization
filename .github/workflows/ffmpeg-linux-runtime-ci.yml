@@ -186,7 +186,23 @@ jobs:
               failures=$((failures + 1))
             fi
           }
-          for name in 674f 6750 6751 676f 6770 6771; do
+          # The canonical 674f AVI intentionally starts after the Ogg BOS/header
+          # sequence. A fresh Mode 1 decoder must reject it; this is a negative
+          # container-initialization fixture, not a playable AVI fixture.
+          rm -f fixture-decoded-674f.wav
+          if ffmpeg-src/ffmpeg -y -v error -i test-data/avi/ovcm-674f.avi -map 0:a:0 -c:a pcm_s16le fixture-decoded-674f.wav; then
+            echo "FAIL: malformed Mode 1 AVI 674f unexpectedly decoded without BOS"
+            failures=$((failures + 1))
+          else
+            echo "PASS: malformed Mode 1 AVI 674f rejected because BOS/header pages are missing"
+          fi
+          if test -s fixture-decoded-674f.wav; then
+            echo "FAIL: malformed Mode 1 AVI 674f produced non-empty PCM"
+            failures=$((failures + 1))
+          else
+            echo "PASS: malformed Mode 1 AVI 674f produced no PCM"
+          fi
+          for name in 6750 6751 676f 6770 6771; do
             fixture="test-data/avi/ovcm-$name.avi"
             decoded="fixture-decoded-$name.wav"
             check "AVI $name full decode" ffmpeg-src/ffmpeg -y -v error -i "$fixture" -map 0:a:0 -c:a pcm_s16le "$decoded"
