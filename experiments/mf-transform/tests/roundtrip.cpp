@@ -6,6 +6,7 @@
 #include <iterator>
 #include <string>
 #include <climits>
+#include <cstring>
 using namespace vorbis_mf;
 
 namespace {
