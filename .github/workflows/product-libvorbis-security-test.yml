@@ -1,4 +1,4 @@
-name: libvorbis security header regression
+name: [PRODUCT] libvorbis security regression
 
 on:
   push:
@@ -6,13 +6,13 @@ on:
     paths:
       - 'src/libvorbis/**'
       - 'src/libogg/**'
-      - '.github/workflows/libvorbis-security-header.yml'
+      - '.github/workflows/product-libvorbis-security-test.yml'
   pull_request:
     branches: [development, master]
     paths:
       - 'src/libvorbis/**'
       - 'src/libogg/**'
-      - '.github/workflows/libvorbis-security-header.yml'
+      - '.github/workflows/product-libvorbis-security-test.yml'
   workflow_dispatch:
 
 permissions:
