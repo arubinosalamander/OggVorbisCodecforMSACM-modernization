@@ -30,7 +30,7 @@ ctest --test-dir build-experiments-mf -C Release --output-on-failure
 
 The CTest suite includes:
 
-- `codec_roundtrip`: encode/decode coverage across the six legacy WAVE modes, supported rates, channels and quality profiles.
+- `codec_roundtrip`: encode/decode coverage across the six legacy WAVE modes, supported rates, channels and quality profiles. The canonical Mode 1 AVI fixture omits its in-band BOS/header pages, so that fixture receives structural validation only; complete in-band Mode 1 streams are still exercised by the codec round-trip matrix.
 - `mode3_decode_6751_fixed`, `mode3_decode_6751_generated`, `mode3_decode_6771_fixed` and `mode3_decode_6771_generated`: both header paths decode the original Mode 3/3+ fixtures and are checked against the canonical PCM.
 - `mode3_header_table_compare`: Mode 3 and Mode 3+ table ON/OFF comparisons across all 176 profiles. It requires identical generated/fixed Setup Header bytes, then decodes the same synthetic Mode 3+ stream through both paths and compares PCM.
 - `ffmpeg_bridge_roundtrip`: shared codec bridge regression.
@@ -71,3 +71,5 @@ The full FFmpeg integration applies the OVCM patch set to the pinned FFmpeg 9.1 
 This is a non-release experiment. Do not install or register the historical ACM driver, modify `legacy/vorbis.acm`, change the root product directories, or alter the shared test corpus. A passing codec-level test does not by itself establish DirectShow graph, MFT host, or FFmpeg package compatibility; run the component-specific tests as well.
 
 The isolated Windows x64 build and full CTest suite run from `.github/workflows/experiments-mode3.yml` on changes under `experiments/` or `test-data/`. This workflow builds only the experiment tree and uses the preserved RC3 sources under `experiments/src/`.
+
+Observed Windows x64 validation: [run 52491817302](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52491817302) configured and built the isolated tree successfully, then passed all 9 CTest cases. This includes the 176-profile fixed/generated header comparison, all four Mode 3/3+ fixture decode variants, the FFmpeg bridge round-trip, MFT host test, codec round-trip matrix and CLI smoke test.
