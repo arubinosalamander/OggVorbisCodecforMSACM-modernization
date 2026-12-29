@@ -736,8 +736,19 @@ jobs:
             python "$GITHUB_WORKSPACE/test-data/tools/validate_pcm_output.py" "decoded-wave-$tag.wav"
             input="$GITHUB_WORKSPACE/test-data/avi/ovcm-$tag.avi"
             env PATH="/c/Windows/System32:/c/Windows" ./ffprobe.exe -v error -show_entries stream=codec_name,codec_tag_string,sample_rate,channels -of default=noprint_wrappers=1 "$input" | grep -i ovcm
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-avi-$tag.wav"
-            test -s "decoded-avi-$tag.wav"
+            if [[ "$tag" == "674f" ]]; then
+              # This historical Mode 1 AVI starts at page sequence 2 and omits
+              # the original in-band BOS/header pages. Legacy-compatible
+              # decoding must reject it rather than synthesize replacement setup.
+              if env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-avi-$tag.wav" 2>"decode-avi-$tag.log"; then
+                echo "Mode 1 AVI without BOS unexpectedly decoded" >&2
+                exit 1
+              fi
+              grep -F "missing BOS" "decode-avi-$tag.log"
+            else
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$input" -map 0:a:0 -t 2 -c:a pcm_s16le "decoded-avi-$tag.wav"
+              test -s "decoded-avi-$tag.wav"
+            fi
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/wav/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
             test -s "encoded-$tag.wav"
           done
