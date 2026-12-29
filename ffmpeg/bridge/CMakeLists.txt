@@ -3,6 +3,8 @@ project(ovcm_ffmpeg_bridge LANGUAGES C CXX)
 
 set(OGG_SOURCE_DIR "" CACHE PATH "Bundled Ogg RC3 source tree")
 set(VORBIS_SOURCE_DIR "" CACHE PATH "Bundled Vorbis RC3 source tree")
+option(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
+  "Allow the bridge decoder to use embedded legacy Mode 3 fixed-header compatibility data" OFF)
 if(NOT OGG_SOURCE_DIR OR NOT VORBIS_SOURCE_DIR)
   message(FATAL_ERROR "Set OGG_SOURCE_DIR and VORBIS_SOURCE_DIR to the bundled RC3 source trees")
 endif()
@@ -17,6 +19,10 @@ add_library(ovcm_ffmpeg_bridge SHARED ovcm_ffmpeg_bridge.cpp)
 target_compile_features(ovcm_ffmpeg_bridge PUBLIC cxx_std_17)
 target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE
   OVCM_FFMPEG_BRIDGE_SHARED OVCM_FFMPEG_BRIDGE_BUILD)
+if(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS)
+  target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE
+    OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=1)
+endif()
 target_include_directories(ovcm_ffmpeg_bridge
   PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
   PRIVATE
