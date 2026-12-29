@@ -104,7 +104,7 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
    try { (void)invalid_mode1.push(b.data()+first.offset,first.size); }
    catch(const std::exception&) { rejected=true; }
    require(rejected,"Mode 1 accepted AVI input without its original BOS headers");
-   std::printf("AVI fixture 674f: rejected missing in-band BOS headers per legacy contract\\n");
+   std::printf("AVI fixture 674f: rejected missing in-band BOS headers per legacy contract\n");
    return;
   }
  }
