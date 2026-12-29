@@ -1,0 +1,103 @@
+name: Upstream codec release
+on:
+  push:
+    branches: [development]
+    tags: ['upstream-v*']
+    paths: ['upstream/**', '.github/workflows/upstream-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: upstream-release-${ github.ref }
+  cancel-in-progress: false
+jobs:
+  upstream-mft-cli:
+    name: Build and test upstream-backed MFT, CLI, and FFmpeg bridge
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure upstream workspace
+        run: cmake -S upstream -B build-upstream -A x64 -DBUILD_TESTING=ON
+      - name: Build upstream workspace
+        run: cmake --build build-upstream --config Release
+      - name: Run upstream regression suite
+        run: ctest --test-dir build-upstream -C Release --output-on-failure
+      - name: Stage upstream MFT and CLI package
+        shell: pwsh
+        run: |
+          $stage = 'stage/upstream-mft-cli-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Get-ChildItem build-upstream -Recurse -File |
+            Where-Object { $_.Name -in @('vorbis_mf.dll','vorbis.exe','interop_wav.exe','ovcm_ffmpeg_bridge.dll') } |
+            ForEach-Object { Copy-Item $_.FullName $stage -Force }
+          if (-not (Get-ChildItem $stage -File)) { throw 'No upstream release binaries were staged.' }
+          Copy-Item upstream/README.md $stage/UPSTREAM-README.md
+          Compress-Archive -Path "$stage/*" -DestinationPath upstream-mft-cli-x64.zip -Force
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-mft-cli-x64
+          path: upstream-mft-cli-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+  upstream-directshow:
+    name: Build and test upstream DirectShow filters
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Fetch pinned Microsoft DirectShow BaseClasses
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+          git -C external/Windows-classic-samples config core.longpaths true
+          git -C external/Windows-classic-samples sparse-checkout init --cone
+          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
+          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Configure upstream DirectShow
+        shell: pwsh
+        run: |
+          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+          cmake -S upstream -B build-upstream-dshow -A x64 -DBUILD_TESTING=ON -DOVCM_BUILD_MFT=OFF -DOVCM_BUILD_DIRECTSHOW=ON "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
+      - name: Build upstream DirectShow
+        run: cmake --build build-upstream-dshow --config Release
+      - name: Run upstream DirectShow tests
+        run: ctest --test-dir build-upstream-dshow -C Release --output-on-failure
+      - name: Stage upstream DirectShow package
+        shell: pwsh
+        run: |
+          $stage = 'stage/upstream-directshow-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Get-ChildItem build-upstream-dshow -Recurse -File -Filter '*.dll' |
+            Where-Object { $_.Name -like '*vorbis*dshow*.dll' } |
+            ForEach-Object { Copy-Item $_.FullName $stage -Force }
+          if (-not (Get-ChildItem $stage -File)) { throw 'No upstream DirectShow binaries were staged.' }
+          Compress-Archive -Path "$stage/*" -DestinationPath upstream-directshow-x64.zip -Force
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-directshow-x64
+          path: upstream-directshow-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+  publish-upstream-release:
+    name: Publish upstream release
+    if: startsWith(github.ref, 'refs/tags/upstream-v')
+    needs: [upstream-mft-cli, upstream-directshow]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: upstream-*-x64
+          path: release-assets
+          merge-multiple: true
+      - name: Verify upstream release assets
+        run: |
+          test -s release-assets/upstream-mft-cli-x64.zip
+          test -s release-assets/upstream-directshow-x64.zip
+      - name: Publish upstream GitHub Release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
+        with:
+          name: Upstream codec ${ github.ref_name }
+          tag_name: ${ github.ref_name }
+          prerelease: true
+          files: release-assets/*.zip
