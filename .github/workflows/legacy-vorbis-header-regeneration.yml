@@ -1,6 +1,10 @@
 name: Legacy Vorbis header regeneration
 on:
   workflow_dispatch:
+  push:
+    branches: [development]
+    paths:
+      - 'src/vorbisacm/experiments/header-regeneration.trigger'
 permissions:
   contents: read
 concurrency:
