@@ -147,6 +147,9 @@ public:
    require(ogg_sync_init(&sync)==0,"sync init"); sync_ok=true;
    if(!initial_headers.empty()) {
     push(initial_headers.data(),initial_headers.size());
+    // Out-of-band setup is a complete three-packet contract. Do not defer
+    // missing comment/setup headers until the first audio page or finish().
+    require(headers==3,"incomplete Vorbis headers");
     duplicate_headers_pending_=(headers==3);
     // The generated/extradata header pages use their own serial number.
     // Do not bind the decoder to it: real Ogg streams may use any serial.

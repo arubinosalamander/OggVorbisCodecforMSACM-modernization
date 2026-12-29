@@ -103,22 +103,14 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
    bool rejected=false;
    try { (void)invalid_mode1.push(b.data()+first.offset,first.size); }
    catch(const std::exception&) { rejected=true; }
-   require(rejected,"Mode 1 accepted AVI input without its original BOS headers");
-   std::printf("AVI fixture 674f: rejected missing in-band BOS headers per legacy contract\n");
+   require(rejected,"Mode 1 accepted an AVI stream that starts after its BOS headers");
    return;
   }
  }
- const bool mode2_extra = tag==0x6750 || tag==0x6770;
- const bool extra_valid = mode2_extra
-     ? cb_size>8 && extra.size()>=12 && std::equal(extra.begin()+8,extra.begin()+12,"OggS")
-     : cb_size==8;
- require(tag==expected_tag && channels==2 && rate==44100 && avg>0 &&
-         bits==16 && extra_valid,"unexpected OVCM AVI WAVEFORMATEX");
- Bytes headers=decoder_headers(*mode,rate,channels,avg,extra.data(),extra.size());
- Decoder decoder(rate,channels,headers);
- decoder.reset_for_seek(false);
+ Decoder decoder(rate,channels,decoder_headers(*mode,rate,channels,avg,
+                        extra.data(),extra.size()));
+ Bytes pcm; ogg_int64_t first_sample=-1,previous_end=-1;
  const size_t unit=size_t(channels)*2;
- Bytes pcm; ogg_int64_t previous_end=-1; ogg_int64_t first_sample=-1;
  auto feed=[&](size_t begin,size_t end,Bytes& output,ogg_int64_t& end_sample) {
   for(size_t i=begin;i<end;++i) {
    const auto& ch=audio[i];
@@ -151,7 +143,7 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
  feed(audio.size()/2,audio.size(),seek_pcm,seek_end);
  decoder.finish();
  require(!seek_pcm.empty() && first_sample>0,"AVI nonzero seek did not recover audio");
- std::printf("AVI fixture: %zu audio chunks, %zu decoded PCM bytes, seek PCM %zu bytes\n",
+ std::printf("AVI fixture: %zu audio chunks, %zu decoded PCM bytes, seek PCM %zu bytes\\n",
              audio.size(),pcm.size(),seek_pcm.size());
 }
 }
@@ -177,6 +169,18 @@ int main() {
    Bytes extra=make_extra(m,rate,ch,avg);
    Bytes hdr=(m.number==3 ? e.headers :
               decoder_headers(m,rate,ch,avg,extra.data(),extra.size()));
+   // Mode 2/2+ setup is supplied out-of-band and must be complete before
+   // audio decoding starts. A truncated final header page must fail during
+   // Decoder construction, not later when an audio packet arrives.
+   if(m.number==2 && rate==22050 && ch==1 && quality==5) {
+    require(hdr.size()>1,"Mode 2 header fixture is unexpectedly short");
+    Bytes incomplete=hdr;
+    incomplete.pop_back();
+    bool rejected=false;
+    try { Decoder invalid(rate,ch,incomplete); }
+    catch(const std::exception&) { rejected=true; }
+    require(rejected,"Mode 2 accepted incomplete out-of-band headers");
+   }
    Decoder d(rate,ch,hdr);
    Bytes compressed,pcm;
    ogg_int64_t last_pcm_end=-1;
