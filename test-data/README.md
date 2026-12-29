@@ -6,7 +6,7 @@ This directory is the authoritative, toolchain-independent input corpus for FFmp
 
 - `wav/input.wav`: deterministic 12-second stereo signed PCM16 / 44.1 kHz encode source with distinct left/right tones.
 - `wav/ovcm-674f.wav` through `wav/ovcm-6771.wav`: six compressed RIFF/WAVE decoder fixtures for tags 674f, 6750, 6751, 676f, 6770, and 6771.
-- `avi/ovcm-674f.avi` through `avi/ovcm-6771.avi`: six AVI fixtures, each containing the same changing video track and one supported OVCM audio tag.
+- `avi/ovcm-674f.avi` through `avi/ovcm-6771.avi`: six AVI fixtures, each containing the same changing video track and one OVCM audio tag. The historical `674f` fixture begins at Ogg page sequence 2 without its in-band BOS/header pages, so it is intentionally rejected by the legacy-compatible Mode 1 decoder; the other five AVI fixtures contain usable setup.
 - `manifest.json`: media properties, frame/page counts, shared video digest, and SHA-256 values keyed by corpus-relative path.
 - `tools/`: deterministic PCM generation and corpus/output validators.
 
