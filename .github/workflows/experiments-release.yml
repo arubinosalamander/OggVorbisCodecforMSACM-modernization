@@ -67,8 +67,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $scriptDir = Join-Path $pwd 'build-experiments-dshow/script-install-test'
           New-Item -ItemType Directory -Force $scriptDir | Out-Null
-          Copy-Item build-experiments-dshow/vorbis_dshow.dll $scriptDir/
-          Copy-Item build-experiments-dshow/vorbis_dshow_asc_s.dll $scriptDir/
+          Copy-Item build-experiments-dshow/Release/vorbis_dshow.dll $scriptDir/
+          Copy-Item build-experiments-dshow/Release/vorbis_dshow_asc_s.dll $scriptDir/
           Copy-Item experiments/directshow/install.ps1 $scriptDir/
           Copy-Item experiments/directshow/uninstall.ps1 $scriptDir/
           $clsids = @(
