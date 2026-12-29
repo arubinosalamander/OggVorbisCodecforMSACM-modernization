@@ -16,10 +16,23 @@ tree. The sources are ordinary tracked files, not submodules.
 | libogg | https://github.com/xiph/ogg | main | `06a5e0262cdc28aa4ae6797627a783b5010440f0` | 125 | 735,059 |
 | libvorbis | https://github.com/xiph/vorbis | main | `1b75110b5a2754ba1931d82dd83cb822b266a21d` | 421 | 4,777,568 |
 
-Snapshot verification: 125/125 libogg blobs and 421/421 libvorbis blobs
-match the selected upstream commit trees by relative path and Git blob SHA.
-Retrieval/materialization recorded: 2026-12-29. Recheck upstream `main`
-before refreshing these snapshots.
+Import verification on 2026-12-29: 125/125 libogg blobs and 421/421
+libvorbis blobs matched the selected upstream commit trees by relative path
+and Git blob SHA. After that verification, `upstream/libvorbis/lib/psy.c` was
+intentionally modified for Issue #46; the remaining imported source files are
+unchanged. Recheck upstream `main` before refreshing these snapshots.
+
+## Local Vorbis changes
+
+Issue #46 fixes were applied only inside `upstream/libvorbis`:
+
+- Cast the three Bark-frequency expressions before passing them to `toBARK`.
+- Promote the channel-count multiplication to `size_t` before allocating the
+  four per-channel work buffers and before the corresponding `memset` size.
+- Add `high_rate_vorbis_regression`, which drives the upstream encoder API at
+  96 kHz and 192 kHz and verifies that Ogg pages are emitted.
+
+The imported upstream sources remain separate from the RC3 production codec.
 
 ## Build preparation
 
