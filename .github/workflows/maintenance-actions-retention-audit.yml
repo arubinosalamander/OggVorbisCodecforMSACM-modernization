@@ -1,4 +1,4 @@
-name: Actions retention dry-run
+name: [MAINTENANCE] Actions retention audit
 
 on:
   workflow_dispatch:
