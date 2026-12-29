@@ -1,4 +1,4 @@
-name: [EXPERIMENTS] Release
+name: EXPERIMENTS - Release
 on:
   push:
     branches: [development]
