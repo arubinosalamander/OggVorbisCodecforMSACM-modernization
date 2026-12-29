@@ -1,4 +1,4 @@
-name: Attach existing release artifacts
+name: [PRODUCT] Release artifact recovery
 
 on:
   workflow_dispatch:
