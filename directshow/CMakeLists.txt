@@ -92,8 +92,9 @@ if(BUILD_TESTING)
   target_link_libraries(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
   # AVI tests consume the immutable corpus. The 674f Mode 1 AVI fixture
   # begins at Ogg page sequence 2 and omits the original in-band BOS/header
-  # pages; the legacy ACM decoder cannot initialize from that file. Mode 1
-  # WAVE coverage remains enabled because its stream begins with BOS.
+  # pages; the legacy ACM decoder cannot initialize from that file. The
+  # MFT fixture test asserts this rejection explicitly. Mode 1 WAVE coverage
+  # remains enabled because its stream begins with BOS.
   # WAVE tests compare normalized seek copies and canonical files against PCM.
   set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi")
   foreach(tag 6750 6751 676f 6770 6771)
