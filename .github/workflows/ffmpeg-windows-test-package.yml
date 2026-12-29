@@ -1,4 +1,4 @@
-name: FFmpeg Windows test package
+name: [FFMPEG] Windows test package
 # This fixture-bearing CI artifact mirrors the live player build; it is not a release asset.
 
 concurrency:
@@ -63,7 +63,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4.2.0
         with:
           path: .cache/ccache
-          key: windows-ffmpeg-ccache-${{ hashFiles('.github/workflows/ffmpeg-windows-package.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
+          key: windows-ffmpeg-ccache-${{ hashFiles('.github/workflows/ffmpeg-windows-test-package.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
           restore-keys: |
             windows-ffmpeg-ccache-
       - name: Fetch cached FFmpeg 9.1 source and apply OVCM patch
@@ -81,7 +81,7 @@ jobs:
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
           python ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Verify FFmpeg configure component names
-        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src --workflow .github/workflows/ffmpeg-windows-package.yml --profile test
+        run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src --workflow .github/workflows/ffmpeg-windows-test-package.yml --profile test
       - name: Verify SDL2 Windows audio backends
         run: |
           config=/ucrt64/include/SDL2/SDL_config_windows.h
@@ -394,7 +394,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4.2.0
         with:
           path: .cache/ccache
-          key: windows-ffmpeg-ccache-${{ hashFiles('.github/workflows/ffmpeg-windows-package.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
+          key: windows-ffmpeg-ccache-${{ hashFiles('.github/workflows/ffmpeg-windows-test-package.yml', 'ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**') }}
       - name: Report compiler cache statistics
         if: always()
         run: ccache --show-stats || true
