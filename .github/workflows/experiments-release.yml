@@ -1,0 +1,104 @@
+name: Coordinated Windows x64 release and validation
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'experiments/**'
+      - 'test-data/**'
+      - '.github/workflows/experiments-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mft-codec-ffmpeg-bridge:
+    name: Experiments MFT, codec, CLI, and FFmpeg bridge
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure experiments MFT and codec
+        run: cmake -S experiments/mf-transform -B build-experiments-mf -A x64 -DBUILD_TESTING=ON "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis"
+      - name: Build Release
+        run: cmake --build build-experiments-mf --config Release
+      - name: Run codec, MFT, and bridge tests
+        run: ctest --test-dir build-experiments-mf -C Release --output-on-failure
+      - name: Upload MFT and CLI binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: experiments-release-mft-cli-ffmpeg-bridge-x64
+          path: |
+            build-experiments-mf/Release/vorbis_mf.dll
+            build-experiments-mf/Release/vorbis.exe
+            build-experiments-mf/Release/ovcm_ffmpeg_bridge.dll
+          if-no-files-found: error
+          retention-days: 7
+
+  directshow:
+    name: Experiments DirectShow x64 build and validation
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Fetch pinned Microsoft DirectShow BaseClasses
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+          git -C external/Windows-classic-samples config core.longpaths true
+          git -C external/Windows-classic-samples sparse-checkout init --cone
+          git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
+          git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+      - name: Configure experiments DirectShow
+        shell: pwsh
+        run: |
+          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+          cmake -S experiments/directshow -B build-experiments-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DBUILD_TESTING=ON
+      - name: Build experiments DirectShow
+        run: cmake --build build-experiments-dshow --config Release
+      - name: Run experiments DirectShow regressions
+        run: ctest --test-dir build-experiments-dshow -C Release --output-on-failure
+      - name: Upload DirectShow binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: experiments-release-directshow-x64
+          path: |
+            build-experiments-dshow/Release/vorbis_dshow.dll
+            build-experiments-dshow/Release/vorbis_dshow_asc_s.dll
+          if-no-files-found: error
+          retention-days: 7
+
+  ffmpeg-patch-validation:
+    name: Experiments FFmpeg 9.1 patch and bridge validation
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make diffutils pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+      - name: Configure experiments FFmpeg bridge
+        run: |
+          cmake -S experiments/ffmpeg/bridge -B build-experiments-ffmpeg-bridge -G Ninja -DOGG_SOURCE_DIR="$PWD/experiments/src/libogg" -DVORBIS_SOURCE_DIR="$PWD/experiments/src/libvorbis" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build and test experiments FFmpeg bridge
+        run: |
+          cmake --build build-experiments-ffmpeg-bridge --parallel 2
+          ctest --test-dir build-experiments-ffmpeg-bridge --output-on-failure
+      - name: Verify experiments FFmpeg patch applies to pinned n9.1
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
+          git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          python experiments/ffmpeg/patches/n9.1/apply.py ffmpeg-src
+          git -C ffmpeg-src diff --check
