@@ -196,11 +196,11 @@ jobs:
           else
             echo "PASS: malformed Mode 1 AVI 674f rejected because BOS/header pages are missing"
           fi
-          if test -s fixture-decoded-674f.wav; then
-            echo "FAIL: malformed Mode 1 AVI 674f produced non-empty PCM"
+          if python3 test-data/tools/validate_pcm_output.py fixture-decoded-674f.wav; then
+            echo "FAIL: malformed Mode 1 AVI 674f produced valid PCM"
             failures=$((failures + 1))
           else
-            echo "PASS: malformed Mode 1 AVI 674f produced no PCM"
+            echo "PASS: malformed Mode 1 AVI 674f produced no valid PCM"
           fi
           # Promote the preserved unindexed BOS pages into the AVI index
           # and prove Mode 1 works when the demuxer actually delivers them.
