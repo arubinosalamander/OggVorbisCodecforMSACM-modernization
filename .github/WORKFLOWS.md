@@ -1,65 +1,60 @@
 # GitHub Actions workflow catalog
 
-This directory is intentionally flat: GitHub Actions discovers workflow files only directly under `.github/workflows/`. Subdirectories are not discovered as workflows. Keep workflow filenames prefixed by target and purpose, and use this catalog as the category index.
+GitHub Actions discovers workflow YAML files only directly under `.github/workflows/`; subdirectories are not supported for workflow discovery. Keep the directory flat and use target-prefixed names.
 
-## Release and distribution
+## Product (current release line)
 
-| Current file | Target | Responsibility | Disposition |
-|---|---|---|---|
-| `release.yml` | Product (current) | Main product build, verification, packaging, release publication | Keep; rename candidate: `product-release.yml` |
-| `upstream-release.yml` | Upstream | Build, test, package and publish upstream-backed products | Keep; rename candidate: `upstream-release.yml` |
-| `experiments-release.yml` | Experiments | Build, test, package and publish isolated experimental products | Keep; rename candidate: `experiments-release.yml` |
-| `attach-release-artifacts.yml` | Product (current) | Recovery/repair: attach already-built artifacts to an existing draft release | Keep; rename candidate: `product-release-recovery.yml` |
+| Workflow | Responsibility |
+|---|---|
+| `product-release.yml` | Product build, qualification, packaging and GitHub Release publication; tags `v*` |
+| `product-release-recovery.yml` | Manually attach artifacts from a successful package run to an existing release |
+| `product-mf-transform-ci.yml` | Windows x64 MFT/CLI build, CTest, CLI matrix, COM registration smoke test and preview package |
+| `product-directshow-ci.yml` | Targeted DirectShow playback/seek matrix and registration/unregistration checks |
+| `product-libvorbis-security-test.yml` | AddressSanitizer security-header regression for libvorbis/libogg |
+| `product-acm-seek-diagnostics.yml` | Manual isolated legacy ACM seek experiment; no driver installation |
+| `product-legacy-header-regeneration.yml` | Regenerate and compare preserved RC3 ACM header data |
 
-## Product CI and focused regression
+## Upstream release line
 
-| Current file | Target | Responsibility | Disposition |
-|---|---|---|---|
-| `mf-transform.yml` | Product (current) | Windows x64 MFT/CLI build, CTest, CLI matrix, COM smoke test, package artifact | Keep; rename candidate: `product-mf-transform-ci.yml` |
-| `directshow-targeted.yml` | Product (current) | Targeted DirectShow Windows regression matrix | Keep; rename candidate: `product-directshow-ci.yml` |
-| `libvorbis-security-header.yml` | Product codec dependencies | AddressSanitizer regression for libvorbis security-header handling | Keep; rename candidate: `product-libvorbis-security-test.yml` |
+| Workflow | Responsibility |
+|---|---|
+| `upstream-release.yml` | Build, test, package and publish upstream-backed MFT/CLI/DirectShow; tags `upstream-v*` |
+| `upstream-ci.yml` | Fast upstream workspace build and CTest on source changes |
 
-## Upstream CI
+## Experiments release line
 
-| Current file | Target | Responsibility | Disposition |
-|---|---|---|---|
-| `upstream-validation.yml` | Upstream | Windows x64 CMake build and CTest for upstream workspace | Review overlap with `upstream-release.yml`; release workflow already performs the same build/test |
-| `experiments-upstream-validation.yml` | Experiments/upstream-derived source | Windows x64 build and CTest of experimental upstream-derived codec workspace | Likely redundant with `experiments-release.yml`; verify run history and exact coverage before removal |
+| Workflow | Responsibility |
+|---|---|
+| `experiments-release.yml` | Build, test, package and publish isolated experimental MFT/CLI/DirectShow; tags `experiments-v*` |
+| `experiments-codec-ci.yml` | Build and test isolated experimental codec/MFT/CLI/FFmpeg bridge workspace |
+| `experiments-mode3-ci.yml` | Isolated Mode 3 and DirectShow validation |
 
-## Experiments and diagnostics
+## FFmpeg integration
 
-| Current file | Target | Responsibility | Disposition |
-|---|---|---|---|
-| `experiments-mode3.yml` | Experiments | Isolated Mode 3 build, CTest and DirectShow validation | Keep; rename candidate: `experiments-mode3-ci.yml` |
-| `acm-seek-experiment.yml` | Product legacy ACM / experiments | Manual, non-installing ACM seek and stream-start experiments | Keep as manual diagnostic; rename candidate: `experiments-acm-seek-diagnostics.yml` |
-| `legacy-vorbis-header-regeneration.yml` | Product legacy ACM | Regenerate and compare preserved RC3 header data | Keep as manual provenance/regression check; rename candidate: `product-legacy-header-regeneration.yml` |
-| `wav-seek-diagnostics.yml` | Test data / WAV parser diagnostics | Produce explicitly non-fidelity diagnostic WAV copies | Keep as manual diagnostic; rename candidate: `test-data-wav-seek-diagnostics.yml` |
+| Workflow | Responsibility |
+|---|---|
+| `ffmpeg-patch-validation.yml` | Validate patch application/idempotency and compile checks for pinned FFmpeg |
+| `ffmpeg-wav-stream-copy-test.yml` | OVCM WAV stream-copy regression |
+| `ffmpeg-linux-runtime-ci.yml` | Linux runtime integration and canonical fixture validation |
+| `ffmpeg-windows-test-package.yml` | Windows fixture-bearing CI package; not a release asset |
+| `ffmpeg-upstream-fate.yml` | Manual full upstream FATE qualification |
 
-## FFmpeg integration and qualification
+## Repository quality and maintenance
 
-| Current file | Target | Responsibility | Disposition |
-|---|---|---|---|
-| `ffmpeg-patch-check.yml` | FFmpeg integration | Apply pinned FFmpeg 9.1 patch, check idempotency and compile adapter units | Keep; rename candidate: `ffmpeg-patch-validation.yml` |
-| `ffmpeg-copy.yml` | FFmpeg integration | OVCM WAV stream-copy regression against pinned FFmpeg 9.1 | Keep; rename candidate: `ffmpeg-wav-stream-copy-test.yml` |
-| `ffmpeg-fate.yml` | FFmpeg upstream | Full manual upstream FATE qualification | Keep; rename candidate: `ffmpeg-upstream-fate.yml` |
-| `ffmpeg-runtime-linux.yml` | FFmpeg integration | Linux runtime integration CI | Keep; rename candidate: `ffmpeg-linux-runtime-ci.yml` |
-| `ffmpeg-windows-package.yml` | FFmpeg integration | Windows fixture-bearing CI package (not a release asset) | Keep; rename candidate: `ffmpeg-windows-package-test.yml` |
+| Workflow | Responsibility |
+|---|---|
+| `security-codeql.yml` | CodeQL analysis for supported languages |
+| `docs-validation.yml` | Markdown, links, metadata and archive immutability checks |
+| `maintenance-actions-retention-audit.yml` | Manual dry-run audit of Actions run/artifact retention |
+| `test-data-tone-validator-self-test.yml` | Unit tests for the tone-fidelity validator |
+| `test-data-wav-seek-diagnostics.yml` | Manual generation of non-fidelity WAV parser diagnostic copies |
 
-## Repository, documentation, security and test-data maintenance
+## Separation and cleanup policy
 
-| Current file | Target | Responsibility | Disposition |
-|---|---|---|---|
-| `codeql.yml` | Repository security | CodeQL analysis for Actions, C/C++ and Python | Keep; rename candidate: `security-codeql.yml` |
-| `actions-history-audit.yml` | Repository maintenance | Manual dry-run audit of Actions run/artifact retention | Keep; rename candidate: `maintenance-actions-retention-audit.yml` |
-| `docs-check.yml` | Documentation | Markdown, links, metadata and archive immutability checks | Keep; rename candidate: `docs-validation.yml` |
-| `tone-validator-self-test.yml` | Test-data tooling | Unit tests for the tone-fidelity validator | Keep; rename candidate: `test-data-tone-validator-self-test.yml` |
-
-## Naming and cleanup rules
-
-1. Keep all active workflow YAML files directly in `.github/workflows/`; do not create workflow subdirectories.
-2. Use `<target>-<purpose>.yml` filenames. Targets are `product`, `upstream`, `experiments`, `ffmpeg`, `test-data`, `docs`, `security`, and `maintenance`.
-3. Workflow display names should use the same target prefix, e.g. `[PRODUCT] Release`, `[UPSTREAM] Release`, `[EXPERIMENTS] Release`.
-4. Keep Release workflows independent by source tree, tag namespace, package names and publication permissions.
-5. Do not delete a workflow solely because another workflow has a similar name. First compare triggers, source paths, jobs, test coverage, artifacts, and recent run history.
-6. Before renaming a workflow, update every self-referential `paths` entry and every other workflow's path filters (especially the main release workflow), then verify the resulting workflow runs.
-7. The two validation workflows marked for review are not declared obsolete here. Removal requires a coverage and run-history check.
+1. Keep workflow YAML files directly in `.github/workflows/`; do not create subdirectories.
+2. Filenames use `<target>-<purpose>.yml`; display names use the matching uppercase target prefix.
+3. Product, upstream and experiments releases remain independent by source tree, tag namespace, package names and publication jobs.
+4. CI workflows may repeat release build/test steps to provide faster feedback, but must not publish releases.
+5. Do not delete a workflow based only on a similar name. Compare triggers, source paths, test coverage, artifacts and run history first.
+6. Renames must update self-referential path filters and all other workflows that watch that path.
+7. CI/release overlap remains intentionally preserved pending full coverage and run-history review; no workflow is declared obsolete by naming cleanup alone.
