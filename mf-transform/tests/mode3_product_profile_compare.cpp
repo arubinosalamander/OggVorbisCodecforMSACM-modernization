@@ -1,0 +1,118 @@
+#include "legacy_wave_format.h"
+#include "mode3_reference_table.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+using namespace vorbis_mf;
+
+Bytes make_pcm(unsigned frames, unsigned rate, unsigned channels) {
+    Bytes pcm;
+    pcm.reserve(size_t(frames) * channels * 2);
+    for (unsigned i = 0; i < frames; ++i) {
+        const double t = double(i) / rate;
+        const int value = int(11000.0 * std::sin(2.0 * 3.14159265358979323846 * 440.0 * t) +
+                              2500.0 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * t));
+        const uint16_t sample = uint16_t(int16_t(std::max(-32768, std::min(32767, value))));
+        for (unsigned channel = 0; channel < channels; ++channel) {
+            pcm.push_back(uint8_t(sample));
+            pcm.push_back(uint8_t(sample >> 8));
+        }
+    }
+    return pcm;
+}
+
+Bytes decode(const Bytes& headers, const Bytes& compressed,
+             unsigned rate, unsigned channels) {
+    Decoder decoder(rate, channels, headers);
+    Bytes pcm;
+    for (size_t offset = 0; offset < compressed.size();) {
+        const size_t count = std::min<size_t>(113, compressed.size() - offset);
+        Bytes part = decoder.push(compressed.data() + offset, count);
+        if (!part.empty())
+            append(pcm, part.data(), part.size());
+        offset += count;
+    }
+    decoder.finish();
+    return pcm;
+}
+}
+
+int main() {
+    try {
+#if OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
+        throw std::runtime_error(
+            "product profile comparison must run with legacy fixed headers disabled");
+#endif
+        unsigned profiles_checked = 0;
+        for (const Mode* mode : {find_mode(0x6751), find_mode(0x6771)}) {
+            require(mode != nullptr, "Mode 3 profile tag not found");
+            for (unsigned rate : rates) {
+                for (unsigned channels : {1u, 2u}) {
+                    const int profile_row = row(rate, channels);
+                    require(profile_row >= 0, "invalid Mode 3 profile row");
+                    for (unsigned quality = 0; quality < 11; ++quality) {
+                        const uint32_t average = bytes_per_sec[profile_row][quality];
+                        const Bytes extra = make_extra(*mode, rate, channels, average);
+                        const LegacyMode3HeaderView reference_view =
+                            find_legacy_mode3_header(rate, channels, average, mode->plus);
+                        require(reference_view.data && reference_view.size,
+                                "original ACM reference entry missing");
+                        const Bytes reference(reference_view.data,
+                                               reference_view.data + reference_view.size);
+
+                        const Bytes generated = decoder_headers(
+                            *mode, rate, channels, average,
+                            extra.data(), extra.size(), false);
+                        const Bytes default_headers = decoder_headers(
+                            *mode, rate, channels, average,
+                            extra.data(), extra.size());
+                        if (generated != reference) {
+                            throw std::runtime_error(
+                                "generated/reference header mismatch: tag=" +
+                                std::to_string(mode->tag) + " rate=" +
+                                std::to_string(rate) + " channels=" +
+                                std::to_string(channels) + " average=" +
+                                std::to_string(average));
+                        }
+                        require(default_headers == generated,
+                                "product default did not select generated headers");
+
+                        const Bytes input = make_pcm(8192, rate, channels);
+                        Encoder encoder(rate, channels, average, *mode);
+                        const Bytes compressed = encoder.push(
+                            input.data(), input.size(), true);
+                        require(!compressed.empty(),
+                                "profile encoder produced no compressed audio");
+                        const Bytes reference_pcm = decode(
+                            reference, compressed, rate, channels);
+                        const Bytes product_pcm = decode(
+                            generated, compressed, rate, channels);
+                        require(!reference_pcm.empty() && !product_pcm.empty(),
+                                "profile decode produced no PCM");
+                        require(reference_pcm == product_pcm,
+                                "product/reference decoded PCM differs");
+
+                        ++profiles_checked;
+                    }
+                }
+            }
+        }
+        require(profiles_checked == 176,
+                "did not validate all 176 Mode 3/3+ profiles");
+        std::cout << "Mode 3 product profile comparison: profiles_checked="
+                  << profiles_checked
+                  << " generated_headers_match_original_acm=yes"
+                  << " decoded_pcm_matches_reference=yes"
+                  << " legacy_fixed_headers_enabled=no\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << "\n";
+        return 1;
+    }
+}

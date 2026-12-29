@@ -57,6 +57,34 @@ if(BUILD_TESTING)
   target_include_directories(codec_roundtrip PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(codec_roundtrip PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
   add_test(NAME codec_roundtrip COMMAND codec_roundtrip)
+
+  # Generate the original ACM Mode 2/2+ header pages as test-only reference
+  # data. The shipped product continues to reconstruct Mode 3 headers without
+  # embedding or consulting this legacy table.
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(MODE3_REFERENCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/mode3-reference")
+  set(MODE3_REFERENCE_HEADER "${MODE3_REFERENCE_DIR}/mode3_reference_table.h")
+  add_custom_command(
+    OUTPUT "${MODE3_REFERENCE_HEADER}"
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../experiments/mf-transform/tools/generate_mode3_header_table.py"
+      --input "${CMAKE_CURRENT_SOURCE_DIR}/../src/vorbisacm/dump.inl"
+      --output "${MODE3_REFERENCE_HEADER}"
+    DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/../experiments/mf-transform/tools/generate_mode3_header_table.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../src/vorbisacm/dump.inl"
+    VERBATIM)
+  add_executable(mode3_product_profile_compare tests/mode3_product_profile_compare.cpp
+    "${MODE3_REFERENCE_HEADER}")
+  target_compile_features(mode3_product_profile_compare PRIVATE cxx_std_17)
+  target_compile_definitions(mode3_product_profile_compare PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_include_directories(mode3_product_profile_compare PRIVATE
+    include "${MODE3_REFERENCE_DIR}" "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+  target_link_libraries(mode3_product_profile_compare PRIVATE
+    "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+  add_test(NAME mode3_product_profile_compare COMMAND mode3_product_profile_compare)
+  set_tests_properties(mode3_product_profile_compare PROPERTIES
+    TIMEOUT 300 LABELS "codec;mode3;all-profiles;legacy-reference;pcm-fidelity")
   add_executable(mode3_default_decode_probe tests/mode3_default_decode_probe.cpp)
   target_compile_features(mode3_default_decode_probe PRIVATE cxx_std_17)
   target_compile_definitions(mode3_default_decode_probe PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
