@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - master
+      - development
     tags:
       - "v*"
     paths:
@@ -38,6 +39,7 @@ on:
   pull_request:
     branches:
       - master
+      - development
     paths:
       - ".github/workflows/product-release.yml"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
