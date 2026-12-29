@@ -163,10 +163,22 @@ int main() {
        {0x676f,"test-data/avi/ovcm-676f.avi"}, {0x6770,"test-data/avi/ovcm-6770.avi"},
        {0x6771,"test-data/avi/ovcm-6771.avi"}}) avi_fixture_test(fixture.first,fixture.second);
   {
-   Bytes legacy=decoder_headers(*find_mode(0x6771),22050,1,21000,
-                                make_extra(*find_mode(0x6771),22050,1,21000).data(),8);
-   require(legacy.size()==4217,"legacy Mode 3+ header size");
-   Decoder header_check(22050,1,legacy);
+   const Mode& legacy_mode=*find_mode(0x6771);
+   const Bytes legacy_extra=make_extra(legacy_mode,22050,1,21000);
+   const Bytes fixed=decoder_headers(legacy_mode,22050,1,21000,
+                                     legacy_extra.data(),legacy_extra.size(),true);
+   const Bytes generated=decoder_headers(legacy_mode,22050,1,21000,
+                                         legacy_extra.data(),legacy_extra.size(),false);
+   require(fixed.size()==4217,"legacy Mode 3+ fixed header size");
+   require(!generated.empty(),"generated Mode 3+ headers are empty");
+   const Bytes selected=decoder_headers(legacy_mode,22050,1,21000,
+                                        legacy_extra.data(),legacy_extra.size());
+#if OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
+   require(selected==fixed,"enabled Mode 3 fixed-header switch was ignored");
+#else
+   require(selected==generated,"default Mode 3 path used legacy fixed headers");
+#endif
+   Decoder header_check(22050,1,fixed);
    header_check.finish();
   }
   for(const Mode& m:modes) for(unsigned rate:rates) for(unsigned ch:{1u,2u}) for(unsigned quality=0;quality<11;++quality) {

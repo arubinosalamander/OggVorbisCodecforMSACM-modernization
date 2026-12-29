@@ -3,6 +3,10 @@
 #include "decoder.h"
 #include "legacy_mode3_headers.h"
 
+#ifndef OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
+#define OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS 0
+#endif
+
 #include <cstring>
 
 namespace vorbis_mf {
@@ -31,7 +35,7 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
 inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
                              uint32_t average_bytes_per_second,
                              const uint8_t *extra, size_t extra_size,
-                             bool allow_legacy_fixed_headers = true) {
+                             bool allow_legacy_fixed_headers = (OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS != 0)) {
     require(extra && extra_size >= 8, "missing Vorbis format extra");
     // Mode 1 carries its authoritative RC3 Vorbis headers in-band.
     // Never replace them with headers synthesized by the active encoder:

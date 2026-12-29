@@ -18,7 +18,7 @@ This file is a development scratchpad, not a release changelog and not user-faci
 
 ## Pending user-visible changes since the previous release
 
-<!-- Add only confirmed user-visible changes made after the latest successfully published Release. -->
+- **MFT/CLI and FFmpeg bridge — provisional:** Mode 3/3+ decoding now has an explicit CMake compatibility switch for embedded legacy fixed-header data. The default is OFF, so normal product decoding reconstructs headers through the active encoder/profile path; opt-in behavior remains available for controlled compatibility checks. Validation is pending.
 
 ## Existing compatibility limitations (context only; not new changes)
 

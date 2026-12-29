@@ -58,6 +58,10 @@ The MFT/CLI package is installed independently of the DirectShow filter and FFmp
 
 GitHub Actions builds and tests this component as part of the coordinated three-package release pipeline. The independent release asset `vorbis-mf-transform-x64.zip` contains the DLL, both CLI executable names, `install.ps1`, `uninstall.ps1`, this README, `NOTICE.txt`, `MANIFEST.json`, and the project/libogg/libvorbis license texts. It is separate from `vorbis-directshow-x64.zip` and `vorbis-ffmpeg-x64.zip`; all three are built from the same release-tag commit. The MFT DLL requires the Microsoft Visual C++ 2015–2022 Redistributable (x64), which is not bundled. The release asset is a binary package; source remains in the tagged repository tree.
 
+### Mode 3 fixed-header compatibility switch
+
+The product decoder reconstructs Mode 3/3+ setup headers with the active RC3 encoder by default. It does not select the embedded legacy fixed-header compatibility data unless explicitly enabled. To opt into that data for controlled compatibility checks or future deployment decisions, configure with `-DOVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=ON`; the default is `OFF`. This switch does not affect Mode 1 in-band headers or Mode 2 headers stored in WAVEFORMATEX extra data.
+
 ### Build from bundled RC3 source trees
 
 Install Visual Studio 2022 C++ tools, Windows SDK and CMake 3.20+.
