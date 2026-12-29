@@ -1,4 +1,4 @@
-name: WAV seek diagnostic copies
+name: [TEST-DATA] WAV seek diagnostics
 
 on:
   workflow_dispatch:
