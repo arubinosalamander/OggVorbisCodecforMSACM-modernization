@@ -94,7 +94,7 @@ python directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav -
 ctest --test-dir build-dshow -C Release --output-on-failure
 ```
 
-DirectShow の AVI graph / A/V sync test は、共通 corpus のうち BOS/header を含む5ファイルを使用します。`ovcm-674f.avi` は Ogg page sequence 2 から始まり Mode 1 の in-band BOS/header を欠くため、旧 ACM の仕様に従って decoder が拒否し、graph test 対象外です。WAVE Parser seek test は `prepare_wav_seek_fixtures.py` が `test-data/wav/` から作成した一時コピーを使います。非plus VBR WAVの `nAvgBytesPerSec` が公称値のまま実データ平均と大きく異なり、WAVE Parserのduration/seek byte offsetが誤る問題を分離するためです。canonical corpus自体は変更しません。
+DirectShow の AVI graph / A/V sync test は、共通 corpus のうち BOS/header を含む5ファイルを使用します。`ovcm-676f.avi` は Ogg page sequence 2 から始まり Mode 1 の in-band BOS/header を欠くため、旧 ACM の仕様に従って decoder が拒否し、graph test 対象外です。WAVE Parser seek test は `prepare_wav_seek_fixtures.py` が `test-data/wav/` から作成した一時コピーを使います。非plus VBR WAVの `nAvgBytesPerSec` が公称値のまま実データ平均と大きく異なり、WAVE Parserのduration/seek byte offsetが誤る問題を分離するためです。canonical corpus自体は変更しません。
 
 ```powershell
 ctest --test-dir build-dshow -C Release --verbose --output-on-failure -R "directshow_graph_seek_(6750|6751|676f|6770|6771)"
@@ -188,11 +188,11 @@ foreach ($tag in $tags) {
 FFplay の実音声出力 (SDL2 が使用可能な Windows audio backend を選択):
 
 ```powershell
-.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
+.\ffplay.exe -i ..\test-data\avi\ovcm-676f.avi
 $env:SDL_AUDIODRIVER = 'wasapi'
-.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
+.\ffplay.exe -i ..\test-data\avi\ovcm-676f.avi
 $env:SDL_AUDIODRIVER = 'directsound'
-.\ffplay.exe -i ..\test-data\avi\ovcm-674f.avi
+.\ffplay.exe -i ..\test-data\avi\ovcm-676f.avi
 Remove-Item Env:SDL_AUDIODRIVER -ErrorAction SilentlyContinue
 ```
 
