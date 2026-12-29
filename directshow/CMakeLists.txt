@@ -107,17 +107,6 @@ if(BUILD_TESTING)
   # remains enabled because its stream begins with BOS.
   # WAVE tests compare normalized seek copies and canonical files against PCM.
   set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi")
-  # Probe the actual compressed samples delivered by the Microsoft AVI
-  # Splitter for the missing-BOS Mode 1 fixture. The graph is expected to
-  # reject it; verbose CTest output records the first input pages.
-  add_test(NAME directshow_graph_seek_674f_missing_bos
-    COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-674f.avi" "0x674f")
-  set_tests_properties(directshow_graph_seek_674f_missing_bos PROPERTIES
-    TIMEOUT 120 WILL_FAIL TRUE)
-  add_test(NAME directshow_graph_seek_674f_missing_bos_asc_s
-    COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-674f.avi" "0x674f")
-  set_tests_properties(directshow_graph_seek_674f_missing_bos_asc_s PROPERTIES
-    TIMEOUT 120 WILL_FAIL TRUE)
   foreach(tag 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")

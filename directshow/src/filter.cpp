@@ -197,29 +197,6 @@ public:
   BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
   LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
-  // Inspect the exact compressed samples delivered by DirectShow, rather
-  // than inferring the decoder input from the AVI file's physical layout.
-  if(input_.tag==0x674f || input_.tag==0x676f) {
-   static unsigned long long mode1_input_samples=0;
-   ++mode1_input_samples;
-   if(mode1_input_samples<=8) {
-    std::fprintf(stderr,"OVCM Mode1 input sample=%llu bytes=%ld prefix=",
-     mode1_input_samples,static_cast<long>(n));
-    for(LONG i=0;i<std::min<LONG>(n,16);++i)
-     std::fprintf(stderr,"%02x",unsigned(src[i]));
-    std::fprintf(stderr," ogg_pages=");
-    bool found=false;
-    for(LONG i=0;i+27<=n;++i) if(std::memcmp(src+i,"OggS",4)==0) {
-     const unsigned flags=src[i+5];
-     const unsigned seq=unsigned(src[i+18])|(unsigned(src[i+19])<<8)|
-      (unsigned(src[i+20])<<16)|(unsigned(src[i+21])<<24);
-     std::fprintf(stderr,"{offset=%ld,flags=0x%02x,seq=%u}",static_cast<long>(i),flags,seq);
-     found=true;
-    }
-    if(!found) std::fprintf(stderr,"none");
-    std::fprintf(stderr,"\\n");
-   }
-  }
   try {
    if(in->IsDiscontinuity()==S_OK) {
     pending_discontinuity_=true;
