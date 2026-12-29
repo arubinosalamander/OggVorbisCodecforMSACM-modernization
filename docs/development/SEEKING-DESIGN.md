@@ -31,6 +31,14 @@ This is a source-container time-to-byte mapping problem before it is a decoder r
 - For Mode 3, `nAvgBytesPerSec` also selects the reconstructed Vorbis encoder/setup quality index used to synthesize out-of-band headers. Therefore a duration-normalized Mode-3 WAV copy changes both WAVE Parser byte-clock behavior and decoder header reconstruction; it is not a pure parser-only experiment. Compare its decoded PCM against the canonical source and test unchanged canonical files separately before drawing conclusions.
 - AVI stream timing metadata is distinct from the source WAVEFORMATEX codec parameters. See [test-data corpus invariants](../../test-data/README.md).
 
+## Legacy ACM codec/header constraints
+
+The preserved RC3 encoder uses an 88-profile table (four sample rates × mono/stereo × eleven quality values) and `vorbis_encode_init_vbr()`. `nAvgBytesPerSec` selects a profile; it is not an ABR target. Mode 1 carries Vorbis headers in-band, Mode 2 carries them in `WAVEFORMATEX` extra data, and Mode 3 reconstructs them from the selected legacy profile. The plus variants add a separate pseudo-CBR padding logical stream.
+
+This distinction directly affects seek recovery: a Mode 3 seek cannot safely change `nAvgBytesPerSec` as if it were only a WAVE Parser duration fix, because the field also selects the reconstructed setup. A decoder reset does not supply missing headers, find a valid Ogg packet boundary, or rebuild Vorbis overlap history. Seeking therefore needs correct container byte mapping, mode-correct setup availability, page/packet synchronization, granule-based sample alignment, and sufficient synthesis preroll. Padding pages must not enter audio synthesis.
+
+The full source-level behavior, the `dump.inl` layout, and the still-pending 88-profile regeneration comparison are recorded in [Legacy ACM codec and WAVE format behavior](LEGACY-ACM-CODEC-FORMAT.md).
+
 ## Component contracts
 
 ### Original ACM reference
