@@ -9,7 +9,18 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
-parser.add_argument("--workflow", type=Path, default=Path(".github/workflows/release.yml"))
+default_workflow = next(
+    (
+        candidate
+        for candidate in (
+            Path(".github/workflows/product-release.yml"),
+            Path(".github/workflows/release.yml"),
+        )
+        if candidate.is_file()
+    ),
+    Path(".github/workflows/release.yml"),
+)
+parser.add_argument("--workflow", type=Path, default=default_workflow)
 parser.add_argument(
     "--profile",
     choices=("product", "test"),
