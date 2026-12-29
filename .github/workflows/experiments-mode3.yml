@@ -1,0 +1,67 @@
+name: Isolated Vorbis ACM experiment - Windows x64
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'experiments/**'
+      - 'test-data/**'
+      - '.github/workflows/experiments-mode3.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiments-mode3-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify experiment isolation and canonical fixtures
+        shell: pwsh
+        run: |
+          if (-not (Test-Path experiments/src/libvorbis/lib/vorbisenc.c)) {
+            throw "Experiment RC3 libvorbis source is missing."
+          }
+          if (-not (Test-Path experiments/src/vorbisacm/dump.inl)) {
+            throw "Preserved RC3 Mode 2/2+ header source is missing."
+          }
+          foreach ($tag in @('6751','6771')) {
+            $fixture = "test-data/wav/ovcm-$tag.wav"
+            if (-not (Test-Path $fixture) -or (Get-Item $fixture).Length -eq 0) {
+              throw "Missing canonical Mode 3 fixture: $fixture"
+            }
+          }
+          python --version
+          cmake --version
+
+      - name: Configure isolated MFT, codec, and FFmpeg bridge tests
+        shell: pwsh
+        run: |
+          cmake -S experiments/mf-transform -B build-experiments -A x64 "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" -DBUILD_TESTING=ON
+
+      - name: Build isolated experiment
+        run: cmake --build build-experiments --config Release --parallel
+
+      - name: Run complete isolated CTest suite
+        shell: pwsh
+        run: |
+          ctest --test-dir build-experiments -C Release --output-on-failure --parallel 6
+          if ($LASTEXITCODE -ne 0) { throw "Isolated experiment CTest failed: $LASTEXITCODE" }
+
+      - name: Preserve CTest diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: isolated-experiment-ctest-diagnostics
+          path: |
+            build-experiments/Testing/Temporary/
+            build-experiments/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+          retention-days: 7
