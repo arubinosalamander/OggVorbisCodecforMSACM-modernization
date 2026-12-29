@@ -1,9 +1,7 @@
 name: EXPERIMENTS - Release
 on:
   push:
-    branches: [development]
     tags: ['experiments-v*']
-    paths: ['experiments/**', 'test-data/**', '.github/workflows/experiments-release.yml']
   workflow_dispatch:
 permissions:
   contents: read
