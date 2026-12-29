@@ -8,7 +8,7 @@ using Microsoft::WRL::ComPtr;
 namespace vorbis_mf {
 inline HRESULT read_type(IMFMediaType* t,bool compressed,Format& f) {
  if(!t) return E_POINTER;
- GUID major{},sub{}; UINT32 bits=0,align=0;
+ GUID major{},sub{}; UINT32 bits=0;
  if(FAILED(t->GetGUID(MF_MT_MAJOR_TYPE,&major)) || major!=MFMediaType_Audio ||
     FAILED(t->GetGUID(MF_MT_SUBTYPE,&sub)) ||
     FAILED(t->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,&f.rate)) ||
@@ -216,15 +216,15 @@ public:
    // Output consists of complete Ogg pages. Granule positions are in PCM frames.
    uint64_t last=frames;
    for(size_t pos=0;pos+27<=pending.size();) {
-    const uint8_t* p=pending.data()+pos;
-    if(std::memcmp(p,"OggS",4)!=0) break;
-    size_t segments=p[26], header=27+segments, body=0;
+    const uint8_t* page=pending.data()+pos;
+    if(std::memcmp(page,"OggS",4)!=0) break;
+    size_t segments=page[26], header=27+segments, body=0;
     if(header>pending.size()-pos) break;
-    for(size_t i=0;i<segments;++i) body+=p[27+i];
+    for(size_t i=0;i<segments;++i) body+=page[27+i];
     if(body>pending.size()-pos-header) break;
-    if(le32(p+14)==0) {
+    if(le32(page+14)==0) {
      uint64_t granule=0;
-     for(unsigned i=0;i<8;++i) granule|=uint64_t(p[6+i])<<(8*i);
+     for(unsigned i=0;i<8;++i) granule|=uint64_t(page[6+i])<<(8*i);
      if(granule!=UINT64_MAX && granule>=last) last=granule;
     }
     pos+=header+body;
