@@ -52,7 +52,7 @@ GitHub Actions discovers workflow YAML files only directly under `.github/workfl
 ## Separation and cleanup policy
 
 1. Keep workflow YAML files directly in `.github/workflows/`; do not create subdirectories.
-2. Filenames use `<target>-<purpose>.yml`; display names use the matching uppercase target prefix.
+2. Filenames use `<target>-<purpose>.yml`; display names use the matching uppercase target prefix followed by a hyphen (for example, `PRODUCT - Release`).
 3. Product, upstream and experiments releases remain independent by source tree, tag namespace, package names and publication jobs.
 4. CI workflows may repeat release build/test steps to provide faster feedback, but must not publish releases.
 5. Do not delete a workflow based only on a similar name. Compare triggers, source paths, test coverage, artifacts and run history first.
