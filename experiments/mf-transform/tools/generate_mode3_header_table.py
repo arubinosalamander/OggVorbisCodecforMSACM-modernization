@@ -66,7 +66,7 @@ def extract_ogg_pages(words: list[int], label: str) -> bytes:
 
         page = bytearray(raw[offset:page_end])
         stored_crc = int.from_bytes(page[22:26], "little")
-        page[22:26] = b"\\x00\\x00\\x00\\x00"
+        page[22:26] = b"\x00\x00\x00\x00"
         if ogg_crc(page) != stored_crc:
             raise ValueError(f"{label}: invalid Ogg page CRC at {offset}")
 
