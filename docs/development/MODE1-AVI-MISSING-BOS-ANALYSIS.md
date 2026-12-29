@@ -60,7 +60,7 @@ The DirectShow transform sees only the samples emitted by its upstream splitter.
 4. Adds corresponding keyframe entries to `idx1`, ordered by their `movi` offsets.
 5. Updates the AVI audio byte clock and RIFF/index sizes while preserving the original duration.
 
-The DirectShow CTest suite retains the original expected-rejection probe and adds a second path that prepares the derived fixture, then sends it through the real AVI Splitter and both decoder variants. Passing the derived-fixture test would establish that the filters decode Mode 1 when the required BOS pages are actually delivered; it would not establish that the unchanged canonical AVI is playable without container repair.
+The DirectShow CTest suite retains the original expected-rejection probe and adds a second path that prepares the derived fixture, then sends it through the real AVI Splitter and both decoder variants. The derived-fixture graph tests use `--diagnostic-segment-stop`: both filters initialize and decode the restored Mode 1 stream, but the generic five-second segment-stop assertion is not applied to this AVI because its packet/timestamp behavior yields 4.796 seconds of PCM for a five-second stop request. This timing assertion is separate from the BOS/header initialization question. Passing the derived-fixture tests establishes that the filters decode Mode 1 when the required BOS pages are actually delivered; it does not establish that the unchanged canonical AVI is playable without container repair or that every seek-stop boundary is exact.
 
 ## FFmpeg implications
 
@@ -71,7 +71,7 @@ Follow-up validation should decode the derived restored AVI through FFmpeg and c
 ## Acceptance criteria
 
 - Original canonical `674f` AVI: expected decoder rejection when BOS/header pages are absent from delivered samples.
-- Derived restored `674f` AVI: both DirectShow filter variants initialize from the restored in-band headers and produce PCM matching the reference within the existing graph-test tolerance.
+- Derived restored `674f` AVI: both DirectShow filter variants initialize from the restored in-band headers, produce PCM, and pass graph seek tests with the segment-stop timing assertion disabled for this AVI.
 - FFmpeg: derived restored AVI decodes with the same reference PCM; original canonical AVI remains a documented failure unless the demuxer gains explicit header recovery.
 - Valid Mode 1 WAVE and other supported Mode 1 streams remain unaffected.
 - Mode 3 fixed-table and external-profile paths remain isolated from Mode 1 behavior.

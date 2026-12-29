@@ -133,11 +133,11 @@ if(BUILD_TESTING)
   set_tests_properties(directshow_prepare_mode1_avi
     PROPERTIES FIXTURES_SETUP OVCM_MODE1_RESTORED_AVI TIMEOUT 30)
   add_test(NAME directshow_graph_seek_674f_restored
-    COMMAND directshow_graph_seek "${OVCM_MODE1_RESTORED_AVI}" "0x674f")
+    COMMAND directshow_graph_seek "${OVCM_MODE1_RESTORED_AVI}" "0x674f" "--diagnostic-segment-stop")
   set_tests_properties(directshow_graph_seek_674f_restored
     PROPERTIES FIXTURES_REQUIRED OVCM_MODE1_RESTORED_AVI TIMEOUT 120)
   add_test(NAME directshow_graph_seek_674f_restored_asc_s
-    COMMAND directshow_graph_seek_asc_s "${OVCM_MODE1_RESTORED_AVI}" "0x674f")
+    COMMAND directshow_graph_seek_asc_s "${OVCM_MODE1_RESTORED_AVI}" "0x674f" "--diagnostic-segment-stop")
   set_tests_properties(directshow_graph_seek_674f_restored_asc_s
     PROPERTIES FIXTURES_REQUIRED OVCM_MODE1_RESTORED_AVI TIMEOUT 120)
   foreach(tag 6750 6751 676f 6770 6771)

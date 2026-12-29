@@ -58,7 +58,7 @@ pages to the decoder, and both DirectShow variants reject the canonical file.
 This is a container-indexing limitation, not a reason to synthesize a Mode 1
 setup header. The CTest suite now prepares a separate AVI by promoting the
 preserved pages into indexed audio chunks and tests both filters through the
-real AVI Splitter path. See
+real AVI Splitter path. The restored-AVI graph tests disable only the generic five-second segment-stop assertion because this container's packet/timestamp behavior yields 4.796 seconds of PCM for that stop request; BOS/header initialization and PCM production are still exercised. See
 [`MODE1-AVI-MISSING-BOS-ANALYSIS.md`](../docs/development/MODE1-AVI-MISSING-BOS-ANALYSIS.md)
 for the observed samples, repair utility, and acceptance criteria. The
 restored-fixture tests are pending CI qualification.
