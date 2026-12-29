@@ -1,4 +1,4 @@
-name: Experimental tone validator self-test
+name: [TEST-DATA] Tone validator self-test
 
 on:
   push:
@@ -6,12 +6,12 @@ on:
     paths:
       - 'test-data/tools/check_tone_fidelity.py'
       - 'test-data/tools/test_tone_fidelity.py'
-      - '.github/workflows/tone-validator-self-test.yml'
+      - '.github/workflows/test-data-tone-validator-self-test.yml'
   pull_request:
     paths:
       - 'test-data/tools/check_tone_fidelity.py'
       - 'test-data/tools/test_tone_fidelity.py'
-      - '.github/workflows/tone-validator-self-test.yml'
+      - '.github/workflows/test-data-tone-validator-self-test.yml'
   workflow_dispatch:
 
 permissions:
