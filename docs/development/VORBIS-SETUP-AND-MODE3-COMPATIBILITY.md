@@ -6,7 +6,7 @@ Tags: DES, SCP, STS | Owner: `docs/development/VORBIS-SETUP-AND-MODE3-COMPATIBIL
 
 This note explains how an encoder arrives at the Vorbis headers, how the preserved RC3 implementation differs from the current upstream implementation, and why that matters to the ACM Mode 3 format.
 
-It records source-level findings only. It does **not** select an implementation strategy or authorize code changes. The next decision is intentionally deferred.
+It records source-level findings, the selected product/experiment separation, and the evidence required before changing the product's Mode 3 setup strategy.
 
 ## The key distinction: setup first, headers second
 
@@ -134,3 +134,71 @@ The existing experiment test `mode3_header_table_compare` checks fixed/generated
 This is an implementation boundary, not a final claim that every future libVorbis version can reproduce all legacy setups. Any change to the product default or promotion of the fixed-header option requires explicit review of the full-profile comparison and compatibility evidence.
 
 
+## Source files to monitor for changes to the Setup Header conclusion
+
+The following scope identifies upstream source changes that could alter the conclusion about whether the current upstream encoder can construct the same setup as RC3 without using RC3 source or fixed RC3 tables. This is a dependency-based watch list, not an assertion that every listed change necessarily changes emitted bytes.
+
+### Tier 1 — setup selection and construction (highest priority)
+
+- `upstream/libvorbis/lib/vorbisenc.c`
+  - `setup_list[]` and `get_setup_template()`: template availability and selection by channel count, sample rate, coupling, and quality.
+  - `vorbis_encode_setup_vbr()` and `vorbis_encode_setup_init()`: quality mapping and construction of the finalized setup.
+  - Floor, Residue, Mapping, and Mode setup helpers, including `vorbis_encode_floor_setup()`, `vorbis_encode_residue_setup()`, and `vorbis_encode_map_n_res_setup()`.
+  - `_mode_template` and related setup initialization.
+- `upstream/libvorbis/lib/modes/setup_*.h`
+  - Monitor the complete template family, not only `setup_44.h`: `setup_44u.h`, `setup_44p51.h`, `setup_32.h`, `setup_22.h`, `setup_16.h`, `setup_11.h`, `setup_8.h`, `setup_X.h`, and any added or renamed setup headers.
+  - These files define which rate/channel/quality regions and setup profiles are available.
+
+### Tier 2 — Floor, Residue, and codebook data
+
+- `upstream/libvorbis/lib/modes/floor_all.h`
+- `upstream/libvorbis/lib/modes/residue_*.h` (including rate/channel variants such as `residue_44.h`, `residue_44u.h`, and `residue_44p51.h`)
+- `upstream/libvorbis/lib/books/floor/floor_books.h`
+- `upstream/libvorbis/lib/books/coupled/res_books_stereo.h`
+- `upstream/libvorbis/lib/books/uncoupled/res_books_uncoupled.h`
+- `upstream/libvorbis/lib/books/coupled/res_books_51.h`
+
+Changes here can add, remove, or alter the Floor/Residue configurations and codebooks that the setup builder can select. They are central to testing whether the RC3 setup space is represented in current upstream data.
+
+### Tier 3 — Setup Header serialization
+
+- `upstream/libvorbis/lib/info.c` — especially `_vorbis_pack_books()`.
+- `upstream/libvorbis/lib/codebook.c` — especially `vorbis_staticbook_pack()`.
+- `upstream/libvorbis/lib/floor1.c` — especially `floor1_pack()`.
+- `upstream/libvorbis/lib/res0.c` — Residue packing.
+- `upstream/libvorbis/lib/mapping0.c` — Mapping packing.
+- `upstream/libvorbis/lib/registry.c` — backend pack-function registration.
+
+These files serialize the already-constructed setup. A change can alter Setup Header bytes even if the selected setup parameters remain unchanged.
+
+### Lower-priority files outside the direct Setup Header decision
+
+The current Setup Header serialization path does not directly pack the psychoacoustic analysis implementation or transform implementation. Therefore, files such as `modes/psych_*.h`, `psy.c`, `analysis.c`, `block.c`, and `mdct.c` are not primary watch targets for the narrow question of whether the same setup can be constructed and serialized. They can still affect encoded audio behavior and output packets. Treat them as a separate audio-behavior compatibility scope, not as irrelevant to overall encoder compatibility.
+
+Likewise, libogg page generation affects container framing, not the Vorbis Setup Header's codec configuration. Reassess these exclusions if changes to `vorbisenc.c`, `info.c`, or backend registration make them part of setup construction or serialization.
+
+### Monitoring priority
+
+For a compact automated change detector, start with:
+
+1. `upstream/libvorbis/lib/vorbisenc.c`
+2. `upstream/libvorbis/lib/modes/setup_*.h`
+3. `upstream/libvorbis/lib/modes/floor_all.h`
+4. `upstream/libvorbis/lib/modes/residue_*.h`
+
+Then include the codebook files and serialization/backend files above for complete coverage. A changed file is a reason to rerun the relevant comparison, not proof that the compatibility conclusion has changed.
+
+### Current limitations of the evidence
+
+The RC3 Floor data previously inspected includes short-floor configurations with 128-point variants using 7, 9, and 19 posts, and a 1024-point long-floor variant using 31 posts. The inspected current-upstream `floor_all.h` showed a different set of configurations (including 128-point variants with 7, 11, and 17 posts and 1024/2048-point variants with 27 posts). This is evidence of a concrete difference in the inspected files, but it is not yet an exhaustive proof that equivalent RC3 data does not occur anywhere else in the current-upstream source tree.
+
+The current-upstream template family has not yet been exhaustively tested to determine whether all 88 RC3 profile setups can be reproduced. That remains an empirical question. The watch list above defines which source changes should trigger a renewed assessment; it does not resolve the template-containment question.
+
+## Source references
+
+- [RC3 encoder setup and header initialization](../../src/libvorbis/lib/vorbisenc.c)
+- [Current upstream encoder setup](../../upstream/libvorbis/lib/vorbisenc.c)
+- [ACM encoder profile selection and header packets](../../src/vorbisacm/encode.cpp)
+- [Mode 3 header reconstruction](../../src/vorbisacm/decode.cpp)
+- [WAVE extra-data construction and dump fallback](../../src/vorbisacm/codec.cpp)
+- [Legacy ACM format and mode behavior](LEGACY-ACM-CODEC-FORMAT.md)

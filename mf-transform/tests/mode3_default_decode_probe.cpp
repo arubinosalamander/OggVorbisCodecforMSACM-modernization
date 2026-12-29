@@ -125,11 +125,11 @@ int main(int argc, char** argv) {
         if (!mode || mode->number != 3)
             throw std::runtime_error("Mode 3 WAVE tag is not recognized");
 
-        // Explicitly bypass the product's embedded Vorbis.acm header blob.
-        // This tests reconstruction from the active RC3 encoder only.
+        // Exercise the configured product default. In the normal build this
+        // reconstructs headers through the active encoder, with legacy fixed
+        // headers available only through the explicit CMake opt-in.
         const Bytes headers = vorbis_mf::decoder_headers(
-            *mode, rate, channels, average, fmt.data() + 18, cb_size,
-            false);
+            *mode, rate, channels, average, fmt.data() + 18, cb_size);
         if (headers.empty())
             throw std::runtime_error("default Mode 3 header reconstruction returned empty data");
         vorbis_mf::Decoder decoder(rate, channels, headers);
