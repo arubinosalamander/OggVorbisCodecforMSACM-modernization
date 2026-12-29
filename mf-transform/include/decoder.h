@@ -15,6 +15,7 @@ class Decoder {
  int audio_serial_=-1;
  ogg_int64_t last_pcm_start_=-1, granule_offset_=0;
  bool granule_offset_valid_=false;
+ bool initial_headers_only_=false;
  void clear() noexcept {
   if(block) vorbis_block_clear(&vb);
   if(dsp) vorbis_dsp_clear(&vd);
@@ -81,6 +82,7 @@ class Decoder {
       require(vorbis_block_init(&vd,&vb)==0,"block init"); block=true;
      }
     } else {
+     require(!initial_headers_only_,"unexpected packet after initial Vorbis headers");
      // Some AVI muxers retain the original Ogg identification/comment/setup
      // pages in the data chunks even when Mode 2/3 already supplies those
      // headers in WAVEFORMATEX. The legacy ACM decoder ignored these packets
@@ -146,7 +148,9 @@ public:
   try {
    require(ogg_sync_init(&sync)==0,"sync init"); sync_ok=true;
    if(!initial_headers.empty()) {
+    initial_headers_only_=true;
     push(initial_headers.data(),initial_headers.size());
+    initial_headers_only_=false;
     // Out-of-band setup is a complete three-packet contract. Do not defer
     // missing comment/setup headers until the first audio page or finish().
     require(headers==3,"incomplete Vorbis headers");

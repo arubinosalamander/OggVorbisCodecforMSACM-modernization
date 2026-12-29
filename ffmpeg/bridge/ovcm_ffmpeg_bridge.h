@@ -27,6 +27,12 @@ typedef struct ovcm_encoder ovcm_encoder;
 OVCM_BRIDGE_API const char *ovcm_bridge_last_error(void);
 OVCM_BRIDGE_API void ovcm_bridge_free(void *memory);
 
+OVCM_BRIDGE_API int ovcm_decoder_create_with_profile(
+    uint32_t format_tag, unsigned sample_rate, unsigned channels,
+    uint32_t average_bytes_per_second,
+    const uint8_t *format_extra, size_t format_extra_size,
+    const uint8_t *external_profile, size_t external_profile_size,
+    ovcm_decoder **decoder);
 OVCM_BRIDGE_API int ovcm_decoder_create(
     uint32_t format_tag, unsigned sample_rate, unsigned channels,
     uint32_t average_bytes_per_second,
@@ -44,6 +50,8 @@ OVCM_BRIDGE_API int ovcm_encoder_create(
     uint32_t average_bytes_per_second,
     ovcm_encoder **encoder,
     uint8_t **format_extra, size_t *format_extra_size);
+OVCM_BRIDGE_API int ovcm_encoder_get_profile(
+    ovcm_encoder *encoder, uint8_t **profile, size_t *profile_size);
 OVCM_BRIDGE_API int ovcm_encoder_push(
     ovcm_encoder *encoder, const uint8_t *interleaved_s16le,
     size_t pcm_size, int end_of_input,

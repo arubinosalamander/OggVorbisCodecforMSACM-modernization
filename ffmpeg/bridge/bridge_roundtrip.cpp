@@ -200,6 +200,21 @@ void test_mode(const Mode& mode) {
     check(ovcm_encoder_create(mode.tag, rate, channels, average,
         &encoder, &extra, &extra_size), "encoder create");
 
+    const std::vector<uint8_t> format_extra(extra, extra + extra_size);
+    std::vector<uint8_t> external_profile;
+    if (mode.number == 3) {
+        uint8_t *profile_data = nullptr;
+        size_t profile_size = 0;
+        check(ovcm_encoder_get_profile(encoder, &profile_data, &profile_size),
+            "Mode 3 profile export");
+        append(external_profile, profile_data, profile_size);
+        if (external_profile.empty()) {
+            std::fprintf(stderr, "mode %04x: encoder exported an empty profile\n",
+                mode.tag);
+            std::exit(1);
+        }
+    }
+
     std::vector<uint8_t> compressed;
     std::vector<uint8_t> input;
     constexpr unsigned total_frames = 88200;
@@ -454,6 +469,59 @@ void test_mode(const Mode& mode) {
         std::fprintf(stderr, "mode %04x: empty or unaligned round trip\n",
             mode.tag);
         std::exit(1);
+    }
+
+    if (mode.number == 3) {
+        ovcm_decoder *external_decoder = nullptr;
+        check(ovcm_decoder_create_with_profile(mode.tag, rate, channels, average,
+            format_extra.data(), format_extra.size(), external_profile.data(),
+            external_profile.size(), &external_decoder),
+            "external-profile decoder create");
+        std::vector<uint8_t> external_decoded;
+        for (size_t offset = 0; offset < compressed.size();
+             offset += compressed_chunk) {
+            const size_t count = std::min(compressed_chunk,
+                compressed.size() - offset);
+            uint8_t *pcm = nullptr;
+            size_t pcm_size = 0;
+            int64_t first_sample = -1;
+            check(ovcm_decoder_push(external_decoder, compressed.data() + offset,
+                count, &pcm, &pcm_size, &first_sample),
+                "external-profile decoder push");
+            append(external_decoded, pcm, pcm_size);
+        }
+        check(ovcm_decoder_finish(external_decoder),
+            "external-profile decoder finish");
+        ovcm_decoder_destroy(external_decoder);
+        if (external_decoded != decoded) {
+            std::fprintf(stderr,
+                "mode %04x: external profile changed decoded PCM\n", mode.tag);
+            std::exit(1);
+        }
+
+        ovcm_decoder *invalid_profile_decoder = nullptr;
+        const int truncated_status = ovcm_decoder_create_with_profile(
+            mode.tag, rate, channels, average, format_extra.data(),
+            format_extra.size(), external_profile.data(),
+            external_profile.size() - 1, &invalid_profile_decoder);
+        if (truncated_status == 0) {
+            ovcm_decoder_destroy(invalid_profile_decoder);
+            std::fprintf(stderr, "mode %04x: accepted truncated external profile\n",
+                mode.tag);
+            std::exit(1);
+        }
+        const int mismatch_status = ovcm_decoder_create_with_profile(
+            mode.tag, 44100, channels, average, format_extra.data(),
+            format_extra.size(), external_profile.data(),
+            external_profile.size(), &invalid_profile_decoder);
+        if (mismatch_status == 0) {
+            ovcm_decoder_destroy(invalid_profile_decoder);
+            std::fprintf(stderr, "mode %04x: accepted profile sample-rate mismatch\n",
+                mode.tag);
+            std::exit(1);
+        }
+        std::printf("mode %04x: external profile parity and rejection checks passed\n",
+            mode.tag);
     }
 
     // Truncate the final complete audio page at three distinct Ogg layers:
