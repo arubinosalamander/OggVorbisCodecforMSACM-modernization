@@ -85,7 +85,7 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
         Bytes headers = mode3_headers_for_profile(
             rate, channels, profile_average);
         require(!headers.empty(),
-                "no RC3 Mode 3 setup header for this WAVE profile");
+                "no current-upstream Mode 3 setup header for this WAVE profile");
         return headers;
     }
     Encoder encoder(rate, channels, average_bytes_per_second, mode);
