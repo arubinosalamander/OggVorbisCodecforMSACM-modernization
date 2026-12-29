@@ -1,0 +1,147 @@
+cmake_minimum_required(VERSION 3.20)
+project(vorbis_directshow LANGUAGES C CXX)
+if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "The DirectShow filter currently targets Windows x64 only")
+endif()
+set(OGG_SOURCE_DIR "" CACHE PATH "Bundled RC3 libogg source tree")
+set(VORBIS_SOURCE_DIR "" CACHE PATH "Bundled RC3 libvorbis source tree")
+set(DIRECTSHOW_BASECLASSES_SOURCE_DIR "" CACHE PATH "Microsoft DirectShow BaseClasses source directory")
+set(DIRECTSHOW_BASECLASSES_INCLUDE_DIR "" CACHE PATH "Directory containing streams.h")
+set(DIRECTSHOW_BASECLASSES_LIBRARY "" CACHE FILEPATH "Path to the x64 strmbase.lib")
+if(DIRECTSHOW_BASECLASSES_SOURCE_DIR)
+  if(NOT EXISTS "${DIRECTSHOW_BASECLASSES_SOURCE_DIR}/streams.h")
+    message(FATAL_ERROR "DIRECTSHOW_BASECLASSES_SOURCE_DIR must contain streams.h")
+  endif()
+  set(baseclasses_sources
+    amextra.cpp amfilter.cpp amvideo.cpp arithutil.cpp combase.cpp cprop.cpp
+    ctlutil.cpp ddmm.cpp dllentry.cpp dllsetup.cpp mtype.cpp outputq.cpp
+    perflog.cpp pstream.cpp pullpin.cpp refclock.cpp renbase.cpp schedule.cpp
+    seekpt.cpp source.cpp strmctl.cpp sysclock.cpp transfrm.cpp transip.cpp
+    videoctl.cpp vtrans.cpp winctrl.cpp winutil.cpp wxdebug.cpp wxlist.cpp wxutil.cpp)
+  list(TRANSFORM baseclasses_sources PREPEND "${DIRECTSHOW_BASECLASSES_SOURCE_DIR}/")
+  add_library(directshow_baseclasses STATIC ${baseclasses_sources})
+  target_include_directories(directshow_baseclasses PUBLIC "${DIRECTSHOW_BASECLASSES_SOURCE_DIR}")
+  target_compile_definitions(directshow_baseclasses PRIVATE _LIB WIN32_LEAN_AND_MEAN UNICODE _UNICODE _CRT_SECURE_NO_WARNINGS)
+  target_link_libraries(directshow_baseclasses PUBLIC strmiids)
+  set(DIRECTSHOW_BASECLASSES_INCLUDE_DIR "${DIRECTSHOW_BASECLASSES_SOURCE_DIR}")
+  set(DIRECTSHOW_BASECLASSES_LIBRARY directshow_baseclasses)
+endif()
+if(NOT EXISTS "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}/streams.h")
+  message(FATAL_ERROR "Set DIRECTSHOW_BASECLASSES_SOURCE_DIR or DIRECTSHOW_BASECLASSES_INCLUDE_DIR")
+endif()
+if(NOT DIRECTSHOW_BASECLASSES_LIBRARY)
+  message(FATAL_ERROR "Set DIRECTSHOW_BASECLASSES_LIBRARY to an x64 strmbase.lib")
+endif()
+if(NOT DIRECTSHOW_BASECLASSES_SOURCE_DIR AND NOT EXISTS "${DIRECTSHOW_BASECLASSES_LIBRARY}")
+  message(FATAL_ERROR "The configured DirectShow BaseClasses library does not exist")
+endif()
+if(NOT OGG_SOURCE_DIR OR NOT VORBIS_SOURCE_DIR)
+  message(FATAL_ERROR "Set OGG_SOURCE_DIR and VORBIS_SOURCE_DIR to the bundled RC3 sources")
+endif()
+include(../mf-transform/cmake/rc3.cmake)
+add_library(vorbis_dshow SHARED src/filter.cpp src/dll.cpp src/vorbis_dshow.def)
+target_compile_features(vorbis_dshow PRIVATE cxx_std_17)
+target_compile_definitions(vorbis_dshow PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+target_include_directories(vorbis_dshow PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
+  "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
+  "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+target_link_libraries(vorbis_dshow PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbisenc_rc3 vorbis_rc3 ogg_rc3 strmiids quartz winmm ole32 oleaut32 uuid advapi32)
+if(MSVC)
+  target_compile_options(vorbis_dshow PRIVATE /W4 /EHsc)
+endif()
+set_target_properties(vorbis_dshow PROPERTIES OUTPUT_NAME "vorbis_dshow")
+
+# The ASC_S build is a separate COM filter with its own CLSID and DLL. The
+# baseline target above remains byte-for-byte configured as the default filter.
+add_library(vorbis_dshow_asc_s SHARED src/filter.cpp src/dll.cpp src/vorbis_dshow_asc_s.def)
+target_compile_features(vorbis_dshow_asc_s PRIVATE cxx_std_17)
+target_compile_definitions(vorbis_dshow_asc_s PRIVATE
+  WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE OVCM_ASC_S_VARIANT=1)
+target_include_directories(vorbis_dshow_asc_s PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
+  "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
+  "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+target_link_libraries(vorbis_dshow_asc_s PRIVATE
+  "${DIRECTSHOW_BASECLASSES_LIBRARY}" vorbisenc_rc3 vorbis_rc3 ogg_rc3
+  strmiids quartz winmm ole32 oleaut32 uuid advapi32)
+if(MSVC)
+  target_compile_options(vorbis_dshow_asc_s PRIVATE /W4 /EHsc)
+endif()
+set_target_properties(vorbis_dshow_asc_s PROPERTIES OUTPUT_NAME "vorbis_dshow_asc_s")
+
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(directshow_com_smoke tests/com_smoke.cpp)
+  target_compile_features(directshow_com_smoke PRIVATE cxx_std_17)
+  target_compile_definitions(directshow_com_smoke PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+  target_link_libraries(directshow_com_smoke PRIVATE strmiids ole32)
+  add_test(NAME directshow_com_smoke COMMAND directshow_com_smoke)
+  add_executable(directshow_graph_seek_asc_s tests/graph_seek.cpp)
+  target_compile_features(directshow_graph_seek_asc_s PRIVATE cxx_std_17)
+  target_compile_definitions(directshow_graph_seek_asc_s PRIVATE
+    WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE OVCM_ASC_S_TEST_VARIANT=1)
+  target_include_directories(directshow_graph_seek_asc_s PRIVATE "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+  target_link_libraries(directshow_graph_seek_asc_s PRIVATE
+    "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
+  add_executable(directshow_graph_seek tests/graph_seek.cpp)
+  target_compile_features(directshow_graph_seek PRIVATE cxx_std_17)
+  target_compile_definitions(directshow_graph_seek PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+  target_include_directories(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
+  target_link_libraries(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
+  # AVI tests consume the immutable corpus. WAVE tests compare both duration-normalized seek copies and unchanged canonical files against the source PCM.
+  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi")
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    add_test(NAME directshow_graph_seek_${tag}
+      COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
+    set_tests_properties(directshow_graph_seek_${tag} PROPERTIES TIMEOUT 120)
+  endforeach()
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    add_test(NAME directshow_graph_av_sync_${tag}
+      COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}" --av-sync)
+    set_tests_properties(directshow_graph_av_sync_${tag} PROPERTIES TIMEOUT 120)
+  endforeach()
+  set(OVCM_TEST_WAV_DIR "${CMAKE_CURRENT_BINARY_DIR}/wav-seek-normalized")
+  set(OVCM_TEST_WAV_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav")
+  set(OVCM_TEST_WAV_BLOCKALIGN_DIR "${CMAKE_CURRENT_BINARY_DIR}/wav-seek-blockalign-zero")
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    add_test(NAME directshow_graph_seek_wav_${tag}
+      COMMAND directshow_graph_seek "${OVCM_TEST_WAV_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav)
+    set_tests_properties(directshow_graph_seek_wav_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_decode_wav_original_${tag}
+      COMMAND directshow_graph_seek "${OVCM_TEST_WAV_SOURCE_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_original_${tag} PROPERTIES TIMEOUT 120)
+    # A zero nBlockAlign is an intentionally malformed WAVE header. The
+    # stock WAVE Parser is expected to reject it before graph connection.
+    add_test(NAME directshow_graph_decode_wav_blockalign_zero_${tag}
+      COMMAND directshow_graph_seek "${OVCM_TEST_WAV_BLOCKALIGN_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_blockalign_zero_${tag}
+      PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
+  endforeach()
+
+  # The ASC_S executable is compiled with its own CLSID; run the same six-tag AVI/WAVE matrices against the separately registered
+  # ASC_S decoder, not merely against the baseline CLSID.
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    add_test(NAME directshow_graph_seek_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
+    set_tests_properties(directshow_graph_seek_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_av_sync_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}" --av-sync)
+    set_tests_properties(directshow_graph_av_sync_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_seek_wav_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_WAV_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav)
+    set_tests_properties(directshow_graph_seek_wav_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_decode_wav_original_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_WAV_SOURCE_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_original_asc_s_${tag} PROPERTIES TIMEOUT 120)
+    add_test(NAME directshow_graph_decode_wav_blockalign_zero_asc_s_${tag}
+      COMMAND directshow_graph_seek_asc_s "${OVCM_TEST_WAV_BLOCKALIGN_DIR}/ovcm-${tag}.wav" "0x${tag}" --wav-decode-only
+        --reference "${OVCM_TEST_WAV_SOURCE_DIR}/input.wav")
+    set_tests_properties(directshow_graph_decode_wav_blockalign_zero_asc_s_${tag}
+      PROPERTIES TIMEOUT 120 WILL_FAIL TRUE)
+  endforeach()
+endif()
