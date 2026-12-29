@@ -13,8 +13,8 @@ on:
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
       - ".github/workflows/ffmpeg-windows-test-package.yml"
-      - ".github/workflows/experiments-mf-transform-ci.yml"
-      - ".github/workflows/experiments-directshow-ci.yml"
+      - ".github/workflows/experiments-codec-ci.yml"
+      - ".github/workflows/experiments-mode3-ci.yml"
       - ".github/scripts/**"
       - "test-data/**"
       - '!test-data/README.md'
@@ -44,8 +44,8 @@ on:
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
       - ".github/workflows/ffmpeg-windows-test-package.yml"
-      - ".github/workflows/experiments-mf-transform-ci.yml"
-      - ".github/workflows/experiments-directshow-ci.yml"
+      - ".github/workflows/experiments-codec-ci.yml"
+      - ".github/workflows/experiments-mode3-ci.yml"
       - ".github/scripts/**"
       - "test-data/**"
       - '!test-data/README.md'
@@ -157,10 +157,10 @@ jobs:
                   experiments/src/libogg/*|experiments/src/libvorbis/*|experiments/mf-transform/include/*)
                     shared_changed=true
                     ;;
-                  .github/workflows/experiments-mf-transform-ci.yml|experiments/mf-transform/*)
+                  .github/workflows/experiments-codec-ci.yml|experiments/mf-transform/*)
                     run_mft=true
                     ;;
-                  .github/workflows/experiments-directshow-ci.yml|experiments/directshow/*)
+                  .github/workflows/experiments-mode3-ci.yml|experiments/directshow/*)
                     run_directshow=true
                     ;;
                   test-data/*)
@@ -229,7 +229,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - name: Require release tag to point to master history
+      - name: Require release tag to point to development history
         shell: bash
         run: |
           if [[ "$GITHUB_REF" == refs/tags/experiments-v* ]]; then
