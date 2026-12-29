@@ -60,8 +60,8 @@ if(BUILD_TESTING)
   foreach(tag 6751 6771)
     add_test(NAME mode3_default_decode_${tag}
       COMMAND mode3_default_decode_probe
-        "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/ovcm-${tag}.wav"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/input.wav")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/wav/ovcm-${tag}.wav"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/wav/input.wav")
     set_tests_properties(mode3_default_decode_${tag} PROPERTIES TIMEOUT 120 LABELS "codec;mode3;pcm-fidelity;no-fixed-headers")
   endforeach()
   add_executable(ffmpeg_bridge_roundtrip ../ffmpeg/bridge/bridge_roundtrip.cpp)
@@ -73,7 +73,7 @@ if(BUILD_TESTING)
   add_test(NAME ffmpeg_bridge_roundtrip COMMAND ffmpeg_bridge_roundtrip)
   set_tests_properties(ffmpeg_bridge_roundtrip PROPERTIES
     TIMEOUT 120 LABELS "codec;bridge;seek")
-  set_tests_properties(codec_roundtrip PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/..")
+  set_tests_properties(codec_roundtrip PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
   add_executable(mft_host tests/mft_host.cpp)
   target_compile_features(mft_host PRIVATE cxx_std_17)
   target_compile_definitions(mft_host PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)

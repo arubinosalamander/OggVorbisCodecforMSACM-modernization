@@ -91,7 +91,7 @@ if(BUILD_TESTING)
   target_include_directories(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
   target_link_libraries(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
   # AVI tests consume the immutable corpus. WAVE tests compare both duration-normalized seek copies and unchanged canonical files against the source PCM.
-  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi")
+  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/avi")
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
@@ -103,7 +103,7 @@ if(BUILD_TESTING)
     set_tests_properties(directshow_graph_av_sync_${tag} PROPERTIES TIMEOUT 120)
   endforeach()
   set(OVCM_TEST_WAV_DIR "${CMAKE_CURRENT_BINARY_DIR}/wav-seek-normalized")
-  set(OVCM_TEST_WAV_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav")
+  set(OVCM_TEST_WAV_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/wav")
   set(OVCM_TEST_WAV_BLOCKALIGN_DIR "${CMAKE_CURRENT_BINARY_DIR}/wav-seek-blockalign-zero")
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_wav_${tag}
