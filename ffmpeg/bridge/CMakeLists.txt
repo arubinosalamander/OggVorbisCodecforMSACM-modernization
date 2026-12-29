@@ -15,6 +15,8 @@ if(NOT OGG_SOURCE_DIR OR NOT VORBIS_SOURCE_DIR)
 endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/cmake/rc3.cmake")
+# Keep the standalone bridge aligned with the MFT/DirectShow fixed-RC3 default.
+# OVCM_MODE3_USE_DYNAMIC_HEADERS=ON is available for comparison builds.
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/cmake/mode3_fixed_headers.cmake")
 
 # The bridge is shared; its bundled static RC3 objects must be position-independent.
