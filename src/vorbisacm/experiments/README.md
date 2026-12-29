@@ -23,11 +23,11 @@ Outputs are copied to `experiments/artifacts/baseline/vorbis.acm`, `experiments/
 
 ## Reproducing the original RC3 header dump
 
-The dedicated GitHub Actions workflow `.github/workflows/legacy-vorbis-header-regeneration.yml` is manual-only. In GitHub, open **Actions → Legacy Vorbis header regeneration → Run workflow** and select the `development` branch. It builds the original x86 `vorbis.exe`, runs its process-local ACM callback without installing a driver, regenerates a temporary `dump.inl`, and compares the Mode 2 (`0x6750`) and Mode 2+ (`0x6770`) 88-profile header sets against the checked-in `src/vorbisacm/dump.inl`.
+The dedicated GitHub Actions workflow `.github/workflows/legacy-vorbis-header-regeneration.yml` has both `workflow_dispatch` and a narrow `push` trigger on `src/vorbisacm/experiments/header-regeneration.trigger`. Because routine work is restricted to `development` and the workflow is not on the default `master` branch, the ChatGPT GitHub connection cannot use the GitHub UI/API workflow-dispatch route. Instead, it can start a run through its existing file-update operation: update the trigger file with a new request token on `development`. That creates a small auditable commit and starts the workflow. In the GitHub UI, the workflow can also be dispatched manually after it is promoted to the default branch. The workflow builds the original x86 `vorbis.exe`, runs its process-local ACM callback without installing a driver, regenerates a temporary `dump.inl`, and compares the Mode 2 (`0x6750`) and Mode 2+ (`0x6770`) 88-profile header sets against the checked-in `src/vorbisacm/dump.inl`.
 
 The comparison helper is `compare_dump_headers.py`. It checks both the Ogg header-page bytes (excluding the two ACM version DWORDs preceding them in `OGGWAVEFORMAT`) and the complete `WAVEFORMATEX` words for each profile. It fails unless each tag has exactly 88 profiles and all 88 match. The generated dump and JSON report are uploaded as a 14-day artifact. The checked-in `dump.inl` is never overwritten.
 
-The workflow is intentionally separate from `acm-seek-experiment.yml` and is not a release gate. This repository workflow can be started from GitHub's Actions UI; the connected ChatGPT GitHub interface currently has no workflow-dispatch operation.
+The workflow is intentionally separate from `acm-seek-experiment.yml` and is not a release gate. Each trigger-file update is a normal commit on `development`; do not use it as a substitute for the dedicated workflow-dispatch API operation, which the connected ChatGPT GitHub interface does not expose.
 
 ## Behavioral comparison
 
