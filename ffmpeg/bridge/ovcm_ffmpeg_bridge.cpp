@@ -72,25 +72,40 @@ void ovcm_bridge_free(void *memory) {
     std::free(memory);
 }
 
-int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
-                        unsigned channels, uint32_t average_bytes_per_second,
+int ovcm_decoder_create_with_profile(uint32_t format_tag,
+                        unsigned sample_rate, unsigned channels,
+                        uint32_t average_bytes_per_second,
                         const uint8_t *format_extra, size_t format_extra_size,
+                        const uint8_t *external_profile,
+                        size_t external_profile_size,
                         ovcm_decoder **decoder) {
     clear_error();
     if (!decoder)
         return fail("null decoder output");
     *decoder = nullptr;
-    if (!format_extra || !format_extra_size)
+    if (!format_extra || format_extra_size < 8)
         return fail("missing WAVEFORMATEX extra data");
     const Mode *mode = checked_mode(format_tag);
     if (!mode)
         return fail("unsupported legacy WAVE format tag");
     try {
-        // Mode 1 intentionally receives no synthesized setup here: the
-        // decoder must parse its original RC3 headers from the input BOS page.
-        // Modes 2/3 obtain their format-specific setup out of band.
-        Bytes initial_headers = decoder_headers(*mode, sample_rate, channels,
-            average_bytes_per_second, format_extra, format_extra_size);
+        Bytes initial_headers;
+        if (external_profile || external_profile_size) {
+            constexpr size_t max_profile_size = 1024 * 1024;
+            if (mode->number != 3)
+                return fail("external profiles are supported only for Mode 3/3+");
+            if (!external_profile || !external_profile_size)
+                return fail("empty or null external profile data");
+            if (external_profile_size > max_profile_size)
+                return fail("external profile exceeds 1 MiB limit");
+            initial_headers.assign(external_profile,
+                external_profile + external_profile_size);
+        } else {
+            // Mode 1 uses in-band BOS headers; Modes 2/3 use their legacy
+            // WAVEFORMATEX or fixed-table setup path.
+            initial_headers = decoder_headers(*mode, sample_rate, channels,
+                average_bytes_per_second, format_extra, format_extra_size);
+        }
         std::unique_ptr<ovcm_decoder> result(new ovcm_decoder);
         result->value.reset(new Decoder(sample_rate, channels, initial_headers));
         *decoder = result.release();
@@ -100,6 +115,15 @@ int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
     } catch (...) {
         return fail("decoder initialization failed");
     }
+}
+
+int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
+                        unsigned channels, uint32_t average_bytes_per_second,
+                        const uint8_t *format_extra, size_t format_extra_size,
+                        ovcm_decoder **decoder) {
+    return ovcm_decoder_create_with_profile(format_tag, sample_rate, channels,
+        average_bytes_per_second, format_extra, format_extra_size,
+        nullptr, 0, decoder);
 }
 
 int ovcm_decoder_push(ovcm_decoder *decoder, const uint8_t *data, size_t size,
@@ -192,6 +216,18 @@ int ovcm_encoder_create(uint32_t format_tag, unsigned sample_rate,
         *format_extra_size = 0;
         return fail("encoder initialization failed");
     }
+}
+
+int ovcm_encoder_get_profile(ovcm_encoder *encoder,
+                            uint8_t **profile, size_t *profile_size) {
+    clear_error();
+    if (!encoder || !encoder->value || !profile || !profile_size)
+        return fail("invalid encoder profile arguments");
+    *profile = nullptr;
+    *profile_size = 0;
+    if (encoder->mode.number != 3)
+        return fail("profile export is supported only for Mode 3/3+");
+    return copy_bytes(encoder->value->headers, profile, profile_size);
 }
 
 int ovcm_encoder_push(ovcm_encoder *encoder, const uint8_t *interleaved_s16le,
