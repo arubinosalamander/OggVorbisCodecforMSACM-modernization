@@ -28,7 +28,8 @@ does not expose a stable general-purpose external codec plugin ABI.
 
 The first useful milestone must include all of the following:
 
-- Decode all six legacy tags from RIFF/WAVE and AVI inputs.
+- Decode all six legacy tags from valid RIFF/WAVE and AVI inputs. Mode 1 AVI
+  inputs must include their original in-band BOS/header pages.
 - Encode PCM into all six legacy tags and write the correct WAVE format
   metadata and mode-specific extra data.
 - Preserve packet/chunk boundaries and tolerate arbitrary input fragmentation.
@@ -67,12 +68,17 @@ contracts rather than substitute current Vorbis behavior.
   headers were obtained. It is not a substitute for delivering all pending
   compressed input first.
 
-Mode-specific initialization is part of the format contract: Mode 1 carries
-headers in-band, while the decoder also reconstructs matching headers from
-the WAVE parameters so an initial random seek can begin at a later page; Mode 2
-obtains Ogg header pages from WAVEFORMATEX extra data; Mode 3 uses the legacy
-header-generation rules. Duplicate in-band headers and pseudo-CBR padding
-pages must retain the behavior covered by the regression tests.
+Mode-specific initialization is part of the format contract. Mode 1 obtains
+its three authoritative RC3 headers only from the original in-band BOS
+sequence. It must not synthesize replacement headers from WAVE parameters:
+the active encoder's setup templates are not guaranteed to match legacy RC3
+audio packets. A newly created Mode 1 decoder therefore cannot start at an
+arbitrary later page. A seek on an existing decoder retains the setup already
+parsed from BOS while resetting transport and synthesis state; a source that
+recreates the decoder must restart input at BOS. Mode 2 obtains Ogg header
+pages from WAVEFORMATEX extra data; Mode 3 uses the legacy header-generation
+rules. Duplicate in-band headers and pseudo-CBR padding pages must retain the
+behavior covered by the regression tests.
 
 ### Encoder
 
