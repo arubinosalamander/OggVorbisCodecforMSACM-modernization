@@ -180,13 +180,16 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             const AVDictionaryEntry *entry = av_dict_get(dict,
                 "ovcm_seek_preroll", NULL, 0);
             if (entry && !strcmp(entry->value, "0")) {
-                ovcm_decoder_destroy(s->decoder);
-                s->decoder = NULL;
-                ret = ovcm_create_decoder(avctx, s);
+                /*
+                 * Keep the already-parsed headers across a start-seek reset.
+                 * Recreating the decoder loses in-band Mode 1 headers because
+                 * they are not present in WAVEFORMATEX.
+                 */
+                ret = ovcm_decoder_reset(s->decoder, 0);
                 if (ret < 0) {
                     av_dict_free(&dict);
                     av_log(avctx, AV_LOG_ERROR,
-                           "OVCM-M start-seek decoder recreation failed: %s\n",
+                           "OVCM-M start-seek decoder reset failed: %s\n",
                            ovcm_bridge_last_error());
                     return AVERROR_INVALIDDATA;
                 }
