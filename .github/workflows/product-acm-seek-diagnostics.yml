@@ -1,4 +1,4 @@
-name: ACM seek experiment (isolated, no installation)
+name: [PRODUCT] ACM seek diagnostics
 
 on:
   workflow_dispatch:
