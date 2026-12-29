@@ -1,11 +1,11 @@
-name: Upstream libogg and libvorbis validation
+name: [UPSTREAM] Build and test
 
 on:
   push:
     branches: [development]
     paths:
       - 'upstream/**'
-      - '.github/workflows/upstream-validation.yml'
+      - '.github/workflows/upstream-ci.yml'
   workflow_dispatch:
 
 permissions:
