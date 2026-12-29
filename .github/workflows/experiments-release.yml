@@ -13,7 +13,76 @@ concurrency:
   group: experiments-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  experiments-mft-cli:
+  detect-changes:
+    name: Detect changed experiment components
+    runs-on: ubuntu-24.04
+    outputs:
+      run_mft: ${{ steps.classify.outputs.run_mft }}
+      run_directshow: ${{ steps.classify.outputs.run_directshow }}
+      run_ffmpeg: ${{ steps.classify.outputs.run_ffmpeg }}
+      any_package: ${{ steps.classify.outputs.any_package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed paths
+        id: classify
+        shell: bash
+        env:
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          run_mft=false
+          run_directshow=false
+          run_ffmpeg=false
+          if [[ "$GITHUB_REF" == refs/tags/experiments-v* || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            run_mft=true; run_directshow=true; run_ffmpeg=true
+          elif [[ -z "$PUSH_BEFORE_SHA" || "$PUSH_BEFORE_SHA" =~ ^0+$ ]]; then
+            run_mft=true; run_directshow=true; run_ffmpeg=true
+          else
+            mapfile -t changed < <(git diff --name-only "$PUSH_BEFORE_SHA" "$GITHUB_SHA")
+            for path in "${changed[@]}"; do
+              case "$path" in
+                experiments/mf-transform/*|experiments/src/*|.github/workflows/experiments-release.yml)
+                  run_mft=true ;;
+              esac
+              case "$path" in
+                experiments/directshow/*|experiments/src/*|.github/workflows/experiments-release.yml)
+                  run_directshow=true ;;
+              esac
+              case "$path" in
+                experiments/ffmpeg/*|experiments/src/*|.github/workflows/experiments-release.yml)
+                  run_ffmpeg=true ;;
+              esac
+            done
+          fi
+          any_package=false
+          if [[ "$run_mft" == true || "$run_directshow" == true || "$run_ffmpeg" == true ]]; then any_package=true; fi
+          {
+            echo "run_mft=$run_mft"
+            echo "run_directshow=$run_directshow"
+            echo "run_ffmpeg=$run_ffmpeg"
+            echo "any_package=$any_package"
+          } >> "$GITHUB_OUTPUT"
+  verify-release-source:
+    name: Verify release source
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Require experiments release tag to point to development history
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/experiments-v* ]]; then
+            git fetch --no-tags origin development
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/development
+          else
+            echo "Non-tag run: build and package validation only; no publication."
+          fi
+  mft-ci-package:
+    needs: [verify-release-source, detect-changes]
+    if: needs.detect-changes.outputs.run_mft == 'true'
     name: Build and test experiments MFT, codec, CLI, and FFmpeg bridge
     runs-on: windows-2022
     steps:
@@ -41,7 +110,9 @@ jobs:
           path: experiments-mft-cli-x64.zip
           if-no-files-found: error
           retention-days: 30
-  experiments-directshow:
+  directshow-package:
+    needs: [verify-release-source, detect-changes]
+    if: needs.detect-changes.outputs.run_directshow == 'true'
     name: Build and test experiments DirectShow filters
     runs-on: windows-2022
     steps:
@@ -109,7 +180,9 @@ jobs:
           path: experiments-directshow-x64.zip
           if-no-files-found: error
           retention-days: 30
-  experiments-ffmpeg-validation:
+  ffmpeg-package:
+    needs: [verify-release-source, detect-changes]
+    if: needs.detect-changes.outputs.run_ffmpeg == 'true'
     name: Validate experiments FFmpeg bridge and n9.1 patch
     runs-on: windows-latest
     defaults:
@@ -156,10 +229,100 @@ jobs:
           path: experiments-ffmpeg-x64.zip
           if-no-files-found: error
           retention-days: 30
+  ffmpeg-fate:
+    name: Run FFmpeg 9.1 upstream FATE qualification
+    needs: [verify-release-source, detect-changes]
+    if: >-
+      needs.verify-release-source.result == 'success' &&
+      needs.detect-changes.outputs.run_ffmpeg == 'true' &&
+      (startsWith(github.ref, 'refs/tags/experiments-v') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install FATE dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes nasm rsync
+      - name: Build isolated OVCM bridge
+        run: |
+          cmake -S experiments/ffmpeg/bridge -B bridge-build \
+            -DOGG_SOURCE_DIR="$GITHUB_WORKSPACE/experiments/src/libogg" \
+            -DVORBIS_SOURCE_DIR="$GITHUB_WORKSPACE/experiments/src/libvorbis" \
+            -DBUILD_TESTING=ON
+          cmake --build bridge-build --parallel 2
+          ctest --test-dir bridge-build --output-on-failure
+      - name: Fetch pinned FFmpeg 9.1 and apply isolated patch
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+          python3 experiments/ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure and build FFmpeg
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --assert-level=2 \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+          make --jobs=2
+      - name: Synchronize and run upstream FATE
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/bridge-build
+        run: |
+          make -C ffmpeg-src fate-list | tee fate-list.txt
+          make -C ffmpeg-src fate-rsync SAMPLES="$RUNNER_TEMP/fate-suite"
+          set -o pipefail
+          make -C ffmpeg-src --jobs=2 fate SAMPLES="$RUNNER_TEMP/fate-suite" 2>&1 | tee fate.log
+      - name: Upload FATE diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: experiments-ffmpeg-fate-diagnostics
+          path: |
+            fate-list.txt
+            fate.log
+            ffmpeg-src/tests/data/fate/
+          if-no-files-found: ignore
+          retention-days: 7
+  release-assembly-check:
+    name: Verify assembled experiments release packages
+    needs: [verify-release-source, detect-changes, mft-ci-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    if: >-
+      always() &&
+      needs.detect-changes.outputs.any_package == 'true' &&
+      needs.verify-release-source.result == 'success' &&
+      (needs.mft-ci-package.result == 'success' || needs.mft-ci-package.result == 'skipped') &&
+      (needs.directshow-package.result == 'success' || needs.directshow-package.result == 'skipped') &&
+      (needs.ffmpeg-package.result == 'success' || needs.ffmpeg-package.result == 'skipped') &&
+      (needs.ffmpeg-fate.result == 'success' || needs.ffmpeg-fate.result == 'skipped')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: experiments-*-x64
+          path: release-assets
+          merge-multiple: true
+      - name: Verify requested package archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.detect-changes.outputs.run_mft }}" == true ]]; then test -s release-assets/experiments-mft-cli-x64.zip; fi
+          if [[ "${{ needs.detect-changes.outputs.run_directshow }}" == true ]]; then test -s release-assets/experiments-directshow-x64.zip; fi
+          if [[ "${{ needs.detect-changes.outputs.run_ffmpeg }}" == true ]]; then test -s release-assets/experiments-ffmpeg-x64.zip; fi
   publish-experiments-release:
     name: Publish experiments release
-    if: startsWith(github.ref, 'refs/tags/experiments-v')
-    needs: [experiments-mft-cli, experiments-directshow, experiments-ffmpeg-validation]
+    if: >-
+      startsWith(github.ref, 'refs/tags/experiments-v') &&
+      needs.verify-release-source.result == 'success' &&
+      needs.detect-changes.result == 'success' &&
+      needs.mft-ci-package.result == 'success' &&
+      needs.directshow-package.result == 'success' &&
+      needs.ffmpeg-package.result == 'success' &&
+      needs.ffmpeg-fate.result == 'success' &&
+      needs.release-assembly-check.result == 'success'
+    needs: [verify-release-source, detect-changes, mft-ci-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
