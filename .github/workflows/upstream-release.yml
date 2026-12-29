@@ -1,4 +1,4 @@
-name: [UPSTREAM] Release
+name: UPSTREAM - Release
 on:
   push:
     branches: [development]
