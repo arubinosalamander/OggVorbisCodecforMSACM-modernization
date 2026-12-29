@@ -1,9 +1,7 @@
 name: UPSTREAM - Release
 on:
   push:
-    branches: [development]
     tags: ['upstream-v*']
-    paths: ['upstream/**', '.github/workflows/upstream-release.yml']
   workflow_dispatch:
 permissions:
   contents: read
