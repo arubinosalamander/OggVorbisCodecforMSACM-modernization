@@ -37,4 +37,10 @@ inline int quality_index(unsigned rate,unsigned channels,uint32_t avg) {
  }
  return int(best);
 }
+inline uint32_t canonical_average_bytes_per_second(
+    unsigned rate, unsigned channels, uint32_t requested) {
+ int r=row(rate,channels);
+ int q=quality_index(rate,channels,requested);
+ return (r<0 || q<0) ? 0 : bytes_per_sec[r][q];
+}
 }

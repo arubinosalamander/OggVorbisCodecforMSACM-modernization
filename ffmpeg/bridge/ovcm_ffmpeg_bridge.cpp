@@ -196,9 +196,16 @@ int ovcm_encoder_create(uint32_t format_tag, unsigned sample_rate,
         result->mode = *mode;
         result->sample_rate = sample_rate;
         result->channels = channels;
-        result->average_bytes_per_second = average_bytes_per_second;
         result->value.reset(new Encoder(sample_rate, channels,
             average_bytes_per_second, *mode));
+        result->average_bytes_per_second = average_bytes_per_second;
+        if (mode->number == 3) {
+            const uint32_t canonical = canonical_average_bytes_per_second(
+                sample_rate, channels, average_bytes_per_second);
+            if (!canonical)
+                return fail("could not select a canonical Mode 3 profile rate");
+            result->average_bytes_per_second = canonical;
+        }
         Bytes extra = make_extra(*mode, sample_rate, channels,
             average_bytes_per_second);
         if (copy_bytes(extra, format_extra, format_extra_size) < 0)
@@ -228,6 +235,15 @@ int ovcm_encoder_get_profile(ovcm_encoder *encoder,
     if (encoder->mode.number != 3)
         return fail("profile export is supported only for Mode 3/3+");
     return copy_bytes(encoder->value->headers, profile, profile_size);
+}
+
+int ovcm_encoder_get_average_bytes_per_second(
+    ovcm_encoder *encoder, uint32_t *average_bytes_per_second) {
+    clear_error();
+    if (!encoder || !encoder->value || !average_bytes_per_second)
+        return fail("invalid encoder average-rate arguments");
+    *average_bytes_per_second = encoder->average_bytes_per_second;
+    return 0;
 }
 
 int ovcm_encoder_push(ovcm_encoder *encoder, const uint8_t *interleaved_s16le,

@@ -57,6 +57,11 @@ OVCM_BRIDGE_API int ovcm_encoder_create(
 /* Copy the exact complete header bundle used by a Mode 3/3+ encoder. */
 OVCM_BRIDGE_API int ovcm_encoder_get_profile(
     ovcm_encoder *encoder, uint8_t **profile, size_t *profile_size);
+/* Return the canonical average-byte-rate key for fixed-table Mode 3/3+,
+ * or the original requested average for Mode 1/2.
+ */
+OVCM_BRIDGE_API int ovcm_encoder_get_average_bytes_per_second(
+    ovcm_encoder *encoder, uint32_t *average_bytes_per_second);
 OVCM_BRIDGE_API int ovcm_encoder_push(
     ovcm_encoder *encoder, const uint8_t *interleaved_s16le,
     size_t pcm_size, int end_of_input,

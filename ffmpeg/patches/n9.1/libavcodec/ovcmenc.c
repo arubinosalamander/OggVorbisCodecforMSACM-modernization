@@ -143,6 +143,19 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
                ovcm_bridge_last_error());
         return AVERROR(EINVAL);
     }
+    ret = ovcm_encoder_get_average_bytes_per_second(s->encoder,
+        &s->average_bytes_per_second);
+    if (ret < 0) {
+        ovcm_encoder_destroy(s->encoder);
+        s->encoder = NULL;
+        ovcm_bridge_free(extra);
+        av_log(avctx, AV_LOG_ERROR,
+               "OVCM-M encoder profile-rate query failed: %s\n",
+               ovcm_bridge_last_error());
+        return AVERROR(EINVAL);
+    }
+    if (s->tag == 0x6751 || s->tag == 0x6771)
+        avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
 
     if (s->profile_out) {
         uint8_t *profile = NULL;

@@ -741,8 +741,68 @@ void test_mode(const Mode& mode) {
 }
 }
 
+
+void test_mode3_canonical_rate(const Mode& mode) {
+    if (mode.number != 3)
+        return;
+    constexpr unsigned rate = 22050;
+    constexpr unsigned channels = 1;
+    constexpr uint32_t requested_average = 450000;
+
+    ovcm_encoder *encoder = nullptr;
+    uint8_t *extra = nullptr;
+    size_t extra_size = 0;
+    check(ovcm_encoder_create(mode.tag, rate, channels, requested_average,
+        &encoder, &extra, &extra_size), "canonical-rate encoder create");
+
+    uint32_t selected_average = 0;
+    check(ovcm_encoder_get_average_bytes_per_second(encoder,
+        &selected_average), "canonical-rate query");
+    const uint32_t expected = canonical_average_bytes_per_second(
+        rate, channels, requested_average);
+    if (!expected || selected_average != expected ||
+        selected_average == requested_average) {
+        std::fprintf(stderr,
+            "mode %04x: requested average %u was not normalized to profile key %u (got %u)\n",
+            mode.tag, requested_average, expected, selected_average);
+        std::exit(1);
+    }
+
+    // The raw request is not a fixed-table key. The canonical selected key is.
+    ovcm_decoder *decoder = nullptr;
+    if (ovcm_decoder_create(mode.tag, rate, channels, requested_average,
+        extra, extra_size, &decoder) == 0) {
+        if (decoder)
+            ovcm_decoder_destroy(decoder);
+        std::fprintf(stderr,
+            "mode %04x: default table unexpectedly accepted noncanonical average %u\n",
+            mode.tag, requested_average);
+        std::exit(1);
+    }
+    check(ovcm_decoder_create(mode.tag, rate, channels, selected_average,
+        extra, extra_size, &decoder), "canonical-rate fixed-table decoder create");
+    ovcm_decoder_destroy(decoder);
+
+    // External-profile mode must bypass that table key entirely.
+    uint8_t *profile = nullptr;
+    size_t profile_size = 0;
+    check(ovcm_encoder_get_profile(encoder, &profile, &profile_size),
+        "canonical-rate profile export");
+    check(ovcm_decoder_create_with_profile(mode.tag, rate, channels,
+        requested_average, extra, extra_size, profile, profile_size, &decoder),
+        "canonical-rate external-profile decoder create");
+    ovcm_decoder_destroy(decoder);
+    ovcm_bridge_free(profile);
+    ovcm_bridge_free(extra);
+    ovcm_encoder_destroy(encoder);
+    std::printf("Mode 3 profile rate mode=%04x requested=%u canonical=%u\n",
+        mode.tag, requested_average, selected_average);
+}
+
 int main() {
     for (const Mode& mode : modes)
         test_mode(mode);
+    for (const Mode& mode : modes)
+        test_mode3_canonical_rate(mode);
     return 0;
 }
