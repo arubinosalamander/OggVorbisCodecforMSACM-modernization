@@ -39,8 +39,14 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     // upstream setup templates differ from RC3 and corrupt Mode 1 decoding.
     // Decoder parses the original headers from the stream and retains setup
     // across seeks.
-    if (mode.number == 1)
-        return {};
+    if (mode.number == 1) {
+        // This isolated experiment links the preserved RC3 encoder. Recreate
+        // its exact setup pages so AVI splitters may begin at audio page 2
+        // without delivering the original in-band BOS/header pages. Decoder
+        // skips duplicate in-band headers when a complete stream is present.
+        Encoder encoder(rate, channels, average_bytes_per_second, mode);
+        return encoder.headers;
+    }
     if (mode.number == 2) {
         require(extra_size > 8, "missing mode 2 headers");
         // cbSize is word-aligned; the final alignment byte is not an Ogg page.
