@@ -75,10 +75,14 @@ jobs:
             if ($profileBytes.Length -lt 2) { throw "Exported profile is unexpectedly short for $($item.Tag)" }
             [IO.File]::WriteAllBytes($badProfile, $profileBytes[0..($profileBytes.Length - 2)])
             & $exe -d -i $encoded -o "cli-external-bad-$($item.Tag).wav" --profile-in $badProfile
-            if ($LASTEXITCODE -eq 0) { throw "CLI accepted truncated external profile for $($item.Tag)" }
+            $badProfileExit = $LASTEXITCODE
+            if ($badProfileExit -eq 0) { throw "CLI accepted truncated external profile for $($item.Tag)" }
+            $global:LASTEXITCODE = 0
           }
           & $exe -e -i test-data/wav/input.wav -o cli-invalid-profile-mode1.wav -m 1 -q 5 --profile-out cli-invalid-profile-mode1.ovp
-          if ($LASTEXITCODE -eq 0) { throw "CLI accepted external profile export for Mode 1" }
+          $mode1ProfileExit = $LASTEXITCODE
+          if ($mode1ProfileExit -eq 0) { throw "CLI accepted external profile export for Mode 1" }
+          $global:LASTEXITCODE = 0
       - name: COM registration smoke test
         shell: pwsh
         run: |
