@@ -102,8 +102,8 @@ bool compare(const Bytes& decoded, const Bytes& reference) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 4) {
-        std::cerr << "usage: mode3_default_decode_probe <compressed.wav> <reference.wav> <fixed|generated>\n";
+    if (argc != 3) {
+        std::cerr << "usage: mode3_default_decode_probe <compressed.wav> <reference.wav>\n";
         return 2;
     }
     try {
@@ -125,19 +125,18 @@ int main(int argc, char** argv) {
         if (!mode || mode->number != 3)
             throw std::runtime_error("Mode 3 WAVE tag is not recognized");
 
-        const bool use_fixed_headers = std::strcmp(argv[3], "fixed") == 0;
-        if (!use_fixed_headers && std::strcmp(argv[3], "generated") != 0)
-            throw std::runtime_error("header path must be 'fixed' or 'generated'");
+        // Explicitly bypass the product's embedded Vorbis.acm header blob.
+        // This tests reconstruction from the active RC3 encoder only.
         const Bytes headers = vorbis_mf::decoder_headers(
             *mode, rate, channels, average, fmt.data() + 18, cb_size,
-            use_fixed_headers);
+            false);
         if (headers.empty())
-            throw std::runtime_error("Mode 3 header reconstruction returned empty data");
+            throw std::runtime_error("default Mode 3 header reconstruction returned empty data");
         vorbis_mf::Decoder decoder(rate, channels, headers);
         const Bytes decoded = decoder.push(compressed.data(), compressed.size());
         decoder.finish();
         if (!compare(decoded, reference)) {
-            std::cerr << "Mode 3 headers failed canonical PCM fidelity\n";
+            std::cerr << "Default Mode 3 headers failed canonical PCM fidelity\n";
             return 1;
         }
         return 0;

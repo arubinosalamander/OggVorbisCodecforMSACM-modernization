@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 
@@ -30,7 +31,8 @@ Bytes decode(const Bytes& headers, const Bytes& compressed) {
     for (size_t offset = 0; offset < compressed.size();) {
         const size_t count = std::min<size_t>(113, compressed.size() - offset);
         Bytes part = decoder.push(compressed.data() + offset, count);
-        append(pcm, part.data(), part.size());
+        if (!part.empty())
+            append(pcm, part.data(), part.size());
         offset += count;
     }
     decoder.finish();
