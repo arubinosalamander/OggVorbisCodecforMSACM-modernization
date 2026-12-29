@@ -155,7 +155,7 @@ jobs:
           )
           & "$scriptDir/install.ps1"
           foreach ($clsid in $clsids) {
-            $key = "Registry::HKEY_CLASSES_ROOT\\CLSID\\{$clsid}"
+            $key = "Registry::HKEY_CLASSES_ROOT\CLSID\{$clsid}"
             if (-not (Test-Path $key)) { throw "DirectShow CLSID was not registered: $clsid" }
           }
           $testExit = 0
@@ -170,7 +170,7 @@ jobs:
           finally {
             & "$scriptDir/uninstall.ps1"
             foreach ($clsid in $clsids) {
-              $key = "Registry::HKEY_CLASSES_ROOT\\CLSID\\{$clsid}"
+              $key = "Registry::HKEY_CLASSES_ROOT\CLSID\{$clsid}"
               if (Test-Path $key) { throw "DirectShow CLSID remains registered after uninstall: $clsid" }
             }
           }
