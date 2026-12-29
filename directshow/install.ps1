@@ -1,3 +1,4 @@
+# Keep the targeted DirectShow CI path active for the Mode 1 AVI input probe.
 # Playback/seek integration validation also exercises this registration path.
 # Mode 1 input-sample diagnostics are part of the DirectShow test matrix.
 param([Parameter(Position=0)][string]$DllPath)
