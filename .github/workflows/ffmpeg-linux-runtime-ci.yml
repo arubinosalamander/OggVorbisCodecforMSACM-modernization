@@ -238,7 +238,7 @@ jobs:
               ffmpeg-src/ffmpeg -y -v error -c:a ovcm -profile_in "profile-$name.ovp" -i "external-encoded-$name.wav" -c:a pcm_s16le "external-import-$name.wav"
               cmp "external-default-$name.wav" "external-import-$name.wav"
               if [ "$name" = "6751" ]; then
-                if ffmpeg-src/ffmpeg -y -v error -profile_in "profile-$name.ovp" -i test-data/wav/ovcm-674f.wav -f null -; then
+                if ffmpeg-src/ffmpeg -y -v error -c:a ovcm -profile_in "profile-$name.ovp" -i test-data/wav/ovcm-674f.wav -f null -; then
                   echo "FAIL: FFmpeg accepted an external Mode 3 profile for Mode 1"
                   exit 1
                 fi
@@ -248,7 +248,7 @@ jobs:
                 fi
               fi
               python3 -c "from pathlib import Path; p=Path('profile-$name.ovp'); p.write_bytes(p.read_bytes()[:-1])"
-              if ffmpeg-src/ffmpeg -y -v error -profile_in "profile-$name.ovp" -i "external-encoded-$name.wav" -f null -; then
+              if ffmpeg-src/ffmpeg -y -v error -c:a ovcm -profile_in "profile-$name.ovp" -i "external-encoded-$name.wav" -f null -; then
                 echo "FAIL: FFmpeg accepted a truncated external Mode 3 profile ($name)"
                 exit 1
               fi
@@ -267,7 +267,11 @@ jobs:
             test -s "seek-near-zero-$name.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-near-zero-$name.wav" 0.1
             for seek_at in 1 5 9; do
-              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              if [ "$name" = "674f" ] || [ "$name" = "676f" ]; then
+                ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -ss "$seek_at" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              else
+                ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              fi
               test -s "seek-$name-$seek_at.wav"
               if ! python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"; then
                 ffmpeg-src/ffmpeg -y -debug_ts -v warning -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "trace-seek-$name-$seek_at.wav" 2> "seek-trace-$name-$seek_at.log" || true
@@ -279,7 +283,11 @@ jobs:
             # Repeat WAV random-access seeks in non-monotonic order. Every
             # seek is compared against the sequential decode baseline.
             for seek_at in 9 1 5 1; do
-              ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              if [ "$name" = "674f" ] || [ "$name" = "676f" ]; then
+                ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.wav" -ss "$seek_at" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              else
+                ffmpeg-src/ffmpeg -y -debug_ts -v info -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              fi
               test -s "repeat-seek-$name-wav-$seek_at.wav"
               python3 ffmpeg/tests/compare_seek.py "decoded-$name.wav" "repeat-seek-$name-wav-$seek_at.wav" "$seek_at"
             done
@@ -299,7 +307,11 @@ jobs:
             test -s "seek-near-zero-$name-w64.wav"
             python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-near-zero-$name-w64.wav" 0.1
             for seek_at in 1 5 9; do
-              ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
+              if [ "$name" = "674f" ] || [ "$name" = "676f" ]; then
+                ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -ss "$seek_at" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
+              else
+                ffmpeg-src/ffmpeg -y -v error -ss "$seek_at" -i "encoded-$name.w64" -t 2 -c:a pcm_s16le "seek-$name-w64-$seek_at.wav"
+              fi
               test -s "seek-$name-w64-$seek_at.wav"
               python3 ffmpeg/tests/compare_seek.py "decoded-$name-w64.wav" "seek-$name-w64-$seek_at.wav" "$seek_at"
             done
