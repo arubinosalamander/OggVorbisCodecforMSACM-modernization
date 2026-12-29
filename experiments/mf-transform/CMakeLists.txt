@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(vorbis_mf_transform LANGUAGES C CXX)
+include(cmake/legacy_mode3_headers.cmake)
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Windows x64 required")
 endif()

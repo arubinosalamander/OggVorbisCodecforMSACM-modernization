@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(vorbis_directshow LANGUAGES C CXX)
+include(../mf-transform/cmake/legacy_mode3_headers.cmake)
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "The DirectShow filter currently targets Windows x64 only")
 endif()

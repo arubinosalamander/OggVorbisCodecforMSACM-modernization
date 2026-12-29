@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(ovcm_ffmpeg_bridge LANGUAGES C CXX)
+include(../../mf-transform/cmake/legacy_mode3_headers.cmake)
 
 set(OGG_SOURCE_DIR "" CACHE PATH "Bundled Ogg RC3 source tree")
 set(VORBIS_SOURCE_DIR "" CACHE PATH "Bundled Vorbis RC3 source tree")

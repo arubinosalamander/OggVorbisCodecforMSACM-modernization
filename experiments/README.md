@@ -12,6 +12,8 @@ This directory is an isolated working copy of the product components. All implem
 
 The product components use the RC3 codec sources under `experiments/src/libogg` and `experiments/src/libvorbis`. The original ACM implementation under `experiments/src/vorbisacm` is reference material, not a driver to install or ship from this experiment.
 
+At CMake configure time, `mf-transform/tools/generate_mode3_header_table.py` extracts the original 88 Mode 2 and 88 Mode 2+ Setup Header page sequences from `src/vorbisacm/dump.inl` into a build-directory header. Mode 3 uses the Mode 2 table; Mode 3+ uses Mode 2+. Passing `allow_legacy_fixed_headers=false` bypasses the table and regenerates headers with RC3.
+
 The checked-in `test-data/` corpus at the repository root is shared read-only by the experiment. Do not modify or regenerate it as part of ordinary tests.
 
 ## Media Foundation Transform / CLI

@@ -40,9 +40,8 @@ Bytes decode(const Bytes& headers, const Bytes& compressed) {
 
 int main() {
     try {
-        // This is the one legacy Mode 3+ profile currently retained as a
-        // fixed-header fixture. Its header was captured from the original
-        // Mode 2+ format details, where the same setup pages are in-band.
+        // The original ACM dump contains 88 Mode 2 and 88 Mode 2+ profiles.
+        // Mode 3 reconstruction uses the corresponding Mode 2/2+ setup pages.
         constexpr unsigned rate = 22050;
         constexpr unsigned channels = 1;
         constexpr uint32_t average = 21000;

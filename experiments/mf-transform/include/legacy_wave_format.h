@@ -2,6 +2,7 @@
 
 #include "decoder.h"
 #include "legacy_mode3_headers.h"
+#include "legacy_mode3_headers_generated.h"
 
 #include <cstring>
 
@@ -64,11 +65,20 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     if (mode.number == 3) {
         // Legacy Mode 3 stores no headers in the WAVEFORMATEX extension.
         // Reconstruct them using the original mode-specific encoder rules.
-        if (allow_legacy_fixed_headers && mode.plus && rate == 22050 && channels == 1 &&
-            average_bytes_per_second == 21000) {
-            return Bytes(mode3plus_mono_22050_21000_headers,
-                mode3plus_mono_22050_21000_headers +
-                sizeof(mode3plus_mono_22050_21000_headers));
+        if (allow_legacy_fixed_headers) {
+            const int profile_row = row(rate, channels);
+            if (profile_row >= 0) {
+                const int profile = quality_index(
+                    rate, channels, average_bytes_per_second);
+                if (profile >= 0) {
+                    const uint32_t canonical_average =
+                        bytes_per_sec[profile_row][profile];
+                    const LegacyMode3HeaderView fixed = find_legacy_mode3_header(
+                        rate, channels, canonical_average, mode.plus);
+                    if (fixed.data && fixed.size)
+                        return Bytes(fixed.data, fixed.data + fixed.size);
+                }
+            }
         }
     }
     Encoder encoder(rate, channels, average_bytes_per_second, mode);
