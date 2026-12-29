@@ -1,6 +1,6 @@
 # Project status and hand-off
 
-Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-28
+Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-29
 
 ## Current hand-off
 
@@ -14,7 +14,7 @@ Tags: HND, STS, SCP | Owner: docs/project/PROJECT-STATUS.md | Updated: 2026-12-2
 - Active phase tracker: [Issue #21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) remains open. Its remaining work is ACM modernization design and separately scoped feature proposals. Security-maintenance work is complete.
 - Security-work disposition: remediation Issues #22–#26 are closed. Their former in-progress narrative and CodeQL follow-up history are preserved in [the archived status snapshot](../development/history/PROJECT-STATUS-ARCHIVE-2026-12-28.md). Issue #28 is closed and superseded; CodeQL automation routes open findings through the normal per-file issue workflow.
 - Release tracking deviation: no dedicated v0.1.3 release Issue was found during the post-release audit. Create the dedicated Issue at the beginning of the next release preparation, as required by [RELEASING.md](../../RELEASING.md).
-- Current task: the preserved RC3 ACM encoder/decoder behavior and its seeking consequences are documented in [LEGACY-ACM-CODEC-FORMAT.md](../development/LEGACY-ACM-CODEC-FORMAT.md) and linked from [SEEKING-DESIGN.md](../development/SEEKING-DESIGN.md). Actual execution of the original x86 `vorbis.exe` generator and byte-for-byte comparison of all 88 regenerated profiles against `src/vorbisacm/dump.inl` remain unverified. The next technical action is to run that generator on Windows x86 and retain per-profile comparison results; source inspection alone is not acceptance evidence. The current `acm-seek-experiment.yml` does not execute this regeneration test. Existing release-process documentation changes remain development-only and require a reviewed PR before promotion to `master`.
+- Current task: the preserved RC3 ACM encoder/decoder behavior and its seeking consequences are documented in [LEGACY-ACM-CODEC-FORMAT.md](../development/LEGACY-ACM-CODEC-FORMAT.md). A separate manual-only [legacy-vorbis-header-regeneration.yml](../../.github/workflows/legacy-vorbis-header-regeneration.yml) workflow now builds and runs the original x86 `vorbis.exe` generator, then compares the Mode 2 and Mode 2+ 88-profile header sets against `dump.inl` without overwriting it. The actual 88/88 execution result remains unverified until the workflow is manually started from GitHub Actions and its artifact report inspected. The ChatGPT GitHub connection does not expose a workflow-dispatch operation. The modern upstream comparison remains a separate pending empirical check. Existing release-process documentation changes remain development-only and require a reviewed PR before promotion to `master`.
 
 ## Canonical references
 
