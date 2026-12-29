@@ -61,8 +61,38 @@ jobs:
           cmake -S experiments/directshow -B build-experiments-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DBUILD_TESTING=ON
       - name: Build experiments DirectShow
         run: cmake --build build-experiments-dshow --config Release
-      - name: Run experiments DirectShow regression matrix
-        run: ctest --test-dir build-experiments-dshow -C Release --output-on-failure
+      - name: Register, test, and unregister isolated experiments DirectShow filters
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scriptDir = Join-Path $pwd 'build-experiments-dshow/script-install-test'
+          New-Item -ItemType Directory -Force $scriptDir | Out-Null
+          Copy-Item build-experiments-dshow/vorbis_dshow.dll $scriptDir/
+          Copy-Item build-experiments-dshow/vorbis_dshow_asc_s.dll $scriptDir/
+          Copy-Item experiments/directshow/install.ps1 $scriptDir/
+          Copy-Item experiments/directshow/uninstall.ps1 $scriptDir/
+          $clsids = @(
+            '8c6c71a1-9c7b-4f2a-915d-366a2f704311',
+            '6d4a2f91-3b87-4e12-a56c-718e229d40b3'
+          )
+          $testExit = 0
+          try {
+            & "$scriptDir/install.ps1"
+            foreach ($clsid in $clsids) {
+              $key = "Registry::HKEY_CLASSES_ROOT\\CLSID\\{$clsid}"
+              if (-not (Test-Path $key)) { throw "Experiments DirectShow CLSID was not registered: $clsid" }
+            }
+            ctest --test-dir build-experiments-dshow -C Release --output-on-failure
+            $testExit = $LASTEXITCODE
+          }
+          finally {
+            & "$scriptDir/uninstall.ps1"
+            foreach ($clsid in $clsids) {
+              $key = "Registry::HKEY_CLASSES_ROOT\\CLSID\\{$clsid}"
+              if (Test-Path $key) { throw "Experiments DirectShow CLSID remains registered after uninstall: $clsid" }
+            }
+          }
+          if ($testExit -ne 0) { throw "Experiments DirectShow regression matrix failed: $testExit" }
       - name: Stage experiments DirectShow package
         shell: pwsh
         run: |
