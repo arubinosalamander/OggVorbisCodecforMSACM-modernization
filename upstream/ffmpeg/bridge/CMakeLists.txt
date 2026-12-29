@@ -1,13 +1,27 @@
 cmake_minimum_required(VERSION 3.20)
 project(ovcm_ffmpeg_bridge LANGUAGES C CXX)
 
+option(OVCM_USE_UPSTREAM_LIBS "Link against the vendored current upstream libogg/libvorbis targets" OFF)
 set(OGG_SOURCE_DIR "" CACHE PATH "Bundled Ogg RC3 source tree")
 set(VORBIS_SOURCE_DIR "" CACHE PATH "Bundled Vorbis RC3 source tree")
-if(NOT OGG_SOURCE_DIR OR NOT VORBIS_SOURCE_DIR)
-  message(FATAL_ERROR "Set OGG_SOURCE_DIR and VORBIS_SOURCE_DIR to the bundled RC3 source trees")
+if(OVCM_USE_UPSTREAM_LIBS)
+  if(NOT TARGET Ogg::ogg OR NOT TARGET Vorbis::vorbisenc)
+    message(FATAL_ERROR "OVCM_USE_UPSTREAM_LIBS requires upstream/libogg and upstream/libvorbis to be added first")
+  endif()
+  set(OGG_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../libogg/include")
+  set(VORBIS_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../libvorbis/include")
+  set(OGG_LIBRARY ogg)
+  set(VORBIS_LIBRARY vorbis)
+  set(VORBISENC_LIBRARY vorbisenc)
+else()
+  if(NOT OGG_SOURCE_DIR OR NOT VORBIS_SOURCE_DIR)
+    message(FATAL_ERROR "Set OGG_SOURCE_DIR and VORBIS_SOURCE_DIR to the bundled RC3 source trees")
+  endif()
+  include("${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/cmake/rc3.cmake")
+  set(OGG_LIBRARY ogg_rc3)
+  set(VORBIS_LIBRARY vorbis_rc3)
+  set(VORBISENC_LIBRARY vorbisenc_rc3)
 endif()
-
-include("${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/cmake/rc3.cmake")
 
 # The bridge is shared; its bundled static RC3 objects must be position-independent.
 set_target_properties(ogg_rc3 vorbis_rc3 vorbisenc_rc3 PROPERTIES
@@ -24,7 +38,7 @@ target_include_directories(ovcm_ffmpeg_bridge
     "${OGG_INCLUDE_DIR}"
     "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(ovcm_ffmpeg_bridge
-  PRIVATE vorbisenc_rc3 vorbis_rc3 ogg_rc3)
+  PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
 set_target_properties(ovcm_ffmpeg_bridge PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
