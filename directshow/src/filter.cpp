@@ -220,7 +220,7 @@ public:
       } else std::fprintf(stderr," page_offset=%zu truncated_page_header",i);
      }
     }
-    std::fprintf(stderr," ogg_signatures=%u bos_pages=%u discontinuity=%d\\n",
+    std::fprintf(stderr," ogg_signatures=%u bos_pages=%u discontinuity=%d\n",
      pages,bos_pages,in->IsDiscontinuity()==S_OK?1:0);
    }
   }
@@ -244,7 +244,7 @@ public:
    try { pcm=decoder_->push(src,size_t(n)); }
    catch(...) {
     if(input_.tag==0x674f || input_.tag==0x676f)
-     std::fprintf(stderr,"OVCM MODE1 DECODE REJECT tag=0x%04x sample=%llu\\n",
+     std::fprintf(stderr,"OVCM MODE1 DECODE REJECT tag=0x%04x sample=%llu\n",
       unsigned(input_.tag),static_cast<unsigned long long>(mode1_input_sample_count_));
     throw;
    }
