@@ -21,8 +21,10 @@ def extra_header(words: list[int]) -> bytes:
     if len(words) < 9: raise ValueError("WAVEFORMATEX array is shorter than 18 bytes")
     cb_size = words[8]
     payload = b"".join(value.to_bytes(2, "little") for value in words[9:])
+    if cb_size < 8: raise ValueError(f"cbSize={cb_size} is shorter than OGGWAVEFORMAT version fields")
     if cb_size > len(payload): raise ValueError(f"cbSize={cb_size} exceeds stored extra bytes={len(payload)}")
-    return payload[:cb_size]
+    # OGGWAVEFORMAT stores two DWORD version fields before the Ogg header pages.
+    return payload[8:cb_size]
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", required=True, type=Path)
@@ -54,6 +56,6 @@ def main() -> int:
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if not all_ok:
         print(f"Comparison failed; details: {args.report}"); return 1
-    print("All 176 WAVEFORMATEX entries match; both 88-profile header sets are byte-identical.")
+    print("All 176 WAVEFORMATEX entries match; both 88-profile Ogg header sets are byte-identical.")
     return 0
 if __name__ == "__main__": raise SystemExit(main())
