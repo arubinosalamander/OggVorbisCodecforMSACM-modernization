@@ -1,4 +1,4 @@
-name: [PRODUCT] libvorbis security regression
+name: PRODUCT - libvorbis security regression
 
 on:
   push:
