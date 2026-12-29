@@ -1,0 +1,30 @@
+name: Coordinated Windows x64 upstream codec build and validation
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'experiments/src/**'
+      - 'experiments/mf-transform/**'
+      - 'experiments/ffmpeg/bridge/**'
+      - '.github/workflows/experiments-upstream-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure isolated experiments codec workspace
+        run: cmake -S experiments/mf-transform -B build-experiments-codec -A x64 -DBUILD_TESTING=ON "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis"
+      - name: Build experiments libogg, libvorbis, MFT, CLI, and FFmpeg bridge
+        run: cmake --build build-experiments-codec --config Release
+      - name: Run experiments codec and adapter regressions
+        run: ctest --test-dir build-experiments-codec -C Release --output-on-failure
