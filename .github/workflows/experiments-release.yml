@@ -1,46 +1,46 @@
-name: Coordinated Windows x64 release and validation
-
+name: Experiments codec release
 on:
   push:
     branches: [development]
-    paths:
-      - 'experiments/**'
-      - 'test-data/**'
-      - '.github/workflows/experiments-release.yml'
+    tags: ['experiments-v*']
+    paths: ['experiments/**', 'test-data/**', '.github/workflows/experiments-release.yml']
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: experiments-release-${ github.ref }
   cancel-in-progress: false
-
 jobs:
-  mft-codec-ffmpeg-bridge:
-    name: Experiments MFT, codec, CLI, and FFmpeg bridge
+  experiments-mft-cli:
+    name: Build and test experiments MFT, codec, CLI, and FFmpeg bridge
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure experiments MFT and codec
         run: cmake -S experiments/mf-transform -B build-experiments-mf -A x64 -DBUILD_TESTING=ON "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis"
-      - name: Build Release
+      - name: Build experiments MFT and CLI
         run: cmake --build build-experiments-mf --config Release
-      - name: Run codec, MFT, and bridge tests
+      - name: Run experiments codec, MFT, and bridge regressions
         run: ctest --test-dir build-experiments-mf -C Release --output-on-failure
-      - name: Upload MFT and CLI binaries
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Stage experiments MFT and CLI package
+        shell: pwsh
+        run: |
+          $stage = 'stage/experiments-mft-cli-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Get-ChildItem build-experiments-mf -Recurse -File |
+            Where-Object { $_.Name -in @('vorbis_mf.dll','vorbis.exe','interop_wav.exe','ovcm_ffmpeg_bridge.dll') } |
+            ForEach-Object { Copy-Item $_.FullName $stage -Force }
+          if (-not (Get-ChildItem $stage -File)) { throw 'No experiments MFT/CLI binaries were staged.' }
+          Copy-Item experiments/README.md $stage/EXPERIMENTS-README.md
+          Compress-Archive -Path "$stage/*" -DestinationPath experiments-mft-cli-x64.zip -Force
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: experiments-release-mft-cli-ffmpeg-bridge-x64
-          path: |
-            build-experiments-mf/Release/vorbis_mf.dll
-            build-experiments-mf/Release/vorbis.exe
-            build-experiments-mf/Release/ovcm_ffmpeg_bridge.dll
+          name: experiments-mft-cli-x64
+          path: experiments-mft-cli-x64.zip
           if-no-files-found: error
-          retention-days: 7
-
-  directshow:
-    name: Experiments DirectShow x64 build and validation
+          retention-days: 30
+  experiments-directshow:
+    name: Build and test experiments DirectShow filters
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -59,20 +59,26 @@ jobs:
           cmake -S experiments/directshow -B build-experiments-dshow -A x64 "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DBUILD_TESTING=ON
       - name: Build experiments DirectShow
         run: cmake --build build-experiments-dshow --config Release
-      - name: Run experiments DirectShow regressions
+      - name: Run experiments DirectShow regression matrix
         run: ctest --test-dir build-experiments-dshow -C Release --output-on-failure
-      - name: Upload DirectShow binaries
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Stage experiments DirectShow package
+        shell: pwsh
+        run: |
+          $stage = 'stage/experiments-directshow-x64'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Get-ChildItem build-experiments-dshow -Recurse -File -Filter '*.dll' |
+            Where-Object { $_.Name -in @('vorbis_dshow.dll','vorbis_dshow_asc_s.dll') } |
+            ForEach-Object { Copy-Item $_.FullName $stage -Force }
+          if (-not (Get-ChildItem $stage -File)) { throw 'No experiments DirectShow binaries were staged.' }
+          Compress-Archive -Path "$stage/*" -DestinationPath experiments-directshow-x64.zip -Force
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: experiments-release-directshow-x64
-          path: |
-            build-experiments-dshow/Release/vorbis_dshow.dll
-            build-experiments-dshow/Release/vorbis_dshow_asc_s.dll
+          name: experiments-directshow-x64
+          path: experiments-directshow-x64.zip
           if-no-files-found: error
-          retention-days: 7
-
-  ffmpeg-patch-validation:
-    name: Experiments FFmpeg 9.1 patch and bridge validation
+          retention-days: 30
+  experiments-ffmpeg-validation:
+    name: Validate experiments FFmpeg bridge and n9.1 patch
     runs-on: windows-latest
     defaults:
       run:
@@ -90,8 +96,7 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
       - name: Configure experiments FFmpeg bridge
-        run: |
-          cmake -S experiments/ffmpeg/bridge -B build-experiments-ffmpeg-bridge -G Ninja -DOGG_SOURCE_DIR="$PWD/experiments/src/libogg" -DVORBIS_SOURCE_DIR="$PWD/experiments/src/libvorbis" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+        run: cmake -S experiments/ffmpeg/bridge -B build-experiments-ffmpeg-bridge -G Ninja -DOGG_SOURCE_DIR="$PWD/experiments/src/libogg" -DVORBIS_SOURCE_DIR="$PWD/experiments/src/libvorbis" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build and test experiments FFmpeg bridge
         run: |
           cmake --build build-experiments-ffmpeg-bridge --parallel 2
@@ -102,3 +107,27 @@ jobs:
           git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           python experiments/ffmpeg/patches/n9.1/apply.py ffmpeg-src
           git -C ffmpeg-src diff --check
+  publish-experiments-release:
+    name: Publish experiments release
+    if: startsWith(github.ref, 'refs/tags/experiments-v')
+    needs: [experiments-mft-cli, experiments-directshow, experiments-ffmpeg-validation]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: experiments-*-x64
+          path: release-assets
+          merge-multiple: true
+      - name: Verify experiments release assets
+        run: |
+          test -s release-assets/experiments-mft-cli-x64.zip
+          test -s release-assets/experiments-directshow-x64.zip
+      - name: Publish experiments GitHub Release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
+        with:
+          name: Experiments codec ${ github.ref_name }
+          tag_name: ${ github.ref_name }
+          prerelease: true
+          files: release-assets/*.zip
