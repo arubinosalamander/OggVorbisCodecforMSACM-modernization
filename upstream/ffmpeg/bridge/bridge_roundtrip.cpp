@@ -373,6 +373,7 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
+    std::fprintf(stderr, "initial-seek test mode=%04x\\n", mode.tag);
     // Initial demuxer seeks can happen before any in-band Mode 1 headers have
     // reached the decoder. Exercise the explicit headerless-input fallback;
     // ordinary sequential Mode 1 playback uses the in-band pages.
