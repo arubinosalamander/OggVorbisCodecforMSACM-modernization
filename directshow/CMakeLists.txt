@@ -5,6 +5,8 @@ if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
 endif()
 set(OGG_SOURCE_DIR "" CACHE PATH "Bundled RC3 libogg source tree")
 set(VORBIS_SOURCE_DIR "" CACHE PATH "Bundled RC3 libvorbis source tree")
+option(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
+  "Allow DirectShow to use embedded legacy Mode 3 fixed-header compatibility data" OFF)
 set(DIRECTSHOW_BASECLASSES_SOURCE_DIR "" CACHE PATH "Microsoft DirectShow BaseClasses source directory")
 set(DIRECTSHOW_BASECLASSES_INCLUDE_DIR "" CACHE PATH "Directory containing streams.h")
 set(DIRECTSHOW_BASECLASSES_LIBRARY "" CACHE FILEPATH "Path to the x64 strmbase.lib")
@@ -42,6 +44,10 @@ include(../mf-transform/cmake/rc3.cmake)
 add_library(vorbis_dshow SHARED src/filter.cpp src/dll.cpp src/vorbis_dshow.def)
 target_compile_features(vorbis_dshow PRIVATE cxx_std_17)
 target_compile_definitions(vorbis_dshow PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+if(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS)
+  target_compile_definitions(vorbis_dshow PRIVATE
+    OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=1)
+endif()
 target_include_directories(vorbis_dshow PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
   "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
@@ -58,6 +64,10 @@ add_library(vorbis_dshow_asc_s SHARED src/filter.cpp src/dll.cpp src/vorbis_dsho
 target_compile_features(vorbis_dshow_asc_s PRIVATE cxx_std_17)
 target_compile_definitions(vorbis_dshow_asc_s PRIVATE
   WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE OVCM_ASC_S_VARIANT=1)
+if(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS)
+  target_compile_definitions(vorbis_dshow_asc_s PRIVATE
+    OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=1)
+endif()
 target_include_directories(vorbis_dshow_asc_s PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
   "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"

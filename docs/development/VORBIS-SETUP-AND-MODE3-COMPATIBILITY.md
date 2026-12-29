@@ -1,6 +1,6 @@
 # Vorbis encoder setup generation and Mode 3 compatibility
 
-Tags: DES, SCP, STS | Owner: `docs/development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | Updated: 2026-12-29
+Tags: DES, SCP, STS | Owner: `docs/development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | Updated: 2026-12-30
 
 ## Purpose and current decision state
 
@@ -124,7 +124,7 @@ No conclusion about relative audio quality follows from header size or byte diff
 
 The Mode 3 investigation uses two deliberately separate paths:
 
-- **Current product (`mf-transform/`, shared FFmpeg bridge):** the default path reconstructs headers from the active encoder/profile logic and does not select embedded legacy fixed-header bytes. The CMake option `OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS` is an explicit opt-in compatibility switch and defaults to `OFF`. The lower-level `decoder_headers(..., allow_legacy_fixed_headers)` argument also permits a call-site override. This keeps the legacy bytes available for controlled future checks without making them the product's normal source of setup.
+- **Current products (`mf-transform/`, `directshow/`, and the standalone FFmpeg bridge):** the default path reconstructs headers from the active encoder/profile logic and does not select embedded legacy fixed-header bytes. The CMake option `OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS` is an explicit opt-in compatibility switch and defaults to `OFF`. The lower-level `decoder_headers(..., allow_legacy_fixed_headers)` argument also permits a call-site override. This keeps the legacy bytes available for controlled future checks without making them the product's normal source of setup.
 - **Isolated experiment (`experiments/`):** configure-time generation extracts the original ACM-derived 88 Mode 2 and 88 Mode 2+ header-page datasets from the preserved `src/vorbisacm/dump.inl`. The experiment selects these fixed entries by profile by default, matching the original ACM's Mode 3/3+ reconstruction path. Passing `allow_legacy_fixed_headers=false` bypasses the reference table and uses the experiment's RC3 encoder-generated headers.
 
 The experiment's fixed-header table is the compatibility reference, not the current product's implementation dependency. The comparison must cover all 176 profile entries (88 Mode 3 and 88 Mode 3+) and must compare both header bytes and decode behavior/PCM. A successful comparison is evidence for the tested RC3 build and fixtures; it is not a reason to copy the table into the product.
