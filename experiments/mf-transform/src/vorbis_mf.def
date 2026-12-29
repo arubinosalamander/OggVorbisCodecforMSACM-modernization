@@ -1,0 +1,6 @@
+LIBRARY vorbis_mf
+EXPORTS
+    DllGetClassObject=VorbisGetClassObject PRIVATE
+    DllCanUnloadNow=VorbisCanUnloadNow PRIVATE
+    DllRegisterServer PRIVATE
+    DllUnregisterServer PRIVATE

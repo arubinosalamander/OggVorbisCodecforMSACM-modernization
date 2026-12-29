@@ -1,0 +1,7 @@
+LIBRARY vorbis_dshow_asc_s
+EXPORTS
+    DllMain PRIVATE
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
+    DllRegisterServer PRIVATE
+    DllUnregisterServer PRIVATE

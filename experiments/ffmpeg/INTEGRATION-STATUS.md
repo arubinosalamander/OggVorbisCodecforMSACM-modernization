@@ -1,0 +1,38 @@
+# FFmpeg integration status
+
+Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2026-12-28
+
+## Current implementation
+
+- FFmpeg 9.1 is pinned to immutable upstream commit `74e4393595cf2b5857f0da925c4e0dd74ea306e`.
+- `ffmpeg/patches/n9.1/` contains only OVCM-owned integration patches and patch tooling. The upstream FFmpeg source is not vendored into the repository: Linux and Windows restore a bare Git object cache keyed by the exact commit, then create clean worktrees. Compiler outputs are reused through ccache.
+- The Windows package workflow also restores the MSYS2 package environment and FFmpeg compiler cache. Configure, linking, packaging, and tests still run; unchanged compilation units are reused.
+
+## Historical validation results (exact source revisions listed)
+
+- **Linux runtime:** [run 51908355425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51908355425), source `fff9616`, passed. The bridge and FFmpeg CLI built; all six WAV/Wave64/AVI fixtures passed decode and seek checks; 22.05 kHz mono cases and non-seekable pipe round trips passed. No WAV/AVI fixture failures. ccache reported 252/324 cacheable calls (77.78%).
+- **Windows standalone package:** [run 51905662579](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51905662579), source `2051a6e`, passed. It validated all six WAVE/Wave64 seek cases, all six AVI headers and full decodes, and execution without the MSYS2 runtime PATH. ccache reported 64/84 cacheable calls (76.19%).
+- **Patch check:** [run 51909301585](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909301585), source `5eb22c3`, passed patch application, idempotency, adapter compilation, registration and six-tag checks.
+- **Coordinated Windows packages:** [run 51907701620](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51907701620) built and validated the MFT/CLI and FFmpeg packages, and passed the DirectShow package job. The FFmpeg package was staged and passed its clean-PATH runtime test; all six compressed-WAVE and AVI fixtures were decoded, and all six tags were encoded. Windows ccache reported 84/108 cacheable calls (77.78%).
+- **DirectShow Windows matrix:** in run 51907701620, CTest passed 19/19: six AVI graph seeks, six temporary duration-normalized WAV graph seeks, six A/V-sync tests, and one additional test. sccache reported 59/59 hits (100%).
+- The coordinated workflow's overall conclusion was `cancelled` because its upstream FATE job did not complete and tag-only publication jobs were not applicable to this branch run. Do not treat this as an FATE pass or a published release.
+- The later coordinated run [51909497299](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51909497299) completed with conclusion `cancelled`; it is not pending and is not a successful full qualification.
+
+## Validation boundaries
+
+- The Windows FFmpeg package gate validates WAVE/Wave64 random access, AVI header metadata, and AVI full decode. It does **not** claim FFmpeg 9.1 AVI random-seek success: the n9.1 AVI demuxer has shown inconsistent mapping of OVCM VBR index entries to the byte-clock. DirectShow graph tests are the current Windows AVI random-seek authority.
+- The canonical non-plus WAVE headers retain their legacy nominal `nAvgBytesPerSec`. Windows WAVE Parser seek tests use temporary duration-normalized copies because the unchanged header makes the parser estimate only about three seconds for a twelve-second stream. Passing the normalized test does not establish seek compatibility with the unchanged file.
+- Do not infer DirectShow or ACM behavior from FFmpeg CLI/API results. The original ACM driver is reference-only and is not part of this product integration.
+
+## Current hand-off — 2026-12-28
+
+- PR #34 has been merged into `master`; the three-product integration baseline described above is included in the published v0.1.2 prerelease. The historical run IDs above remain evidence for the commits they actually tested; they are not claims about the current `development` HEAD.
+- This document is the FFmpeg component status record, not the repository-wide release hand-off. Current release scope, branch state, and next repository actions are owned by [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md).
+- No new FFmpeg implementation or validation action is implied by the completion of PR #19. For a later FFmpeg change, first identify the changed component and exact source SHA, then run the applicable gates in [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) and record the resulting evidence here.
+- Keep the established boundary: FFmpeg 9.1 CLI/API results do not establish DirectShow or ACM behavior; the AVI random-seek limitation remains separate from DirectShow graph-seek results.
+
+Last updated: 2026-12-28
+Working branch: `development`
+
+WMP-specific parser behavior and Vorbis ACM implementation/seek work are deferred; neither is an FFmpeg integration acceptance gate.
+
