@@ -106,7 +106,7 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
   const bool has_bos=first.size>=27 && std::memcmp(b.data()+first.offset,"OggS",4)==0 &&
                      (b[first.offset+5]&0x02)!=0;
   if(!has_bos) {
-   std::printf("AVI fixture: Mode 1 BOS/header pages absent; structural check only\\n");
+   std::printf("AVI fixture: Mode 1 BOS/header pages absent; structural check only\n");
    return;
   }
  }
