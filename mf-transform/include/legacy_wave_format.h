@@ -3,8 +3,8 @@
 #include "decoder.h"
 #include "legacy_mode3_headers.h"
 
-#ifndef OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
-#define OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS 0
+#ifndef OVCM_MODE3_USE_DYNAMIC_HEADERS
+#define OVCM_MODE3_USE_DYNAMIC_HEADERS 0
 #endif
 
 #include <cstring>
@@ -16,7 +16,6 @@ inline void put32(Bytes& bytes, uint32_t value) {
         bytes.push_back(uint8_t(value >> (8 * i)));
 }
 
-// WAVEFORMATEX followed by two little-endian version DWORDs and optional pages.
 inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
                         uint32_t average_bytes_per_second) {
     Bytes extra;
@@ -32,21 +31,29 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
     return extra;
 }
 
+inline uint32_t mode3_profile_average_bytes_per_second(
+    uint32_t average_bytes_per_second, const uint8_t* extra,
+    size_t extra_size) {
+    if (extra && extra_size >= 16 && std::memcmp(extra + 8, "OVM3", 4) == 0) {
+        return uint32_t(extra[12]) |
+            (uint32_t(extra[13]) << 8) |
+            (uint32_t(extra[14]) << 16) |
+            (uint32_t(extra[15]) << 24);
+    }
+    return average_bytes_per_second;
+}
+
 inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
                              uint32_t average_bytes_per_second,
                              const uint8_t *extra, size_t extra_size,
-                             bool allow_legacy_fixed_headers = (OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS != 0)) {
+                             bool use_dynamic_mode3_headers =
+                                 (OVCM_MODE3_USE_DYNAMIC_HEADERS != 0)) {
     require(extra && extra_size >= 8, "missing Vorbis format extra");
-    // Mode 1 carries its authoritative RC3 Vorbis headers in-band.
-    // Never replace them with headers synthesized by the active encoder:
-    // upstream setup templates differ from RC3 and corrupt Mode 1 decoding.
-    // Decoder parses the original headers from the stream and retains setup
-    // across seeks.
+    // Mode 1's authoritative RC3 Vorbis headers are carried in-band.
     if (mode.number == 1)
         return {};
     if (mode.number == 2) {
         require(extra_size > 8, "missing mode 2 headers");
-        // cbSize is word-aligned; the final alignment byte is not an Ogg page.
         size_t pos = 8;
         while (pos + 27 <= extra_size &&
                std::memcmp(extra + pos, "OggS", 4) == 0) {
@@ -66,14 +73,20 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
         return Bytes(extra + 8, extra + pos);
     }
     if (mode.number == 3) {
-        // Legacy Mode 3 stores no headers in the WAVEFORMATEX extension.
-        // Reconstruct them using the original mode-specific encoder rules.
-        if (allow_legacy_fixed_headers && mode.plus && rate == 22050 && channels == 1 &&
-            average_bytes_per_second == 21000) {
-            return Bytes(mode3plus_mono_22050_21000_headers,
-                mode3plus_mono_22050_21000_headers +
-                sizeof(mode3plus_mono_22050_21000_headers));
+        // Fixed RC3 dump.inl table is the shipping default. Dynamic RC3
+        // generation is retained as an explicit comparison option.
+        const uint32_t profile_average =
+            mode3_profile_average_bytes_per_second(
+                average_bytes_per_second, extra, extra_size);
+        if (!use_dynamic_mode3_headers) {
+            const LegacyMode3HeaderView view = find_legacy_mode3_header(
+                rate, channels, profile_average, mode.plus);
+            require(view.data && view.size,
+                    "no fixed RC3 Mode 3 setup header for this WAVE profile");
+            return Bytes(view.data, view.data + view.size);
         }
+        Encoder encoder(rate, channels, profile_average, mode);
+        return encoder.headers;
     }
     Encoder encoder(rate, channels, average_bytes_per_second, mode);
     return encoder.headers;

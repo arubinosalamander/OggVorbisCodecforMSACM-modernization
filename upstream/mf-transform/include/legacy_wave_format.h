@@ -75,11 +75,10 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     }
     if (mode.number == 3) {
         // Mode 3/3p contain no setup pages in-band or in WAVEFORMATEX.
-        // Reuse the exact RC3 setup profile; upstream-generated templates
-        // differ and decode RC3 packets to unrelated PCM.
-        // The DirectShow seek-fixture generator normalizes nAvgBytesPerSec
-        // for WAVE Parser byte seeking. Its private OVM3 extension preserves
-        // the original RC3 profile rate separately from that parser hint.
+        // Use the table generated from this workspace's current upstream
+        // libvorbis. RC3 fixtures use the separately preserved RC3 table.
+        // The private OVM3 extension preserves the original profile rate
+        // when DirectShow seek fixtures normalize nAvgBytesPerSec.
         const uint32_t profile_average =
             mode3_profile_average_bytes_per_second(
                 average_bytes_per_second, extra, extra_size);

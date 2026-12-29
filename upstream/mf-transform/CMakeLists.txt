@@ -32,11 +32,43 @@ else()
   find_library(VORBISENC_LIBRARY NAMES vorbisenc libvorbisenc HINTS "${VORBIS_ROOT}/lib" REQUIRED)
 endif()
 
+# Generate the current-upstream Mode 3 profile table from the vendored
+# libvorbis encoder. It is separate from the RC3 table retained for legacy files.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../libvorbis/configure.ac"
+  _OVCM_VORBIS_AC_INIT REGEX "^AC_INIT\\(\\[libvorbis\\]")
+string(REGEX MATCH "AC_INIT\\(\\[libvorbis\\],\\[([^]]+)\\]"
+  _OVCM_VORBIS_VERSION_MATCH "${_OVCM_VORBIS_AC_INIT}")
+set(OVCM_UPSTREAM_VORBIS_VERSION "${CMAKE_MATCH_1}")
+if(NOT OVCM_UPSTREAM_VORBIS_VERSION)
+  message(FATAL_ERROR "Could not determine vendored upstream libvorbis version")
+endif()
+set(OVCM_MODE3_UPSTREAM_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}")
+
+add_executable(mode3_upstream_header_table_generator
+  tools/generate_mode3_upstream_header_table.cpp)
+target_compile_features(mode3_upstream_header_table_generator PRIVATE cxx_std_17)
+target_compile_definitions(mode3_upstream_header_table_generator PRIVATE
+  OVCM_UPSTREAM_VORBIS_VERSION="${OVCM_UPSTREAM_VORBIS_VERSION}")
+target_include_directories(mode3_upstream_header_table_generator PRIVATE
+  include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+target_link_libraries(mode3_upstream_header_table_generator PRIVATE
+  "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+
+add_custom_target(generate_mode3_upstream_header_table
+  COMMAND $<TARGET_FILE:mode3_upstream_header_table_generator>
+    "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}/mode3_upstream_headers.generated.h"
+  DEPENDS mode3_upstream_header_table_generator
+  BYPRODUCTS "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}/mode3_upstream_headers.generated.h"
+  VERBATIM)
+include_directories("${OVCM_MODE3_UPSTREAM_GENERATED_DIR}")
+
 add_library(vorbis_mf SHARED src/module.cpp src/register.cpp src/vorbis_mf.def)
 target_compile_features(vorbis_mf PRIVATE cxx_std_17)
 target_compile_definitions(vorbis_mf PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_include_directories(vorbis_mf PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(vorbis_mf PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}" mfplat mfuuid ole32 advapi32)
+add_dependencies(vorbis_mf generate_mode3_upstream_header_table)
 if(MSVC)
   target_compile_options(vorbis_mf PRIVATE /W4 /EHsc)
 endif()
@@ -51,6 +83,7 @@ target_include_directories(ovcm_ffmpeg_bridge
   PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(ovcm_ffmpeg_bridge
   PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+add_dependencies(ovcm_ffmpeg_bridge generate_mode3_upstream_header_table)
 if(MSVC)
   target_compile_options(ovcm_ffmpeg_bridge PRIVATE /W4 /EHsc)
 endif()
@@ -66,6 +99,7 @@ if(BUILD_TESTING)
   target_compile_features(mode3_header_table_test PRIVATE cxx_std_17)
   target_include_directories(mode3_header_table_test PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(mode3_header_table_test PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+  add_dependencies(mode3_header_table_test generate_mode3_upstream_header_table)
   add_test(NAME mode3_header_table_test COMMAND mode3_header_table_test)
   set_tests_properties(mode3_header_table_test PROPERTIES TIMEOUT 120 LABELS "codec;mode3;compatibility")
   add_executable(mode3_legacy_decode_probe tests/mode3_legacy_decode_probe.cpp)
@@ -77,8 +111,8 @@ if(BUILD_TESTING)
       COMMAND mode3_legacy_decode_probe
         "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/wav/ovcm-${tag}.wav"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/wav/input.wav"
-        --production-table)
-    set_tests_properties(mode3_legacy_decode_${tag} PROPERTIES TIMEOUT 120 LABELS "codec;mode3;pcm-fidelity")
+        --rc3-table)
+    set_tests_properties(mode3_legacy_decode_${tag} PROPERTIES TIMEOUT 120 LABELS "codec;mode3;legacy-rc3;pcm-fidelity")
   endforeach()
   set_tests_properties(high_rate_vorbis_regression PROPERTIES TIMEOUT 120 LABELS "codec;overflow;high-rate")
   add_executable(codec_roundtrip tests/roundtrip.cpp)
@@ -120,3 +154,4 @@ target_compile_features(interop_wav PRIVATE cxx_std_17)
 target_compile_definitions(interop_wav PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_include_directories(interop_wav PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(interop_wav PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+add_dependencies(interop_wav generate_mode3_upstream_header_table)

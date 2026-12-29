@@ -1,5 +1,4 @@
 #include "legacy_wave_format.h"
-#include "mode3_reference_table.h"
 
 #include <algorithm>
 #include <cmath>
@@ -45,10 +44,6 @@ Bytes decode(const Bytes& headers, const Bytes& compressed,
 
 int main() {
     try {
-#if OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
-        throw std::runtime_error(
-            "product profile comparison must run with legacy fixed headers disabled");
-#endif
         unsigned profiles_checked = 0;
         for (const Mode* mode : {find_mode(0x6751), find_mode(0x6771)}) {
             require(mode != nullptr, "Mode 3 profile tag not found");
@@ -65,51 +60,56 @@ int main() {
                                 "original ACM reference entry missing");
                         const Bytes reference(reference_view.data,
                                                reference_view.data + reference_view.size);
-
-                        const Bytes generated = decoder_headers(
-                            *mode, rate, channels, average,
-                            extra.data(), extra.size(), false);
-                        const Bytes default_headers = decoder_headers(
-                            *mode, rate, channels, average,
-                            extra.data(), extra.size());
-                        if (generated != reference) {
+                        const Bytes fixed = decoder_headers(*mode, rate, channels,
+                            average, extra.data(), extra.size(), false);
+                        const Bytes dynamic = decoder_headers(*mode, rate, channels,
+                            average, extra.data(), extra.size(), true);
+                        const Bytes default_headers = decoder_headers(*mode, rate,
+                            channels, average, extra.data(), extra.size());
+                        require(fixed == reference,
+                                "fixed product table differs from original ACM dump");
+                        if (dynamic != reference) {
                             throw std::runtime_error(
-                                "generated/reference header mismatch: tag=" +
+                                "dynamic/reference header mismatch: tag=" +
                                 std::to_string(mode->tag) + " rate=" +
                                 std::to_string(rate) + " channels=" +
                                 std::to_string(channels) + " average=" +
                                 std::to_string(average));
                         }
-                        require(default_headers == generated,
-                                "product default did not select generated headers");
-
+#if OVCM_MODE3_USE_DYNAMIC_HEADERS
+                        require(default_headers == dynamic,
+                                "dynamic-option default did not select generated headers");
+#else
+                        require(default_headers == fixed,
+                                "default product build did not select fixed table");
+#endif
                         const Bytes input = make_pcm(8192, rate, channels);
                         Encoder encoder(rate, channels, average, *mode);
-                        const Bytes compressed = encoder.push(
-                            input.data(), input.size(), true);
-                        require(!compressed.empty(),
-                                "profile encoder produced no compressed audio");
-                        const Bytes reference_pcm = decode(
-                            reference, compressed, rate, channels);
-                        const Bytes product_pcm = decode(
-                            generated, compressed, rate, channels);
-                        require(!reference_pcm.empty() && !product_pcm.empty(),
+                        const Bytes compressed = encoder.push(input.data(), input.size(), true);
+                        require(!compressed.empty(), "profile encoder produced no compressed audio");
+                        const Bytes reference_pcm = decode(reference, compressed, rate, channels);
+                        const Bytes fixed_pcm = decode(fixed, compressed, rate, channels);
+                        const Bytes dynamic_pcm = decode(dynamic, compressed, rate, channels);
+                        require(!reference_pcm.empty() && !fixed_pcm.empty() && !dynamic_pcm.empty(),
                                 "profile decode produced no PCM");
-                        require(reference_pcm == product_pcm,
-                                "product/reference decoded PCM differs");
-
+                        require(reference_pcm == fixed_pcm,
+                                "fixed table decoded PCM differs from original ACM reference");
+                        require(reference_pcm == dynamic_pcm,
+                                "dynamic decoded PCM differs from original ACM reference");
                         ++profiles_checked;
                     }
                 }
             }
         }
-        require(profiles_checked == 176,
-                "did not validate all 176 Mode 3/3+ profiles");
-        std::cout << "Mode 3 product profile comparison: profiles_checked="
-                  << profiles_checked
-                  << " generated_headers_match_original_acm=yes"
-                  << " decoded_pcm_matches_reference=yes"
-                  << " legacy_fixed_headers_enabled=no\n";
+        require(profiles_checked == 176, "did not validate all 176 Mode 3/3+ profiles");
+#if OVCM_MODE3_USE_DYNAMIC_HEADERS
+        constexpr const char* default_mode = "dynamic";
+#else
+        constexpr const char* default_mode = "fixed-table";
+#endif
+        std::cout << "Mode 3 RC3 comparison: profiles_checked=" << profiles_checked
+                  << " fixed_headers_match_dump=yes dynamic_headers_match_dump=yes"
+                  << " decoded_pcm_matches=yes configured_default=" << default_mode << "\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << "\n";

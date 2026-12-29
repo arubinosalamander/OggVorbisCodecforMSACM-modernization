@@ -1,4 +1,5 @@
-#include "legacy_wave_format.h"
+#include "decoder.h"
+#include "legacy_mode3_headers_rc3.generated.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -126,7 +127,7 @@ int main(int argc, char** argv) {
         }
     }
     if (argc != 4) {
-        std::cerr << "usage: mode3_legacy_decode_probe <compressed.wav> <reference.wav> <rc3-headers.ogg|--production-table>\n";
+        std::cerr << "usage: mode3_legacy_decode_probe <compressed.wav> <reference.wav> <rc3-headers.ogg|--rc3-table>\n";
         return 2;
     }
     try {
@@ -137,7 +138,7 @@ int main(int argc, char** argv) {
         Bytes headers;
         unsigned rate = 44100;
         unsigned channels = 2;
-        if (std::strcmp(argv[3], "--production-table") == 0) {
+        if (std::strcmp(argv[3], "--rc3-table") == 0) {
             const Bytes fmt = wav_chunk(argv[1], "fmt ");
             if (fmt.size() < 26)
                 throw std::runtime_error("Mode 3 WAVEFORMATEX is truncated");
@@ -151,8 +152,7 @@ int main(int argc, char** argv) {
             const vorbis_mf::Mode* mode = vorbis_mf::find_mode(tag);
             if (!mode || mode->number != 3)
                 throw std::runtime_error("Mode 3 WAVE tag is not recognized");
-            headers = vorbis_mf::decoder_headers(*mode, rate, channels, average,
-                fmt.data() + 18, cb_size);
+            headers = vorbis_mf::mode3_headers_for_profile(rate, channels, average);
         } else {
             headers = read_file(argv[3]);
         }

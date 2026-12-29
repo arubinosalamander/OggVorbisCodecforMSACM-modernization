@@ -5,11 +5,14 @@ if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
 endif()
 set(OGG_SOURCE_DIR "" CACHE PATH "RC3 libogg source tree")
 set(VORBIS_SOURCE_DIR "" CACHE PATH "RC3 libvorbis source tree")
-option(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
-  "Allow the product decoder to use the embedded legacy Mode 3 fixed-header compatibility data" OFF)
-if(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS)
-  add_compile_definitions(OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS=1)
+option(OVCM_MODE3_USE_DYNAMIC_HEADERS
+  "Generate Mode 3 setup headers with the linked RC3 Vorbis encoder instead of the fixed RC3 dump.inl table" OFF)
+if(OVCM_MODE3_USE_DYNAMIC_HEADERS)
+  set(OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE 1)
+else()
+  set(OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE 0)
 endif()
+include(cmake/mode3_fixed_headers.cmake)
 if(OGG_SOURCE_DIR AND VORBIS_SOURCE_DIR)
   include(cmake/rc3.cmake)
   set(OGG_INCLUDE_DIR "${OGG_SOURCE_DIR}/include")
@@ -28,7 +31,8 @@ find_library(VORBISENC_LIBRARY NAMES vorbisenc libvorbisenc HINTS "${VORBIS_ROOT
 endif()
 add_library(vorbis_mf SHARED src/module.cpp src/register.cpp src/vorbis_mf.def)
 target_compile_features(vorbis_mf PRIVATE cxx_std_17)
-target_compile_definitions(vorbis_mf PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+target_compile_definitions(vorbis_mf PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE
+  OVCM_MODE3_USE_DYNAMIC_HEADERS=${OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE})
 target_include_directories(vorbis_mf PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(vorbis_mf PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}" mfplat mfuuid ole32 advapi32)
 if(MSVC)
@@ -39,7 +43,9 @@ endif()
 # reuses the existing RC3-era OVCM-M encoder/decoder implementation.
 add_library(ovcm_ffmpeg_bridge SHARED ../ffmpeg/bridge/ovcm_ffmpeg_bridge.cpp)
 target_compile_features(ovcm_ffmpeg_bridge PUBLIC cxx_std_17)
-target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN OVCM_FFMPEG_BRIDGE_SHARED OVCM_FFMPEG_BRIDGE_BUILD)
+target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN
+  OVCM_FFMPEG_BRIDGE_SHARED OVCM_FFMPEG_BRIDGE_BUILD
+  OVCM_MODE3_USE_DYNAMIC_HEADERS=${OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE})
 target_include_directories(ovcm_ffmpeg_bridge
   PUBLIC ../ffmpeg/bridge
   PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
@@ -58,36 +64,36 @@ if(BUILD_TESTING)
   target_link_libraries(codec_roundtrip PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
   add_test(NAME codec_roundtrip COMMAND codec_roundtrip)
 
-  # Generate the original ACM Mode 2/2+ header pages as test-only reference
-  # data. The shipped product continues to reconstruct Mode 3 headers without
-  # embedding or consulting this legacy table.
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  set(MODE3_REFERENCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/mode3-reference")
-  set(MODE3_REFERENCE_HEADER "${MODE3_REFERENCE_DIR}/mode3_reference_table.h")
-  add_custom_command(
-    OUTPUT "${MODE3_REFERENCE_HEADER}"
-    COMMAND "${Python3_EXECUTABLE}"
-      "${CMAKE_CURRENT_SOURCE_DIR}/../experiments/mf-transform/tools/generate_mode3_header_table.py"
-      --input "${CMAKE_CURRENT_SOURCE_DIR}/../src/vorbisacm/dump.inl"
-      --output "${MODE3_REFERENCE_HEADER}"
-    DEPENDS
-      "${CMAKE_CURRENT_SOURCE_DIR}/../experiments/mf-transform/tools/generate_mode3_header_table.py"
-      "${CMAKE_CURRENT_SOURCE_DIR}/../src/vorbisacm/dump.inl"
-    VERBATIM)
-  add_executable(mode3_product_profile_compare tests/mode3_product_profile_compare.cpp
-    "${MODE3_REFERENCE_HEADER}")
+  # Compare the fixed RC3 dump table and dynamic RC3 generation for all
+  # 176 Mode 3/3+ profiles, compiling both default-selection configurations.
+  add_executable(mode3_product_profile_compare tests/mode3_product_profile_compare.cpp)
   target_compile_features(mode3_product_profile_compare PRIVATE cxx_std_17)
-  target_compile_definitions(mode3_product_profile_compare PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_compile_definitions(mode3_product_profile_compare PRIVATE
+    NOMINMAX WIN32_LEAN_AND_MEAN OVCM_MODE3_USE_DYNAMIC_HEADERS=0)
   target_include_directories(mode3_product_profile_compare PRIVATE
-    include "${MODE3_REFERENCE_DIR}" "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+    include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(mode3_product_profile_compare PRIVATE
     "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
   add_test(NAME mode3_product_profile_compare COMMAND mode3_product_profile_compare)
   set_tests_properties(mode3_product_profile_compare PROPERTIES
-    TIMEOUT 300 LABELS "codec;mode3;all-profiles;legacy-reference;pcm-fidelity")
+    TIMEOUT 300 LABELS "codec;mode3;all-profiles;fixed-default;pcm-fidelity")
+
+  add_executable(mode3_product_profile_compare_dynamic tests/mode3_product_profile_compare.cpp)
+  target_compile_features(mode3_product_profile_compare_dynamic PRIVATE cxx_std_17)
+  target_compile_definitions(mode3_product_profile_compare_dynamic PRIVATE
+    NOMINMAX WIN32_LEAN_AND_MEAN OVCM_MODE3_USE_DYNAMIC_HEADERS=1)
+  target_include_directories(mode3_product_profile_compare_dynamic PRIVATE
+    include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+  target_link_libraries(mode3_product_profile_compare_dynamic PRIVATE
+    "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+  add_test(NAME mode3_product_profile_compare_dynamic
+    COMMAND mode3_product_profile_compare_dynamic)
+  set_tests_properties(mode3_product_profile_compare_dynamic PROPERTIES
+    TIMEOUT 300 LABELS "codec;mode3;all-profiles;dynamic-comparison;pcm-fidelity")
   add_executable(mode3_default_decode_probe tests/mode3_default_decode_probe.cpp)
   target_compile_features(mode3_default_decode_probe PRIVATE cxx_std_17)
-  target_compile_definitions(mode3_default_decode_probe PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_compile_definitions(mode3_default_decode_probe PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN
+    OVCM_MODE3_USE_DYNAMIC_HEADERS=${OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE})
   target_include_directories(mode3_default_decode_probe PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(mode3_default_decode_probe PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
   foreach(tag 6751 6771)
@@ -95,7 +101,7 @@ if(BUILD_TESTING)
       COMMAND mode3_default_decode_probe
         "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/ovcm-${tag}.wav"
         "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/input.wav")
-    set_tests_properties(mode3_default_decode_${tag} PROPERTIES TIMEOUT 120 LABELS "codec;mode3;pcm-fidelity;no-fixed-headers")
+    set_tests_properties(mode3_default_decode_${tag} PROPERTIES TIMEOUT 120 LABELS "codec;mode3;pcm-fidelity;configured-default")
   endforeach()
   add_executable(ffmpeg_bridge_roundtrip ../ffmpeg/bridge/bridge_roundtrip.cpp)
   target_compile_features(ffmpeg_bridge_roundtrip PRIVATE cxx_std_17)
@@ -119,7 +125,8 @@ endif()
 add_executable(vorbis_cli tests/interop_wav.cpp)
 set_target_properties(vorbis_cli PROPERTIES OUTPUT_NAME vorbis)
 target_compile_features(vorbis_cli PRIVATE cxx_std_17)
-target_compile_definitions(vorbis_cli PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+target_compile_definitions(vorbis_cli PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE
+  OVCM_MODE3_USE_DYNAMIC_HEADERS=${OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE})
 target_include_directories(vorbis_cli PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(vorbis_cli PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
 add_test(NAME vorbis_cli_help COMMAND vorbis_cli --help)
@@ -127,7 +134,8 @@ add_test(NAME vorbis_cli_help COMMAND vorbis_cli --help)
 # Keep the historical utility filename as an identical compatibility build.
 add_executable(interop_wav tests/interop_wav.cpp)
 target_compile_features(interop_wav PRIVATE cxx_std_17)
-target_compile_definitions(interop_wav PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+target_compile_definitions(interop_wav PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE
+  OVCM_MODE3_USE_DYNAMIC_HEADERS=${OVCM_MODE3_USE_DYNAMIC_HEADERS_VALUE})
 target_include_directories(interop_wav PRIVATE include "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(interop_wav PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
 

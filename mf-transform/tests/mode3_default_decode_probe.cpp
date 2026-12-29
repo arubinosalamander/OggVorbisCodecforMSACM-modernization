@@ -125,9 +125,8 @@ int main(int argc, char** argv) {
         if (!mode || mode->number != 3)
             throw std::runtime_error("Mode 3 WAVE tag is not recognized");
 
-        // Exercise the configured product default. In the normal build this
-        // reconstructs headers through the active encoder, with legacy fixed
-        // headers available only through the explicit CMake opt-in.
+        // Exercise the configured product default: fixed RC3 table unless
+        // OVCM_MODE3_USE_DYNAMIC_HEADERS=ON was selected at configure time.
         const Bytes headers = vorbis_mf::decoder_headers(
             *mode, rate, channels, average, fmt.data() + 18, cb_size);
         if (headers.empty())
@@ -136,7 +135,7 @@ int main(int argc, char** argv) {
         const Bytes decoded = decoder.push(compressed.data(), compressed.size());
         decoder.finish();
         if (!compare(decoded, reference)) {
-            std::cerr << "Default Mode 3 headers failed canonical PCM fidelity\n";
+            std::cerr << "Configured Mode 3 default failed canonical PCM fidelity\n";
             return 1;
         }
         return 0;
