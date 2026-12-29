@@ -7,6 +7,7 @@ class Decoder {
  vorbis_info vi{}; vorbis_comment vc{}; vorbis_dsp_state vd{}; vorbis_block vb{};
  bool sync_ok=false, stream_ok=false, dsp=false, block=false, ended=false;
  bool seek_preroll_=false, duplicate_headers_pending_=false;
+ Bytes fallback_headers_;
  bool granule_rebase_pending_=false;
  bool skip_stale_pages_=false;
  bool last_page_sequence_valid_=false;
@@ -36,9 +37,55 @@ class Decoder {
    // historical value 0 when decoding files produced by other muxers.
    if(serial==-1) continue;
    if(!stream_ok) {
-    // A normal stream must begin with BOS. After a seek, however, the
-    // initial Vorbis headers are already installed and the first page may
-    // be any later page in the same logical stream.
+    // Prefer authoritative in-band headers. A non-BOS first page means the
+    // source began after its header pages (normally a seek), so use the
+    // optional legacy fallback before binding this logical stream.
+    if(headers==0 && ogg_page_bos(&pg)==0) {
+     require(!fallback_headers_.empty(),"missing BOS and fallback headers");
+     ogg_sync_state fsync{};
+     ogg_stream_state fstream{};
+     vorbis_info finfo{}; vorbis_comment fcomment{};
+     bool fsync_ok=false, fstream_ok=false;
+     vorbis_info_init(&finfo); vorbis_comment_init(&fcomment);
+     try {
+      require(ogg_sync_init(&fsync)==0,"fallback sync init"); fsync_ok=true;
+      char* dst=ogg_sync_buffer(&fsync,long(fallback_headers_.size()));
+      require(dst!=nullptr,"fallback sync buffer");
+      std::memcpy(dst,fallback_headers_.data(),fallback_headers_.size());
+      require(ogg_sync_wrote(&fsync,long(fallback_headers_.size()))==0,"fallback sync wrote");
+      ogg_page fpage{}; int fr;
+      while((fr=ogg_sync_pageout(&fsync,&fpage))!=0) {
+       require(fr>0,"invalid fallback Ogg page");
+       if(!fstream_ok) {
+        require(ogg_page_bos(&fpage)!=0,"fallback missing BOS");
+        require(ogg_stream_init(&fstream,ogg_page_serialno(&fpage))==0,"fallback stream init");
+        fstream_ok=true;
+       }
+       require(ogg_stream_pagein(&fstream,&fpage)==0,"fallback pagein");
+       ogg_packet fpacket{}; int fp;
+       while((fp=ogg_stream_packetout(&fstream,&fpacket))!=0) {
+        require(fp>0,"fallback packet hole");
+        require(vorbis_synthesis_headerin(&finfo,&fcomment,&fpacket)==0,"invalid fallback Vorbis header");
+        ++headers;
+       }
+      }
+      require(headers==3,"incomplete fallback Vorbis headers");
+      require(finfo.channels==int(channels) && finfo.rate==long(rate),"fallback format mismatch");
+      vi=finfo; std::memset(&finfo,0,sizeof(finfo));
+      vc=fcomment; std::memset(&fcomment,0,sizeof(fcomment));
+      require(vorbis_synthesis_init(&vd,&vi)==0,"fallback synthesis init"); dsp=true;
+      require(vorbis_block_init(&vd,&vb)==0,"fallback block init"); block=true;
+     } catch(...) {
+      if(fstream_ok) ogg_stream_clear(&fstream);
+      if(fsync_ok) ogg_sync_clear(&fsync);
+      vorbis_comment_clear(&fcomment); vorbis_info_clear(&finfo);
+      throw;
+     }
+     if(fstream_ok) ogg_stream_clear(&fstream);
+     if(fsync_ok) ogg_sync_clear(&fsync);
+     duplicate_headers_pending_=true;
+    }
+    // A normal stream must begin with BOS unless fallback supplied setup.
     require(headers==3 || ogg_page_bos(&pg)!=0,"missing BOS");
     require(ogg_stream_init(&stream,serial)==0,"stream init"); stream_ok=true;
     audio_serial_=serial;
@@ -141,7 +188,7 @@ class Decoder {
 public:
  // The bridge supplies initial headers out-of-band for seekable decoding.
  // Mode 1 still carries its headers in-band; those duplicates are skipped.
- Decoder(unsigned r,unsigned ch,const Bytes& initial_headers={}):channels(ch),rate(r) {
+ Decoder(unsigned r,unsigned ch,const Bytes& initial_headers={}, const Bytes& fallback_headers={}):fallback_headers_(fallback_headers),channels(ch),rate(r) {
   require(row(r,ch)>=0,"unsupported PCM");
   vorbis_info_init(&vi); vorbis_comment_init(&vc);
   try {
