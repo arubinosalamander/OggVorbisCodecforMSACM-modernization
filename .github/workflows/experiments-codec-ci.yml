@@ -1,4 +1,4 @@
-name: Coordinated Windows x64 upstream codec build and validation
+name: [EXPERIMENTS] Codec build and test
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
       - 'experiments/src/**'
       - 'experiments/mf-transform/**'
       - 'experiments/ffmpeg/bridge/**'
-      - '.github/workflows/experiments-upstream-validation.yml'
+      - '.github/workflows/experiments-codec-ci.yml'
   workflow_dispatch:
 
 permissions:
