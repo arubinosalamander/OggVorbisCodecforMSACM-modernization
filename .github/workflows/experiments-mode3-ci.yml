@@ -1,4 +1,4 @@
-name: Isolated Vorbis ACM experiment - Windows x64
+name: [EXPERIMENTS] Mode 3 validation
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
     paths:
       - 'experiments/**'
       - 'test-data/**'
-      - '.github/workflows/experiments-mode3.yml'
+      - '.github/workflows/experiments-mode3-ci.yml'
 
 permissions:
   contents: read
