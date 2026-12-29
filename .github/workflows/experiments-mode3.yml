@@ -65,3 +65,122 @@ jobs:
             build-experiments/CMakeFiles/CMakeConfigureLog.yaml
           if-no-files-found: warn
           retention-days: 7
+
+  directshow-build-and-test:
+    runs-on: windows-2022
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify canonical WAV and AVI fixtures
+        shell: pwsh
+        run: |
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            foreach ($kind in @('avi','wav')) {
+              $file = "test-data/$kind/ovcm-$tag.$kind"
+              if (-not (Test-Path $file) -or (Get-Item $file).Length -eq 0) {
+                throw "Missing canonical test-data $kind for OVCM tag 0x$tag"
+              }
+            }
+          }
+
+      - name: Restore pinned DirectShow BaseClasses
+        id: restore-directshow-baseclasses
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.1
+        with:
+          path: external/Windows-classic-samples
+          key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
+
+      - name: Fetch pinned Microsoft DirectShow BaseClasses when cache is empty
+        shell: pwsh
+        run: |
+          if (-not (Test-Path external/Windows-classic-samples/.git)) {
+            git clone --filter=blob:none --no-checkout https://github.com/microsoft/Windows-classic-samples.git external/Windows-classic-samples
+            git -C external/Windows-classic-samples config core.longpaths true
+            git -C external/Windows-classic-samples sparse-checkout init --cone
+            git -C external/Windows-classic-samples sparse-checkout set Samples/Win7Samples/multimedia/directshow/baseclasses
+            git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+          } else {
+            git -C external/Windows-classic-samples checkout 434f6002bdf9cf9829406c3ff2b33387982d6168
+          }
+
+      - name: Save pinned DirectShow BaseClasses
+        if: always() && steps.restore-directshow-baseclasses.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.1
+        with:
+          path: external/Windows-classic-samples
+          key: windows-dshow-baseclasses-434f6002bdf9cf9829406c3ff2b33387982d6168
+
+      - name: Configure MSVC developer environment for Ninja
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        env:
+          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+        with:
+          arch: x64
+
+      - name: Enable MSVC compiler cache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      - name: Configure isolated DirectShow filters and graph tests
+        shell: pwsh
+        run: |
+          $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
+          cmake -S experiments/directshow -B build-experiments-dshow -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOGG_SOURCE_DIR=$pwd/experiments/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/experiments/src/libvorbis" "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+
+      - name: Build both isolated DirectShow decoder variants
+        run: cmake --build build-experiments-dshow --config Release --parallel
+
+      - name: Report MSVC compiler cache statistics
+        if: always()
+        run: sccache --show-stats
+
+      - name: Prepare duration-corrected temporary WAVE seek fixtures
+        run: python experiments/directshow/tests/prepare_wav_seek_fixtures.py --input-dir test-data/wav --reference test-data/wav/input.wav --output-dir build-experiments-dshow/wav-seek-normalized --block-align-probe-dir build-experiments-dshow/wav-seek-blockalign-zero
+
+      - name: Register, test, and unregister isolated DirectShow filters
+        shell: pwsh
+        run: |
+          $scriptDir = Join-Path $pwd "build-experiments-dshow/script-install-test"
+          New-Item -ItemType Directory -Force $scriptDir | Out-Null
+          Copy-Item build-experiments-dshow/vorbis_dshow.dll $scriptDir/
+          Copy-Item build-experiments-dshow/vorbis_dshow_asc_s.dll $scriptDir/
+          Copy-Item experiments/directshow/install.ps1 $scriptDir/
+          Copy-Item experiments/directshow/uninstall.ps1 $scriptDir/
+          $clsids = @(
+            "8c6c71a1-9c7b-4f2a-915d-366a2f704311",
+            "6d4a2f91-3b87-4e12-a56c-718e229d40b3"
+          )
+          & "$scriptDir/install.ps1"
+          foreach ($clsid in $clsids) {
+            $key = "Registry::HKEY_CLASSES_ROOT\\CLSID\\{$clsid}"
+            if (-not (Test-Path $key)) { throw "DirectShow CLSID was not registered: $clsid" }
+          }
+          $testExit = 0
+          try {
+            ctest --test-dir build-experiments-dshow -C Release --verbose --output-on-failure --parallel 6 -R 'directshow_com_smoke|directshow_graph_(seek_|decode_wav_original_|decode_wav_blockalign_zero_)'
+            $testExit = $LASTEXITCODE
+            if ($testExit -eq 0) {
+              ctest --test-dir build-experiments-dshow -C Release --verbose --output-on-failure --parallel 6 -R directshow_graph_av_sync_
+              $testExit = $LASTEXITCODE
+            }
+          }
+          finally {
+            & "$scriptDir/uninstall.ps1"
+            foreach ($clsid in $clsids) {
+              $key = "Registry::HKEY_CLASSES_ROOT\\CLSID\\{$clsid}"
+              if (Test-Path $key) { throw "DirectShow CLSID remains registered after uninstall: $clsid" }
+            }
+          }
+          if ($testExit -ne 0) { throw "Isolated DirectShow graph tests failed: $testExit" }
+
+      - name: Preserve DirectShow diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: isolated-directshow-ctest-diagnostics
+          path: build-experiments-dshow/Testing/Temporary/
+          if-no-files-found: warn
+          retention-days: 7
