@@ -63,15 +63,24 @@ int main() {
                         const Bytes profile_extra = make_extra(
                             *profile_mode, profile_rate, profile_channels,
                             profile_average);
+                        const LegacyMode3HeaderView fixed_view =
+                            find_legacy_mode3_header(profile_rate, profile_channels,
+                                profile_average, profile_mode->plus);
+                        require(fixed_view.data && fixed_view.size,
+                                "fixed table entry missing for a legacy profile");
+                        const Bytes fixed_table(
+                            fixed_view.data, fixed_view.data + fixed_view.size);
                         const Bytes fixed = decoder_headers(
                             *profile_mode, profile_rate, profile_channels,
                             profile_average, profile_extra.data(),
                             profile_extra.size(), true);
+                        require(fixed == fixed_table,
+                                "decoder did not select the fixed table entry");
                         const Bytes generated = decoder_headers(
                             *profile_mode, profile_rate, profile_channels,
                             profile_average, profile_extra.data(),
                             profile_extra.size(), false);
-                        if (fixed != generated) {
+                        if (fixed_table != generated) {
                             throw std::runtime_error(
                                 "fixed/generated Setup Header mismatch: tag=" +
                                 std::to_string(profile_mode->tag) +
