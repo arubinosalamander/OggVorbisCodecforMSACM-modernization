@@ -1,6 +1,6 @@
 # CI and Actions operations policy
 
-Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-28
+Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-29
 
 This document defines current CI behavior and policy. It is not a run diary. GitHub Actions is the source of truth for live run state; link relevant run IDs from the project hand-off.
 
@@ -21,6 +21,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
 | `.github/workflows/actions-history-audit.yml` | Manual-only, read-only workflow-run/artifact retention audit |
 | `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
+| `.github/workflows/legacy-vorbis-header-regeneration.yml` | Manual-only x86 execution of the preserved RC3 `vorbis.exe` dump generator and exact 88-profile comparisons for Mode 2/2+; uploads the generated dump and JSON report without modifying `dump.inl` |
 | `.github/workflows/codeql.yml` | Advanced CodeQL analysis on pushes and pull requests targeting `development` when non-documentation files change; uploads findings to Code Scanning, saves each language's post-processed SARIF as a 30-day Actions Artifact, and on successful development pushes creates deduplicated GitHub Issues for new unaccepted source-file groups |
 
 ## Validation scope
