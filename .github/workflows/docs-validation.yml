@@ -1,4 +1,4 @@
-name: DOCS - Documentation validation
+name: DOCS - Documentation checks
 
 on:
   pull_request:

@@ -1,4 +1,4 @@
-name: FFMPEG - OVCM WAV stream-copy regression
+name: FFMPEG - WAV stream-copy regression tests
 
 on:
   workflow_dispatch:

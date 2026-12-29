@@ -1,4 +1,4 @@
-name: TEST-DATA - Tone validator self-test
+name: TEST DATA - Tone validator self-test
 
 on:
   push:

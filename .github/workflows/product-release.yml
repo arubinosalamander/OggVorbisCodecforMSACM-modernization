@@ -1,5 +1,5 @@
 # PRs run affected product gates; full FATE is reserved for manual qualification and release tags.
-name: PRODUCT - Windows x64 Release (MFT, DirectShow, FFmpeg)
+name: PRODUCT - Windows x64 release (MFT, DirectShow, FFmpeg)
 
 on:
   push:

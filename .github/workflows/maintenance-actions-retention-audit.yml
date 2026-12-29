@@ -1,4 +1,4 @@
-name: MAINTENANCE - Actions retention audit
+name: MAINTENANCE - Actions artifact retention audit
 
 on:
   workflow_dispatch:

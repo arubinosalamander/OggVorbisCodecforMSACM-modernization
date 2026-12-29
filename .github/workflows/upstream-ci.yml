@@ -1,4 +1,4 @@
-name: UPSTREAM - Build and test
+name: UPSTREAM - Build and test validation
 
 on:
   push:

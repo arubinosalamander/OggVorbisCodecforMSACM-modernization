@@ -1,4 +1,4 @@
-name: PRODUCT - Legacy header regeneration
+name: PRODUCT - Legacy Vorbis header regeneration
 on:
   workflow_dispatch:
   push:

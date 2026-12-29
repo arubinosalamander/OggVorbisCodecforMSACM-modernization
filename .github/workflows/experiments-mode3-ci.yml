@@ -1,4 +1,4 @@
-name: EXPERIMENTS - Mode 3 validation
+name: EXPERIMENTS - Mode 3 CI
 
 on:
   push:

@@ -1,4 +1,4 @@
-name: EXPERIMENTS - Codec build and test
+name: EXPERIMENTS - Codec CI (experimental)
 
 on:
   push:

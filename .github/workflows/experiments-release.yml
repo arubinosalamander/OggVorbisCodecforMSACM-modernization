@@ -1,5 +1,5 @@
 # Experiments release: identical experiments release stages, build/test steps, package contents, and gates.
-name: EXPERIMENTS - Release
+name: EXPERIMENTS - Release validation and packaging
 
 on:
   push:

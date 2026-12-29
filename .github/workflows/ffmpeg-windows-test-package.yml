@@ -1,4 +1,4 @@
-name: FFMPEG - Windows test package
+name: FFMPEG - Windows package validation
 # This fixture-bearing CI artifact mirrors the live player build; it is not a release asset.
 
 concurrency:
