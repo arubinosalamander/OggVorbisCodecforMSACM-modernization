@@ -34,6 +34,28 @@ Issue #46 fixes were applied only inside `upstream/libvorbis`:
 
 The imported upstream sources remain separate from the RC3 production codec.
 
+## Compatibility adapter preparation
+
+The upstream MFT/CLI adapter now carries the compatibility behavior established
+in the Issue #38 investigation:
+
+- The decoder drains upstream synthesis output after each audio packet and
+  buffers PCM until the Ogg page granule position is known. This avoids the
+  RC3-era assumption that synthesis PCM is released only at the same points.
+- Mode 1 uses its original in-band RC3 headers; it does not synthesize a
+  replacement setup with the upstream encoder.
+- Mode 3/3+ uses a generated table for the 88 supported RC3 profiles
+  (82 unique header blobs). The upstream synthesis decoder accepts those
+  legacy setup headers; upstream-generated setup templates are not treated
+  as bitstream-compatible replacements.
+- CTest covers the 96/192 kHz encoder regression, all 88 Mode 3 header
+  profiles, and canonical Mode 3/3+ PCM fidelity.
+
+The initial direct-link build exposed three adapter regressions
+(`codec_roundtrip`, `ffmpeg_bridge_roundtrip`, and `mft_host`). The
+compatibility adapter changes above are the follow-up fixes; their validation
+is tracked by the Windows x64 workflow rather than assumed from source review.
+
 ## Build preparation
 
 The top-level `CMakeLists.txt` builds libogg first, then libvorbis, and then
