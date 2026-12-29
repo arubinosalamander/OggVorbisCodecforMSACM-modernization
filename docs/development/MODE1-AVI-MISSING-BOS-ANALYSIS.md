@@ -62,6 +62,29 @@ The DirectShow transform sees only the samples emitted by its upstream splitter.
 
 The DirectShow CTest suite retains the original expected-rejection probe and adds a second path that prepares the derived fixture, then sends it through the real AVI Splitter and both decoder variants. The derived-fixture graph tests use `--diagnostic-segment-stop`: both filters initialize and decode the restored Mode 1 stream, but the generic five-second segment-stop assertion is not applied to this AVI because its packet/timestamp behavior yields 4.796 seconds of PCM for a five-second stop request. This timing assertion is separate from the BOS/header initialization question. Passing the derived-fixture tests establishes that the filters decode Mode 1 when the required BOS pages are actually delivered; it does not establish that the unchanged canonical AVI is playable without container repair or that every seek-stop boundary is exact.
 
+## FFmpeg Mode 1 seek boundary
+
+Mode 1 WAVE stores its Vorbis headers in-band and has no setup header in
+WAVEFORMATEX. Consequently, a demuxer seek performed before the decoder has
+consumed the initial BOS/header pages cannot initialize a fresh decoder. This
+is distinct from a repeated seek after initialization: the decoder already
+has the parsed `vorbis_info`, and `avcodec_flush_buffers` can restart
+synthesis while preserving that setup.
+
+The FFmpeg in-process seek test now primes Mode 1 by decoding enough initial
+audio to parse the in-band headers, then performs repeated non-monotonic
+seeks in the same decoder context. Modes 2/3 retain the original
+pre-initialization first-seek test because their setup is available
+out-of-band. This does not claim that input-side seeking before the first
+Mode 1 header is supported.
+
+The restored AVI fixture has already decoded through FFmpeg with PCM matching
+the corresponding WAVE decode exactly (`mean_abs_error=0.00`, zero-frame
+alignment shift). The original canonical AVI is rejected with missing-BOS
+errors. Its output WAV container may still be created with a header, so the
+negative test validates that it contains no decodable PCM rather than merely
+checking whether the output file exists.
+
 ## FFmpeg implications
 
 The FFmpeg OVCM decoder adapter also expects Mode 1 headers in-band. The current canonical AVI therefore has the same initialization limitation if the AVI demuxer emits only indexed audio chunks. The FFmpeg runtime's observed failure on `674f` is separate from Mode 3 table handling.

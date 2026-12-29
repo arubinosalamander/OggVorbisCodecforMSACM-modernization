@@ -286,6 +286,7 @@ int main(int argc, char **argv)
     AVStream *stream;
     PcmBuffer reference = { 0 };
     int stream_index, reference_stream_index, sample_rate, ret, i, failed = 0;
+    int prime_mode1_headers = 0;
 
     if (argc != 2) {
         fprintf(stderr, "usage: %s <ovcm-wav>\n", argv[0]);
@@ -409,6 +410,32 @@ int main(int argc, char **argv)
         goto done;
     }
 
+    /*
+     * Mode 1 stores its setup headers only in-band. A seek performed before
+     * the decoder has seen the initial BOS/header pages cannot initialize
+     * synthesis because WAVEFORMATEX carries no setup header. Prime the
+     * persistent context once, then verify repeated seeks preserve/restart
+     * the already-parsed setup. Modes 2/3 have out-of-band setup and retain
+     * the pre-initialization first-seek test below.
+     */
+    prime_mode1_headers = stream->codecpar->codec_tag == 0x674f ||
+                          stream->codecpar->codec_tag == 0x676f;
+    if (prime_mode1_headers) {
+        PcmBuffer primed = { 0 };
+        primed.channels = reference.channels;
+        ret = decode_packets(format, decoder, stream_index, &primed,
+                             (size_t)sample_rate / 2);
+        if (ret < 0 || primed.frames == 0) {
+            if (ret >= 0)
+                ret = AVERROR_INVALIDDATA;
+            free(primed.samples);
+            goto done;
+        }
+        printf("Mode 1 seek: primed %zu frames from in-band BOS/header pages\n",
+               primed.frames);
+        free(primed.samples);
+    }
+
     for (i = 0; i < (int)(sizeof(seek_order) / sizeof(seek_order[0])); i++) {
         const int seconds = seek_order[i];
         const int64_t timestamp = av_rescale_q(
@@ -429,7 +456,7 @@ int main(int argc, char **argv)
          * CLI input-side seeking (which seeks before opening/feeding a decoder).
          * Subsequent seeks must flush and reuse the already-active decoder.
          */
-        if (i > 0)
+        if (i > 0 || prime_mode1_headers)
             avcodec_flush_buffers(decoder);
 
         /* Capture enough output to include up to one second of preroll. */

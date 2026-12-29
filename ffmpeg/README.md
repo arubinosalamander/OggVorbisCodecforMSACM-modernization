@@ -291,3 +291,13 @@ fallback. Because Mode 3 streams omit their header bundle, a different but
 well-formed profile with the same rate/channels cannot always be identified
 as wrong from the stream alone; the design document defines this validation
 boundary and its negative tests. The CLI options are part of the current development implementation; their CI qualification is in progress.
+
+
+### Mode 1 seek initialization boundary
+
+Mode 1 WAVE stores setup headers in-band, not in WAVEFORMATEX. An input-side
+seek before the decoder has consumed the initial BOS/header pages cannot
+initialize a fresh Mode 1 decoder. Repeated seeks after initial decoding are
+tested separately: the decoder retains the parsed setup and restarts synthesis
+on flush. The FFmpeg in-process seek test primes Mode 1 headers before its
+repeated-seek sequence; Modes 2/3 continue to test pre-initialization seeks.
