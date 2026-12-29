@@ -1,4 +1,4 @@
-name: FFmpeg 9.1 runtime integration
+name: [FFMPEG] Linux runtime integration
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -13,7 +13,7 @@ on:
       - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
-      - '.github/workflows/ffmpeg-runtime-linux.yml'
+      - '.github/workflows/ffmpeg-linux-runtime-ci.yml'
   pull_request:
     branches:
       - master
@@ -22,7 +22,7 @@ on:
       - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
-      - '.github/workflows/ffmpeg-runtime-linux.yml'
+      - '.github/workflows/ffmpeg-linux-runtime-ci.yml'
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
         with:
           path: .cache/ccache
-          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-runtime-linux.yml') }}
+          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-linux-runtime-ci.yml') }}
           restore-keys: |
             ubuntu-ffmpeg-ccache-
       - name: Validate canonical fixture integrity (RIFF, Ogg CRC, manifest SHA-256)
@@ -333,7 +333,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
         with:
           path: .cache/ccache
-          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-runtime-linux.yml') }}
+          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-linux-runtime-ci.yml') }}
       - name: Report compiler cache statistics
         if: always()
         run: ccache --show-stats || true
