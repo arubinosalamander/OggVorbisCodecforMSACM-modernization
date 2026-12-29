@@ -1,4 +1,4 @@
-name: Experiments codec release
+name: [EXPERIMENTS] Release
 on:
   push:
     branches: [development]
