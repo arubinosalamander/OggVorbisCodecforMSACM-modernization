@@ -43,6 +43,30 @@ def read_chunks(data: bytearray) -> tuple[int, int, int, int]:
     return fmt_avg_offset, data_size, sample_rate, block_align
 
 
+def append_mode3_profile_average(data: bytearray, original_average: int) -> None:
+    """Preserve the RC3 setup profile in a private WAVEFORMATEX test extension."""
+    offset = 12
+    while offset + 8 <= len(data):
+        chunk_id = bytes(data[offset : offset + 4])
+        chunk_size = struct.unpack_from("<I", data, offset + 4)[0]
+        payload = offset + 8
+        if chunk_id == b"fmt ":
+            if chunk_size < 26:
+                raise ValueError("Mode 3 fmt chunk is too short for its extra fields")
+            cb_size = struct.unpack_from("<H", data, payload + 16)[0]
+            if cb_size != 8:
+                raise ValueError(f"expected 8-byte Mode 3 extra data, got {cb_size}")
+            extension = b"OVM3" + struct.pack("<I", original_average)
+            insert_at = payload + 18 + cb_size
+            data[insert_at:insert_at] = extension
+            struct.pack_into("<I", data, offset + 4, chunk_size + len(extension))
+            struct.pack_into("<H", data, payload + 16, cb_size + len(extension))
+            struct.pack_into("<I", data, 4, len(data) - 8)
+            return
+        offset = payload + chunk_size + (chunk_size & 1)
+    raise ValueError("missing fmt chunk for Mode 3 profile extension")
+
+
 def pcm_duration(reference_wav: Path) -> tuple[int, int, float]:
     with wave.open(str(reference_wav), "rb") as source:
         if source.getcomptype() != "NONE":
@@ -77,6 +101,8 @@ def main() -> int:
         original_avg = struct.unpack_from("<I", data, avg_offset)[0]
         normalized_avg = max(1, round(data_size / duration))
         struct.pack_into("<I", data, avg_offset, normalized_avg)
+        if tag in ("6751", "6771"):
+            append_mode3_profile_average(data, original_avg)
         output.write_bytes(data)
         block_align_probe = None
         if args.block_align_probe_dir:
@@ -94,6 +120,7 @@ def main() -> int:
             "duration_seconds": round(duration, 6),
             "original_avg_bytes_per_sec": original_avg,
             "normalized_avg_bytes_per_sec": normalized_avg,
+            "preserved_mode3_profile_average": original_avg if tag in ("6751", "6771") else None,
             "block_align": block_align,
             "output": str(output),
             "block_align_zero_probe": str(block_align_probe) if block_align_probe else None,

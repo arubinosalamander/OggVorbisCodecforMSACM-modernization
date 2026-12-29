@@ -24,6 +24,22 @@ void check(int result, const char *operation) {
     std::exit(1);
 }
 
+int create_test_decoder(const Mode& mode, unsigned rate, unsigned channels,
+    uint32_t average, const uint8_t *extra, size_t extra_size,
+    bool headerless_mode1, ovcm_decoder **decoder) {
+    // This round-trip test decodes packets emitted by the active upstream
+    // encoder. Mode 3 therefore needs that encoder's setup, not the RC3
+    // compatibility table used by production WAVE decoding.
+    if (mode.number == 3)
+        return ovcm_decoder_create_upstream_mode3_for_test(mode.tag, rate,
+            channels, average, extra, extra_size, decoder);
+    if (mode.number == 1 && headerless_mode1)
+        return ovcm_decoder_create_headerless_mode1(mode.tag, rate,
+            channels, average, extra, extra_size, decoder);
+    return ovcm_decoder_create(mode.tag, rate, channels, average,
+        extra, extra_size, decoder);
+}
+
 size_t rewrite_audio_serial(std::vector<uint8_t>& data, uint32_t serial) {
     size_t pos = 0;
     size_t rewritten = 0;
@@ -291,8 +307,8 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
     ovcm_decoder *recovery_decoder = nullptr;
-    check(ovcm_decoder_create(mode.tag, rate, channels, average,
-        extra, extra_size, &recovery_decoder), "CRC recovery decoder create");
+    check(create_test_decoder(mode, rate, channels, average, extra, extra_size,
+        false, &recovery_decoder), "CRC recovery decoder create");
     std::vector<uint8_t> recovered_pcm;
     bool recovered_after_damaged_page = false;
     constexpr size_t recovery_chunk = 137;
@@ -333,8 +349,8 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
     ovcm_decoder *capture_decoder = nullptr;
-    check(ovcm_decoder_create(mode.tag, rate, channels, average,
-        extra, extra_size, &capture_decoder), "capture recovery decoder create");
+    check(create_test_decoder(mode, rate, channels, average, extra, extra_size,
+        false, &capture_decoder), "capture recovery decoder create");
     std::vector<uint8_t> capture_pcm;
     bool capture_recovered = false;
     for (size_t offset = 0; offset < bad_capture.size(); offset += recovery_chunk) {
@@ -357,9 +373,9 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
 
-    // Initial demuxer seeks happen before any in-band Mode 1 headers have
-    // reached the decoder. Verify that reconstructed headers allow a direct
-    // start at a later complete audio page.
+    // Initial demuxer seeks can happen before any in-band Mode 1 headers have
+    // reached the decoder. Exercise the explicit headerless-input fallback;
+    // ordinary sequential Mode 1 playback uses the in-band pages.
     const std::vector<size_t> initial_seek_pages = page_offsets(compressed);
     if (initial_seek_pages.size() < 4) {
         std::fprintf(stderr, "mode %04x: insufficient pages for initial seek\n",
@@ -367,8 +383,8 @@ void test_mode(const Mode& mode) {
         std::exit(1);
     }
     ovcm_decoder *initial_seek_decoder = nullptr;
-    check(ovcm_decoder_create(mode.tag, rate, channels, average,
-        extra, extra_size, &initial_seek_decoder), "initial seek decoder create");
+    check(create_test_decoder(mode, rate, channels, average, extra,
+        extra_size, true, &initial_seek_decoder), "initial seek decoder create");
     check(ovcm_decoder_reset(initial_seek_decoder, 1), "initial seek reset");
     std::vector<uint8_t> initial_seek_pcm;
     constexpr size_t compressed_chunk = 137;
@@ -394,8 +410,8 @@ void test_mode(const Mode& mode) {
     ovcm_decoder_destroy(initial_seek_decoder);
 
     ovcm_decoder *decoder = nullptr;
-    check(ovcm_decoder_create(mode.tag, rate, channels, average,
-        extra, extra_size, &decoder), "decoder create");
+    check(create_test_decoder(mode, rate, channels, average, extra, extra_size,
+        false, &decoder), "decoder create");
     ovcm_bridge_free(extra);
 
     std::vector<uint8_t> decoded;

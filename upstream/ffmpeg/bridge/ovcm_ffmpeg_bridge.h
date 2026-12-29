@@ -32,6 +32,21 @@ OVCM_BRIDGE_API int ovcm_decoder_create(
     uint32_t average_bytes_per_second,
     const uint8_t *format_extra, size_t format_extra_size,
     ovcm_decoder **decoder);
+
+// Explicit fallback for a Mode-1 stream whose initial BOS/header pages are
+// absent from the first delivered packet (for example, a demuxer seek).
+OVCM_BRIDGE_API int ovcm_decoder_create_headerless_mode1(
+    uint32_t format_tag, unsigned sample_rate, unsigned channels,
+    uint32_t average_bytes_per_second,
+    const uint8_t *format_extra, size_t format_extra_size,
+    ovcm_decoder **decoder);
+// Test-only decoder setup matching a stream emitted by the active upstream
+// encoder. Production Mode 3 decoding must use ovcm_decoder_create().
+OVCM_BRIDGE_API int ovcm_decoder_create_upstream_mode3_for_test(
+    uint32_t format_tag, unsigned sample_rate, unsigned channels,
+    uint32_t average_bytes_per_second,
+    const uint8_t *format_extra, size_t format_extra_size,
+    ovcm_decoder **decoder);
 OVCM_BRIDGE_API int ovcm_decoder_push(
     ovcm_decoder *decoder, const uint8_t *data, size_t size,
     uint8_t **pcm, size_t *pcm_size, int64_t *first_pcm_sample);

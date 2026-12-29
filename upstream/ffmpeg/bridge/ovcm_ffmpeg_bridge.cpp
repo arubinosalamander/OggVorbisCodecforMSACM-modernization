@@ -71,10 +71,12 @@ void ovcm_bridge_free(void *memory) {
     std::free(memory);
 }
 
-int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
-                        unsigned channels, uint32_t average_bytes_per_second,
-                        const uint8_t *format_extra, size_t format_extra_size,
-                        ovcm_decoder **decoder) {
+namespace {
+int decoder_create_internal(uint32_t format_tag, unsigned sample_rate,
+                            unsigned channels, uint32_t average_bytes_per_second,
+                            const uint8_t *format_extra, size_t format_extra_size,
+                            bool reconstruct_mode1_for_headerless_input,
+                            ovcm_decoder **decoder) {
     clear_error();
     if (!decoder)
         return fail("null decoder output");
@@ -86,7 +88,8 @@ int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
         return fail("unsupported legacy WAVE format tag");
     try {
         Bytes initial_headers = decoder_headers(*mode, sample_rate, channels,
-            average_bytes_per_second, format_extra, format_extra_size);
+            average_bytes_per_second, format_extra, format_extra_size,
+            reconstruct_mode1_for_headerless_input);
         std::unique_ptr<ovcm_decoder> result(new ovcm_decoder);
         result->value.reset(new Decoder(sample_rate, channels, initial_headers));
         *decoder = result.release();
@@ -95,6 +98,54 @@ int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
         return fail(e);
     } catch (...) {
         return fail("decoder initialization failed");
+    }
+}
+}
+
+int ovcm_decoder_create(uint32_t format_tag, unsigned sample_rate,
+                        unsigned channels, uint32_t average_bytes_per_second,
+                        const uint8_t *format_extra, size_t format_extra_size,
+                        ovcm_decoder **decoder) {
+    return decoder_create_internal(format_tag, sample_rate, channels,
+        average_bytes_per_second, format_extra, format_extra_size, false, decoder);
+}
+
+int ovcm_decoder_create_headerless_mode1(
+                        uint32_t format_tag, unsigned sample_rate,
+                        unsigned channels, uint32_t average_bytes_per_second,
+                        const uint8_t *format_extra, size_t format_extra_size,
+                        ovcm_decoder **decoder) {
+    const Mode *mode = checked_mode(format_tag);
+    if (!mode || mode->number != 1)
+        return fail("headerless Mode 1 fallback requires a Mode 1 WAVE tag");
+    return decoder_create_internal(format_tag, sample_rate, channels,
+        average_bytes_per_second, format_extra, format_extra_size, true, decoder);
+}
+
+int ovcm_decoder_create_upstream_mode3_for_test(
+                        uint32_t format_tag, unsigned sample_rate,
+                        unsigned channels, uint32_t average_bytes_per_second,
+                        const uint8_t *format_extra, size_t format_extra_size,
+                        ovcm_decoder **decoder) {
+    clear_error();
+    if (!decoder)
+        return fail("null decoder output");
+    *decoder = nullptr;
+    if (!format_extra || format_extra_size < 8)
+        return fail("missing WAVEFORMATEX extra data");
+    const Mode *mode = checked_mode(format_tag);
+    if (!mode || mode->number != 3)
+        return fail("upstream Mode 3 test setup requires a Mode 3 WAVE tag");
+    try {
+        Encoder encoder(sample_rate, channels, average_bytes_per_second, *mode);
+        std::unique_ptr<ovcm_decoder> result(new ovcm_decoder);
+        result->value.reset(new Decoder(sample_rate, channels, encoder.headers));
+        *decoder = result.release();
+        return 0;
+    } catch (const std::exception& e) {
+        return fail(e);
+    } catch (...) {
+        return fail("upstream Mode 3 test decoder initialization failed");
     }
 }
 

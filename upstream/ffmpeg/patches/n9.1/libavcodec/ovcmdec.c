@@ -42,10 +42,25 @@ static int ovcm_valid_tag(uint32_t tag)
     }
 }
 
+static int ovcm_create_decoder_for_packet(AVCodecContext *avctx,
+                                          OVCMDecoderContext *s,
+                                          const AVPacket *avpkt)
+{
+    const int mode1 = s->tag == 0x674f || s->tag == 0x676f;
+    const int first_page_bos = avpkt->size >= 6 &&
+        !memcmp(avpkt->data, "OggS", 4) && (avpkt->data[5] & 0x02);
+    if (mode1 && !first_page_bos)
+        return ovcm_decoder_create_headerless_mode1(s->tag, avctx->sample_rate,
+            avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+            avctx->extradata, avctx->extradata_size, &s->decoder);
+    return ovcm_decoder_create(s->tag, avctx->sample_rate,
+        avctx->ch_layout.nb_channels, s->average_bytes_per_second,
+        avctx->extradata, avctx->extradata_size, &s->decoder);
+}
+
 static av_cold int ovcm_decode_init(AVCodecContext *avctx)
 {
     OVCMDecoderContext *s = avctx->priv_data;
-    int ret;
 
     s->tag = avctx->codec_tag;
     if (!ovcm_valid_tag(s->tag)) {
@@ -64,14 +79,7 @@ static av_cold int ovcm_decode_init(AVCodecContext *avctx)
 
     s->average_bytes_per_second = avctx->bit_rate > 0 ?
         (uint32_t)(avctx->bit_rate / 8) : 0;
-    ret = ovcm_decoder_create(s->tag, avctx->sample_rate,
-        avctx->ch_layout.nb_channels, s->average_bytes_per_second,
-        avctx->extradata, avctx->extradata_size, &s->decoder);
-    if (ret < 0) {
-        av_log(avctx, AV_LOG_ERROR, "OVCM-M decoder initialization failed: %s\n",
-               ovcm_bridge_last_error());
-        return AVERROR_INVALIDDATA;
-    }
+    s->decoder = NULL;
 
     avctx->sample_fmt = AV_SAMPLE_FMT_S16;
     avctx->bits_per_raw_sample = 16;
@@ -90,6 +98,10 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
 
     *got_frame_ptr = 0;
     if (!avpkt->size) {
+        if (!s->decoder) {
+            av_log(avctx, AV_LOG_ERROR, "OVCM-M stream ended before its first data packet\n");
+            return AVERROR_INVALIDDATA;
+        }
         if (ovcm_decoder_finish(s->decoder) < 0) {
             av_log(avctx, AV_LOG_ERROR, "OVCM-M stream ended before valid headers: %s\n",
                    ovcm_bridge_last_error());
@@ -111,22 +123,21 @@ static int ovcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         if (metadata && av_packet_unpack_dictionary(metadata, metadata_size, &dict) >= 0) {
             const AVDictionaryEntry *entry = av_dict_get(dict,
                 "ovcm_seek_preroll", NULL, 0);
-            if (entry && !strcmp(entry->value, "0")) {
+            if (entry && !strcmp(entry->value, "0") && s->decoder) {
                 ovcm_decoder_destroy(s->decoder);
                 s->decoder = NULL;
-                ret = ovcm_decoder_create(s->tag, avctx->sample_rate,
-                    avctx->ch_layout.nb_channels, s->average_bytes_per_second,
-                    avctx->extradata, avctx->extradata_size, &s->decoder);
-                if (ret < 0) {
-                    av_dict_free(&dict);
-                    av_log(avctx, AV_LOG_ERROR,
-                           "OVCM-M start-seek decoder recreation failed: %s\n",
-                           ovcm_bridge_last_error());
-                    return AVERROR_INVALIDDATA;
-                }
             }
         }
         av_dict_free(&dict);
+    }
+
+    if (!s->decoder) {
+        ret = ovcm_create_decoder_for_packet(avctx, s, avpkt);
+        if (ret < 0) {
+            av_log(avctx, AV_LOG_ERROR, "OVCM-M decoder initialization failed: %s\n",
+                   ovcm_bridge_last_error());
+            return AVERROR_INVALIDDATA;
+        }
     }
 
     ret = ovcm_decoder_push(s->decoder, avpkt->data, avpkt->size,

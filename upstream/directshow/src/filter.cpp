@@ -56,13 +56,17 @@ class LegacyVorbisFilter final : public CTransformFilter {
   if(!mt || *mt->Type()!=MEDIATYPE_Audio || *mt->FormatType()!=FORMAT_WaveFormatEx ||
      mt->FormatLength()<sizeof(WAVEFORMATEX)) return VFW_E_TYPE_NOT_ACCEPTED;
   const auto* w=reinterpret_cast<const WAVEFORMATEX*>(mt->Format());
-  if(!w || !find_mode(w->wFormatTag) || !valid_pcm(w->nSamplesPerSec,w->nChannels,16) ||
+  const Mode* mode=w ? find_mode(w->wFormatTag) : nullptr;
+  if(!w || !mode || !valid_pcm(w->nSamplesPerSec,w->nChannels,16) ||
      w->wBitsPerSample!=16 || (w->nBlockAlign!=0 && w->nBlockAlign!=1 && w->nBlockAlign!=w->nChannels*2) ||
      size_t(mt->FormatLength())<sizeof(WAVEFORMATEX)+size_t(w->cbSize) || w->cbSize<8)
    return VFW_E_TYPE_NOT_ACCEPTED;
   f.rate=w->nSamplesPerSec; f.ch=w->nChannels; f.tag=w->wFormatTag; f.avg=w->nAvgBytesPerSec;
   f.extra.assign(mt->Format()+sizeof(WAVEFORMATEX),mt->Format()+sizeof(WAVEFORMATEX)+w->cbSize);
-  return quality_index(f.rate,f.ch,f.avg)>=0 ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+  const uint32_t profile_avg = mode->number == 3
+    ? mode3_profile_average_bytes_per_second(f.avg, f.extra.data(), f.extra.size())
+    : f.avg;
+  return quality_index(f.rate,f.ch,profile_avg)>=0 ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
  }
 public:
  LegacyVorbisFilter(LPUNKNOWN pUnk,HRESULT* phr):CTransformFilter(kFilterName,pUnk,CLSID_LegacyVorbisDirectShowDecoder){if(phr)*phr=S_OK;}
@@ -182,21 +186,29 @@ public:
  }
  HRESULT Transform(IMediaSample* in,IMediaSample* out) override {
   if(!in||!out)return E_POINTER;
+  BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
+  LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
   if(!format_ready_) {
-   HRESULT hr=ReadInputFormat(&m_pInput->CurrentMediaType(),input_); if(FAILED(hr))return hr;
+   hr=ReadInputFormat(&m_pInput->CurrentMediaType(),input_); if(FAILED(hr))return hr;
    try {const Mode* mode=find_mode(uint16_t(input_.tag));
-    Bytes hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,input_.extra.data(),input_.extra.size());
+    // Mode 1 WAVE streams retain their original BOS/header pages, while AVI
+    // splitters may strip them. Use the actual setup when the first sample
+    // begins with a BOS page; otherwise reconstruct the setup for the
+    // headerless AVI stream. Modes 2/3 keep their out-of-band setup path.
+    const bool first_page_bos = n>=6 && std::memcmp(src,"OggS",4)==0 && (src[5]&0x02)!=0;
+    Bytes hdr;
+    const bool reconstruct_mode1_for_headerless_input =
+     mode->number == 1 && (segment_start_ > 0 || !first_page_bos);
+    if (mode->number != 1 || reconstruct_mode1_for_headerless_input)
+     hdr=decoder_headers(*mode,input_.rate,input_.ch,input_.avg,
+                         input_.extra.data(),input_.extra.size(),
+                         reconstruct_mode1_for_headerless_input);
     decoder_=std::make_unique<Decoder>(input_.rate,input_.ch,hdr);
-    // The constructor consumes the synthetic/fixed Vorbis headers. Start
-    // the media segment with fresh Ogg page tracking so the first source
-    // page may be either BOS (normal playback) or a later page (seek).
     decoder_->reset_for_seek(seek_preroll_);
    } catch(...) {return VFW_E_INVALID_FILE_FORMAT;}
    format_ready_=true;
   }
-  BYTE *src=nullptr,*dst=nullptr; HRESULT hr=in->GetPointer(&src); if(FAILED(hr))return hr;
   hr=out->GetPointer(&dst); if(FAILED(hr))return hr;
-  LONG n=in->GetActualDataLength(); if(n<0)return E_INVALIDARG;
   try {
    if(in->IsDiscontinuity()==S_OK) {
     pending_discontinuity_=true;
