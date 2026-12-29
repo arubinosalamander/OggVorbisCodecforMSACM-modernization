@@ -152,9 +152,15 @@ int main() {
        {0x676f,"test-data/avi/ovcm-676f.avi"}, {0x6770,"test-data/avi/ovcm-6770.avi"},
        {0x6771,"test-data/avi/ovcm-6771.avi"}}) avi_fixture_test(fixture.first,fixture.second);
   {
-   Bytes legacy=decoder_headers(*find_mode(0x6771),22050,1,21000,
-                                make_extra(*find_mode(0x6771),22050,1,21000).data(),8);
-   require(legacy.size()==4217,"legacy Mode 3+ header size");
+   const Mode* upstream_mode3plus=find_mode(0x6771);
+   require(upstream_mode3plus!=nullptr,"upstream Mode 3+ mode lookup");
+   const Bytes upstream_extra=make_extra(*upstream_mode3plus,22050,1,21000);
+   Bytes legacy=decoder_headers(*upstream_mode3plus,22050,1,21000,
+                                upstream_extra.data(),upstream_extra.size());
+   Encoder upstream_encoder(22050,1,21000,*upstream_mode3plus);
+   require(!legacy.empty(),"upstream Mode 3+ header table lookup");
+   require(legacy==upstream_encoder.headers,
+           "upstream Mode 3+ table differs from current Vorbis encoder");
    Decoder header_check(22050,1,legacy);
    header_check.finish();
   }

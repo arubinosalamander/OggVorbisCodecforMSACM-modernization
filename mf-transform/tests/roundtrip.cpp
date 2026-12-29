@@ -166,17 +166,17 @@ int main() {
    const Mode& legacy_mode=*find_mode(0x6771);
    const Bytes legacy_extra=make_extra(legacy_mode,22050,1,21000);
    const Bytes fixed=decoder_headers(legacy_mode,22050,1,21000,
-                                     legacy_extra.data(),legacy_extra.size(),true);
+                                     legacy_extra.data(),legacy_extra.size(),false);
    const Bytes generated=decoder_headers(legacy_mode,22050,1,21000,
-                                         legacy_extra.data(),legacy_extra.size(),false);
+                                         legacy_extra.data(),legacy_extra.size(),true);
    require(fixed.size()==4217,"legacy Mode 3+ fixed header size");
    require(!generated.empty(),"generated Mode 3+ headers are empty");
    const Bytes selected=decoder_headers(legacy_mode,22050,1,21000,
                                         legacy_extra.data(),legacy_extra.size());
-#if OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS
-   require(selected==fixed,"enabled Mode 3 fixed-header switch was ignored");
+#if OVCM_MODE3_USE_DYNAMIC_HEADERS
+   require(selected==generated,"dynamic Mode 3 option was ignored");
 #else
-   require(selected==generated,"default Mode 3 path used legacy fixed headers");
+   require(selected==fixed,"default Mode 3 path did not use the fixed RC3 table");
 #endif
    Decoder header_check(22050,1,fixed);
    header_check.finish();
