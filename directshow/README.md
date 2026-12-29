@@ -52,8 +52,8 @@ RC3 Mode 3/3+ profiles.
 
 ## Mode 1 AVI BOS/header delivery
 
-The canonical `0x674f` AVI stores its original Ogg BOS/header pages in
-unindexed `JUNK` chunks. The AVI Splitter therefore does not deliver those
+The canonical `0x674f` AVI stores its original Ogg BOS/header pages concatenated in
+one unindexed `JUNK` chunk. The AVI Splitter therefore does not deliver those
 pages to the decoder, and both DirectShow variants reject the canonical file.
 This is a container-indexing limitation, not a reason to synthesize a Mode 1
 setup header. The CTest suite now prepares a separate AVI by promoting the

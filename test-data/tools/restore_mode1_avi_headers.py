@@ -50,14 +50,14 @@ def find_audio_stream(data: bytearray, hdrl):
 
 def page_info(page: bytes):
     if len(page) < 27 or page[:4] != b"OggS" or page[4] != 0:
-        raise ValueError("Mode-1 JUNK chunk is not an Ogg version-0 page")
+        raise ValueError("Mode-1 JUNK payload is not an Ogg version-0 page")
     segments = page[26]
     header_size = 27 + segments
     if len(page) < header_size:
         raise ValueError("truncated Ogg lacing table")
     body_size = sum(page[27:header_size])
     if header_size + body_size != len(page):
-        raise ValueError("JUNK chunk does not contain exactly one Ogg page")
+        raise ValueError("chunk slice does not contain exactly one Ogg page")
     stored_crc = read_u32(bytearray(page), 22)
     crc = 0
     for offset, value in enumerate(page):
@@ -68,10 +68,25 @@ def page_info(page: bytes):
             crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else (crc << 1) & 0xFFFFFFFF
     if crc != stored_crc:
         raise ValueError("Mode-1 header page has an invalid Ogg CRC")
-    serial = read_u32(bytearray(page), 14)
-    sequence = read_u32(bytearray(page), 18)
-    return page[5], serial, sequence
+    return page[5], read_u32(bytearray(page), 14), read_u32(bytearray(page), 18)
 
+
+def parse_ogg_pages(payload: bytes):
+    pages = []
+    offset = 0
+    while offset < len(payload):
+        if offset + 27 > len(payload) or payload[offset:offset + 4] != b"OggS":
+            raise ValueError("non-Ogg bytes inside preserved JUNK chunk")
+        segments = payload[offset + 26]
+        header_size = 27 + segments
+        if offset + header_size > len(payload):
+            raise ValueError("truncated Ogg lacing table in JUNK chunk")
+        page_size = header_size + sum(payload[offset + 27:offset + header_size])
+        if offset + page_size > len(payload):
+            raise ValueError("truncated Ogg page in JUNK chunk")
+        pages.append(page_info(payload[offset:offset + page_size]))
+        offset += page_size
+    return pages
 
 def restore(source: Path, destination: Path) -> None:
     data = bytearray(source.read_bytes())
@@ -103,21 +118,36 @@ def restore(source: Path, destination: Path) -> None:
             raise ValueError("no preserved Mode-1 header pages found")
         first = page_info(bytes(data[audio[0][2]:audio[0][2] + audio[0][3]]))
         second = page_info(bytes(data[audio[1][2]:audio[1][2] + audio[1][3]]))
-        if not (first[0] & 0x02 and first[2] == 0 and second[1] == first[1] and second[2] == 1):
-            raise ValueError("already-indexed audio does not begin with the expected BOS/header pages")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(data)
-        print(f"{destination}: Mode-1 BOS pages were already indexed")
-        return
+        if (first[0] & 0x02 and first[2] == 0 and
+                second[1] == first[1] and second[2] == 1 and
+                not (second[0] & 0x02)):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+            print(f"{destination}: Mode-1 BOS/header pages were already indexed")
+            return
+        raise ValueError("no preserved Mode-1 header JUNK chunk or indexed BOS/header pages found")
 
-    if len(junk) != 2 or len(audio) < 1:
-        raise ValueError(f"expected two preserved JUNK header pages, found {len(junk)}")
-    first = page_info(bytes(data[junk[0][2]:junk[0][2] + junk[0][3]]))
-    second = page_info(bytes(data[junk[1][2]:junk[1][2] + junk[1][3]]))
-    if not (first[0] & 0x02 and first[2] == 0 and
-            second[1] == first[1] and second[2] == 1 and
-            not (second[0] & 0x02)):
-        raise ValueError("preserved JUNK pages are not the expected Mode-1 BOS/sequence-1 headers")
+    # The canonical 674f AVI stores both header pages (seq 0 and 1) in one
+    # JUNK chunk. Other JUNK chunks can contain non-audio padding pages (serial
+    # 0xffffffff); leave those untouched and unindexed.
+    candidates = []
+    for chunk in junk:
+        payload = bytes(data[chunk[2]:chunk[2] + chunk[3]])
+        try:
+            pages = parse_ogg_pages(payload)
+        except ValueError:
+            continue
+        if (len(pages) == 2 and pages[0][1] != 0xFFFFFFFF and
+                pages[0][0] & 0x02 and pages[0][2] == 0 and
+                pages[1][1] == pages[0][1] and pages[1][2] == 1 and
+                not (pages[1][0] & 0x02)):
+            candidates.append((chunk, pages))
+    if len(candidates) != 1 or len(audio) < 1:
+        raise ValueError(f"expected one JUNK chunk containing the two Mode-1 header pages; found {len(candidates)}")
+    header_chunk, header_pages = candidates[0]
+    first_audio = page_info(bytes(data[audio[0][2]:audio[0][2] + audio[0][3]]))
+    if first_audio[1] != header_pages[0][1] or first_audio[2] != 2 or first_audio[0] & 0x02:
+        raise ValueError("first indexed audio page does not follow the preserved Mode-1 headers")
 
     idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
     if idx_size % 16:
@@ -131,15 +161,14 @@ def restore(source: Path, destination: Path) -> None:
         existing.append((offset, entry))
 
     additions = []
-    for _, chunk_pos, _, chunk_size in junk:
-        offset = chunk_pos - movi_type_pos
-        if offset in indexed_offsets:
-            raise ValueError("preserved header chunk unexpectedly already indexed")
-        # AVIIF_KEYFRAME; Ogg BOS/header pages are independently restartable
-        # initialization data and must be delivered before the first audio page.
-        entry = struct.pack("<4sIII", audio_id, 0x10, offset, chunk_size)
-        additions.append((offset, entry))
-        data[chunk_pos:chunk_pos + 4] = audio_id
+    _, chunk_pos, _, chunk_size = header_chunk
+    offset = chunk_pos - movi_type_pos
+    if offset in indexed_offsets:
+        raise ValueError("preserved header chunk unexpectedly already indexed")
+    # AVIIF_KEYFRAME; the header bundle must be delivered before audio pages.
+    entry = struct.pack("<4sIII", audio_id, 0x10, offset, chunk_size)
+    additions.append((offset, entry))
+    data[chunk_pos:chunk_pos + 4] = audio_id
 
     entries = sorted(existing + additions, key=lambda item: item[0])
     new_index = b"".join(entry for _, entry in entries)
@@ -157,13 +186,13 @@ def restore(source: Path, destination: Path) -> None:
     if not scale or not rate or not length:
         raise ValueError("invalid AVI audio stream byte clock")
     duration = length * scale / rate
-    total_audio_bytes = sum(x[3] for x in audio) + sum(x[3] for x in junk)
+    total_audio_bytes = sum(x[3] for x in audio) + header_chunk[3]
     new_rate = max(1, round(total_audio_bytes / duration))
     struct.pack_into("<IIII", data, strh[2] + 20, 1, new_rate, 0, total_audio_bytes)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(data)
-    print(f"{destination}: restored {len(additions)} indexed BOS/header pages, "
+    print(f"{destination}: restored {len(header_pages)} Ogg header pages in one indexed audio chunk, "
           f"audio_bytes={total_audio_bytes}, duration={total_audio_bytes / new_rate:.3f}s")
 
 

@@ -9,7 +9,7 @@ The canonical `0x674f` AVI fixture is not a valid Mode 1 decoder input as delive
 A new fixture-preparation utility and DirectShow graph tests now distinguish two cases:
 
 1. The original canonical AVI, which is expected to fail because its first delivered audio sample does not contain BOS/header initialization.
-2. A derived test AVI that promotes the preserved BOS/header pages into indexed audio chunks. This fixture should exercise successful Mode 1 initialization through the real AVI Splitter path. The new tests are pending CI execution; do not describe them as passed until the workflow result is inspected.
+2. A derived test AVI that promotes the preserved BOS/header bundle into an indexed audio chunk. This fixture should exercise successful Mode 1 initialization through the real AVI Splitter path. The new tests are pending CI execution; do not describe them as passed until the workflow result is inspected.
 
 ## Source-file structure
 
@@ -17,7 +17,7 @@ The canonical `674f` file is a Mode 1 AVI:
 
 - Stereo, 44.1 kHz.
 - 300 video frames and 517 indexed audio chunks.
-- The original Ogg header pages (logical page sequences 0 and 1; the first is BOS) are physically retained in two `JUNK` chunks within `movi`.
+- The original Ogg header pages (logical page sequences 0 and 1; the first is BOS) are concatenated inside one 3,497-byte `JUNK` chunk within `movi`. A separate 28-byte `JUNK` chunk contains an unrelated padding-stream page (serial `0xffffffff`) and must remain unindexed.
 - `idx1` indexes the audio chunks but not those two `JUNK` chunks.
 - The first indexed audio page is Ogg sequence 2.
 - Mode 1's WAVEFORMATEX extra data contains only the 8-byte version prefix; it does not contain a setup header.
