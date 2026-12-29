@@ -566,14 +566,14 @@ static void vorbis_encode_residue_setup(vorbis_info *vi,
                 ch++;
       }
 
-      r->end=(int)((freq/nyq*blocksize*ch)/r->grouping+.9)* /* round up only if we're well past */
+      r->end=(long)(int)((freq/nyq*blocksize*ch)/r->grouping+.9)* /* round up only if we're well past */
         r->grouping;
       /* the blocksize and grouping may disagree at the end */
       if(r->end>blocksize*ch)r->end=blocksize*ch/r->grouping*r->grouping;
 
     }else{
 
-      r->end=(int)((freq/nyq*blocksize)/r->grouping+.9)* /* round up only if we're well past */
+      r->end=(long)(int)((freq/nyq*blocksize)/r->grouping+.9)* /* round up only if we're well past */
         r->grouping;
       /* the blocksize and grouping may disagree at the end */
       if(r->end>blocksize)r->end=blocksize/r->grouping*r->grouping;

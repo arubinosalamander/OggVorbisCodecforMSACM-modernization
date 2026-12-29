@@ -255,7 +255,7 @@ long _ve_envelope_search(vorbis_dsp_state *v){
     if(ret&4)ve->stretch=-1;
   }
 
-  ve->current=last*ve->searchstep;
+  ve->current=(long)last*ve->searchstep;
 
   {
     long centerW=v->centerW;
