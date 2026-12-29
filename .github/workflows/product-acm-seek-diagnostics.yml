@@ -1,4 +1,4 @@
-name: [PRODUCT] ACM seek diagnostics
+name: PRODUCT - ACM seek diagnostics
 
 on:
   workflow_dispatch:
