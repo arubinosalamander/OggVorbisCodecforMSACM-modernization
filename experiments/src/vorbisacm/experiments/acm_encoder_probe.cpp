@@ -421,7 +421,11 @@ int main(int argc, char** argv) {
                                      std::to_string(ogg.final_granule) +
                                      " expected=" + std::to_string(expected_frames));
 
-        std::cout << "PASS profile_index=" << profile_index\n                  << " rate=" << destination_wfx->nSamplesPerSec\n                  << " channels=" << destination_wfx->nChannels\n                  << " quality=" << (profile_index % 11) / 10.0\n                  << " tag=0x" << tag_text
+        std::cout << "PASS profile_index=" << profile_index
+                  << " rate=" << destination_wfx->nSamplesPerSec
+                  << " channels=" << destination_wfx->nChannels
+                  << " quality=" << (profile_index % 11) / 10.0
+                  << " tag=0x" << tag_text
                   << " nAvgBytesPerSec=" << output_wfx->nAvgBytesPerSec
                   << " cbSize=" << output_wfx->cbSize
                   << " extra_ogg_pages=" << extra_pages
