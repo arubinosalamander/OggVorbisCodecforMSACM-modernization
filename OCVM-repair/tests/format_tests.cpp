@@ -201,20 +201,23 @@ void test_atomic_file_repair() {
         std::ofstream file(output, std::ios::binary);
         file << "replace-me";
     }
-    repair_mode1_wave_file(input, output);
+    const auto profile_path = dir / "profile.vorbis";
+    repair_mode1_wave_file(input, output, profile_path);
     std::ifstream input_file(input, std::ios::binary);
     const Bytes unchanged(std::istreambuf_iterator<char>(input_file), {});
     check(unchanged == source, "source file remains unchanged");
     std::ifstream output_file(output, std::ios::binary);
     const Bytes repaired(std::istreambuf_iterator<char>(output_file), {});
     validate_mode2_wave(repaired);
-    const auto profile_path = dir / "profile.vorbis";
     const auto parsed_source = parse_mode1_wave(source);
-    write_profile_sidecar_file(profile_path, parsed_source.profile_bundle);
     std::ifstream profile_file(profile_path, std::ios::binary);
     const Bytes sidecar(std::istreambuf_iterator<char>(profile_file), {});
     check(sidecar == parsed_source.profile_bundle,
           "profile sidecar is byte-identical to canonical three-header bundle");
+    bool same_output_path_rejected = false;
+    try { repair_mode1_wave_file(input, output, output); }
+    catch (const FormatError&) { same_output_path_rejected = true; }
+    check(same_output_path_rejected, "Mode 1 profile sidecar path cannot alias Mode 2 output");
     bool audio_in_sidecar_rejected = false;
     Bytes invalid_sidecar = parsed_source.profile_bundle;
     invalid_sidecar.insert(invalid_sidecar.end(), parsed_source.audio_pages.begin(),
