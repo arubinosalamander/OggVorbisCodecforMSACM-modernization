@@ -71,7 +71,7 @@ Latest product checks: MFT/CLI run [52740134078](https://github.com/arubinosalam
 
 - `development` is the only routine work branch. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5`.
 - No open pull requests were found. Open issues: [#21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) (deferred ACM design and scoped future work) and [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/38) (upstream migration review).
-- Documentation checks passed for the current hand-off, including the Japanese/English OVCM user references, truncated-stream evidence, and updated status ([run 52743521145](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52743521145)).
+- Documentation checks passed for the current hand-off, including the Japanese/English OVCM user references, truncated-stream evidence, and updated status ([run 52743670627](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52743670627)).
 - The experiment in-band header correction passed Windows CTest 10/10 in [run 52734633502](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52734633502). The root product encoder correction is at source commit `6882b1a7`; MFT/CLI, DirectShow, and FFmpeg Linux validations are recorded above. Subsequent development commits update experiments, workflows, and documentation without changing the root product encoder sources.
 
 ## Next actions
