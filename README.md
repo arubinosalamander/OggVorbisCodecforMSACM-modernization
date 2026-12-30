@@ -79,7 +79,8 @@ Current FFmpeg validation and limitations are tracked in [FFmpeg integration sta
 
 The original ACM driver source, installation files, and documentation remain in the repository.
 
-- [OVCM codec reference (日本語)](docs/OVCM-CODEC-REFERENCE.ja.md) — ユーザー向けの日本語リファレンス。\n- [OVCM codec reference](docs/OVCM-CODEC-REFERENCE.md) — user-facing explanation of the six WAVE tags, Modes 1/2/3, PLUS pseudo-CBR, and recommended Mode 2+ output.\n- [Original Japanese README](legacy/readme.txt)
+- [OVCM codec reference (日本語)](docs/OVCM-CODEC-REFERENCE.ja.md) — ユーザー向けの日本語リファレンス。
+- [OVCM codec reference](docs/OVCM-CODEC-REFERENCE.md) — user-facing explanation of the six WAVE tags, Modes 1/2/3, PLUS pseudo-CBR, and recommended Mode 2+ output.\n- [Original Japanese README](legacy/readme.txt)
 - [Original English README](legacy/readme-eng.txt)
 - [Original codec copyright and distribution terms](docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md) — records H. Mutsuki's 2001 copyright declaration, the original freeware/unmodified-content condition, and the separate libVorbis terms. The three Windows release packages now carry this attribution and the same summary in NOTICE.txt.
 
