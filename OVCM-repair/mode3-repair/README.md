@@ -14,7 +14,7 @@ When Mode 3 Repair exports a selected profile, it writes this same byte represen
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.
 
-The utility must preserve the source file. Its default operation is **profile discovery and canonical profile-information output**. The recovered profile information is the canonical three-header Ogg-page bundle defined in `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`. Mode 2 WAVE reconstruction is an optional operation requested explicitly with `--mode2 OUTPUT.wav`; only then does Repair embed the selected bundle after the 8-byte legacy version prefix and preserve the original compressed Ogg data without re-encoding. Without `--mode2`, no Mode 2 WAVE is created. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are not selected automatically by Repair; they require both `--allow-neighbor` and an explicit `--candidate`. `--candidate N` is a zero-based selection. `--overwrite` is required to replace existing outputs. The original Mode 3 source remains untouched.
+The utility must preserve the source file and must never overwrite an existing file. Its default operation is **profile discovery and canonical profile-information output**. The recovered profile information is the canonical three-header Ogg-page bundle defined in `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`. Mode 2 WAVE reconstruction is requested only when the audio output option `-o OUTPUT.wav` is supplied; `-o` is the explicit trigger for audio output. Without `-o`, no Mode 2 WAVE is created. The profile output is controlled separately by `--output_profile DIRECTORY`; when omitted, the profile is written under the input file's directory using the default name `output_profile`. An external profile may be supplied with `--input_profile FILE`, but only together with `-o`. `--input_profile` and `--output_profile` are mutually exclusive. A supplied profile must exist and pass complete profile-bundle framing, CRC, header-order, and format-compatibility validation before any output is created. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are not selected automatically by Repair; they require both `--allow-neighbor` and an explicit `--candidate`. `--candidate N` is a zero-based selection. No overwrite option is provided: any existing destination, same-file input/output pair, or conflicting output paths cause an error before writing. The original Mode 3 source remains untouched.
 
 ## Product boundary and layout
 
@@ -83,18 +83,40 @@ Table identity is not assumed from the file. The CLI loads the RC3 table by defa
 
 Do not silently infer a profile from compressed file length alone. Do not alter the input's average byte rate as a shortcut unless the selected profile has been independently validated and the operation is explicitly a metadata-only repair; metadata-only rewrite is not part of the initial product scope.
 
-## Proposed CLI shape
+## CLI contract
 
-Exact spelling is provisional; behavior and safety invariants are normative.
+The common command shape is:
 
 ```text
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis --mode2 OUTPUT-mode2.wav
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis --candidate N
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis --candidate N --mode2 OUTPUT-mode2.wav
+ovcm-repair -m MODE -i INPUT [ -o AUDIO-OUTPUT ] [OPTIONS]
 ```
 
-The selected canonical profile bundle is always written to the positional output path. Mode 2 WAVE conversion occurs only when `--mode2 OUTPUT-mode2.wav` is explicitly supplied. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Ambiguous, upstream, or neighboring-rate candidates require explicit `--candidate N` selection. Table-prior selection is not proof of exact profile identity. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite outputs.
+Mode selection and input are explicit. The optional `-o` is reserved for an audio-file output; it never names a profile file.
+
+### Mode 3 combinations
+
+```text
+ovcm-repair -m mode3 -i INPUT.wav
+ovcm-repair -m mode3 -i INPUT.wav --output_profile DIRECTORY
+ovcm-repair -m mode3 -i INPUT.wav -o OUTPUT.wav
+ovcm-repair -m mode3 -i INPUT.wav -o OUTPUT.wav --input_profile PROFILE.vorbis
+```
+
+- No `-o`, no `--input_profile`: discover a profile and write the canonical bundle to the default profile destination beside the input.
+- `--output_profile DIRECTORY`: change the directory used for the recovered profile bundle. It does not request audio output.
+- `-o OUTPUT.wav` without `--input_profile`: discover the profile, write the canonical profile bundle to its configured destination, and additionally create packet-preserving Mode 2 WAVE.
+- `-o OUTPUT.wav --input_profile PROFILE.vorbis`: validate and use the supplied profile to create packet-preserving Mode 2 WAVE. Do not also export a recovered profile.
+- `--input_profile` without `-o` is an error. Supplying both `--input_profile` and `--output_profile` is an error. These rules make the audio-output trigger explicit and prevent input/output profile option confusion.
+
+### Safety invariants
+
+- There is no overwrite switch. Existing files and directories that would be replaced cause an error.
+- Reject input/output paths that resolve to the same file, including aliases detectable through canonicalization or filesystem identity.
+- Validate all inputs, profile bundles, candidate selection, destination paths, and destination nonexistence before creating any output.
+- For multiple outputs, prepare temporary files and publish them only after all output content has been produced and validated. On failure, remove only temporary files created by this invocation; never remove or modify pre-existing files.
+- A profile supplied through `--input_profile` must exist and pass full bundle validation (framing, page CRCs, header ordering, and compatibility with the input WAVE) before Mode 2 output is attempted.
+- A valid profile proves structural validity and compatibility, not that it was the user's intended profile. Never reinterpret a successful profile input as a request to export a profile.
+- Candidate behavior remains conservative: a sole exact-rate RC3 candidate may be selected automatically as a table-prior choice; multiple, upstream, or neighboring-rate candidates require explicit selection. Table-prior selection is not proof of exact profile identity.
 
 ## Initial test plan
 
