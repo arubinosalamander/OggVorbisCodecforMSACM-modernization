@@ -69,6 +69,7 @@ void run_mode3(int argc, CharT** argv) {
     std::uint32_t maximum_distance = 10000U;
     bool maximum_distance_explicit = false;
     std::optional<std::size_t> explicit_candidate;
+    std::optional<std::filesystem::path> mode2_output_path;
     for (int i = 4; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
         if (i + 1 >= argc)
@@ -81,11 +82,21 @@ void run_mode3(int argc, CharT** argv) {
         } else if (option == "--candidate") {
             explicit_candidate = static_cast<std::size_t>(parse_decimal(
                 value, "--candidate", std::numeric_limits<std::size_t>::max()));
+        } else if (option == "--mode2-output") {
+            mode2_output_path = std::filesystem::path(value);
         } else {
             throw ovcm::repair::FormatError("unknown Mode 3 option: " + option);
         }
     }
 
+    if (mode2_output_path.has_value()) {
+        ensure_distinct_cli_paths(input_path, *mode2_output_path);
+        std::error_code path_error;
+        if (std::filesystem::weakly_canonical(output_path, path_error) ==
+                std::filesystem::weakly_canonical(*mode2_output_path, path_error) &&
+            !path_error)
+            throw ovcm::repair::FormatError("profile sidecar and Mode 2 output paths must be different");
+    }
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
     const std::uint32_t requested_average =
         input.embedded_profile_average_bytes_per_second.value_or(
