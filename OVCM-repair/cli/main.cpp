@@ -67,7 +67,8 @@ template <typename CharT>
 void run_mode3(int argc, CharT** argv) {
 #if defined(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     const std::filesystem::path input_path(argv[2]);
-    const std::filesystem::path output_path(argv[3]);
+    const std::filesystem::path profile_output_path(argv[3]);
+    std::optional<std::filesystem::path> mode2_output_path;
 
     std::uint32_t maximum_distance = 10000U;
     bool maximum_distance_explicit = false;
@@ -75,7 +76,6 @@ void run_mode3(int argc, CharT** argv) {
     bool overwrite = false;
     std::string source_family = "rc3";
     std::optional<std::size_t> explicit_candidate;
-    std::optional<std::filesystem::path> profile_output_path;
     for (int i = 4; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
         if (option == "--allow-neighbor") {
@@ -96,8 +96,8 @@ void run_mode3(int argc, CharT** argv) {
         } else if (option == "--candidate") {
             explicit_candidate = static_cast<std::size_t>(parse_decimal(
                 value, "--candidate", std::numeric_limits<std::size_t>::max()));
-        } else if (option == "--profile-out") {
-            profile_output_path = std::filesystem::path(value);
+        } else if (option == "--mode2") {
+            mode2_output_path = std::filesystem::path(value);
         } else if (option == "--source") {
             source_family = ascii_string(value);
             if (source_family != "rc3" && source_family != "upstream")
@@ -111,10 +111,10 @@ void run_mode3(int argc, CharT** argv) {
     if (source_family == "upstream" && !explicit_candidate)
         throw ovcm::repair::FormatError("upstream profiles require explicit --candidate selection");
 
-    ensure_distinct_cli_paths(input_path, output_path, overwrite);
-    if (profile_output_path.has_value()) {
-        ensure_distinct_cli_paths(input_path, *profile_output_path, overwrite);
-        ensure_distinct_cli_paths(output_path, *profile_output_path, overwrite);
+    ensure_distinct_cli_paths(input_path, profile_output_path, overwrite);
+    if (mode2_output_path.has_value()) {
+        ensure_distinct_cli_paths(input_path, *mode2_output_path, overwrite);
+        ensure_distinct_cli_paths(profile_output_path, *mode2_output_path, overwrite);
     }
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
     const std::uint32_t requested_average =
@@ -190,12 +190,12 @@ void run_mode3(int argc, CharT** argv) {
         std::cout << "Using the sole exact-rate RC3 candidate; exact profile identity is not proven.\n";
     }
 
-    const auto mode2_bytes = ovcm::repair::build_mode2_wave_from_mode3(input, candidates[selected]);
-    ovcm::repair::write_mode2_wave_file(output_path, mode2_bytes, overwrite);
-    std::cout << "Wrote packet-preserving Mode 2 WAVE output.\n";
-    if (profile_output_path.has_value()) {
-        ovcm::repair::write_profile_sidecar_file(*profile_output_path, candidates[selected].bundle, overwrite);
-        std::cout << "Exported canonical three-header profile sidecar.\n";
+    ovcm::repair::write_profile_sidecar_file(profile_output_path, candidates[selected].bundle, overwrite);
+    std::cout << "Wrote canonical three-header profile bundle.\n";
+    if (mode2_output_path.has_value()) {
+        const auto mode2_bytes = ovcm::repair::build_mode2_wave_from_mode3(input, candidates[selected]);
+        ovcm::repair::write_mode2_wave_file(*mode2_output_path, mode2_bytes, overwrite);
+        std::cout << "Wrote packet-preserving Mode 2 WAVE output.\n";
     }
 #else
     (void)argc;
@@ -211,7 +211,7 @@ int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
         L"Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
         L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
-        L"       ovcm-repair mode3 <input.wav> <output-mode2.wav> [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N] [--profile-out FILE] [--overwrite]\n";
+        L"       ovcm-repair mode3 <input.wav> <output-profile.vorbis> [--mode2 output.wav] [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N] [--overwrite]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
         return 0;
