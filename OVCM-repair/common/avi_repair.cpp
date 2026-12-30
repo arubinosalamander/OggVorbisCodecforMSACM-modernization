@@ -255,6 +255,7 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
         throw FormatError("JUNK carrier does not contain exactly the complete leading Vorbis header pages");
     format.profile_bundle=parsed.bundle;
     format.audio_pages=parsed.audio_pages;
+    format.data_pages=parsed.data_pages;
     if(format.audio_pages.empty())throw FormatError("AVI has no audio pages after recovered headers");
     return format;
 }

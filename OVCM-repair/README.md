@@ -230,3 +230,8 @@ The Mode 1+ and Mode 3 review changes and subsequent test corrections are verifi
 - Existing output destinations are refused by default; explicit --overwrite is covered by the core format tests.
 
 Repair remains excluded from product packages and is not release-qualified. Real multi-stream AVI corpus validation and broader legacy Mode 3 profile coverage remain outstanding.
+
+
+## Follow-up: preserve Mode 1+ auxiliary pages — pending CI
+
+A further review pass changes Mode 1+ handling so the auxiliary serial-`0xffffffff` pages are not discarded. They remain excluded from the primary decoder-facing audio view, but all post-header pages (primary audio plus auxiliary padding) are retained byte-for-byte and in original order in Mode 2 `data`. Mode 2 validation reparses the combined page sequence, and the upstream decoder regression now consumes the complete data sequence to verify it ignores the auxiliary serial. This follow-up is not yet CI-verified; the last verified Repair matrix remains workflow 52690313073 on source commit 505c88bfe597d68c31a684acc85bd459a0571ed5.

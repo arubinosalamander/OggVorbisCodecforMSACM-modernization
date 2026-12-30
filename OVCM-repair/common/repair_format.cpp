@@ -278,6 +278,9 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                 else
                     expected_padding_sequence = sequence + 1U;
             }
+            result.data_pages.insert(result.data_pages.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(pos),
+                bytes.begin() + static_cast<std::ptrdiff_t>(pos + page_size));
             pos += page_size;
             continue;
         }
@@ -363,6 +366,9 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
             result.audio_pages.insert(result.audio_pages.end(),
                 bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
                 bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
+            result.data_pages.insert(result.data_pages.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
         }
         pos = current_page_end;
     }
@@ -438,6 +444,7 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
         throw FormatError("Mode 1 WAVEFORMATEX does not match in-band Vorbis Identification Header");
     result.profile_bundle = headers.bundle;
     result.audio_pages = headers.audio_pages;
+    result.data_pages = headers.data_pages;
 
     if (fact_indices.size() > 1U)
         throw FormatError("WAVE contains multiple fact chunks");
@@ -476,8 +483,9 @@ Bytes build_mode2_wave(const Mode1Wave& source) {
     if (read_u32(source.version_prefix, 0) != 0x20020201U ||
         read_u32(source.version_prefix, 4) != 0x20011231U)
         throw FormatError("Mode 2 writer received an unsupported version prefix");
+    const Bytes& data_pages = source.data_pages.empty() ? source.audio_pages : source.data_pages;
     Bytes complete_stream = source.profile_bundle;
-    complete_stream.insert(complete_stream.end(), source.audio_pages.begin(), source.audio_pages.end());
+    complete_stream.insert(complete_stream.end(), data_pages.begin(), data_pages.end());
     const VorbisHeaders verified = parse_vorbis_headers(complete_stream, true);
     if (!verified.has_terminal_granule || verified.bundle != source.profile_bundle ||
         verified.sample_rate != source.sample_rate || verified.channels != source.channels)
@@ -521,7 +529,7 @@ Bytes build_mode2_wave(const Mode1Wave& source) {
             out.insert(out.end(), raw.begin(), raw.end());
         }
     }
-    append_chunk(out, "data", source.audio_pages);
+    append_chunk(out, "data", data_pages);
     if (out.size() < 8U || out.size() - 8U > std::numeric_limits<std::uint32_t>::max())
         throw FormatError("Mode 2 WAVE output exceeds RIFF 32-bit size");
     const auto riff_size = static_cast<std::uint32_t>(out.size() - 8U);

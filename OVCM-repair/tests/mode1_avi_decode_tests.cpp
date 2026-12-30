@@ -98,7 +98,7 @@ int main() {
         plus_input.channels = plus_stream.channels;
         plus_input.audio_serial = plus_stream.serial;
         plus_input.terminal_granule = plus_stream.terminal_granule;
-        plus_input.ogg_data = plus_stream.audio_pages;
+        plus_input.ogg_data = plus_stream.data_pages;
 
         Mode3ProfileCandidate plus_candidate;
         plus_candidate.sample_rate = plus_stream.sample_rate;

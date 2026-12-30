@@ -42,7 +42,10 @@ struct RiffDocument {
 
 struct VorbisHeaders {
     Bytes bundle;
+    // Primary Vorbis audio pages only, for decoder-facing use.
     Bytes audio_pages;
+    // All non-header pages in original order, including validated auxiliary padding pages.
+    Bytes data_pages;
     std::size_t header_page_count = 0;
     std::uint32_t serial = 0;
     std::uint32_t sample_rate = 0;
@@ -68,7 +71,10 @@ struct Mode1Wave {
     std::uint16_t bits_per_sample = 0;
     Bytes version_prefix;
     Bytes profile_bundle;
+    // Primary Vorbis audio pages only.
     Bytes audio_pages;
+    // Container data pages in original order, including auxiliary padding pages.
+    Bytes data_pages;
     std::vector<Bytes> ancillary_chunks;
 };
 

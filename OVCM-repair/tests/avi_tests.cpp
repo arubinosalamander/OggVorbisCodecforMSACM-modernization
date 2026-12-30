@@ -189,24 +189,34 @@ void test_real_mode1_plus_wave_padding_stream() {
  check(primary_pages > 0U, "Mode 1+ primary audio pages are retained");
  const auto repaired = parse_mode1_wave(source);
  check(repaired.tag == 0x676fU && repaired.audio_pages == parsed.audio_pages,
-       "Mode 1+ WAVE repair accepts legacy fact metadata and retains primary audio pages");
+       "Mode 1+ WAVE repair isolates the primary audio pages");
+ check(repaired.data_pages == parsed.data_pages && repaired.data_pages.size() > repaired.audio_pages.size(),
+       "Mode 1+ WAVE repair preserves auxiliary padding pages in original data order");
  const auto mode2 = build_mode2_wave(repaired);
  validate_mode2_wave(mode2);
  const auto mode2_riff = RiffDocument::parse(mode2, "WAVE");
  bool normalized_fact = false;
+ bool preserved_data_pages = false;
  for (const auto index : mode2_riff.children_of(no_parent)) {
      const auto& chunk = mode2_riff.chunks[index];
-     if (chunk.id_string() != "fact") continue;
      const auto offset = static_cast<std::size_t>(chunk.payload_offset);
-     const std::uint32_t fact_count =
-         static_cast<std::uint32_t>(mode2[offset]) |
-         (static_cast<std::uint32_t>(mode2[offset + 1U]) << 8U) |
-         (static_cast<std::uint32_t>(mode2[offset + 2U]) << 16U) |
-         (static_cast<std::uint32_t>(mode2[offset + 3U]) << 24U);
-     normalized_fact = fact_count == parsed.terminal_granule;
+     if (chunk.id_string() == "fact") {
+         const std::uint32_t fact_count =
+             static_cast<std::uint32_t>(mode2[offset]) |
+             (static_cast<std::uint32_t>(mode2[offset + 1U]) << 8U) |
+             (static_cast<std::uint32_t>(mode2[offset + 2U]) << 16U) |
+             (static_cast<std::uint32_t>(mode2[offset + 3U]) << 24U);
+         normalized_fact = fact_count == parsed.terminal_granule;
+     } else if (chunk.id_string() == "data") {
+         const auto end = offset + static_cast<std::size_t>(chunk.payload_size);
+         preserved_data_pages = Bytes(mode2.begin() + static_cast<std::ptrdiff_t>(offset),
+                                       mode2.begin() + static_cast<std::ptrdiff_t>(end)) == parsed.data_pages;
+     }
  }
  check(normalized_fact,
        "Mode 1+ Mode 2 output normalizes fact to the primary EOS granule");
+ check(preserved_data_pages,
+       "Mode 1+ Mode 2 output preserves all post-header Ogg pages byte-for-byte and in order");
 }
 void test_real_canonical_avi_file_repair() {
  const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);

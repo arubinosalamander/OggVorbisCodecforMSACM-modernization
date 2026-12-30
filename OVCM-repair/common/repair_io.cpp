@@ -267,7 +267,15 @@ void validate_mode2_wave(const Bytes& bytes) {
         profile_headers.has_terminal_granule ||
         profile_headers.sample_rate != rate || profile_headers.channels != channels)
         throw FormatError("Mode 2 external profile does not match WAVE format metadata");
+    Bytes complete_stream = profile;
+    complete_stream.insert(complete_stream.end(), audio.begin(), audio.end());
+    const auto complete_headers = parse_vorbis_headers(complete_stream, true);
+    if (complete_headers.bundle != profile ||
+        complete_headers.sample_rate != rate || complete_headers.channels != channels)
+        throw FormatError("Mode 2 Ogg data pages do not match the external Vorbis profile");
     const auto stream = validate_ogg_audio_pages(audio);
+    if (stream.terminal_granule != complete_headers.terminal_granule)
+        throw FormatError("Mode 2 Ogg target-stream validation is inconsistent");
     if (fact_indices.size() > 1U) throw FormatError("Mode 2 WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
