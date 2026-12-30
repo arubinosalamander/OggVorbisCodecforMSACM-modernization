@@ -240,8 +240,29 @@ void test_duplicate_selected_header_carrier_rejected(){
  catch(const FormatError&){rejected=true;}
  check(rejected,"duplicate JUNK header carriers for the selected Ogg serial are rejected");
 }
+void run_test(const char* name, void (*test)()) {
+ try { test(); }
+ catch (const std::exception& error) {
+     throw std::runtime_error(std::string(name) + ": " + error.what());
+ }
+}
 }
 int main(){
- try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();test_duplicate_selected_header_carrier_rejected();test_headers_already_indexed();test_unsupported_avi_sample_rate_rejected();test_real_canonical_674f_avi();test_real_canonical_avi_file_repair();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
+ try{
+  run_test("synthetic recovery",test_recover);
+  run_test("bad index",test_bad_index);
+  run_test("invalid stream index",test_invalid_stream_index);
+  run_test("nested rec list",test_nested_rec_list);
+  run_test("OpenDML rejection",test_open_dml_rejected);
+  run_test("bad header CRC",test_bad_header_crc);
+  run_test("header/audio same page",test_header_audio_same_page_rejected);
+  run_test("multiple audio stream selection",test_multiple_audio_stream_selection);
+  run_test("duplicate header carrier",test_duplicate_selected_header_carrier_rejected);
+  run_test("indexed headers",test_headers_already_indexed);
+  run_test("unsupported sample rate",test_unsupported_avi_sample_rate_rejected);
+  run_test("real canonical AVI/WAVE comparison",test_real_canonical_674f_avi);
+  run_test("real canonical AVI file repair",test_real_canonical_avi_file_repair);
+  std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;
+ }
  catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\n';return EXIT_FAILURE;}
 }
