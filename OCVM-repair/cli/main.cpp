@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
 
 namespace {
 template <typename CharT>
@@ -97,6 +98,7 @@ void run_mode3(int argc, CharT** argv) {
     const std::uint32_t requested_average =
         input.embedded_profile_average_bytes_per_second.value_or(
             input.average_bytes_per_second);
+    std::uint32_t candidate_search_average = requested_average;
     if (requested_average == 0U && !maximum_distance_explicit)
         maximum_distance = std::numeric_limits<std::uint32_t>::max();
     ovcm::repair::Mode3ProfileCatalog catalog;
@@ -113,15 +115,29 @@ void run_mode3(int argc, CharT** argv) {
             input.average_bytes_per_second == 0U && !maximum_distance_explicit
                 ? std::numeric_limits<std::uint32_t>::max()
                 : maximum_distance;
+        candidate_search_average = input.average_bytes_per_second;
         candidates = catalog.find(input.sample_rate, input.channels,
-                                  input.average_bytes_per_second, fallback_distance);
+                                  candidate_search_average, fallback_distance);
         if (!candidates.empty())
             std::cout << "OVM3 profile key had no table match; falling back to nAvgBytesPerSec.\n";
     }
     if (candidates.empty())
         throw ovcm::repair::FormatError("no Mode 3 profile candidates match the WAVE metadata and search bound");
 
-    const auto assessment = ovcm::repair::assess_mode3_candidates(input, candidates);
+    auto assessment = ovcm::repair::assess_mode3_candidates(input, candidates);
+    const bool exact_tier = std::any_of(candidates.begin(), candidates.end(),
+        [](const ovcm::repair::Mode3ProfileCandidate& candidate) {
+            return candidate.average_distance == 0U;
+        });
+    if (assessment.best_candidate_indices.empty() && exact_tier) {
+        auto neighbors = catalog.find(input.sample_rate, input.channels,
+                                      candidate_search_average, maximum_distance, true);
+        if (!neighbors.empty()) {
+            std::cout << "Exact-rate candidates failed decode/granule qualification; trying bounded neighbors.\\n";
+            candidates = std::move(neighbors);
+            assessment = ovcm::repair::assess_mode3_candidates(input, candidates);
+        }
+    }
     for (std::size_t i = 0; i < candidates.size(); ++i) {
         const auto& candidate = candidates[i];
         const auto& result = assessment.candidates[i];
