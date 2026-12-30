@@ -164,7 +164,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
             if (avctx->global_quality < 0 ||
                 avctx->global_quality % FF_QP2LAMBDA) {
                 av_log(avctx, AV_LOG_ERROR,
-                       "OVCM -q:a quality must be an integer from 0 through 10\\n");
+                       "OVCM -q:a quality must be an integer from 0 through 10\n");
                 return AVERROR(EINVAL);
             }
             quality = avctx->global_quality / FF_QP2LAMBDA;
