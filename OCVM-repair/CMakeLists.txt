@@ -93,8 +93,13 @@ if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     add_custom_target(ovcm_repair_generate_upstream_mode3_table
         DEPENDS "${OVCM_REPAIR_UPSTREAM_HEADER}")
     add_dependencies(ovcm_repair_common ovcm_repair_generate_upstream_mode3_table)
-    target_sources(ovcm_repair_common PRIVATE mode3-repair/mode3_profile_tables_upstream.cpp)
-    target_include_directories(ovcm_repair_common PRIVATE "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}")
+    target_sources(ovcm_repair_common PRIVATE
+        mode3-repair/mode3_profile_tables_upstream.cpp
+        mode3-repair/mode3_profile_decode_upstream.cpp)
+    target_include_directories(ovcm_repair_common PRIVATE
+        "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}"
+        "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
+    target_link_libraries(ovcm_repair_common PRIVATE Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
     target_compile_definitions(ovcm_repair_common PUBLIC OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=1)
 endif()
 
@@ -133,6 +138,15 @@ if(OVCM_REPAIR_BUILD_TESTS)
         add_executable(ovcm_repair_mode3_upstream_table_tests tests/mode3_upstream_table_tests.cpp)
         target_link_libraries(ovcm_repair_mode3_upstream_table_tests PRIVATE ovcm_repair_common)
         add_test(NAME ovcm_repair_mode3_upstream_table_tests COMMAND ovcm_repair_mode3_upstream_table_tests)
+    endif()
+
+    if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
+        add_executable(ovcm_repair_mode3_decode_tests tests/mode3_decode_tests.cpp)
+        target_include_directories(ovcm_repair_mode3_decode_tests PRIVATE
+            "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
+        target_link_libraries(ovcm_repair_mode3_decode_tests PRIVATE
+            ovcm_repair_common Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+        add_test(NAME ovcm_repair_mode3_decode_tests COMMAND ovcm_repair_mode3_decode_tests)
     endif()
 endif()
 
