@@ -6,6 +6,7 @@ This directory contains superseded snapshots and detailed evidence that should n
 
 | Archive | Preserved material | Current source of truth |
 |---|---|---|
+| `PROJECT-STATUS-ARCHIVE-2026-12-30.md` | Superseded 2026-12-30 long-form status snapshot, preserved verbatim before replacing the oversized hand-off with a concise three-track status | [Current project hand-off](../../project/PROJECT-STATUS.md) |
 | `PROJECT-STATUS-ARCHIVE-2026-12-28.md` | Superseded 2026-12-28 project hand-off snapshot, preserved verbatim before the status reset | [Current project hand-off](../../project/PROJECT-STATUS.md) |
 | `PROJECT-STATUS-ARCHIVE-2026-12-26.md` | Former append-only cross-project status log | [Project hand-off](../../project/PROJECT-STATUS.md) |
 | `CI-OPERATIONS-ARCHIVE-2026-12-26.md` | Dated CI run inventories and historical operations notes | [CI operations](../../project/CI-OPERATIONS.md) |
