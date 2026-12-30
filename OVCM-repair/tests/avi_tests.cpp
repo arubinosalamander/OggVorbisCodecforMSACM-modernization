@@ -42,7 +42,7 @@ Bytes page(const std::vector<Bytes>&packets,std::uint8_t flags,std::uint32_t seq
  const auto crc=ogg_crc(b.data(),b.size());for(unsigned i=0;i<4;++i)b[22+i]=static_cast<std::uint8_t>(crc>>(8U*i));
  return b;
 }
-Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false,bool idx1_from_first_chunk=false,bool corrupt_second_index=false,bool duplicate_idx1=false,bool empty_idx1=false,bool trailing_chunk=false){
+Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false,bool idx1_from_first_chunk=false,bool corrupt_second_index=false,bool duplicate_idx1=false,bool empty_idx1=false,bool trailing_chunk=false,bool indexed_rec_list=false){
  Bytes p0=page({packet(1)},0x02,0);
  if(bad_header_crc)p0[22]^=0x01;
  const Bytes p1=mixed_header_audio
@@ -74,25 +74,41 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
      second_headers.insert(second_headers.end(),p1_second.begin(),p1_second.end());
      chunk(moviPayload,"JUNK",second_headers);
  }
- if(nested_rec){Bytes rec;four(rec,"rec ");chunk(rec,"JUNK",Bytes{0x55,0x66,0x77});chunk(moviPayload,"LIST",rec);}
- else chunk(moviPayload,"JUNK",Bytes{0x55,0x66,0x77});
- const auto moviChunkStart=out.size();
- const auto moviTypePos=moviChunkStart+8U;
- const auto audioChunkStart=moviTypePos+moviPayload.size();
  Bytes indexed_audio;
  if(indexed_headers){
      indexed_audio=headerBundle;
      indexed_audio.insert(indexed_audio.end(),audio.begin(),audio.end());
  }else indexed_audio=audio;
- chunk(moviPayload,"00wb",indexed_audio);
+ const auto moviChunkStart=out.size();
+ const auto moviTypePos=moviChunkStart+8U;
+ std::size_t audioChunkStart=0;
+ std::size_t recChunkStart=0;
+ std::uint32_t recPayloadSize=0;
+ if(nested_rec&&indexed_rec_list){
+     Bytes rec;four(rec,"rec ");chunk(rec,"JUNK",Bytes{0x55,0x66,0x77});
+     recChunkStart=moviTypePos+moviPayload.size();
+     audioChunkStart=recChunkStart+8U+rec.size();
+     chunk(rec,"00wb",indexed_audio);
+     recPayloadSize=static_cast<std::uint32_t>(rec.size());
+     chunk(moviPayload,"LIST",rec);
+ }else{
+     if(nested_rec){Bytes rec;four(rec,"rec ");chunk(rec,"JUNK",Bytes{0x55,0x66,0x77});chunk(moviPayload,"LIST",rec);}
+     else chunk(moviPayload,"JUNK",Bytes{0x55,0x66,0x77});
+     audioChunkStart=moviTypePos+moviPayload.size();
+     chunk(moviPayload,"00wb",indexed_audio);
+ }
  if(second_audio_stream){
      const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);
      chunk(moviPayload,"01wb",second_audio);
  }
  chunk(out,"LIST",moviPayload);
  Bytes index;
- four(index,"00wb");u32(index,0x10);
  const auto indexBase=moviTypePos+(idx1_from_first_chunk?4U:0U);
+ if(indexed_rec_list){
+     four(index,"rec ");u32(index,0x01);
+     u32(index,static_cast<std::uint32_t>(recChunkStart-indexBase));u32(index,recPayloadSize);
+ }
+ four(index,"00wb");u32(index,0x10);
  std::uint32_t offset=static_cast<std::uint32_t>(audioChunkStart-indexBase);
  if(corrupt_index)offset+=4;
  u32(index,offset);u32(index,static_cast<std::uint32_t>(indexed_audio.size()));
@@ -318,6 +334,12 @@ void test_nested_rec_list(){
  check(parsed.audio_pages==page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4),
        "indexed audio page recovered when unrelated chunks are nested in LIST rec");
 }
+void test_idx1_rec_list_entry(){
+ const auto avi=avi_fixture(false,false,false,false,true,false,false,false,false,false,false,false,false,true);
+ const auto parsed=parse_mode1_avi(avi);
+ check(parsed.audio_pages==page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4),
+       "AVIIF_LIST rec entry and nested audio chunk are both validated");
+}
 void test_open_dml_rejected(){
  bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(false,false,false,true));}catch(const FormatError&){rejected=true;}
  check(rejected,"OpenDML indx marker rejected");
@@ -376,6 +398,7 @@ int main(){
   run_test("alternate classic idx1 offset base",test_alternate_classic_idx1_offset_base);
   run_test("invalid stream index",test_invalid_stream_index);
   run_test("nested rec list",test_nested_rec_list);
+  run_test("idx1 rec list entry",test_idx1_rec_list_entry);
   run_test("OpenDML rejection",test_open_dml_rejected);
   run_test("bad header CRC",test_bad_header_crc);
   run_test("header/audio same page",test_header_audio_same_page_rejected);
