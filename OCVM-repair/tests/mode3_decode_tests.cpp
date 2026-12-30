@@ -81,6 +81,8 @@ int main() {
             throw std::runtime_error("candidate decode failed: " + decoded.error);
         if (decoded.decoded_sample_count == 0U)
             throw std::runtime_error("candidate decode returned no PCM");
+        if (!decoded.matches_terminal_granule)
+            throw std::runtime_error("decoded PCM sample count differs from the Ogg terminal granule");
         std::cout << "Repair Mode 3 candidate decode test passed; decoded "
                   << decoded.decoded_sample_count << " samples\n";
         return EXIT_SUCCESS;
