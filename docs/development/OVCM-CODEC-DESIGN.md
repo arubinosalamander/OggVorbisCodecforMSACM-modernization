@@ -161,14 +161,15 @@ Empirically verified:
 - The expanded historical ACM runtime oracle passed all 88 profiles × six tags: 528 historical-binary encodes and 1,056 exact-frame decodes using the EOF-drain variant at 137/4,096 and 4,096/4,096 source/destination buffer sizes. The one-second deterministic fixtures cover all four sample rates, mono/stereo, and all eleven quality values; every encoded Ogg EOS granule matched the expected frame count. Windows run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483).
 - That matrix exposed a second EOF boundary: a single input buffer can leave complete pages in `ogg_sync_state` after the final source byte is consumed. The EOF-drain variant now drains queued packets, then complete buffered pages, and only then accepts EOF. The all-profile run passed with this ordering.
 - The RC3 setup dump generator reproduces all 176 Mode 2/2+ profile entries exactly.
+- A truncated-stream test removed the audio page at the 80% granule boundary from a one-second profile-32 file. The EOF-drain decoder returned non-empty partial PCM (0.77932 seconds) for all six tags at both 137/4,096 and 4,096/4,096 buffer pairs, with no restart replay; Windows run [52742215001](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215001).
 
 Still unverified:
 
 - Exact historical binary/source equivalence for audio packet payloads across arbitrary PCM content; the all-profile runtime matrix establishes frame/layout behavior, not bit-for-bit packet equivalence.
-- Malformed/truncated Ogg stream behavior across the full tag/profile matrix.
+- Corrupt-page/CRC recovery and truncated-stream behavior across the full tag/profile matrix; only the representative profile-32 partial-stream case is covered so far.
 - Arbitrary-time seeking through actual ACM Manager/player call sequences.
 
-The 88-profile/six-tag runtime matrix is now complete for deterministic one-second fixtures. Do not generalize this to arbitrary PCM content, malformed/truncated streams, seek correctness, or complete line-by-line ACM API specification coverage.
+The 88-profile/six-tag runtime matrix is complete for deterministic one-second fixtures, and representative truncated EOF behavior is covered for all six tags. Do not generalize this to arbitrary PCM content, corrupt-page recovery, full-profile truncation, seek correctness, or complete line-by-line ACM API specification coverage.
 
 ## Related documents
 
