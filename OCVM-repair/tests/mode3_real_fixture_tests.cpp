@@ -64,8 +64,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
         executable.wstring(), L"mode3", input.wstring(), sidecar.wstring(),
         L"--mode2-output", mode2.wstring()};
     if (candidate.has_value()) {
-        arguments.insert(arguments.begin() + 5, L"--candidate");
-        arguments.insert(arguments.begin() + 6, std::to_wstring(*candidate));
+        arguments.insert(arguments.begin() + 4, L"--candidate");
+        arguments.insert(arguments.begin() + 5, std::to_wstring(*candidate));
     }
     std::wstring command_line;
     for (const auto& argument : arguments) {
@@ -97,8 +97,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
         executable.string(), "mode3", input.string(), sidecar.string(),
         "--mode2-output", mode2.string()};
     if (candidate.has_value()) {
-        arguments.insert(arguments.begin() + 5, "--candidate");
-        arguments.insert(arguments.begin() + 6, std::to_string(*candidate));
+        arguments.insert(arguments.begin() + 4, "--candidate");
+        arguments.insert(arguments.begin() + 5, std::to_string(*candidate));
     }
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
