@@ -41,6 +41,24 @@ void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
     out.insert(out.end(), payload.begin(), payload.end());
     if ((payload.size() & 1U) != 0) out.push_back(0);
 }
+Bytes vorbis_header_packet(std::uint8_t type) {
+    Bytes value{type, 'v', 'o', 'r', 'b', 'i', 's'};
+    value.resize(type == 1U ? 30U : type == 3U ? 16U : 8U, 0);
+    if (type == 1U) {
+        value[11] = 2; value[12] = 0x44; value[13] = 0xac; value[29] = 1;
+    }
+    if (type == 3U) value[15] = 1;
+    return value;
+}
+Bytes profile_bundle() {
+    Bytes bundle;
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto packet = vorbis_header_packet(i == 0U ? 1U : i == 1U ? 3U : 5U);
+        const auto header = page(0x11223344U, i, i == 0U ? 0x02U : 0U, 0, packet);
+        bundle.insert(bundle.end(), header.begin(), header.end());
+    }
+    return bundle;
+}
 Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_t average = 56000U, bool with_padding = false) {
     Bytes fmt;
     u16(fmt, 0x6751); u16(fmt, 2); u32(fmt, 44100); u32(fmt, average);
@@ -93,6 +111,42 @@ void test_parse_and_fact_clue() {
           with_padding.terminal_granule == 1024U,
           "legacy serial-0xffffffff padding pages are ignored while locating the audio stream");
 }
+void test_mode3_to_mode2_conversion_preserves_packets() {
+    const auto input = parse_mode3_wave(mode3_wave(false));
+    Mode3ProfileCandidate candidate;
+    candidate.sample_rate = input.sample_rate;
+    candidate.channels = static_cast<std::uint8_t>(input.channels);
+    candidate.nearest_average_bytes_per_second = 58000U;
+    candidate.bundle = profile_bundle();
+    const auto output = build_mode2_wave_from_mode3(input, candidate);
+    validate_mode2_wave(output);
+    const auto riff = RiffDocument::parse(output, "WAVE");
+    std::size_t fmt_index = static_cast<std::size_t>(-1);
+    std::size_t data_index = static_cast<std::size_t>(-1);
+    std::size_t fact_index = static_cast<std::size_t>(-1);
+    for (const auto index : riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = riff.chunks[index];
+        if (chunk.id_string() == "fmt ") fmt_index = index;
+        if (chunk.id_string() == "data") data_index = index;
+        if (chunk.id_string() == "fact") fact_index = index;
+    }
+    check(fmt_index != static_cast<std::size_t>(-1) &&
+          data_index != static_cast<std::size_t>(-1) &&
+          fact_index != static_cast<std::size_t>(-1),
+          "Mode 3 conversion emits Mode 2 fmt/data and corrected fact");
+    const auto& fmt = riff.chunks[fmt_index];
+    const auto fp = static_cast<std::size_t>(fmt.payload_offset);
+    check(u16(output, fp) == 0x6750U && u32(output, fp + 8U) == 58000U,
+          "Mode 3 conversion writes Mode 2 tag and selected canonical average");
+    const auto& data = riff.chunks[data_index];
+    check(data.payload_size == input.ogg_data.size() &&
+          std::equal(input.ogg_data.begin(), input.ogg_data.end(),
+              output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
+          "Mode 3 to Mode 2 conversion preserves every Ogg audio byte");
+    const auto& fact = riff.chunks[fact_index];
+    check(u32(output, static_cast<std::size_t>(fact.payload_offset)) == 1024U,
+          "stale Mode 3 fact is corrected from the terminal granule");
+}
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
     bytes[bytes.size() - 1] ^= 1U;
@@ -104,6 +158,7 @@ void test_bad_ogg_crc_rejected() {
 int main() {
     try {
         test_parse_and_fact_clue();
+        test_mode3_to_mode2_conversion_preserves_packets();
         test_bad_ogg_crc_rejected();
         std::cout << "Repair Mode 3 WAVE tests passed\n";
         return EXIT_SUCCESS;
