@@ -160,7 +160,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
         int mode_set = s->mode && s->mode[0];
         int bitrate_set = avctx->bit_rate > 0;
         int quality = s->quality;
-        if (quality < 0 && avctx->global_quality > 0)
+        if (quality < 0 && (avctx->flags & AV_CODEC_FLAG_QSCALE))
             quality = avctx->global_quality / FF_QP2LAMBDA;
         if (mode_set && ovcm_mode_tag(s->mode, &requested_tag) < 0) {
             av_log(avctx, AV_LOG_ERROR,
