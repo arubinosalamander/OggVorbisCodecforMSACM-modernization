@@ -105,3 +105,8 @@ The updated Mode 1+ fact policy and real fixture conversion assertion passed in 
 ## Verified Mode 1+ auxiliary-page preservation — 2026-12-30
 
 Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52692086706), testing source commit `3daaacb0cc92999b4d672d96ac4a35c8551bb79c`, passed all four Windows 2022/Ubuntu matrix jobs: core 4/4 and RC3 + upstream provider-enabled 10/10 on each platform. The real `0x676f` WAVE test verifies that all post-header Ogg pages (primary audio and auxiliary serial-`0xffffffff` padding) are retained byte-for-byte and in original order in Mode 2 `data`; the provider-enabled decode test feeds the complete data sequence and confirms upstream libvorbis ignores the auxiliary serial while decoding the primary stream. Mode 1+ `fact` is advisory and output is normalized to the primary EOS granule. This does not qualify the experimental converter or the Repair product for release.
+
+
+## Real Mode 1+ AVI verification
+
+The real `test-data/avi/ovcm-676f.avi` fixture now passes Mode 1 AVI parsing, Mode 2 WAVE construction/validation with byte-identical recovered data pages, and upstream libvorbis decode/granule comparison. Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154701) passed Core 4/4 and provider-enabled 10/10 CTest on Windows 2022 and Ubuntu. This does not expand the supported AVI index layout beyond the documented classic `idx1` convention.
