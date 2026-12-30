@@ -5,11 +5,13 @@ on:
     branches: [development]
     paths:
       - 'upstream/**'
+      - 'legal/**'
       - '.github/workflows/upstream-ci.yml'
   pull_request:
     branches: [development]
     paths:
       - 'upstream/**'
+      - 'legal/**'
       - '.github/workflows/upstream-ci.yml'
   workflow_dispatch:
 
