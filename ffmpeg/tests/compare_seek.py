@@ -2,6 +2,7 @@
 """Compare a seek decode with the corresponding region of a full decode."""
 
 import array
+import math
 import sys
 import wave
 
@@ -28,6 +29,12 @@ def main():
     seek_seconds = float(sys.argv[3])
     max_shift_seconds = float(sys.argv[4]) if len(sys.argv) >= 5 else 0.001
     max_mean_error = float(sys.argv[5]) if len(sys.argv) == 6 else 200.0
+    if not math.isfinite(seek_seconds) or seek_seconds < 0:
+        raise ValueError("SEEK_SECONDS must be finite and non-negative")
+    if not math.isfinite(max_shift_seconds) or max_shift_seconds < 0:
+        raise ValueError("MAX_SHIFT_SECONDS must be finite and non-negative")
+    if not math.isfinite(max_mean_error) or max_mean_error < 0:
+        raise ValueError("MAX_MEAN_ERROR must be finite and non-negative")
     guard_seconds = 0.10
     compare_seconds = 0.50
     with wave.open(full_path, "rb") as full, wave.open(seek_path, "rb") as seek:
@@ -36,7 +43,7 @@ def main():
         if params != seek_params:
             raise ValueError(f"WAV format mismatch: {params} != {seek_params}")
         rate, channels, width = params
-        max_shift = max(1, round(rate * max_shift_seconds))
+        max_shift = round(rate * max_shift_seconds)
         if width != 2:
             raise ValueError("expected 16-bit PCM output")
 
@@ -104,10 +111,11 @@ def main():
         print(f"diagnostic alignment: shift={diagnostic_best} frames, "
               f"mean_abs_error={mean_error_for(diagnostic_best):.2f}")
         raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f} (limit {max_mean_error:.2f})")
-    if max_shift_seconds > 0.001 and abs(best_shift) >= max_shift:
+    if max_shift_seconds > 0 and abs(best_shift) >= max_shift:
         raise SystemExit(
-            f"{full_path} vs {seek_path}: required alignment reached the "
-            f"{max_shift_seconds:.3f}s tolerance")
+            f"{full_path} vs {seek_path}: best alignment is at the search boundary "
+            f"({best_shift} frames; tolerance {max_shift_seconds:.3f}s); "
+            "the actual offset may be larger")
 
 
 if __name__ == "__main__":
