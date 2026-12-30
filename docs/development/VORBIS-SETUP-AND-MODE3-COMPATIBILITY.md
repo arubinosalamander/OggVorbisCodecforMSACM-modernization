@@ -202,3 +202,32 @@ The current-upstream template family has not yet been exhaustively tested to det
 - [Mode 3 header reconstruction](../../src/vorbisacm/decode.cpp)
 - [WAVE extra-data construction and dump fallback](../../src/vorbisacm/codec.cpp)
 - [Legacy ACM format and mode behavior](LEGACY-ACM-CODEC-FORMAT.md)
+
+
+## Issue #38 migration-validation outcome — 2026-12-30
+
+The isolated upstream workspace now contains ordinary tracked source trees for
+libogg `xiph/ogg` main at
+`06a5e0262cdc28aa4ae6797627a783b5010440f0` and libvorbis `xiph/vorbis`
+main at `1b75110b5a2754ba1931d82dd83cb822b266a21d`. The original import
+was checked by relative path and Git blob SHA (125/125 libogg files and
+421/421 libvorbis files); the later local Issue #46 safety patch in
+`upstream/libvorbis/lib/psy.c` is an intentional divergence from that
+upstream snapshot.
+
+The OVCM adapter validation against the vendored workspace completed:
+- Upstream compatibility workflow
+  [52451598138](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598138):
+  core CTest 8/8, DirectShow graph 49/49, DirectShow A/V sync 12/12.
+- Coordinated product workflow
+  [52451598141](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598141):
+  MFT/CLI 8/8, DirectShow 63/63, FFmpeg bridge 3/3, and independent PCM
+  fidelity passed for all six legacy WAVE tags in packaged MFT and FFmpeg
+  decoders. All cases produced 529,200 frames; MFT RMSE 0.816117 and FFmpeg
+  RMSE 0.816134, with max absolute error 1 in both.
+
+This validates the tested adapter and fixture matrix. It does **not** prove
+that every RC3 setup can be reproduced byte-for-byte by the upstream encoder,
+nor that unmodified standalone players can directly demux OVCM WAVE files.
+The product keeps its RC3 production baseline separate; the upstream
+workspace remains an isolated compatibility and migration-test environment.
