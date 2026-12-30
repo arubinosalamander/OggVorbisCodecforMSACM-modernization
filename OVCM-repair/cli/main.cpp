@@ -189,7 +189,8 @@ void run_mode3(int argc, CharT** argv) {
     } else {
         if (source_family != "rc3" ||
             assessment.structurally_consistent_indices.size() != 1U ||
-            !has_exact_candidate)
+            !has_exact_candidate ||
+            candidates[assessment.structurally_consistent_indices.front()].average_distance != 0U)
             throw ovcm::repair::FormatError(
                 "automatic selection is restricted to one exact-rate, structurally consistent RC3 candidate; "
                 "select a candidate explicitly");
