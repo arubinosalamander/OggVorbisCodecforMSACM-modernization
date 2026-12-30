@@ -1,8 +1,26 @@
 #include "repair_io.hpp"
 #include "repair_format.hpp"
 
+#include <algorithm>
 #include <iostream>
+#include <limits>
 #include <string>
+
+namespace {
+template <typename CharT>
+int parse_stream_index(const std::basic_string<CharT>& value) {
+    if (value.empty() || !std::all_of(value.begin(), value.end(), [](CharT ch) {
+            return ch >= static_cast<CharT>('0') && ch <= static_cast<CharT>('9');
+        }))
+        throw ovcm::repair::FormatError("--stream requires a non-negative decimal stream index");
+    std::size_t consumed = 0;
+    const auto parsed = std::stoull(value, &consumed, 10);
+    if (consumed != value.size() ||
+        parsed > static_cast<unsigned long long>(std::numeric_limits<int>::max()))
+        throw ovcm::repair::FormatError("--stream index is outside the supported range");
+    return static_cast<int>(parsed);
+}
+}
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
@@ -22,7 +40,7 @@ int wmain(int argc, wchar_t** argv) {
             ovcm::repair::repair_mode1_wave_file(argv[2], argv[3]);
         } else {
             int stream = -1;
-            if (argc == 6 && std::wstring(argv[4]) == L"--stream") stream = std::stoi(argv[5]);
+            if (argc == 6 && std::wstring(argv[4]) == L"--stream") stream = parse_stream_index(std::wstring(argv[5]));
             else if (argc != 4) return 2;
             ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream);
         }
@@ -51,7 +69,7 @@ int main(int argc, char** argv) {
             ovcm::repair::repair_mode1_wave_file(argv[2], argv[3]);
         } else {
             int stream = -1;
-            if (argc == 6 && std::string(argv[4]) == "--stream") stream = std::stoi(argv[5]);
+            if (argc == 6 && std::string(argv[4]) == "--stream") stream = parse_stream_index(std::string(argv[5]));
             else if (argc != 4) return 2;
             ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream);
         }
