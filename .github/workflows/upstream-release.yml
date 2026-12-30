@@ -32,11 +32,14 @@ jobs:
             ForEach-Object { Copy-Item $_.FullName $stage -Force }
           if (-not (Get-ChildItem $stage -File)) { throw 'No upstream release binaries were staged.' }
           Copy-Item upstream/README.md $stage/UPSTREAM-README.md
+          Copy-Item docs/legal/upstream/LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/upstream/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           $licenseStage = Join-Path $stage 'licenses'
           New-Item -ItemType Directory -Force $licenseStage | Out-Null
           Copy-Item docs/legal/upstream/libogg $licenseStage -Recurse
           Copy-Item docs/legal/upstream/libvorbis $licenseStage -Recurse
           $requiredLegal = @('libogg/COPYING','libogg/AUTHORS','libvorbis/COPYING','libvorbis/AUTHORS')
+          foreach ($name in @('LICENSE-project.txt','ORIGINAL-VORBIS-ACM-ATTRIBUTION.md')) { if (-not (Test-Path (Join-Path $stage $name))) { throw "Required upstream product notice missing: $name" } }
           foreach ($name in $requiredLegal) { if (-not (Test-Path (Join-Path $licenseStage $name))) { throw "Required upstream legal file missing: $name" } }
           Compress-Archive -Path "$stage/*" -DestinationPath upstream-mft-cli-x64.zip -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -85,6 +88,7 @@ jobs:
           Copy-Item docs/legal/upstream/libvorbis $licenseStage -Recurse
           Copy-Item external/Windows-classic-samples/LICENSE (Join-Path $licenseStage 'LICENSE-DirectShow-BaseClasses-MIT.txt')
           $requiredLegal = @('libogg/COPYING','libogg/AUTHORS','libvorbis/COPYING','libvorbis/AUTHORS')
+          foreach ($name in @('LICENSE-project.txt','ORIGINAL-VORBIS-ACM-ATTRIBUTION.md')) { if (-not (Test-Path (Join-Path $stage $name))) { throw "Required upstream product notice missing: $name" } }
           foreach ($name in $requiredLegal) { if (-not (Test-Path (Join-Path $licenseStage $name))) { throw "Required upstream legal file missing: $name" } }
           Compress-Archive -Path "$stage/*" -DestinationPath upstream-directshow-x64.zip -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
