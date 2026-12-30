@@ -47,7 +47,7 @@ void append_riff_chunk(Bytes& bytes, const char* id, const Bytes& payload) {
     bytes.insert(bytes.end(), payload.begin(), payload.end());
     if ((payload.size() & 1U) != 0U) bytes.push_back(0);
 }
-
+}
 
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     const auto riff = RiffDocument::parse(bytes, "WAVE");
