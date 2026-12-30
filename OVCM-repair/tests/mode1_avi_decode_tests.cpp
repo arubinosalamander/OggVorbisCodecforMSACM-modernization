@@ -115,6 +115,22 @@ int main() {
 
         const Bytes plus_avi_bytes = read_fixture(root / "test-data" / "avi" / "ovcm-676f.avi");
         const auto plus_avi = parse_mode1_avi(plus_avi_bytes);
+        const auto plus_avi_mode2 = build_mode2_wave(plus_avi);
+        validate_mode2_wave(plus_avi_mode2);
+        const auto plus_avi_mode2_riff = RiffDocument::parse(plus_avi_mode2, "WAVE");
+        bool plus_avi_data_preserved = false;
+        for (const auto index : plus_avi_mode2_riff.children_of(static_cast<std::size_t>(-1))) {
+            const auto& chunk = plus_avi_mode2_riff.chunks[index];
+            if (chunk.id_string() != "data") continue;
+            const auto offset = static_cast<std::size_t>(chunk.payload_offset);
+            const auto end = offset + static_cast<std::size_t>(chunk.payload_size);
+            plus_avi_data_preserved =
+                Bytes(plus_avi_mode2.begin() + static_cast<std::ptrdiff_t>(offset),
+                      plus_avi_mode2.begin() + static_cast<std::ptrdiff_t>(end)) ==
+                plus_avi.data_pages;
+        }
+        if (!plus_avi_data_preserved)
+            throw std::runtime_error("real Mode 1+ AVI Mode 2 output did not preserve data pages");
         Bytes plus_avi_complete = plus_avi.profile_bundle;
         plus_avi_complete.insert(plus_avi_complete.end(),
                                  plus_avi.data_pages.begin(), plus_avi.data_pages.end());
