@@ -73,7 +73,7 @@ The initial pending note and cancelled early CI attempts are superseded by the c
 ## Upstream migration state
 
 - `upstream/libogg` and `upstream/libvorbis` contain ordinary tracked source trees from the selected upstream snapshots: libogg 1.3.6 from `xiph/ogg` main commit `06a5e0262cdc28aa4ae6797627a783b5010440f0` and libvorbis 1.3.7 from `xiph/vorbis` main commit `1b75110b5a2754ba1931d82dd83cb822b266a21d`. Their original import was checked by relative path and Git blob identity: 125/125 libogg files and 421/421 libvorbis files.
-- The upstream source trees retain their original `COPYING`, `AUTHORS`, README summaries, and per-file headers. The canonical package copies under `docs/legal/upstream/libogg/` and `docs/legal/upstream/libvorbis/` preserve all four files separately and byte-for-byte. `docs/legal/verify_bundles.py` verifies these alongside the current-product files under `docs/legal/current-product/`. The upstream release workflow stages the same component-folder layout under `licenses/`; the DirectShow ZIP additionally stages the pinned Microsoft BaseClasses MIT notice. The upstream release workflow has not been dispatched, so no claim is made that actual upstream ZIPs have been built or inspected. The current root RC3 product package contents remain unchanged.
+- The upstream source trees retain their original `COPYING`, `AUTHORS`, README summaries, and per-file headers. The four canonical binary-package inputs under `docs/legal/upstream/{libogg,libvorbis}/` are maintained separately and byte-identically to those source files. Both upstream package jobs run `docs/legal/verify_bundles.py`; both ZIPs stage the four files under `licenses/`, and the DirectShow ZIP additionally stages the pinned Microsoft BaseClasses MIT notice. The upstream release workflow has not been dispatched, so no claim is made that actual upstream ZIPs have been built or inspected. The current root RC3 product package remains a separate distribution track.
 - `upstream/libvorbis/lib/psy.c` has an intentional local Issue #46 safety patch after import; do not describe the complete tree as byte-identical to upstream after that patch.
 - The upstream adapter uses in-band RC3 headers for Mode 1 and a build-generated upstream libvorbis profile table for Mode 3/3+. The upstream table is distinct from the RC3 fixed table.
 - Upstream compatibility run [52451598138](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598138) passed core CTest 8/8, DirectShow graph regression 49/49, and A/V synchronization 12/12. Coordinated product validation [52451598141](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598141) passed the recorded MFT/CLI, DirectShow, FFmpeg bridge, assembly, and six-tag PCM-fidelity gates. The latest validation of the currently vendored libogg 1.3.6/libvorbis 1.3.7 workspace, adapters, and regression suite passed on Windows x64 in [run 52769662971](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52769662971). This validates the upstream workspace at that tested commit only; it does not change the root RC3 product baseline or authorize distribution.
@@ -85,12 +85,15 @@ The initial pending note and cancelled early CI attempts are superseded by the c
 
 ## Canonical legal-file management
 
-- All legal records and package-input files are managed under `docs/legal/`; the separate root-level `legal/` tree is retired.
-- `docs/legal/current-product/` and `docs/legal/upstream/` use the same component structure: `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`. The current-product folder additionally retains the project license and original ACM attribution.
-- The four upstream COPYING/AUTHORS files are separate and unchanged. No combined `LICENSE-upstream.txt` is generated.
-- Current-product and upstream package workflows stage the corresponding canonical folder structure. The upstream DirectShow package additionally includes the BaseClasses MIT notice.
-- `docs/legal/verify_bundles.py` checks every canonical file byte-for-byte against its source/provenance file.
-- The upstream release workflow has not been dispatched; no claim is made that actual upstream ZIPs have been built or inspected.
+All legal package inputs are centrally managed under `docs/legal/`. The two product tracks have parallel component layouts but distinct original notices.
+
+- `docs/legal/current-product/` is the canonical current-product bundle: `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, `libogg/{COPYING, AUTHORS}`, and `libvorbis/{COPYING, AUTHORS}`.
+- `docs/legal/upstream/` is the canonical upstream bundle: `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`. Its component-folder structure is identical to current-product.
+- The README in each folder is the authoritative package inclusion inventory. Current-product packages stage the six canonical files; DirectShow adds the pinned BaseClasses MIT notice; FFmpeg adds its LGPL and dynamically discovered MSYS2 runtime notices. Upstream packages stage the four upstream codec files; upstream DirectShow additionally adds the BaseClasses MIT notice.
+- Codec COPYING and AUTHORS files remain separate, verbatim files. No combined upstream license file is used.
+- `docs/legal/verify_bundles.py` verifies all canonical copies byte-for-byte against their authoritative source files and enforces the exact component folder contents.
+- `.github/workflows/product-release.yml` stages current-product files; `.github/scripts/verify_release_packages.py` checks package presence and provenance. `.github/workflows/upstream-release.yml` stages upstream files and validates archive contents.
+- The old root-level `legal/` management tree is retired. All legal management records and canonical package inputs live under `docs/legal/`.
 
 ## Authorship and rights status
 
