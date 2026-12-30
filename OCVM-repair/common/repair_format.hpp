@@ -78,6 +78,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    bool require_audio = false,
                                    std::size_t maximum_bundle_bytes = 1024U * 1024U);
 
+bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept;
 std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size);
 
 } // namespace ovcm::repair
