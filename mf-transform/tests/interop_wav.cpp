@@ -86,7 +86,7 @@ int wmain(int argc,wchar_t** argv) {
    else throw std::runtime_error("unknown argument");
   }
   require(!op.empty(),"select -e or -d"); require(!input.empty(),"missing -i input"); require(!output.empty(),"missing -o output");
-  if(op==L"encode") require(!mode.empty(),"encoding requires -m 1|2|3|1p|2p|3p");
+  if(op==L"encode" && mode.empty()) mode=L"2p";
   else require(mode.empty() && !have_q && profile_out.empty(),
       "-m, -q and --profile-out are encode-only options");
   require(profile_in.empty() || op==L"decode","--profile-in is decode-only");
