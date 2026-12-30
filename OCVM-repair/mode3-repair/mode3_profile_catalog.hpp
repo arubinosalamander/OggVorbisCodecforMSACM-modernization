@@ -42,11 +42,13 @@ public:
 
     // Exact average-byte-rate matches take precedence. Neighboring records
     // are returned only when no exact match exists and are bounded by
-    // maximum_average_distance.
+    // maximum_average_distance. Set neighboring_only after exact candidates
+    // fail full decode/granule checks to search the fallback tier.
     std::vector<Mode3ProfileCandidate> find(
         std::uint32_t sample_rate, std::uint8_t channels,
         std::uint32_t requested_average_bytes_per_second,
-        std::uint32_t maximum_average_distance) const;
+        std::uint32_t maximum_average_distance,
+        bool neighboring_only = false) const;
 
     std::size_t size() const noexcept { return records_.size(); }
 
