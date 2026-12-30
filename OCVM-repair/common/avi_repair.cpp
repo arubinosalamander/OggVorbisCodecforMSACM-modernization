@@ -197,13 +197,16 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
         audio_bytes.insert(audio_bytes.end(),p.begin(),p.end());
     }
 
-    std::vector<std::size_t> candidates;
+    std::vector<std::pair<std::size_t,std::uint32_t>> candidates;
     for(auto i:all_movi){
         const auto& c=doc.chunks[i];
         if(c.id_string()!="JUNK"||c.is_list())continue;
         const Bytes p=payload(bytes,c);
         if(p.size()<27U||!four(p,0,"OggS"))continue;
-        // Only a two-page sequence-0/1 BOS/header carrier can qualify.
+        // Keep the logical-stream serial with each structurally plausible
+        // two-page sequence-0/1 carrier. Selection happens after the indexed
+        // audio stream's serial is known, so other audio streams' headers do
+        // not make an otherwise unambiguous selection fail.
         try{
             if(p.size()<54U)continue;
             const auto first_segments=static_cast<std::size_t>(p[26]);
@@ -222,23 +225,34 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
             const auto serial1=u32(p,first_size+14U),seq1=u32(p,first_size+18U);
             if(serial0==0xffffffffU||serial0!=serial1||seq0!=0U||seq1!=1U||
                (p[5]&0x02U)==0||(p[first_size+5U]&0x02U)!=0)continue;
-            candidates.push_back(i);
+            candidates.emplace_back(i,serial0);
         }catch(const FormatError&){continue;}
     }
+    if(audio_bytes.size()<27U||!four(audio_bytes,0,"OggS"))
+        throw FormatError("selected AVI audio chunks do not begin with an Ogg page");
+    const auto audio_serial=u32(audio_bytes,14);
+    const auto audio_sequence=u32(audio_bytes,18);
+    const bool headers_already_indexed=audio_sequence==0U&&(audio_bytes[5]&0x02U)!=0;
+    std::vector<std::size_t> matching_candidates;
+    for(const auto& candidate:candidates)
+        if(candidate.second==audio_serial)matching_candidates.push_back(candidate.first);
+    if(headers_already_indexed&&!matching_candidates.empty())
+        throw FormatError("selected AVI stream has both indexed BOS headers and a duplicate JUNK header carrier");
+    if(matching_candidates.size()>1U)
+        throw FormatError("multiple JUNK header carriers match the selected AVI audio stream");
     Bytes reconstructed;
-    if(candidates.size()>1U)throw FormatError("multiple JUNK chunks resemble Mode 1 header carriers");
-    if(candidates.size()==1U){
-        const Bytes header=payload(bytes,doc.chunks[candidates.front()]);
+    if(matching_candidates.size()==1U){
+        const Bytes header=payload(bytes,doc.chunks[matching_candidates.front()]);
         reconstructed=header;
         reconstructed.insert(reconstructed.end(),audio_bytes.begin(),audio_bytes.end());
     }else{
-        reconstructed=audio_bytes; // also supports headers already indexed as audio chunks
+        reconstructed=audio_bytes; // headers may already be indexed as audio chunks
     }
     const auto parsed=parse_vorbis_headers(reconstructed,true);
     if(parsed.sample_rate!=format.sample_rate||parsed.channels!=format.channels)
         throw FormatError("AVI strf format does not match recovered Vorbis Identification Header");
     if(!parsed.has_terminal_granule)throw FormatError("AVI audio stream has no terminal Ogg EOS page");
-    if(candidates.size()==1U&&parsed.bundle!=payload(bytes,doc.chunks[candidates.front()]))
+    if(matching_candidates.size()==1U&&parsed.bundle!=payload(bytes,doc.chunks[matching_candidates.front()]))
         throw FormatError("JUNK carrier does not contain exactly the complete leading Vorbis header pages");
     format.profile_bundle=parsed.bundle;
     format.audio_pages.assign(reconstructed.begin()+static_cast<std::ptrdiff_t>(parsed.audio_offset),reconstructed.end());
