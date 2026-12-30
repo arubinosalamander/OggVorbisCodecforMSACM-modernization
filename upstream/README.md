@@ -1,9 +1,11 @@
-# Upstream source workspace
+# Upstream codec migration and compatibility workspace
 
-This directory is an isolated workspace for the current upstream Ogg/Vorbis
-implementation and the OVCM adapters built against it. The product source
-directories at the repository root remain unchanged and continue to represent
-the RC3 production baseline.
+**Primary objective:** evaluate and integrate current upstream libogg/libvorbis as a codec upgrade while resolving compatibility gaps with the legacy RC3 OVCM formats, especially Mode 3/3+ setup reconstruction. This is not merely a source-snapshot synchronization exercise.
+
+This is the third, independent development track alongside (1) `experiments/`, whose primary purpose is reproducing the original `Vorbis.acm` specification and observable behavior, and (2) the current root products, which remain based on RC3 and adopt reviewed compatibility improvements. This workspace tests what changes when the codec dependency is upgraded and what adapter behavior is required to preserve supported OVCM playback. Passing upstream tests does not authorize replacing the root RC3 product baseline.
+
+The root product source directories remain unchanged by this workspace. See the [canonical development-track definitions](../docs/development/README.md#project-objective-and-development-tracks) and the [RC3/upstream setup compatibility analysis](../docs/development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md).
+
 
 ## Vendored source snapshots
 
