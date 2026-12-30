@@ -146,10 +146,6 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 4, L"--candidate");
         arguments.insert(arguments.begin() + 5, std::to_wstring(*candidate));
     }
-    if (sidecar.has_value()) {
-        arguments.insert(arguments.begin() + 4, L"--profile-out");
-        arguments.insert(arguments.begin() + 5, sidecar->wstring());
-    }
     if (upstream_without_candidate) {
         arguments.insert(arguments.begin() + 4, L"--source");
         arguments.insert(arguments.begin() + 5, L"upstream");
@@ -191,10 +187,6 @@ bool run_mode3_cli(const std::filesystem::path& input,
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, "--candidate");
         arguments.insert(arguments.begin() + 5, std::to_string(*candidate));
-    }
-    if (sidecar.has_value()) {
-        arguments.insert(arguments.begin() + 4, "--profile-out");
-        arguments.insert(arguments.begin() + 5, sidecar->string());
     }
     if (upstream_without_candidate) {
         arguments.insert(arguments.begin() + 4, "--source");
