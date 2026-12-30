@@ -320,15 +320,15 @@ jobs:
           Copy-Item mf-transform/README.md "$stage/README.txt"
           Copy-Item mf-transform/install.ps1 $stage/
           Copy-Item mf-transform/uninstall.ps1 $stage/
-          Copy-Item docs/legal/current-product/LICENSE-project.txt "$stage/LICENSE-project.txt"
-          Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
+          Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           $licenseStage = Join-Path $stage 'licenses'
           New-Item -ItemType Directory -Force $licenseStage | Out-Null
           Copy-Item docs/legal/current-product/libogg $licenseStage -Recurse
           Copy-Item docs/legal/current-product/libvorbis $licenseStage -Recurse
           @'
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
-          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md for the original copyright and distribution declaration.
           The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
           LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           Bundled libogg and libvorbis components retain their RC3-era Xiphophorus license texts and contributor attributions.
@@ -440,8 +440,8 @@ jobs:
           Copy-Item directshow/install.ps1 $stage/
           Copy-Item directshow/uninstall.ps1 $stage/
           Copy-Item directshow/README.md "$stage/README.txt"
-          Copy-Item docs/legal/current-product/LICENSE-project.txt "$stage/LICENSE-project.txt"
-          Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
+          Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           $licenseStage = Join-Path $stage 'licenses'
           New-Item -ItemType Directory -Force $licenseStage | Out-Null
           Copy-Item docs/legal/current-product/libogg $licenseStage -Recurse
@@ -449,7 +449,7 @@ jobs:
           Copy-Item external/Windows-classic-samples/LICENSE "$stage/LICENSE-DirectShow-BaseClasses-MIT.txt"
           @'
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
-          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md for the original copyright and distribution declaration.
           The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
           LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           Bundled libogg and libvorbis components retain their RC3-era Xiphophorus license texts and contributor attributions.
@@ -601,8 +601,8 @@ jobs:
           done
           cp ffmpeg/README.md "$stage/README.txt"
           cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
-          cp docs/legal/current-product/LICENSE-project.txt "$stage/LICENSE-project.txt"
-          cp docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt"
+          cp docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
+          cp docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           mkdir -p "$stage/licenses"
           cp -R docs/legal/current-product/libogg docs/legal/current-product/libvorbis "$stage/licenses/"
           cp ffmpeg-src/COPYING.LGPLv2.1 "$stage/LICENSE-FFmpeg-LGPLv2.1.txt"
@@ -610,7 +610,7 @@ jobs:
           cp ffmpeg-src/LICENSE.md "$stage/FFmpeg-LICENSE.md"
           cat > "$stage/NOTICE.txt" <<'EOF'
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
-          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt for the original copyright and distribution declaration.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md for the original copyright and distribution declaration.
           The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
           LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
           This software uses FFmpeg 9.1 libraries licensed under the GNU Lesser General Public License (LGPL) v2.1.
