@@ -304,3 +304,19 @@ A synthetic fixture now places the selected audio chunk inside a `LIST 'rec '` r
 - Regression test change: `55186d5137279571069cae04a3801a293e6b955d`.
 - Windows/Ubuntu CI and CodeQL for this follow-up are pending; no pass is claimed yet.
 - This is classic AVI 1.0 `idx1` support only; it does not add OpenDML/AVIX support or establish broad real-world corpus compatibility.
+
+
+## Classic AVI index hardening verification — 2026-12-30
+
+Repair workflow [52714518490](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52714518490), testing source/test commit `55186d5137279571069cae04a3801a293e6b955d`, completed successfully on all four matrix jobs:
+
+| Configuration | Windows 2022 | Ubuntu |
+|---|---:|---:|
+| Core | Passed | Passed |
+| RC3 + upstream Mode 3 providers | Passed | Passed |
+
+This run includes the new synthetic regressions for empty/duplicate `idx1`, a top-level chunk after `idx1`, and an indexed `LIST 'rec '` record using `AVIIF_LIST`, as well as the existing canonical AVI/WAVE and stream-selection tests.
+
+CodeQL workflow [52714518542](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52714518542) completed successfully: Actions, Python, C/C++, and deduplicated issue processing all passed. Documentation workflow [52714765335](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52714765335) passed for the README scope update.
+
+A further Repair workflow [52714765325](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52714765325) was automatically triggered by the README-only follow-up and remained in progress at this status update. The exact source/test commit above has already passed the full four-job matrix; no additional result is claimed for the README-triggered rerun.
