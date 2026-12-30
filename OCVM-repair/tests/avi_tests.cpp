@@ -1,6 +1,8 @@
 #include "avi_repair.hpp"
+#include "repair_io.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -132,6 +134,33 @@ void test_real_canonical_674f_avi() {
  validate_mode2_wave(mode2);
  check(mode2.size() > repaired.audio_pages.size(),
        "canonical AVI recovery builds a structurally valid Mode 2 WAVE");
+}
+void test_real_canonical_avi_file_repair() {
+ const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
+ const Bytes source = read_fixture(root / "test-data" / "avi" / "ovcm-674f.avi");
+ const auto unique = std::to_string(
+     std::chrono::steady_clock::now().time_since_epoch().count());
+ const auto dir = std::filesystem::temp_directory_path() / ("ovcm-avi-repair-" + unique);
+ std::filesystem::create_directories(dir);
+ const auto input = dir / "source.avi";
+ const auto output = dir / "repaired.wav";
+ const auto sidecar = dir / "profile.vorbis";
+ {
+     std::ofstream file(input, std::ios::binary);
+     file.write(reinterpret_cast<const char*>(source.data()),
+                static_cast<std::streamsize>(source.size()));
+     check(static_cast<bool>(file), "write canonical AVI repair input");
+ }
+ repair_mode1_avi_file(input, output, -1, sidecar);
+ const Bytes output_bytes = read_fixture(output);
+ validate_mode2_wave(output_bytes);
+ const Bytes sidecar_bytes = read_fixture(sidecar);
+ const auto recovered = parse_mode1_avi(source);
+ check(sidecar_bytes == recovered.profile_bundle,
+       "real AVI file repair exports exact canonical profile sidecar");
+ check(read_fixture(input) == source,
+       "real AVI file repair leaves source bytes unchanged");
+ std::filesystem::remove_all(dir);
 }
 void test_unsupported_avi_sample_rate_rejected() {
  Bytes avi = avi_fixture();
