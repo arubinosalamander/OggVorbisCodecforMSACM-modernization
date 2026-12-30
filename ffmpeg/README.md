@@ -199,7 +199,7 @@ ffmpeg.exe -i encoded.wav -c:a pcm_s16le decoded.wav
 
 FFmpeg cannot safely infer encode versus decode from `.wav` alone: both ordinary PCM WAV and OVCM-compressed WAV use the same container extension. Select the encoder on the output with `-c:a ovcm`; for decoding, the input codec is detected from its WAVE tag.
 
-The encoder preset regression script is `ffmpeg/tests/encoder-presets.sh`; run it against a freshly built OVCM-enabled FFmpeg 9.1 binary with `FFMPEG=/path/to/ffmpeg FFPROBE=/path/to/ffprobe bash ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav`.
+The encoder preset regression script is `ffmpeg/tests/encoder-presets.sh`; run it against a freshly built OVCM-enabled FFmpeg 9.1 binary with `FFMPEG=/path/to/ffmpeg FFPROBE=/path/to/ffprobe bash ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav`. It generates small PCM inputs and verifies the q=5 rate mapping for all eight supported sample-rate/channel combinations, plus quality indices 0 and 10.
 
 The supported legacy tags are `0x674f`, `0x6750`, `0x6751`,
 `0x676f`, `0x6770`, and `0x6771`. This build targets FFmpeg 9.1 and

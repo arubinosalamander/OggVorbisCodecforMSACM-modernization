@@ -7,10 +7,15 @@ INPUT=${1:?usage: encoder-presets.sh [input.wav]}
 OUT=${2:-ovcm-preset-test}
 mkdir -p "$OUT"
 
+encode_from() {
+  local input=$1 name=$2; shift 2
+  "$FFMPEG" -hide_banner -y -loglevel info -i "$input" -map 0:a:0 \
+    -c:a ovcm "$@" "$OUT/$name.wav" 2>"$OUT/$name.log"
+}
+
 encode() {
   local name=$1; shift
-  "$FFMPEG" -hide_banner -y -loglevel info -i "$INPUT" -map 0:a:0 \
-    -c:a ovcm "$@" "$OUT/$name.wav" 2>"$OUT/$name.log"
+  encode_from "$INPUT" "$name" "$@"
 }
 
 probe() {
@@ -30,6 +35,61 @@ encode explicit-mode -m 1
 explicit_mode_info=$(probe explicit-mode)
 grep -qi 'codec_tag=0x674f' <<<"$explicit_mode_info"
 grep -q 'using preset q=5' "$OUT/explicit-mode.log"
+# Generate small deterministic PCM inputs for every supported legacy profile row.
+python3 - "$OUT" <<'PY'
+import math
+import os
+import struct
+import sys
+import wave
+
+out = sys.argv[1]
+for rate in (48000, 44100, 22050, 11025):
+    for channels in (2, 1):
+        path = os.path.join(out, f"profile-{rate}-{channels}.wav")
+        frames = bytearray()
+        for n in range(rate // 10):
+            sample = int(12000 * math.sin(2.0 * math.pi * 997.0 * n / rate))
+            frames.extend(struct.pack("<" + "h" * channels, *([sample] * channels)))
+        with wave.open(path, "wb") as wav:
+            wav.setnchannels(channels)
+            wav.setsampwidth(2)
+            wav.setframerate(rate)
+            wav.writeframes(frames)
+PY
+
+# q=5 must select the matching legacy row for all four rates and both layouts.
+while read -r rate channels expected_bitrate; do
+  profile_input="$OUT/profile-$rate-$channels.wav"
+  name="profile-$rate-$channels"
+  encode_from "$profile_input" "$name"
+  profile_info=$(probe "$name")
+  grep -q "sample_rate=$rate" <<<"$profile_info"
+  grep -q "channels=$channels" <<<"$profile_info"
+  grep -q "bit_rate=$expected_bitrate" <<<"$profile_info"
+  grep -q 'using preset q=5' "$OUT/$name.log"
+done <<'PROFILES'
+48000 2 160000
+48000 1 96000
+44100 2 160000
+44100 1 96000
+22050 2 112000
+22050 1 64000
+11025 2 64000
+11025 1 34000
+PROFILES
+
+# Exercise the two ends of the legacy quality index range as well.
+encode_from "$OUT/profile-48000-2.wav" quality-min -quality 0
+quality_min_info=$(probe quality-min)
+grep -q 'bit_rate=64000' <<<"$quality_min_info"
+grep -q 'quality preset q=0' "$OUT/quality-min.log"
+
+encode_from "$OUT/profile-22050-1.wav" quality-max -q:a 10
+quality_max_info=$(probe quality-max)
+grep -q 'bit_rate=168000' <<<"$quality_max_info"
+grep -q 'quality preset q=10' "$OUT/quality-max.log"
+
 
 encode explicit-quality -q:a 7
 explicit_quality_info=$(probe explicit-quality)
