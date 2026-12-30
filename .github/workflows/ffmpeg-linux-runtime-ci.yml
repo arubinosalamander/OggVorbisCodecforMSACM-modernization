@@ -117,7 +117,7 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
           FFMPEG: ${{ github.workspace }}/ffmpeg-src/ffmpeg
           FFPROBE: ${{ github.workspace }}/ffmpeg-src/ffprobe
-        run: bash ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav "$RUNNER_TEMP/ovcm-encoder-presets"
+        run: bash -x ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav "$RUNNER_TEMP/ovcm-encoder-presets"
       - name: Use canonical PCM test data
         run: cp test-data/wav/input.wav input.wav
       - name: Self-test PCM fidelity diagnostics
