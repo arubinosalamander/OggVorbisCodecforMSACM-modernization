@@ -140,15 +140,13 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.1
         with:
           path: .cache/ccache
-          key: windows-upstream-ffmpeg-ccache-${{ hashFiles('.github/workflows/product-release.yml', 'upstream/upstream/ffmpeg/patches/n9.1/**', 'upstream/upstream/ffmpeg/bridge/**', 'upstream/libogg/**', 'upstream/libvorbis/**') }}
+          key: windows-upstream-ffmpeg-ccache-${{ hashFiles('.github/workflows/upstream-release.yml', 'upstream/ffmpeg/patches/n9.1/**', 'upstream/ffmpeg/bridge/**', 'upstream/libogg/**', 'upstream/libvorbis/**') }}
           restore-keys: |
             windows-upstream-ffmpeg-ccache-
-            windows-upstream-ffmpeg-ccache-
+            windows-ffmpeg-ccache-
       - name: Build and test OVCM bridge
         run: |
-          cmake -S upstream/upstream/ffmpeg/bridge -B bridge-build -G Ninja \
-            -DOGG_SOURCE_DIR="$(cygpath -m "$PWD/upstream/libogg")" \
-            -DVORBIS_SOURCE_DIR="$(cygpath -m "$PWD/upstream/libvorbis")" \
+          cmake -S upstream/ffmpeg/bridge -B bridge-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++"
           cmake --build bridge-build --parallel 2
@@ -166,7 +164,7 @@ jobs:
           git clone --no-checkout .cache/ffmpeg-n9.1.git ffmpeg-src
           git -C ffmpeg-src checkout --detach 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
-          python upstream/upstream/upstream/ffmpeg/patches/n9.1/apply.py ffmpeg-src
+          python upstream/upstream/ffmpeg/patches/n9.1/apply.py ffmpeg-src
       - name: Verify FFmpeg configure component names against pinned n9.1 source
         run: python .github/scripts/verify_ffmpeg_config_components.py ffmpeg-src
       - name: Verify SDL2 Windows audio backends
@@ -224,8 +222,8 @@ jobs:
           } | grep -oE '/ucrt64/bin/[^[:space:]]+\.dll' | sort -u | while IFS= read -r dll; do
             cp "$dll" "$stage/"
           done
-          cp upstream/upstream/ffmpeg/README.md "$stage/README.txt"
-          cp upstream/upstream/ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
+          cp upstream/ffmpeg/README.md "$stage/README.txt"
+          cp upstream/ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
           cp docs/legal/upstream/LICENSE "$stage/LICENSE-project.txt"
           cp docs/legal/upstream/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           mkdir -p "$stage/licenses"
@@ -254,7 +252,7 @@ jobs:
           Immutable upstream commit: 74e4393595cf2b5857f0da925c4e0dd74ea306e5
           Complete corresponding source: FFmpeg-n9.1-source.tar.gz (the exact patched source tree, excluding only .git metadata)
           OVCM patch: FFmpeg-OVCM-M.patch
-          OVCM patch source: this repository, upstream/upstream/ffmpeg/patches/n9.1/
+          OVCM patch source: this repository, upstream/ffmpeg/patches/n9.1/
           Configure recipe: FFmpeg-CONFIGURE.txt
           Configure log: FFmpeg-CONFIGURE.log
           The source archive is the exact source tree used to build the included DLLs and executables.
@@ -394,7 +392,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.1
         with:
           path: .cache/ccache
-          key: windows-upstream-ffmpeg-ccache-${{ hashFiles('.github/workflows/product-release.yml', 'upstream/upstream/ffmpeg/patches/n9.1/**', 'upstream/upstream/ffmpeg/bridge/**', 'upstream/libogg/**', 'upstream/libvorbis/**') }}
+          key: windows-upstream-ffmpeg-ccache-${{ hashFiles('.github/workflows/upstream-release.yml', 'upstream/ffmpeg/patches/n9.1/**', 'upstream/ffmpeg/bridge/**', 'upstream/libogg/**', 'upstream/libvorbis/**') }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: upstream-ffmpeg-x64
