@@ -107,6 +107,16 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 			goto continue_read;
 		}
 		if(dwFlags & DECODE_FLAGS_EOF) {
+#ifdef OVCM_ACM_EOF_DRAIN
+			// ACM_STREAMCONVERTF_END can arrive while synthesis still contains PCM.
+			DWORD cbWrote = WriteData(padsi,padsh);
+			if(padsh->cbDstLength == padsh->cbDstLengthUsed) {
+				goto carry_write;
+			}
+			if(cbWrote != 0) {
+				continue;
+			}
+#endif
 			dwFlags |= DECODE_FLAGS_EOS;
 		}
 		result = ogg_sync_pageout(&oy,&og);

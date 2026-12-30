@@ -27,6 +27,14 @@ $baseline = Join-Path $projectRoot "Release\vorbis.acm"
 if (-not (Test-Path $baseline)) { throw "Original ACM baseline output not found: $baseline" }
 Copy-Item $baseline (Join-Path $artifacts "baseline\vorbis.acm") -Force
 
+Write-Host "Building isolated EOF-PCM-drain decoder variant..."
+$eofDrainArgs = $common + "/p:OVCM_ACM_EOF_DRAIN=true"
+& msbuild $solution @eofDrainArgs
+if ($LASTEXITCODE -ne 0) { throw "EOF-PCM-drain ACM build failed with exit code $LASTEXITCODE" }
+$eofDrain = Join-Path $projectRoot "ReleaseEofDrain\vorbis.acm"
+if (-not (Test-Path $eofDrain)) { throw "EOF-PCM-drain output not found: $eofDrain" }
+Copy-Item $eofDrain (Join-Path $artifacts "baseline\vorbis-eof-drain.acm") -Force
+
 $probeArgs = @(
     "/m",
     "/p:Configuration=Release",
