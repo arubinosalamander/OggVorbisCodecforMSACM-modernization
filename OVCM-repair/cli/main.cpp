@@ -66,142 +66,136 @@ void ensure_distinct_cli_paths(const std::filesystem::path& input,
 template <typename CharT>
 void run_mode3(int argc, CharT** argv) {
 #if defined(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
-    const std::filesystem::path input_path(argv[2]);
-    const std::filesystem::path profile_output_path(argv[3]);
-    std::optional<std::filesystem::path> mode2_output_path;
-
+    std::optional<std::filesystem::path> audio_output, input_profile, profile_directory;
     std::uint32_t maximum_distance = 10000U;
-    bool maximum_distance_explicit = false;
-    bool allow_neighbor = false;
-    bool overwrite = false;
+    bool maximum_distance_explicit = false, allow_neighbor = false;
     std::string source_family = "rc3";
     std::optional<std::size_t> explicit_candidate;
     for (int i = 4; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
-        if (option == "--allow-neighbor") {
-            allow_neighbor = true;
-            continue;
-        }
-        if (option == "--overwrite") {
-            overwrite = true;
-            continue;
-        }
-        if (i + 1 >= argc)
-            throw ovcm::repair::FormatError(option + " requires a value");
-        const auto value = std::basic_string<CharT>(argv[++i]);
-        if (option == "--max-delta") {
-            maximum_distance = static_cast<std::uint32_t>(parse_decimal(
-                value, "--max-delta", std::numeric_limits<std::uint32_t>::max()));
-            maximum_distance_explicit = true;
-        } else if (option == "--candidate") {
-            explicit_candidate = static_cast<std::size_t>(parse_decimal(
-                value, "--candidate", std::numeric_limits<std::size_t>::max()));
-        } else if (option == "--mode2") {
-            mode2_output_path = std::filesystem::path(value);
-        } else if (option == "--source") {
-            source_family = ascii_string(value);
-            if (source_family != "rc3" && source_family != "upstream")
-                throw ovcm::repair::FormatError("--source must be rc3 or upstream");
-        } else {
-            throw ovcm::repair::FormatError("unknown Mode 3 option: " + option);
-        }
+        if (option == "-o" || option == "--input_profile" || option == "--output_profile" ||
+            option == "--max-delta" || option == "--candidate" || option == "--source") {
+            if (++i >= argc) throw ovcm::repair::FormatError(option + " requires a value");
+            const auto value = std::basic_string<CharT>(argv[i]);
+            if (option == "-o") audio_output = std::filesystem::path(value);
+            else if (option == "--input_profile") input_profile = std::filesystem::path(value);
+            else if (option == "--output_profile") profile_directory = std::filesystem::path(value);
+            else if (option == "--max-delta") {
+                maximum_distance = static_cast<std::uint32_t>(parse_decimal(
+                    value, "--max-delta", std::numeric_limits<std::uint32_t>::max()));
+                maximum_distance_explicit = true;
+            } else if (option == "--candidate") {
+                explicit_candidate = static_cast<std::size_t>(parse_decimal(
+                    value, "--candidate", std::numeric_limits<std::size_t>::max()));
+            } else {
+                source_family = ascii_string(value);
+                if (source_family != "rc3" && source_family != "upstream")
+                    throw ovcm::repair::FormatError("--source must be rc3 or upstream");
+            }
+        } else if (option == "--allow-neighbor") allow_neighbor = true;
+        else throw ovcm::repair::FormatError("unknown Mode 3 option: " + option);
     }
+    if (input_profile && !audio_output)
+        throw ovcm::repair::FormatError("--input_profile requires -o");
+    if (input_profile && profile_directory)
+        throw ovcm::repair::FormatError("--input_profile and --output_profile are mutually exclusive");
     if (allow_neighbor && !explicit_candidate)
-        throw ovcm::repair::FormatError("--allow-neighbor requires an explicit --candidate selection");
-    if (source_family == "upstream" && !explicit_candidate)
-        throw ovcm::repair::FormatError("upstream profiles require explicit --candidate selection");
+        throw ovcm::repair::FormatError("--allow-neighbor requires --candidate");
+    if (source_family == "upstream" && !explicit_candidate && !input_profile)
+        throw ovcm::repair::FormatError("upstream profiles require explicit --candidate");
 
-    ensure_distinct_cli_paths(input_path, profile_output_path, overwrite);
-    if (mode2_output_path.has_value()) {
-        ensure_distinct_cli_paths(input_path, *mode2_output_path, overwrite);
-        ensure_distinct_cli_paths(profile_output_path, *mode2_output_path, overwrite);
-    }
+    const std::filesystem::path input_path(argv[3]);
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
-    const std::uint32_t requested_average =
-        input.embedded_profile_average_bytes_per_second.value_or(
-            input.average_bytes_per_second);
-    if (requested_average == 0U && !maximum_distance_explicit)
-        maximum_distance = std::numeric_limits<std::uint32_t>::max();
+    const auto check_destination = [&](const std::filesystem::path& output) {
+        std::error_code ec;
+        const auto in = std::filesystem::weakly_canonical(input_path, ec);
+        if (ec) throw ovcm::repair::FormatError("cannot canonicalize input path");
+        const auto out = std::filesystem::weakly_canonical(output, ec);
+        if (ec) throw ovcm::repair::FormatError("cannot canonicalize output path");
+        if (in == out) throw ovcm::repair::FormatError("input and output paths must differ");
+        if (std::filesystem::exists(output, ec))
+            throw ovcm::repair::FormatError("output already exists; overwrite is never permitted");
+        if (ec) throw ovcm::repair::FormatError("cannot inspect output path");
+    };
 
-    ovcm::repair::Mode3ProfileCatalog catalog;
-    if (source_family == "rc3") {
+    ovcm::repair::Mode3ProfileCandidate selected_candidate;
+    const bool export_profile = !input_profile.has_value();
+    if (input_profile) {
+        const auto bytes = ovcm::repair::read_wave_file(*input_profile);
+        const auto parsed = ovcm::repair::parse_vorbis_headers(bytes, false);
+        if (parsed.bundle != bytes || parsed.has_audio_page || parsed.has_terminal_granule ||
+            parsed.sample_rate != input.sample_rate || parsed.channels != input.channels)
+            throw ovcm::repair::FormatError("--input_profile is malformed or incompatible with input WAVE");
+        selected_candidate.sample_rate = parsed.sample_rate;
+        selected_candidate.channels = parsed.channels;
+        selected_candidate.bundle = parsed.bundle;
+        const auto decoded = ovcm::repair::decode_mode3_candidate(input, selected_candidate);
+        if (!decoded.success || !decoded.matches_terminal_granule)
+            throw ovcm::repair::FormatError("--input_profile failed decode/granule validation: " + decoded.error);
+    } else {
+        std::uint32_t requested_average =
+            input.embedded_profile_average_bytes_per_second.value_or(input.average_bytes_per_second);
+        if (requested_average == 0U && !maximum_distance_explicit)
+            maximum_distance = std::numeric_limits<std::uint32_t>::max();
+        ovcm::repair::Mode3ProfileCatalog catalog;
+        if (source_family == "rc3") {
 #if defined(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
-        ovcm::repair::load_product_rc3_mode3_profiles(catalog);
+            ovcm::repair::load_product_rc3_mode3_profiles(catalog);
 #else
-        throw ovcm::repair::FormatError(
-            "RC3 is the default Mode 3 source but its table is not built; "
-            "enable OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE or explicitly select --source upstream");
+            throw ovcm::repair::FormatError("RC3 table is not built; enable OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE");
 #endif
-    } else {
-        ovcm::repair::load_upstream_mode3_profiles(catalog);
-    }
-    auto candidates = catalog.find(input.sample_rate, input.channels,
-                                   requested_average, maximum_distance);
-    if (candidates.empty())
-        throw ovcm::repair::FormatError(
-            "no Mode 3 profile candidates match the selected table and metadata");
-
-    const bool has_exact_candidate = std::any_of(candidates.begin(), candidates.end(),
-        [](const ovcm::repair::Mode3ProfileCandidate& candidate) {
-            return candidate.average_distance == 0U;
-        });
-    if (!has_exact_candidate && !allow_neighbor)
-        throw ovcm::repair::FormatError(
-            "only neighboring-rate profiles are available; automatic selection is disabled. "
-            "Use --allow-neighbor with an explicit --candidate only if independently justified");
-
-    const auto assessment = ovcm::repair::assess_mode3_candidates(input, candidates);
-    for (std::size_t i = 0; i < candidates.size(); ++i) {
-        const auto& candidate = candidates[i];
-        const auto& result = assessment.candidates[i];
-        std::cout << "candidate[" << i << "] avg="
-                  << candidate.nearest_average_bytes_per_second
-                  << " delta=" << candidate.average_distance
-                  << " decode=" << (result.decode.success ? "ok" : "failed")
-                  << " samples=" << result.decode.decoded_sample_count
-                  << " granule=" << (result.decode.matches_terminal_granule ? "match" : "mismatch")
-                  << " fact=" << (input.fact_sample_count.has_value() ? (result.decode.matches_fact_sample_count ? "match" : "mismatch") : "absent")
-                  << " structurally-consistent=" << (result.structurally_consistent ? "yes" : "no")
-                  << " source=" << source_family << '\n';
-        if (!result.decode.error.empty())
-            std::cout << "  decode-error=\"" << result.decode.error << "\"\n";
+        } else ovcm::repair::load_upstream_mode3_profiles(catalog);
+        auto candidates = catalog.find(input.sample_rate, input.channels, requested_average, maximum_distance);
+        if (candidates.empty()) throw ovcm::repair::FormatError("no matching Mode 3 profile candidates");
+        const bool exact = std::any_of(candidates.begin(), candidates.end(),
+            [](const auto& x) { return x.average_distance == 0U; });
+        if (!exact && !allow_neighbor)
+            throw ovcm::repair::FormatError("neighbor-rate candidates require --allow-neighbor and --candidate");
+        const auto assessment = ovcm::repair::assess_mode3_candidates(input, candidates);
+        std::size_t selected = 0;
+        if (explicit_candidate) {
+            selected = *explicit_candidate;
+            if (selected >= candidates.size() || !assessment.candidates[selected].structurally_consistent)
+                throw ovcm::repair::FormatError("selected candidate is invalid or structurally inconsistent");
+            if (candidates[selected].average_distance != 0U && !allow_neighbor)
+                throw ovcm::repair::FormatError("neighbor-rate candidate requires --allow-neighbor");
+        } else {
+            if (source_family != "rc3" || !exact ||
+                assessment.structurally_consistent_indices.size() != 1U)
+                throw ovcm::repair::FormatError("automatic selection requires one exact-rate consistent RC3 candidate");
+            selected = assessment.structurally_consistent_indices.front();
+        }
+        selected_candidate = candidates[selected];
     }
 
-    std::size_t selected = 0;
-    if (explicit_candidate.has_value()) {
-        selected = *explicit_candidate;
-        if (selected >= candidates.size())
-            throw ovcm::repair::FormatError("--candidate index is outside the candidate list");
-        if (!assessment.candidates[selected].structurally_consistent)
-            throw ovcm::repair::FormatError(
-                "explicitly selected candidate failed structural consistency checks");
-        if (candidates[selected].average_distance != 0U && !allow_neighbor)
-            throw ovcm::repair::FormatError("neighboring-rate candidate requires --allow-neighbor");
-        std::cout << "Using explicitly selected " << source_family << " candidate["
-                  << selected << "]; exact profile identity is not proven.\n";
-    } else {
-        if (source_family != "rc3" ||
-            assessment.structurally_consistent_indices.size() != 1U ||
-            !has_exact_candidate)
-            throw ovcm::repair::FormatError(
-                "automatic selection is restricted to one exact-rate, structurally consistent RC3 candidate; "
-                "select a candidate explicitly");
-        selected = assessment.structurally_consistent_indices.front();
-        std::cout << "Using the sole exact-rate RC3 candidate; exact profile identity is not proven.\n";
+    std::optional<std::filesystem::path> profile_output;
+    if (export_profile) {
+        const auto directory = profile_directory.value_or(input_path.parent_path());
+        if (!std::filesystem::is_directory(directory))
+            throw ovcm::repair::FormatError("profile output directory does not exist");
+        profile_output = directory / "output_profile.vorbis";
+        check_destination(*profile_output);
     }
+    if (audio_output) check_destination(*audio_output);
+    if (profile_output && audio_output &&
+        std::filesystem::weakly_canonical(*profile_output) ==
+        std::filesystem::weakly_canonical(*audio_output))
+        throw ovcm::repair::FormatError("profile and audio output paths must differ");
 
-    ovcm::repair::write_profile_sidecar_file(profile_output_path, candidates[selected].bundle, overwrite);
-    std::cout << "Wrote canonical three-header profile bundle.\n";
-    if (mode2_output_path.has_value()) {
-        const auto mode2_bytes = ovcm::repair::build_mode2_wave_from_mode3(input, candidates[selected]);
-        ovcm::repair::write_mode2_wave_file(*mode2_output_path, mode2_bytes, overwrite);
-        std::cout << "Wrote packet-preserving Mode 2 WAVE output.\n";
+    std::optional<ovcm::repair::Bytes> mode2;
+    if (audio_output) {
+        mode2 = ovcm::repair::build_mode2_wave_from_mode3(input, selected_candidate);
+        ovcm::repair::validate_mode2_wave(*mode2);
     }
+    if (profile_output)
+        ovcm::repair::write_profile_sidecar_file(*profile_output, selected_candidate.bundle, false);
+    if (audio_output)
+        ovcm::repair::write_mode2_wave_file(*audio_output, *mode2, false);
+    if (profile_output) std::cout << "Wrote profile bundle: " << profile_output->string() << '\n';
+    if (audio_output) std::cout << "Wrote Mode 2 WAVE: " << audio_output->string() << '\n';
 #else
-    (void)argc;
-    (void)argv;
-    throw ovcm::repair::FormatError(
-        "Mode 3 candidate decoding is not configured; enable OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE");
+    (void)argc; (void)argv;
+    throw ovcm::repair::FormatError("Mode 3 candidate decoding is not configured");
 #endif
 }
 }
