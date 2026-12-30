@@ -71,7 +71,7 @@ void run_mode3(int argc, CharT** argv) {
     bool maximum_distance_explicit = false, allow_neighbor = false;
     std::string source_family = "rc3";
     std::optional<std::size_t> explicit_candidate;
-    for (int i = 4; i < argc; ++i) {
+    for (int i = 5; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
         if (option == "-o" || option == "--input_profile" || option == "--output_profile" ||
             option == "--max-delta" || option == "--candidate" || option == "--source") {
@@ -104,7 +104,7 @@ void run_mode3(int argc, CharT** argv) {
     if (source_family == "upstream" && !explicit_candidate && !input_profile)
         throw ovcm::repair::FormatError("upstream profiles require explicit --candidate");
 
-    const std::filesystem::path input_path(argv[3]);
+    const std::filesystem::path input_path(argv[4]);
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
     const auto check_destination = [&](const std::filesystem::path& output) {
         std::error_code ec;
@@ -216,10 +216,14 @@ int wmain(int argc, wchar_t** argv) {
     }
     try {
         const std::wstring command(argv[1]);
-        if (command == L"mode1") {
+        if (command == L"-m") {
+            if (argc < 5 || std::wstring(argv[2]) != L"mode3" || std::wstring(argv[3]) != L"-i")
+                throw ovcm::repair::FormatError("expected -m mode3 -i INPUT [ -o OUTPUT ] [OPTIONS]");
+            run_mode3(argc, argv);
+        } else if (command == L"mode1") {
             std::optional<std::filesystem::path> profile_output;
             bool overwrite = false;
-            for (int i = 4; i < argc; ++i) {
+            for (int i = 5; i < argc; ++i) {
                 const std::wstring option(argv[i]);
                 if (option == L"--overwrite") overwrite = true;
                 else if (option == L"--profile-out" && i + 1 < argc)
@@ -232,7 +236,7 @@ int wmain(int argc, wchar_t** argv) {
             int stream = -1;
             bool overwrite = false;
             std::optional<std::filesystem::path> profile_output;
-            for (int i = 4; i < argc; ++i) {
+            for (int i = 5; i < argc; ++i) {
                 const std::wstring option(argv[i]);
                 if (option == L"--overwrite") overwrite = true;
                 else if (i + 1 < argc && option == L"--stream")
@@ -271,10 +275,14 @@ int main(int argc, char** argv) {
     }
     try {
         const std::string command(argv[1]);
-        if (command == "mode1") {
+        if (command == "-m") {
+            if (argc < 5 || std::string(argv[2]) != "mode3" || std::string(argv[3]) != "-i")
+                throw ovcm::repair::FormatError("expected -m mode3 -i INPUT [ -o OUTPUT ] [OPTIONS]");
+            run_mode3(argc, argv);
+        } else if (command == "mode1") {
             std::optional<std::filesystem::path> profile_output;
             bool overwrite = false;
-            for (int i = 4; i < argc; ++i) {
+            for (int i = 5; i < argc; ++i) {
                 const std::string option(argv[i]);
                 if (option == "--overwrite") overwrite = true;
                 else if (option == "--profile-out" && i + 1 < argc)
@@ -287,7 +295,7 @@ int main(int argc, char** argv) {
             int stream = -1;
             bool overwrite = false;
             std::optional<std::filesystem::path> profile_output;
-            for (int i = 4; i < argc; ++i) {
+            for (int i = 5; i < argc; ++i) {
                 const std::string option(argv[i]);
                 if (option == "--overwrite") overwrite = true;
                 else if (i + 1 < argc && option == "--stream")
