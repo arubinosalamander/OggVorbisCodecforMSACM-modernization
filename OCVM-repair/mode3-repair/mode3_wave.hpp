@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace ovcm::repair {
 
@@ -15,6 +16,7 @@ struct Mode3WaveInput {
     std::optional<std::uint32_t> embedded_profile_average_bytes_per_second;
     Bytes version_prefix;
     Bytes ogg_data;
+    std::vector<Bytes> ancillary_chunks;
     std::uint32_t audio_serial = 0;
     std::uint64_t terminal_granule = 0;
     std::optional<std::uint32_t> fact_sample_count;
@@ -24,5 +26,7 @@ struct Mode3WaveInput {
 // Parses legacy Mode 3/3+ WAVE metadata and validates the multiplexed Ogg
 // page stream without assuming that the setup headers are stored in-band.
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes);
+Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
+                                  const Mode3ProfileCandidate& candidate);
 
 } // namespace ovcm::repair
