@@ -8,6 +8,8 @@
 
 namespace ovcm::repair {
 
+Bytes read_wave_file(const std::filesystem::path& input);
+
 void write_mode1_wave_file(const std::filesystem::path& output,
                            const Bytes& mode1_wave);
 void write_mode2_wave_file(const std::filesystem::path& output,
