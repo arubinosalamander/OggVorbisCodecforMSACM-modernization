@@ -59,7 +59,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& sidecar,
                    const std::optional<std::size_t>& candidate,
                    const std::filesystem::path& mode2,
-                   bool upstream_without_candidate = false) {
+                   bool upstream_without_candidate = false,
+                   bool accept_table_prior = false) {
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
@@ -73,6 +74,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 4, L"--source");
         arguments.insert(arguments.begin() + 5, L"upstream");
     }
+    if (accept_table_prior)
+        arguments.insert(arguments.begin() + 4, L"--accept-table-prior");
     std::wstring command_line;
     for (const auto& argument : arguments) {
         if (!command_line.empty()) command_line.push_back(L' ');
@@ -111,6 +114,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 4, "--source");
         arguments.insert(arguments.begin() + 5, "upstream");
     }
+    if (accept_table_prior)
+        arguments.insert(arguments.begin() + 4, "--accept-table-prior");
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
     for (auto& argument : arguments) argv.push_back(argument.data());
@@ -171,9 +176,20 @@ void verify_fixture(const std::filesystem::path& path,
     std::filesystem::create_directories(temp_dir);
     const auto sidecar_path = temp_dir / "recovered.vorbis";
     const auto mode2_path = temp_dir / "converted.wav";
-    if (!run_mode3_cli(path, sidecar_path,
-        assessment.structurally_consistent_indices.size() > 1U ? std::optional<std::size_t>(selected) : std::nullopt,
-        mode2_path))
+    const auto cli_candidate = assessment.structurally_consistent_indices.size() > 1U
+        ? std::optional<std::size_t>(selected) : std::nullopt;
+    if (!cli_candidate.has_value()) {
+        const auto unconfirmed_sidecar = temp_dir / "unconfirmed.vorbis";
+        const auto unconfirmed_mode2 = temp_dir / "unconfirmed.wav";
+        if (run_mode3_cli(path, unconfirmed_sidecar, std::nullopt, unconfirmed_mode2))
+            throw std::runtime_error(path.filename().string() +
+                ": RC3 table-prior export succeeded without explicit confirmation");
+        if (std::filesystem::exists(unconfirmed_sidecar) || std::filesystem::exists(unconfirmed_mode2))
+            throw std::runtime_error(path.filename().string() +
+                ": unconfirmed Mode 3 selection left output files");
+    }
+    if (!run_mode3_cli(path, sidecar_path, cli_candidate, mode2_path,
+                       false, !cli_candidate.has_value()))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
     if (run_mode3_cli(path, temp_dir / "upstream-auto.vorbis", std::nullopt,
                       temp_dir / "upstream-auto.wav", true))
