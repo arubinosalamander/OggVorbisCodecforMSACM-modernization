@@ -192,7 +192,7 @@ jobs:
             --decoded-wavs experiments-bridge-build/fixture-matrix/fixture-decoded-*.wav
           python3 test-data/tools/compare_independent_ogg_reference.py \
             --ffmpeg ffmpeg-src/ffmpeg \
-            --reference-wavs experiments-bridge-build/fixture-matrix/encoded-*.wav \
+            --reference-wavs experiments-bridge-build/fixture-matrix/encoded-674f.wav experiments-bridge-build/fixture-matrix/encoded-6750.wav experiments-bridge-build/fixture-matrix/encoded-6751.wav experiments-bridge-build/fixture-matrix/encoded-676f.wav experiments-bridge-build/fixture-matrix/encoded-6770.wav experiments-bridge-build/fixture-matrix/encoded-6771.wav \
             --decoded-wavs experiments-bridge-build/fixture-matrix/encoded-decoded-*.wav
       - name: Validate every shared AVI fixture (decode and PCM fidelity; continue after failures)
         env:
