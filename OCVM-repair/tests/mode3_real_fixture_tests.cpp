@@ -3,12 +3,15 @@
 #include "mode3_wave.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 using namespace ovcm::repair;
@@ -74,13 +77,40 @@ void verify_fixture(const std::filesystem::path& path,
     if (!audio_preserved)
         throw std::runtime_error(path.filename().string() + ": Mode 2 conversion changed compressed audio bytes");
 
+    const auto unique = std::to_string(
+        std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto temp_dir = std::filesystem::temp_directory_path() /
+        ("ovcm-mode3-cli-" + unique);
+    std::filesystem::create_directories(temp_dir);
+    const auto sidecar_path = temp_dir / "recovered.vorbis";
+    const auto mode2_path = temp_dir / "converted.wav";
+    const auto quote = [](const std::string& value) {
+        return std::string(1, '"') + value + '"';
+    };
+    const std::string command = quote(OVCM_REPAIR_CLI_PATH) + " mode3 " +
+        quote(path.string()) + " " + quote(sidecar_path.string()) +
+        " --candidate " + std::to_string(selected) + " --mode2-output " +
+        quote(mode2_path.string());
+    if (std::system(command.c_str()) != 0)
+        throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
+    const Bytes sidecar = read_fixture(sidecar_path);
+    if (sidecar != candidate.bundle)
+        throw std::runtime_error(path.filename().string() + ": CLI sidecar differs from selected profile");
+    const Bytes cli_mode2 = read_fixture(mode2_path);
+    validate_mode2_wave(cli_mode2);
+    if (cli_mode2 != mode2)
+        throw std::runtime_error(path.filename().string() + ": CLI Mode 2 output differs from validated in-memory output");
+    if (read_fixture(path) != source)
+        throw std::runtime_error(path.filename().string() + ": CLI modified the Mode 3 source");
+    std::filesystem::remove_all(temp_dir);
+
     std::cout << path.filename().string() << ": "
               << input.sample_rate << " Hz, " << input.channels << " ch, "
               << candidates.size() << " candidate(s), best set "
               << assessment.best_candidate_indices.size() << ", selected average "
               << candidate.nearest_average_bytes_per_second << ", "
               << assessment.candidates[selected].decode.decoded_sample_count
-              << " decoded sample frames.\n";
+              << " decoded sample frames; CLI sidecar and Mode 2 output passed.\\n";
 }
 }
 
