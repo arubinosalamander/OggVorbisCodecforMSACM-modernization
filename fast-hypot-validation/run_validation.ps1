@@ -2,8 +2,10 @@ param()
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$tempRoot = Join-Path $env:RUNNER_TEMP "fast-hypot-validation"
-$baselineRoot = Join-Path $env:RUNNER_TEMP "fast-hypot-v012-worktree"
+$tempBase = $env:RUNNER_TEMP
+if ([string]::IsNullOrWhiteSpace($tempBase)) { $tempBase = [IO.Path]::GetTempPath() }
+$tempRoot = Join-Path $tempBase "fast-hypot-validation"
+$baselineRoot = Join-Path $tempBase "fast-hypot-v012-worktree"
 $outputRoot = Join-Path $tempRoot "outputs"
 
 if (Test-Path $tempRoot) { Remove-Item -Recurse -Force $tempRoot }
@@ -14,7 +16,7 @@ try {
   if ($LASTEXITCODE -ne 0 -or $baselineSha -ne "f84ae3c920b79d928769d02c43efba63f64ddb03") {
     throw "v0.1.2 tag does not resolve to the expected baseline commit: $baselineSha"
   }
-  & git -C $repoRoot worktree add --detach $baselineRoot $baselineSha
+  & git -C $repoRoot worktree add --detach $baselineRoot $baselineSha | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "Could not create v0.1.2 baseline worktree" }
 
   $productPsy = Join-Path $repoRoot "src/libvorbis/lib/psy.c"
@@ -54,19 +56,22 @@ try {
   function Build-Variant([string]$Name, [string]$OggSource, [string]$VorbisSource) {
     $buildDir = Join-Path $tempRoot "build-$Name"
     Write-Host "=== Configure $Name ==="
-    & cmake -S (Join-Path $repoRoot "mf-transform") -B $buildDir -A x64 "-DOGG_SOURCE_DIR=$OggSource" "-DVORBIS_SOURCE_DIR=$VorbisSource"
+    & cmake -S (Join-Path $repoRoot "mf-transform") -B $buildDir -A x64 "-DOGG_SOURCE_DIR=$OggSource" "-DVORBIS_SOURCE_DIR=$VorbisSource" | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $Name" }
     Write-Host "=== Build $Name with MSVC Release ==="
-    & cmake --build $buildDir --config Release --target vorbis_cli --parallel 2
+    & cmake --build $buildDir --config Release --target vorbis_cli --parallel 2 | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "MSVC Release build failed for $Name" }
-    $exe = Join-Path $buildDir "Release/vorbis.exe"
-    if (-not (Test-Path $exe)) { throw "Expected CLI executable missing: $exe" }
-    return $exe
   }
 
-  $exeA = Build-Variant "A-v012" (Join-Path $baselineRoot "src/libogg") (Join-Path $baselineRoot "src/libvorbis")
-  $exeB = Build-Variant "B-development" (Join-Path $repoRoot "src/libogg") (Join-Path $repoRoot "src/libvorbis")
-  $exeC = Build-Variant "C-candidate" (Join-Path $candidateRoot "libogg") (Join-Path $candidateRoot "libvorbis")
+  Build-Variant "A-v012" (Join-Path $baselineRoot "src/libogg") (Join-Path $baselineRoot "src/libvorbis")
+  Build-Variant "B-development" (Join-Path $repoRoot "src/libogg") (Join-Path $repoRoot "src/libvorbis")
+  Build-Variant "C-candidate" (Join-Path $candidateRoot "libogg") (Join-Path $candidateRoot "libvorbis")
+  $exeA = Join-Path $tempRoot "build-A-v012/Release/vorbis.exe"
+  $exeB = Join-Path $tempRoot "build-B-development/Release/vorbis.exe"
+  $exeC = Join-Path $tempRoot "build-C-candidate/Release/vorbis.exe"
+  foreach ($exe in @($exeA, $exeB, $exeC)) {
+    if (-not (Test-Path $exe)) { throw "Expected CLI executable missing: $exe" }
+  }
 
   $variants = @(
     @{ Name = "A"; Exe = $exeA },
@@ -92,9 +97,9 @@ try {
   }
 
   $probeBuild = Join-Path $tempRoot "probe-build"
-  & cmake -S (Join-Path $PSScriptRoot "probe") -B $probeBuild -A x64
+  & cmake -S (Join-Path $PSScriptRoot "probe") -B $probeBuild -A x64 | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "MSVC probe configure failed" }
-  & cmake --build $probeBuild --config Release --parallel 2
+  & cmake --build $probeBuild --config Release --parallel 2 | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "MSVC probe build failed" }
   $probeExe = Join-Path $probeBuild "Release/couple_hypot_probe.exe"
   & $probeExe 2>&1 | Tee-Object -FilePath (Join-Path $tempRoot "couple-hypot-probe.txt")
@@ -130,7 +135,7 @@ try {
 }
 finally {
   if (Test-Path $baselineRoot) {
-    & git -C $repoRoot worktree remove --force $baselineRoot
-    & git -C $repoRoot worktree prune
+    & git -C $repoRoot worktree remove --force $baselineRoot | Out-Host
+    & git -C $repoRoot worktree prune | Out-Host
   }
 }
