@@ -110,7 +110,7 @@ void verify_fixture(const std::filesystem::path& path,
               << assessment.best_candidate_indices.size() << ", selected average "
               << candidate.nearest_average_bytes_per_second << ", "
               << assessment.candidates[selected].decode.decoded_sample_count
-              << " decoded sample frames; CLI sidecar and Mode 2 output passed.\\n";
+              << " decoded sample frames; CLI sidecar and Mode 2 output passed.\n";
 }
 }
 
