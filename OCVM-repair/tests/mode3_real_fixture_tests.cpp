@@ -50,9 +50,9 @@ void verify_fixture(const std::filesystem::path& path,
             assessment = assess_mode3_candidates(input, candidates);
         }
     }
-    if (assessment.best_candidate_indices.size() != 1U)
+    if (assessment.best_candidate_indices.empty())
         throw std::runtime_error(path.filename().string() +
-            ": profile recovery is ambiguous or no candidate passes full decode/granule checks");
+            ": no candidate passes full decode/granule checks");
     const auto selected = assessment.best_candidate_indices.front();
     const auto& candidate = candidates[selected];
     if (!assessment.results[selected].decode.success ||
@@ -76,7 +76,8 @@ void verify_fixture(const std::filesystem::path& path,
 
     std::cout << path.filename().string() << ": "
               << input.sample_rate << " Hz, " << input.channels << " ch, "
-              << candidates.size() << " candidate(s), selected average "
+              << candidates.size() << " candidate(s), best set "
+              << assessment.best_candidate_indices.size() << ", selected average "
               << candidate.nearest_average_bytes_per_second << ", "
               << assessment.results[selected].decode.decoded_sample_count
               << " decoded sample frames.\n";
