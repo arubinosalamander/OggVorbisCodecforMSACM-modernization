@@ -205,9 +205,11 @@ void test_atomic_file_repair() {
     repair_mode1_wave_file(input, output, profile_path);
     std::ifstream input_file(input, std::ios::binary);
     const Bytes unchanged(std::istreambuf_iterator<char>(input_file), {});
+    input_file.close();
     check(unchanged == source, "source file remains unchanged");
     std::ifstream output_file(output, std::ios::binary);
     const Bytes repaired(std::istreambuf_iterator<char>(output_file), {});
+    output_file.close();
     validate_mode2_wave(repaired);
     const auto parsed_source = parse_mode1_wave(source);
     std::ifstream profile_file(profile_path, std::ios::binary);
