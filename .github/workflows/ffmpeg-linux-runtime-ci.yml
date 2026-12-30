@@ -100,8 +100,8 @@ jobs:
             --enable-protocol=file --enable-protocol=pipe \
             --extra-ldflags="-L$GITHUB_WORKSPACE/bridge-build" \
             --extra-libs="-lovcm_ffmpeg_bridge"
-      - name: Build FFmpeg CLI
-        run: make -C ffmpeg-src --jobs=2 ffmpeg
+      - name: Build FFmpeg CLI and ffprobe
+        run: make -C ffmpeg-src --jobs=2 ffmpeg ffprobe
       - name: Build persistent-context seek harness
         run: |
           cc -Iffmpeg-src -Iffmpeg-src/compat -Wl,-rpath-link,bridge-build \
@@ -112,6 +112,12 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
         run: ffmpeg-src/ffmpeg -codecs | grep -i ovcm
+      - name: Validate OVCM encoder presets and option precedence
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
+          FFMPEG: ${{ github.workspace }}/ffmpeg-src/ffmpeg
+          FFPROBE: ${{ github.workspace }}/ffmpeg-src/ffprobe
+        run: bash ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav "$RUNNER_TEMP/ovcm-encoder-presets"
       - name: Use canonical PCM test data
         run: cp test-data/wav/input.wav input.wav
       - name: Self-test PCM fidelity diagnostics
