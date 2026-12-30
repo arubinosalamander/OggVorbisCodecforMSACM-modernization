@@ -146,6 +146,7 @@ static std::vector<uint8_t> get_destination_format(HACMDRIVER driver, DWORD tag)
     details.dwFormatIndex = 32; // 44.1 kHz stereo, quality 1.0 in the 88-entry table.
     details.dwFormatTag = tag;
     details.pwfx = wfx;
+    details.cbwfx = static_cast<DWORD>(storage.size());
 
     const MMRESULT result = acmFormatDetails(driver, &details, ACM_FORMATDETAILSF_INDEX);
     if (result != MMSYSERR_NOERROR)
