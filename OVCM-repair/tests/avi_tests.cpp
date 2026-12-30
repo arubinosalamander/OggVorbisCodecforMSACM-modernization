@@ -42,7 +42,7 @@ Bytes page(const std::vector<Bytes>&packets,std::uint8_t flags,std::uint32_t seq
  const auto crc=ogg_crc(b.data(),b.size());for(unsigned i=0;i<4;++i)b[22+i]=static_cast<std::uint8_t>(crc>>(8U*i));
  return b;
 }
-Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false,bool idx1_from_first_chunk=false,bool corrupt_second_index=false,bool duplicate_idx1=false,bool empty_idx1=false,bool trailing_chunk=false,bool indexed_rec_list=false,bool rec_flag_missing=false,bool rec_type_mismatch=false,bool rec_size_mismatch=false,bool audio_marked_list=false){
+Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false,bool idx1_from_first_chunk=false,bool corrupt_second_index=false,bool duplicate_idx1=false,bool empty_idx1=false,bool trailing_chunk=false,bool indexed_rec_list=false,bool rec_flag_missing=false,bool rec_type_mismatch=false,bool rec_size_mismatch=false,bool audio_marked_list=false,bool trailing_unknown=false){
  Bytes p0=page({packet(1)},0x02,0);
  if(bad_header_crc)p0[22]^=0x01;
  const Bytes p1=mixed_header_audio
@@ -312,10 +312,17 @@ void test_duplicate_idx1_rejected(){
  bool rejected=false;try{(void)parse_mode1_avi(avi);}catch(const FormatError&){rejected=true;}
  check(rejected,"duplicate classic idx1 chunks are rejected");
 }
-void test_chunk_after_idx1_rejected(){
+void test_ancillary_chunks_after_idx1_accepted(){
  const auto avi=avi_fixture(false,false,false,false,false,false,false,false,false,false,false,false,true);
+ const auto recovered=parse_mode1_avi(avi);
+ const Bytes expected_audio=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
+ check(recovered.audio_pages==expected_audio,
+       "trailing JUNK and LIST INFO metadata do not invalidate classic idx1 recovery");
+}
+void test_unknown_chunk_after_idx1_rejected(){
+ const auto avi=avi_fixture(false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true);
  bool rejected=false;try{(void)parse_mode1_avi(avi);}catch(const FormatError&){rejected=true;}
- check(rejected,"top-level chunk after classic idx1 is rejected");
+ check(rejected,"unknown structural chunk after classic idx1 is rejected");
 }
 void test_bad_unselected_stream_index_rejected(){
  // The selected stream is valid, but the other stream's idx1 entry is corrupt.
@@ -419,7 +426,8 @@ int main(){
   run_test("bad index",test_bad_index);
   run_test("empty idx1",test_empty_idx1_rejected);
   run_test("duplicate idx1",test_duplicate_idx1_rejected);
-  run_test("chunk after idx1",test_chunk_after_idx1_rejected);
+  run_test("ancillary chunks after idx1",test_ancillary_chunks_after_idx1_accepted);
+  run_test("unknown chunk after idx1",test_unknown_chunk_after_idx1_rejected);
   run_test("bad unselected stream index",test_bad_unselected_stream_index_rejected);
   run_test("alternate classic idx1 offset base",test_alternate_classic_idx1_offset_base);
   run_test("invalid stream index",test_invalid_stream_index);
