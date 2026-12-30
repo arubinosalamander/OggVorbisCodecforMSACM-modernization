@@ -119,13 +119,23 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 		if(result<0) {
 			continue;
 		}
+		result = ogg_sync_pageout(&oy,&og);
+		if(result==1) {
+			ogg_stream_pagein(&os,&og);
+			continue;
+		}
+		if(result<0) {
+			if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
+				TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\\n", (long)(vd.sequence));
+			}
+			continue;
+		}
 		if(dwFlags & DECODE_FLAGS_EOF) {
 			dwFlags |= DECODE_FLAGS_EOS;
 			break;
 		}
-		result = ogg_sync_pageout(&oy,&og);
-		if(result!=1) {
-		continue_read:
+	continue_read:
+		{
 			DWORD cbRead = ReadData(padsi,padsh);
 			if(cbRead==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
 				if(padsh->fdwConvert & ACM_STREAMCONVERTF_END) {
@@ -134,14 +144,7 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 					goto carry_read;
 				}
 			}
-			if(result<0) {
-				if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
-					TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\n", (long)(vd.sequence));
-				}
-			}
-			continue;
 		}
-		ogg_stream_pagein(&os,&og);
 		continue;
 	continue_write:
 		while(1) {
