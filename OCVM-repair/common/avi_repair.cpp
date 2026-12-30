@@ -62,8 +62,7 @@ Mode1Wave read_stream_format(const Bytes& bytes, const RiffChunk& strf) {
     f.block_align = u16(bytes,p+12); f.bits_per_sample = u16(bytes,p+14);
     if ((f.tag != 0x674fU && f.tag != 0x676fU) || f.channels == 0 ||
         f.channels > 2 ||
-        (f.sample_rate != 11025U && f.sample_rate != 22050U &&
-         f.sample_rate != 44100U && f.sample_rate != 48000U) ||
+        !is_supported_mode1_sample_rate(f.sample_rate) ||
         f.average_bytes_per_second == 0 || f.block_align != 1 ||
         f.bits_per_sample != 16 || u16(bytes,p+16) != 8U)
         throw FormatError("AVI strf is not a supported Mode 1 WAVEFORMATEX");
