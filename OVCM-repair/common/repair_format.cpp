@@ -132,9 +132,6 @@ OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
     bool target_page_seen = false;
     bool packet_open = false;
     bool eos = false;
-    bool padding_started = false;
-    bool padding_sequence_exhausted = false;
-    std::uint32_t expected_padding_sequence = 0;
     std::uint32_t target_serial = 0;
     std::uint32_t expected_sequence = 0;
     OggAudioStreamInfo result;
@@ -165,25 +162,7 @@ OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
         if (ogg_crc(crc_page.data(), crc_page.size()) != stored_crc)
             throw FormatError("Ogg audio page CRC mismatch");
 
-        if (serial == padding_serial) {
-            if (segment_count != 1U || data[position + 27U] != 0U ||
-                read_u64(data, position + 6U) != 0U)
-                throw FormatError("unsupported auxiliary Ogg padding stream page");
-            if (!padding_started) {
-                if (flags != 0x02U || sequence != 0U)
-                    throw FormatError("auxiliary Ogg padding stream has an invalid BOS page");
-                padding_started = true;
-                expected_padding_sequence = 1U;
-            } else {
-                if (padding_sequence_exhausted || flags != 0U ||
-                    sequence != expected_padding_sequence)
-                    throw FormatError("auxiliary Ogg padding stream sequence is discontinuous");
-                if (sequence == std::numeric_limits<std::uint32_t>::max())
-                    padding_sequence_exhausted = true;
-                else
-                    expected_padding_sequence = sequence + 1U;
-            }
-        } else {
+        if (serial != padding_serial) {
             if (!target_found) {
                 target_found = true;
                 target_serial = serial;

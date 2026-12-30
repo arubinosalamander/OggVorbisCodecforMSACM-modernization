@@ -187,17 +187,36 @@ void test_mode1_wave_to_mode2() {
           output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
           "Mode 2 audio pages are preserved");
     Bytes different_serial = output;
-    const auto audio_offset = static_cast<std::size_t>(data.payload_offset);
-    different_serial[audio_offset + 14U] = 0x55;
-    different_serial[audio_offset + 15U] = 0x66;
-    different_serial[audio_offset + 16U] = 0x77;
-    different_serial[audio_offset + 17U] = 0x88;
-    std::fill(different_serial.begin() + static_cast<std::ptrdiff_t>(audio_offset + 22U),
-              different_serial.begin() + static_cast<std::ptrdiff_t>(audio_offset + 26U), 0);
-    const auto page_crc = ogg_crc(different_serial.data() + audio_offset,
-                                  static_cast<std::size_t>(data.payload_size));
+    const auto data_begin = static_cast<std::size_t>(data.payload_offset);
+    const auto data_end = data_begin + static_cast<std::size_t>(data.payload_size);
+    std::size_t audio_page = data_begin;
+    while (audio_page < data_end) {
+        check(data_end - audio_page >= 27U, "Mode 2 data page header is bounded");
+        const std::uint32_t serial = read32(different_serial, audio_page + 14U);
+        const std::size_t segments = different_serial[audio_page + 26U];
+        std::size_t body = 0;
+        for (std::size_t i = 0; i < segments; ++i)
+            body += different_serial[audio_page + 27U + i];
+        const std::size_t page_size = 27U + segments + body;
+        check(page_size <= data_end - audio_page, "Mode 2 data page body is bounded");
+        if (serial != 0xffffffffU) break;
+        audio_page += page_size;
+    }
+    check(audio_page < data_end, "Mode 2 primary audio page exists after auxiliary padding");
+    const std::size_t audio_segments = different_serial[audio_page + 26U];
+    std::size_t audio_body = 0;
+    for (std::size_t i = 0; i < audio_segments; ++i)
+        audio_body += different_serial[audio_page + 27U + i];
+    const std::size_t audio_page_size = 27U + audio_segments + audio_body;
+    different_serial[audio_page + 14U] = 0x55;
+    different_serial[audio_page + 15U] = 0x66;
+    different_serial[audio_page + 16U] = 0x77;
+    different_serial[audio_page + 17U] = 0x88;
+    std::fill(different_serial.begin() + static_cast<std::ptrdiff_t>(audio_page + 22U),
+              different_serial.begin() + static_cast<std::ptrdiff_t>(audio_page + 26U), 0);
+    const auto page_crc = ogg_crc(different_serial.data() + audio_page, audio_page_size);
     for (unsigned i = 0; i < 4; ++i)
-        different_serial[audio_offset + 22U + i] =
+        different_serial[audio_page + 22U + i] =
             static_cast<std::uint8_t>(page_crc >> (8U * i));
     validate_mode2_wave(different_serial);
 }
