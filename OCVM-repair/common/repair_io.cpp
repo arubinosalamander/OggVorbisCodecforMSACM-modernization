@@ -286,24 +286,38 @@ void write_profile_sidecar_file(const std::filesystem::path& output,
 }
 
 void repair_mode1_wave_file(const std::filesystem::path& input,
-                            const std::filesystem::path& output) {
+                            const std::filesystem::path& output,
+                            const std::optional<std::filesystem::path>& profile_output) {
     ensure_distinct_paths(input, output);
+    if (profile_output.has_value()) {
+        ensure_distinct_paths(input, *profile_output);
+        ensure_distinct_paths(output, *profile_output);
+    }
     const Bytes source_bytes = read_file(input);
     const Mode1Wave source = parse_mode1_wave(source_bytes);
     const Bytes output_bytes = build_mode2_wave(source);
     validate_mode2_wave(output_bytes);
     atomic_write_mode2(output, output_bytes);
+    if (profile_output.has_value())
+        write_profile_sidecar_file(*profile_output, source.profile_bundle);
 }
 
 void repair_mode1_avi_file(const std::filesystem::path& input,
                            const std::filesystem::path& output,
-                           int stream_index) {
+                           int stream_index,
+                           const std::optional<std::filesystem::path>& profile_output) {
     ensure_distinct_paths(input, output);
+    if (profile_output.has_value()) {
+        ensure_distinct_paths(input, *profile_output);
+        ensure_distinct_paths(output, *profile_output);
+    }
     const Bytes source_bytes = read_file(input);
     const Mode1Wave source = parse_mode1_avi(source_bytes, stream_index);
     const Bytes output_bytes = build_mode2_wave(source);
     validate_mode2_wave(output_bytes);
     atomic_write_mode2(output, output_bytes);
+    if (profile_output.has_value())
+        write_profile_sidecar_file(*profile_output, source.profile_bundle);
 }
 
 } // namespace ovcm::repair
