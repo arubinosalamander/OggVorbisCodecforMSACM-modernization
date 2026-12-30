@@ -59,14 +59,6 @@ $managerProbe = Join-Path $PSScriptRoot "Release\acm_manager_probe.exe"
 if (-not (Test-Path $managerProbe)) { throw "ACM Manager probe not found: $managerProbe" }
 Copy-Item $managerProbe (Join-Path $artifacts "acm_manager_probe.exe") -Force
 
-Write-Host "Building the x86 ACM encoder oracle probe (process-local, no system registration)..."
-$encoderProject = Join-Path $PSScriptRoot "acm_encoder_probe.vcxproj"
-& msbuild $encoderProject @probeArgs
-if ($LASTEXITCODE -ne 0) { throw "ACM encoder probe build failed with exit code $LASTEXITCODE" }
-$encoderProbe = Join-Path $PSScriptRoot "Release\acm_encoder_probe.exe"
-if (-not (Test-Path $encoderProbe)) { throw "ACM encoder probe not found: $encoderProbe" }
-Copy-Item $encoderProbe (Join-Path $artifacts "acm_encoder_probe.exe") -Force
-
-Write-Host "Build variants and comparison probes are ready. No driver was installed or registered."
+Write-Host "Build variants and comparison probe are ready. No driver was installed or registered."
 Get-FileHash (Join-Path $artifacts "baseline\vorbis.acm") -Algorithm SHA256
 Get-FileHash (Join-Path $artifacts "stream-start\vorbis-startreset.acm") -Algorithm SHA256

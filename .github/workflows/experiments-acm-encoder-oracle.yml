@@ -33,7 +33,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $compat | Out-Null
           '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
           $env:CL = "/I`"$compat`""
-          .\experiments\src\vorbisacm\experiments\build_seek_variants.ps1
+          .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
       - name: Encode all six legacy modes with the preserved ACM DriverProc
         shell: pwsh
         run: |
