@@ -85,7 +85,7 @@ Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental modul
 - Only stable low-level common facilities may be shared. Repair workflow logic is not a converter dependency.
 - Lossless packet-preserving transformation is preferred. Re-encoding, if ever added, requires a distinct explicit operation.
 - Initial converter output is WAVE only; AVI output is deferred.
-- This is a design decision only. No converter implementation or CMake option has been added yet.
+- This is a design decision only. The OFF-by-default CMake option is present in the Repair build, but no converter source or target exists; explicitly enabling the option currently fails configuration.
 
 
 

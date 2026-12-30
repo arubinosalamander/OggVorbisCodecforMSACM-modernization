@@ -36,6 +36,21 @@ Bytes make_riff() {
     put_four(b, "JUNK"); put32(b, 1); b.push_back(0x42); b.push_back(0);
     return b;
 }
+Bytes make_nested_riff(bool malformed) {
+    Bytes child;
+    put_four(child, "INAM"); put32(child, malformed ? 100U : 1U);
+    child.push_back('x');
+    if (!malformed) child.push_back(0);
+    Bytes list_payload;
+    put_four(list_payload, "INFO");
+    list_payload.insert(list_payload.end(), child.begin(), child.end());
+    Bytes b;
+    put_four(b, "RIFF"); put32(b, 0); put_four(b, "WAVE");
+    append_chunk(b, "LIST", list_payload);
+    const auto size = static_cast<std::uint32_t>(b.size() - 8U);
+    for (unsigned i = 0; i < 4; ++i) b[4 + i] = static_cast<std::uint8_t>(size >> (8U * i));
+    return b;
+}
 Bytes make_mode1_wave() {
     Bytes stream;
     for (unsigned i = 0; i < 3; ++i) {
@@ -94,6 +109,14 @@ void test_riff() {
     bool rejected = false;
     try { (void)RiffDocument::parse(b, "WAVE"); } catch (const FormatError&) { rejected = true; }
     check(rejected, "RIFF overflow/declared-size rejection");
+    const auto nested = RiffDocument::parse(make_nested_riff(false), "WAVE");
+    check(nested.chunks.size() == 2 && nested.chunks[0].is_list() &&
+          nested.chunks[1].parent == 0 && nested.chunks[1].id_string() == "INAM",
+          "nested LIST traversal");
+    bool nested_rejected = false;
+    try { (void)RiffDocument::parse(make_nested_riff(true), "WAVE"); }
+    catch (const FormatError&) { nested_rejected = true; }
+    check(nested_rejected, "nested LIST parent-boundary rejection");
 }
 void test_mode1_wave_to_mode2() {
     const Bytes source_bytes = make_mode1_wave();
