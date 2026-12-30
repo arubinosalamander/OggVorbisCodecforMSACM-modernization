@@ -90,7 +90,7 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  std::uint32_t offset=static_cast<std::uint32_t>(audioChunkStart-moviTypePos);
  if(corrupt_index)offset+=4;
  u32(index,offset);u32(index,static_cast<std::uint32_t>(indexed_audio.size()));
- if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+audio.size()+(audio.size()&1U)-moviTypePos);u32(index,second_offset);u32(index,static_cast<std::uint32_t>(audio.size()));}
+ if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+indexed_audio.size()+(indexed_audio.size()&1U)-moviTypePos);u32(index,second_offset);const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);u32(index,static_cast<std::uint32_t>(second_audio.size()));}
  chunk(out,"idx1",index);
  const auto riffSize=static_cast<std::uint32_t>(out.size()-8U);
  for(unsigned i=0;i<4;++i)out[4+i]=static_cast<std::uint8_t>(riffSize>>(8U*i));
@@ -150,8 +150,6 @@ void test_headers_already_indexed(){
  const auto avi=avi_fixture(false,false,false,false,false,false,false,true);
  const auto recovered=parse_mode1_avi(avi);
  const Bytes expected_audio=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
- const Bytes expected_headers=page({packet(1)},0x02,0);
- const Bytes second_header=page({packet(3),packet(5)},0,1);
  const auto profile=parse_vorbis_headers(recovered.profile_bundle,false);
  check(profile.header_page_count==2&&recovered.audio_pages==expected_audio,
        "already-indexed BOS/header pages are separated from audio without JUNK recovery");
