@@ -29,6 +29,7 @@ std::uint32_t read32(const Bytes& b, std::size_t p) {
            (static_cast<std::uint32_t>(b[p + 3]) << 24U);
 }
 Bytes make_ogg_page(const Bytes& packet, std::uint8_t flags, std::uint32_t seq);
+Bytes make_padding_bos_page();
 Bytes header_packet(std::uint8_t type);
 void append_chunk(Bytes& b, const char* id, const Bytes& payload) {
     put_four(b, id); put32(b, static_cast<std::uint32_t>(payload.size()));
@@ -63,6 +64,8 @@ Bytes make_mode1_wave() {
                                         i == 0 ? 0x02U : 0U, i);
         stream.insert(stream.end(), page.begin(), page.end());
     }
+    const auto padding = make_padding_bos_page();
+    stream.insert(stream.end(), padding.begin(), padding.end());
     const auto audio = make_ogg_page(Bytes{0,1,2}, 0x04U, 3U);
     stream.insert(stream.end(), audio.begin(), audio.end());
     Bytes fmt;
@@ -97,6 +100,17 @@ Bytes make_ogg_page(const Bytes& packet, std::uint8_t flags, std::uint32_t seq) 
     for (unsigned i = 0; i < 4; ++i) b[22 + i] = static_cast<std::uint8_t>(crc >> (8U * i));
     return b;
 }
+Bytes make_padding_bos_page() {
+    Bytes b;
+    put_four(b, "OggS"); b.push_back(0); b.push_back(0x02U);
+    for (unsigned i = 0; i < 8; ++i) b.push_back(0);
+    put32(b, 0xffffffffU); put32(b, 0U); put32(b, 0U);
+    b.push_back(0U); // Empty lacing table: this padding stream carries no packet.
+    const auto crc = ogg_crc(b.data(), b.size());
+    for (unsigned i = 0; i < 4; ++i)
+        b[22U + i] = static_cast<std::uint8_t>(crc >> (8U * i));
+    return b;
+}
 Bytes header_packet(std::uint8_t type) {
     Bytes p{type, 'v','o','r','b','i','s'};
     p.resize(type == 1 ? 30U : type == 3 ? 16U : 8U, 0);
@@ -128,6 +142,10 @@ void test_mode1_wave_to_mode2() {
     const Mode1Wave source = parse_mode1_wave(source_bytes);
     check(source.tag == 0x674f && source.profile_bundle.size() != 0,
           "Mode 1 WAVE profile extraction");
+    const Bytes expected_padding = make_padding_bos_page();
+    check(source.audio_pages.size() > expected_padding.size() &&
+          std::equal(expected_padding.begin(), expected_padding.end(), source.audio_pages.begin()),
+          "empty auxiliary padding BOS page is retained with post-header audio data");
     Bytes bad_fact = source_bytes;
     const std::array<std::uint8_t,4> fact_signature{'f','a','c','t'};
     const auto fact_pos = std::search(bad_fact.begin(), bad_fact.end(),
