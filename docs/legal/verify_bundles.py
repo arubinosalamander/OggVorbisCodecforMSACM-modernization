@@ -70,7 +70,7 @@ def main() -> int:
 
         for component in ("libogg", "libvorbis"):
             folder = ROOT / "docs/legal" / bundle / component
-            actual = {p.name for p in folder.iterdir() if p.is_file()} if folder.is_dir() else set()
+            actual = {p.name for p in folder.iterdir()} if folder.is_dir() else set()
             if actual != EXPECTED_COMPONENT_FILES:
                 print(
                     f"FAIL {bundle}: {component} must contain exactly "
