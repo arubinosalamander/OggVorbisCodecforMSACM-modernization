@@ -133,7 +133,7 @@ void run_mode3(int argc, CharT** argv) {
         auto neighbors = catalog.find(input.sample_rate, input.channels,
                                       candidate_search_average, maximum_distance, true);
         if (!neighbors.empty()) {
-            std::cout << "Exact-rate candidates failed decode/granule qualification; trying bounded neighbors.\\n";
+            std::cout << "Exact-rate candidates failed decode/granule qualification; trying bounded neighbors.\n";
             candidates = std::move(neighbors);
             assessment = ovcm::repair::assess_mode3_candidates(input, candidates);
         }
