@@ -59,3 +59,10 @@ The first implementation supports classic AVI with a valid `idx1`. OpenDML/AVI 2
 - Output decodes through the ordinary Mode 2 path and matches the corresponding Mode 1 reference PCM in frame count and alignment.
 - Malformed RIFF, malformed index, invalid Ogg CRC, serial mismatch, sequence gap, missing setup, and ambiguous JUNK candidates are rejected.
 - No release/package integration until the Windows x64 and cross-platform parser/decoder tests pass.
+
+## Boundary with experimental conversion
+
+Mode 1 Repair has one normative output: a new Mode 2 WAVE file with the original compressed audio packets preserved. It does not expose Mode 1-to-Mode 3 conversion, Mode 2-to-Mode 1 conversion, or any other mode-conversion behavior.
+
+All Mode1/Mode2/Mode3 directed conversions belong to the independent experimental converter under `OCVM-repair/experimental/mode-converter/`. The Repair implementation must not depend on that module. Disabling or deleting the experimental converter must leave Mode 1 Repair buildable and fully testable.
+
