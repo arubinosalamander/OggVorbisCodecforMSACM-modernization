@@ -5,6 +5,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 using namespace ovcm::repair;
 
@@ -47,11 +48,8 @@ Bytes avi_fixture(bool corrupt_index=false){
  Bytes strlPayload;four(strlPayload,"strl");chunk(strlPayload,"strh",strh);chunk(strlPayload,"strf",fmt);
  Bytes hdrlPayload;four(hdrlPayload,"hdrl");chunk(hdrlPayload,"LIST",strlPayload);
  Bytes out;four(out,"RIFF");u32(out,0);four(out,"AVI ");chunk(out,"LIST",hdrlPayload);
- Bytes moviPayload;four(moviPayload,"movi");chunk(moviPayload,"JUNK",Bytes(p0.begin(),p0.end()));
- Bytes headers=p1; // second header page follows BOS page in the same unindexed carrier
- const auto junkBodyStart=moviPayload.size();
- (void)junkBodyStart;
- // Replace the two page payloads with one canonical two-page JUNK chunk.
+ Bytes moviPayload;four(moviPayload,"movi");
+ // The two header pages are coalesced in one unindexed JUNK chunk.
  Bytes headerBundle=p0;headerBundle.insert(headerBundle.end(),p1.begin(),p1.end());
  // Rebuild movi contents in exact order: header carrier, unrelated JUNK, indexed audio.
  moviPayload.resize(4);
@@ -79,7 +77,8 @@ void test_recover(){
  check(parsed.header_page_count==2,"two header pages recovered from unindexed JUNK");
  check(mode1.tag==0x674f&&mode1.sample_rate==44100&&mode1.channels==2,"strf codec metadata preserved");
  check(mode1.average_bytes_per_second==16000,"codec average-byte-rate preserved from strf");
- check(mode1.audio_pages.size()>27&&mode1.audio_pages[5]==0x04,"indexed audio page retained");
+ const Bytes expected_audio=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
+ check(mode1.audio_pages==expected_audio,"indexed audio page bytes retained exactly");
  const auto wave=build_mode2_wave(mode1);validate_mode2_wave(wave);
 }
 void test_bad_index(){
