@@ -1,6 +1,7 @@
 #include "mode3_candidate_assessment.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace ovcm::repair {
 
