@@ -1,4 +1,5 @@
 #include "repair_format.hpp"
+#include "repair_io.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -6,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 
 using namespace ovcm::repair;
