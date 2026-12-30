@@ -47,7 +47,7 @@ This layout is documented in [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../../docs/deve
 ### Implemented first-stage parser and current limits
 
 1. Parse RIFF/AVI top-level chunks and the `LIST 'hdrl'` stream list.
-2. Identify the audio stream using `strh.fccType == 'auds'` and its matching `strf`. Require explicit selection when multiple supported audio streams exist.
+2. Identify the audio stream using `strh.fccType == 'auds'` and its matching `strf`. Require explicit selection whenever multiple audio streams exist, including when only one stream is a supported Mode 1 candidate.
 3. Parse `LIST 'movi'` recursively, including `LIST 'rec '` nesting, while preserving exact file offsets and chunk sizes.
 4. Read `idx1` and validate the selected audio entries against actual chunks. Reassemble audio chunks in index order; do not assume physical file order is sufficient.
 5. Scan unindexed JUNK chunks only as bounded candidates. Accept the candidate only when it contains the missing primary-stream header pages with valid Ogg CRCs, expected BOS/page sequence, matching serial, and the exact three Vorbis header packets.
