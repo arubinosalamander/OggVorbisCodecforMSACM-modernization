@@ -60,6 +60,7 @@ if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     endif()
     set(BUILD_TESTING OFF)
     set(BUILD_TESTING OFF CACHE BOOL "Disable vendored dependency test targets" FORCE)
+    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
     add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libogg"
                      "${CMAKE_CURRENT_BINARY_DIR}/upstream-libogg" EXCLUDE_FROM_ALL)
     add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis"
