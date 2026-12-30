@@ -49,22 +49,39 @@ int main() {
         std::cout << "Canonical Mode 1 AVI external-profile decode passed; decoded "
                   << decoded.decoded_sample_count << " sample frames.\n";
         const Bytes plus_bytes = read_fixture(root / "test-data" / "wav" / "ovcm-676f.wav");
-        const auto plus = parse_mode1_wave(plus_bytes);
-        Bytes plus_complete = plus.profile_bundle;
-        plus_complete.insert(plus_complete.end(), plus.audio_pages.begin(), plus.audio_pages.end());
-        const auto plus_stream = parse_vorbis_headers(plus_complete, true);
+        const auto plus_riff = RiffDocument::parse(plus_bytes, "WAVE");
+        const auto no_parent = static_cast<std::size_t>(-1);
+        std::size_t plus_data_index = no_parent;
+        for (std::size_t i = 0; i < plus_riff.chunks.size(); ++i) {
+            if (plus_riff.chunks[i].parent == no_parent &&
+                plus_riff.chunks[i].id_string() == "data") {
+                if (plus_data_index != no_parent)
+                    throw std::runtime_error("real Mode 1+ WAVE has multiple data chunks");
+                plus_data_index = i;
+            }
+        }
+        if (plus_data_index == no_parent)
+            throw std::runtime_error("real Mode 1+ WAVE has no data chunk");
+        const auto& plus_data = plus_riff.chunks[plus_data_index];
+        const auto plus_begin = static_cast<std::size_t>(plus_data.payload_offset);
+        const auto plus_end = static_cast<std::size_t>(plus_data.payload_offset + plus_data.payload_size);
+        const Bytes plus_ogg(plus_bytes.begin() + static_cast<std::ptrdiff_t>(plus_begin),
+                             plus_bytes.begin() + static_cast<std::ptrdiff_t>(plus_end));
+        const auto plus_stream = parse_vorbis_headers(plus_ogg, true);
+        if (plus_stream.audio_pages.size() >= plus_ogg.size())
+            throw std::runtime_error("real Mode 1+ auxiliary padding pages were not filtered");
 
         Mode3WaveInput plus_input;
-        plus_input.sample_rate = plus.sample_rate;
-        plus_input.channels = plus.channels;
+        plus_input.sample_rate = plus_stream.sample_rate;
+        plus_input.channels = plus_stream.channels;
         plus_input.audio_serial = plus_stream.serial;
         plus_input.terminal_granule = plus_stream.terminal_granule;
-        plus_input.ogg_data = plus.audio_pages;
+        plus_input.ogg_data = plus_stream.audio_pages;
 
         Mode3ProfileCandidate plus_candidate;
-        plus_candidate.sample_rate = plus.sample_rate;
-        plus_candidate.channels = static_cast<std::uint8_t>(plus.channels);
-        plus_candidate.bundle = plus.profile_bundle;
+        plus_candidate.sample_rate = plus_stream.sample_rate;
+        plus_candidate.channels = plus_stream.channels;
+        plus_candidate.bundle = plus_stream.bundle;
 
         const auto plus_decoded = decode_mode3_candidate(plus_input, plus_candidate);
         if (!plus_decoded.success)
