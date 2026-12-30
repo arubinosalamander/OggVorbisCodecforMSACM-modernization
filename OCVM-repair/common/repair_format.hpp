@@ -77,9 +77,10 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes);
 Bytes build_mode2_wave(const Mode1Wave& source);
 void validate_mode2_wave(const Bytes& bytes);
 
-// Parses a single, non-multiplexed Ogg logical stream. The returned bundle
-// contains exact complete Ogg pages carrying the three ordered Vorbis
-// headers. A page that mixes header and audio packets is rejected.
+// Parses one primary Vorbis logical stream and recognizes the legacy
+// auxiliary padding stream only as a single empty BOS page (serial 0xffffffff).
+// The returned bundle contains exact primary-stream pages carrying the three
+// ordered Vorbis headers. A page mixing header and audio packets is rejected.
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    bool require_audio = false,
                                    std::size_t maximum_bundle_bytes = 1024U * 1024U);
