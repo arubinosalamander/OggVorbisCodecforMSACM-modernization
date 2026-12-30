@@ -41,9 +41,9 @@ void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
     out.insert(out.end(), payload.begin(), payload.end());
     if ((payload.size() & 1U) != 0) out.push_back(0);
 }
-Bytes mode3_wave(bool matching_fact, bool embedded_profile = false) {
+Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_t average = 56000U) {
     Bytes fmt;
-    u16(fmt, 0x6751); u16(fmt, 2); u32(fmt, 44100); u32(fmt, 56000);
+    u16(fmt, 0x6751); u16(fmt, 2); u32(fmt, 44100); u32(fmt, average);
     u16(fmt, 1); u16(fmt, 16); u16(fmt, embedded_profile ? 16U : 8U);
     u32(fmt, 0x20020201); u32(fmt, 0x20011231);
     if (embedded_profile) { four(fmt, "OVM3"); u32(fmt, 58000U); }
@@ -79,6 +79,9 @@ void test_parse_and_fact_clue() {
     check(embedded.embedded_profile_average_bytes_per_second &&
           *embedded.embedded_profile_average_bytes_per_second == 58000U,
           "OVM3 extension preserves the original profile average separately from the WAVE byte rate");
+    const auto unknown_rate = parse_mode3_wave(mode3_wave(true, false, 0U));
+    check(unknown_rate.average_bytes_per_second == 0U,
+          "zero WAVE average rate is retained as missing evidence rather than rejected");
 }
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
