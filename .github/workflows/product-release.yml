@@ -240,6 +240,28 @@ jobs:
           else
             echo "Non-tag push: exercising package jobs without publishing."
           fi
+      - name: Validate coordinated Release title metadata
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t title_lines < .github/RELEASE_TITLE.txt
+          if [[ "${#title_lines[@]}" -ne 1 ]]; then
+            echo "::error::.github/RELEASE_TITLE.txt must contain exactly one title line."
+            exit 1
+          fi
+          title="${title_lines[0]}"
+          prefix="OVCM-M — ${GITHUB_REF_NAME} — "
+          if [[ "$title" != "$prefix"* ]]; then
+            echo "::error::Release title must begin with the exact product identifier and pushed tag: $prefix"
+            exit 1
+          fi
+          subtitle="${title#"$prefix"}"
+          if [[ -z "$subtitle" || "$subtitle" == *"<"* || "$subtitle" == *">"* ]]; then
+            echo "::error::Release subtitle is empty or still contains a placeholder."
+            exit 1
+          fi
+          echo "Validated release title: $title"
 
   mft-cli-package:
     needs: [verify-release-source, detect-changes, test-data-validation]
@@ -992,10 +1014,19 @@ jobs:
           python3 .github/scripts/verify_release_packages.py release-assets \
             --source-commit "$GITHUB_SHA" \
             --version "$GITHUB_REF_NAME"
+      - name: Read approved Release title
+        id: release_title
+        shell: bash
+        run: |
+          set -euo pipefail
+          title="$(cat .github/RELEASE_TITLE.txt)"
+          prefix="OVCM-M — ${GITHUB_REF_NAME} — "
+          [[ "$title" == "$prefix"* ]]
+          echo "title=$title" >> "$GITHUB_OUTPUT"
       - name: Publish one coordinated prerelease
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
-          name: OggVorbisCodecforMSACM-Modernization — ${{ github.ref_name }}
+          name: ${{ steps.release_title.outputs.title }}
           prerelease: true
           draft: true
           body_path: .github/RELEASE_TEMPLATE.md
