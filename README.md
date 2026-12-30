@@ -53,8 +53,8 @@ The `mf-transform/` project provides:
 ### Quick CLI examples
 
 ```bat
-vorbis.exe -e -i input.wav -o encoded.wav -m 1 -q 5
-vorbis.exe -e -i input.wav -o encoded-plus.wav -m 1p -q 5
+vorbis.exe -e -i input.wav -o encoded-default.wav -q 5
+vorbis.exe -e -i input.wav -o encoded-mode1.wav -m 1 -q 5
 vorbis.exe -d -i encoded.wav -o decoded.wav
 ```
 
