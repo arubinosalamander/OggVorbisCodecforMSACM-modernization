@@ -27,14 +27,14 @@ OCVM-repair/
 │   └── README.md
 ├── mode3-repair/
 │   ├── README.md
-│   ├── mode3_profile_catalog.hpp
-│   └── mode3_profile_catalog.cpp
+│   ├── mode3_profile_catalog.hpp/.cpp
+│   └── mode3_profile_tables.hpp/.cpp
 └── experimental/
     └── mode-converter/
         └── README.md
 ```
 
-The executable target is `ovcm-repair` (Windows output name `ovcm-repair.exe`). Implemented source commands are `ovcm-repair mode1 INPUT.wav OUTPUT.wav` and `ovcm-repair mode1-avi INPUT.avi OUTPUT.wav [--stream N]`. Mode 3 profile-catalog foundation is implemented, but table loading, candidate decoding, sidecar export, and CLI integration are not implemented.
+The executable target is `ovcm-repair` (Windows output name `ovcm-repair.exe`). Implemented source commands are `ovcm-repair mode1 INPUT.wav OUTPUT.wav` and `ovcm-repair mode1-avi INPUT.avi OUTPUT.wav [--stream N]`. Mode 3 profile-catalog foundation and an opt-in provider for the preserved 176-entry product RC3 table are implemented. Upstream table loading, candidate decoding, sidecar export, and CLI integration are not implemented.
 
 ## Supported input containers
 
@@ -68,7 +68,7 @@ The initial implementation lives in `common/repair_format.*`:
 
 The CMake project is standalone and C++17. Configure with `cmake -S OCVM-repair -B build-repair`, build with `cmake --build build-repair`, and run focused tests with `ctest --test-dir build-repair --output-on-failure`. The initial CLI reads the input read-only, writes a unique temporary sibling, flushes it, reopens and structurally validates the Mode 2 WAVE and Ogg framing, then atomically replaces the destination. Same-file input/output is rejected. These commands are documented but have not yet been executed in a qualified environment. The experimental converter option defaults OFF; enabling it currently fails configuration because that module is not implemented.
 
-The Mode 3 catalog currently validates and searches explicitly supplied profile records; it does not yet load the RC3/upstream tables or decode audio. The current AVI reader deliberately supports one classic `movi` plus `idx1` and the repository's `movi_type_pos` offset convention only. AVI `strf` sample rates are restricted to the same supported set as the WAVE path (11,025, 22,050, 44,100, and 48,000 Hz). It rejects missing/ambiguous indexes, duplicate index references, unsupported index bases, OpenDML markers, multiple `movi` segments, and ambiguous header JUNK candidates. It validates nested `LIST 'rec '` chunk boundaries but does not yet qualify every real-world index variation.\n\nThe current parser is deliberately strict. Mode 1 WAVE inputs with header/audio packets sharing an Ogg page, unsupported fmt layouts, invalid/stale fact data, incomplete streams, or malformed framing are rejected rather than rewritten speculatively.
+The Mode 3 catalog validates and searches supplied profile records. Configure with `-DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON` to generate and load the preserved 176-entry RC3 table; the upstream 88-profile provider and audio decoding are not yet implemented. The current AVI reader deliberately supports one classic `movi` plus `idx1` and the repository's `movi_type_pos` offset convention only. AVI `strf` sample rates are restricted to the same supported set as the WAVE path (11,025, 22,050, 44,100, and 48,000 Hz). It rejects missing/ambiguous indexes, duplicate index references, unsupported index bases, OpenDML markers, multiple `movi` segments, and ambiguous header JUNK candidates. It validates nested `LIST 'rec '` chunk boundaries but does not yet qualify every real-world index variation.\n\nThe current parser is deliberately strict. Mode 1 WAVE inputs with header/audio packets sharing an Ogg page, unsupported fmt layouts, invalid/stale fact data, incomplete streams, or malformed framing are rejected rather than rewritten speculatively.
 
 ## Shared architecture
 
