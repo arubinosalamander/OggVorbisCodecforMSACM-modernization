@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile catalog, opt-in product RC3/upstream libvorbis table providers, Mode 3 WAVE inspection, candidate decoding/assessment, CLI sidecar export, and optional Mode 2 output are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile discovery, candidate decoding/assessment, packet-preserving Mode 2 WAVE output, and optional canonical sidecar export are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
@@ -14,7 +14,7 @@ When Mode 3 Repair exports a selected profile, it writes this same byte represen
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.
 
-The utility must preserve the source file. Its default operation is **profile discovery and external profile export**, not media conversion. The source CLI command is `ovcm-repair mode3 INPUT.wav OUTPUT.vorbis [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--mode2-output FILE]`; it requires the upstream decoder build option. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are never selected automatically; they require both `--allow-neighbor` and `--candidate`. `--source` defaults to `rc3`; upstream is opt-in. Neighbor-rate search is not automatic and requires `--allow-neighbor` together with an explicit `--candidate`. `--candidate N` is an explicit zero-based selection. `--source upstream` requires explicit candidate selection. Neighbor-rate candidates require both `--allow-neighbor` and `--candidate N`. `--overwrite` is required to replace an existing sidecar or Mode 2 output. `--mode2-output` explicitly writes a packet-preserving Mode 2 WAVE after candidate decode/granule validation; it uses the selected profile's canonical average-rate key and corrects a stale `fact` count to the terminal granule. The original Mode 3 source remains untouched.
+The utility must preserve the source file. Its primary operation is **profile discovery followed by lossless Mode 2 WAVE reconstruction**. Sidecar export is optional. The source CLI command is `ovcm-repair mode3 INPUT.wav OUTPUT-mode2.wav [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--profile-out FILE]`; it requires the upstream decoder build option. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are never selected automatically; they require both `--allow-neighbor` and `--candidate`. `--source` defaults to `rc3`; upstream is opt-in. Neighbor-rate search is not automatic and requires `--allow-neighbor` together with an explicit `--candidate`. `--candidate N` is an explicit zero-based selection. `--source upstream` requires explicit candidate selection. Neighbor-rate candidates require both `--allow-neighbor` and `--candidate N`. `OUTPUT-mode2.wav` is always the primary deliverable. After candidate decode/granule validation, the command writes a packet-preserving Mode 2 WAVE using the selected profile's canonical average-rate key and corrects a stale `fact` count to the terminal granule. `--profile-out FILE` additionally exports the same canonical three-header sidecar. `--overwrite` is required to replace existing outputs. The original Mode 3 source remains untouched.
 
 ## Product boundary and layout
 
@@ -32,7 +32,7 @@ The utility must preserve the source file. Its default operation is **profile di
 
 ## Operating model
 
-### Default: inspect and export a profile
+### Primary operation: recover the profile and write Mode 2
 
 1. Open the input read-only and parse the RIFF/WAVE structure with strict bounds checks.
 2. Confirm that the format is a supported legacy Mode 3/3+ WAVE variant. Reject other modes rather than guessing.
@@ -41,19 +41,19 @@ The utility must preserve the source file. Its default operation is **profile di
 5. Search exact sample-rate/channel/average-rate matches first. Neighbor-rate candidates are never selected automatically; they require both `--allow-neighbor` and an explicit `--candidate`.
 6. Decode candidates using the complete external header bundle and report decoder errors, decoded PCM sample count, terminal-granule agreement, and `fact` comparison. The latter is advisory and is not a profile-identity score.
 7. The assessor reports only `structurally-consistent` when decoding succeeds and the decoded sample count matches the terminal granule. It does not rank candidates by duration clues. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice; multiple candidates, upstream candidates, and neighboring-rate candidates require explicit selection.
-8. Export the complete three-header Ogg-page bundle using the same representation accepted by the existing `--profile-in` path. Print candidate source, rate distance, decode result, sample count, granule/fact observations, and the explicit warning that exact profile identity is not proven.
+8. Write a new Mode 2 WAVE with the selected complete three-header bundle in WAVEFORMATEX and the original compressed Ogg data pages unchanged. Export the canonical sidecar only when `--profile-out` is requested. Print candidate source, rate distance, decode result, sample count, granule/fact observations, and the explicit warning that decoder acceptance does not prove exact profile identity.
 
 The utility must not claim certainty merely because libvorbis accepts the headers or decodes packets. A sole RC3 exact-rate candidate is only a conservative table-prior selection, not proof of exact profile identity. Mode 3 audio does not carry an independent setup-header fingerprint; a wrong but well-formed same-rate/channel profile can sometimes decode without a definitive error. Therefore `structurally-consistent` is not synonymous with correct profile identity, and explicit user selection remains necessary whenever the table/source/rate choice is not uniquely constrained.
 
-### Optional: convert to Mode 2
+### Optional: export the profile sidecar
 
-Mode 2 conversion is explicitly opt-in (proposed option: `--convert-mode2`) and requires a selected candidate that passed validation.
+Sidecar export is optional; Mode 2 WAVE reconstruction is the normal Repair result.
 
 - Preserve compressed audio packet bytes; do not decode/re-encode.
-- Write a new WAVE file with the corresponding Mode 2 WAVEFORMATEX extension containing the selected header bundle.
+- Write the output WAVE with the corresponding Mode 2 WAVEFORMATEX extension containing the selected header bundle.
 - Never overwrite the input. Require a distinct output path.
 - Validate the resulting RIFF sizes, WAVEFORMATEX extension, data chunk, and successful decode through the ordinary Mode 2 fixed/header path.
-- Keep the exported Mode 3 sidecar as the default deliverable even when conversion is requested, unless a later explicit option says otherwise.
+- When requested, write the same canonical three-header bundle to `--profile-out FILE`.
 - If validation fails, retain the source and sidecar; do not leave a partially written destination. Use temporary output and atomic replacement where supported.
 
 The Mode 2 output is a new container/header representation around the original compressed audio, not a claim that the original file was Mode 2.
@@ -89,14 +89,14 @@ Do not silently infer a profile from compressed file length alone. Do not alter 
 Exact spelling is provisional; behavior and safety invariants are normative.
 
 ```text
-ovcm-repair.exe mode3 inspect INPUT.wav
-ovcm-repair.exe mode3 inspect INPUT.wav --profile-out OUTPUT.vorbis
-ovcm-repair.exe mode3 inspect INPUT.wav --candidate N --profile-out OUTPUT.vorbis
-ovcm-repair.exe mode3 inspect INPUT.wav --list-candidates
-ovcm-repair.exe mode3 inspect INPUT.wav --candidate N --convert-mode2 OUTPUT.wav
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --profile-out OUTPUT.vorbis
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --candidate N --profile-out OUTPUT.vorbis
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --list-candidates
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --candidate N
 ```
 
-The command reports candidate evidence. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Ambiguous, upstream, or neighboring-rate candidates require explicit `--candidate N` selection. Table-prior selection is not proof of exact profile identity. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite sidecars or converted outputs.
+The command writes Mode 2 output after candidate selection and full decode/granule validation. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Ambiguous, upstream, or neighboring-rate candidates require explicit `--candidate N` selection. Table-prior selection is not proof of exact profile identity. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite sidecars or converted outputs.
 
 ## Initial test plan
 
