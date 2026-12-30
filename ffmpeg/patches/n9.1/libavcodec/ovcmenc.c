@@ -200,7 +200,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
             }
             avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
             av_log(avctx, AV_LOG_INFO,
-                   "OVCM: -q/-b:a omitted; using preset q=5 (%u bytes/s)\n",
+                   "OVCM: -q:a/-quality and -b:a omitted; using preset q=5 (%u bytes/s)\n",
                    s->average_bytes_per_second);
         }
     }
