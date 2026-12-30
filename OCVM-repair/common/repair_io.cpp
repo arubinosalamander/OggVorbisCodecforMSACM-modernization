@@ -243,6 +243,12 @@ void validate_mode2_wave(const Bytes& bytes) {
     }
 }
 
+void write_mode2_wave_file(const std::filesystem::path& output,
+                           const Bytes& mode2_wave) {
+    validate_mode2_wave(mode2_wave);
+    atomic_write_mode2(output, mode2_wave);
+}
+
 Mode3WaveInput read_mode3_wave_file(const std::filesystem::path& input) {
     return parse_mode3_wave(read_file(input));
 }
