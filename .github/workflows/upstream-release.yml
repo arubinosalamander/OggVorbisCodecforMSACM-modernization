@@ -107,6 +107,29 @@ jobs:
         run: |
           test -s release-assets/upstream-mft-cli-x64.zip
           test -s release-assets/upstream-directshow-x64.zip
+      - name: Verify separate codec notices in both packages
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+
+          required = {
+              'licenses/libogg-COPYING.txt',
+              'licenses/libvorbis-COPYING.txt',
+              'licenses/libogg-AUTHORS.txt',
+              'licenses/libvorbis-AUTHORS.txt',
+          }
+          for archive in (
+              Path('release-assets/upstream-mft-cli-x64.zip'),
+              Path('release-assets/upstream-directshow-x64.zip'),
+          ):
+              with ZipFile(archive) as package:
+                  names = set(package.namelist())
+              missing = sorted(required - names)
+              if missing:
+                  raise SystemExit(f'{archive}: missing separate codec notices: {missing}')
+              print(f'PASS {archive}: separate libogg/libvorbis COPYING and AUTHORS files present')
+          PY
       - name: Publish upstream GitHub Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
