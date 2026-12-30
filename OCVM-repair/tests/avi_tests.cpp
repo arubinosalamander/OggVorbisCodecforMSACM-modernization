@@ -96,6 +96,20 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  for(unsigned i=0;i<4;++i)out[4+i]=static_cast<std::uint8_t>(riffSize>>(8U*i));
  return out;
 }
+void test_unsupported_avi_sample_rate_rejected() {
+ Bytes avi = avi_fixture();
+ const char strf_id[] = {'s','t','r','f'};
+ const auto it = std::search(avi.begin(), avi.end(), strf_id, strf_id + 4);
+ check(it != avi.end(), "synthetic AVI has strf chunk");
+ const auto payload = static_cast<std::size_t>(std::distance(avi.begin(), it)) + 8U;
+ const std::uint32_t unsupported = 32000U;
+ for (unsigned i = 0; i < 4; ++i)
+     avi[payload + 4U + i] = static_cast<std::uint8_t>(unsupported >> (8U * i));
+ bool rejected = false;
+ try { (void)parse_mode1_avi(avi); }
+ catch (const FormatError&) { rejected = true; }
+ check(rejected, "AVI Mode 1 rejects sample rates outside the shared supported set");
+}
 void test_recover(){
  const auto avi=avi_fixture();
  const auto mode1=parse_mode1_avi(avi);
