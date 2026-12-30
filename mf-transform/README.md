@@ -13,8 +13,8 @@ Windows 10/11 x64. The binary DLLs require the Microsoft Visual C++ 2015–2022 
 Encode PCM WAVE to one of the six legacy Vorbis WAVE formats:
 
 ```bat
-vorbis.exe -e -i input.wav -o encoded.wav -m 1 -q 5
-vorbis.exe -e -i input.wav -o encoded-plus.wav -m 1p -q 5
+vorbis.exe -e -i input.wav -o encoded.wav -m 2 -q 5
+vorbis.exe -e -i input.wav -o encoded-plus.wav -m 2p -q 5
 ```
 
 Decode a legacy Vorbis WAVE file to PCM WAVE. The mode is detected from the input format tag:
