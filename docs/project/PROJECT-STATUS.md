@@ -147,3 +147,12 @@ Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-moderniz
 ## Repository and branch safety
 
 All changes in this continuation remain on `development`. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` and was not modified.
+
+
+## AVI real-fixture test activation — 2026-12-30
+
+Static review found that three existing AVI test functions were defined but not called by the AVI test executable: the canonical 0x674f AVI/WAVE byte-comparison test, the real-file atomic repair/sidecar/source-immutability test, and the unsupported-sample-rate rejection test. The AVI test entry point now invokes all three. This closes a test-discovery gap; it does not add new AVI parser behavior.
+
+- Source commit: `8978da1fe747e0657a4d50053e6b17282eb35b53`.
+- Repair workflow [52685132300](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52685132300) was triggered by the push and is pending at the time of this update. Do not count these newly activated cases as passed until that run completes successfully.
+- Real multi-audio-stream AVI corpus coverage and independent per-stream PCM comparison remain outstanding. The currently checked-in real AVI fixture is the canonical single-stream 0x674f case; multi-stream selection coverage remains synthetic.
