@@ -401,8 +401,8 @@ int main(int argc, char** argv) {
             (tag == 0x6750 || tag == 0x6770) ? 2u : 0u;
         const size_t expected_frames = input.data.size() / source.nBlockAlign;
         const bool inband_headers = ogg.first_audio_page_bos && ogg.first_packet_is_vorbis_id;
-        if (argc == 6) {
-            const std::string expected = argv[5];
+        if (argc == 7) {
+            const std::string expected = argv[6];
             if (expected == "mode1" && (!inband_headers || extra_pages != 0))
                 throw std::runtime_error("Mode 1 must carry headers in-band only");
             if (expected == "mode2" && (inband_headers || extra_pages != 2))
