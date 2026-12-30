@@ -157,18 +157,18 @@ Verified source behavior:
 Empirically verified:
 
 - The preserved historical binary and source-built baseline agree on all-six-tag header layout, Mode 2 extra pages, EOS granule, and tested small-buffer decode observations for 44.1 kHz stereo / quality 1.0.
-- The EOF-drain experiment returns exact full-frame output for that profile across the tested six-tag/eight-buffer matrix.
+- The EOF-drain experiment returns exact full-frame output for the original 44.1 kHz stereo / quality-1 fixture across the tested six-tag/eight-buffer matrix.
+- The expanded historical ACM runtime oracle passed all 88 profiles × six tags: 528 historical-binary encodes and 1,056 exact-frame decodes using the EOF-drain variant at 137/4,096 and 4,096/4,096 source/destination buffer sizes. The one-second deterministic fixtures cover all four sample rates, mono/stereo, and all eleven quality values; every encoded Ogg EOS granule matched the expected frame count. Windows run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483).
+- That matrix exposed a second EOF boundary: a single input buffer can leave complete pages in `ogg_sync_state` after the final source byte is consumed. The EOF-drain variant now drains queued packets, then complete buffered pages, and only then accepts EOF. The all-profile run passed with this ordering.
 - The RC3 setup dump generator reproduces all 176 Mode 2/2+ profile entries exactly.
-- Existing codec tests cover the broader profile matrix internally, but they are not a substitute for a historical ACM runtime oracle across all 88 profiles.
 
 Still unverified:
 
-- Historical ACM runtime encode/decode across all 88 profiles and six tags.
-- Exact historical binary/source equivalence for audio packet payloads across arbitrary PCM content.
+- Exact historical binary/source equivalence for audio packet payloads across arbitrary PCM content; the all-profile runtime matrix establishes frame/layout behavior, not bit-for-bit packet equivalence.
 - Malformed/truncated Ogg stream behavior across the full tag/profile matrix.
 - Arbitrary-time seeking through actual ACM Manager/player call sequences.
 
-The next experiment extends the original ACM runtime oracle to all 88 profiles, all six tags, and the 4 rate × 2 channel × 11 quality dimensions. Until that matrix passes, do not claim full runtime coverage.
+The 88-profile/six-tag runtime matrix is now complete for deterministic one-second fixtures. Do not generalize this to arbitrary PCM content, malformed/truncated streams, seek correctness, or complete line-by-line ACM API specification coverage.
 
 ## Related documents
 
