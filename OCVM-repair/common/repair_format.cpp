@@ -1,0 +1,232 @@
+#include "repair_format.hpp"
+
+#include <algorithm>
+#include <limits>
+
+namespace ovcm::repair {
+namespace {
+
+std::uint16_t read_u16(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 2) throw FormatError("truncated 16-bit field");
+    return static_cast<std::uint16_t>(b[p]) |
+           static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U);
+}
+std::uint32_t read_u32(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 4) throw FormatError("truncated 32-bit field");
+    return static_cast<std::uint32_t>(b[p]) |
+           (static_cast<std::uint32_t>(b[p + 1]) << 8U) |
+           (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
+           (static_cast<std::uint32_t>(b[p + 3]) << 24U);
+}
+std::uint32_t read_be_u32(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 4) throw FormatError("truncated Ogg field");
+    return (static_cast<std::uint32_t>(b[p]) << 24U) |
+           (static_cast<std::uint32_t>(b[p + 1]) << 16U) |
+           (static_cast<std::uint32_t>(b[p + 2]) << 8U) |
+           static_cast<std::uint32_t>(b[p + 3]);
+}
+std::uint64_t checked_add(std::uint64_t a, std::uint64_t b, const char* what) {
+    if (b > std::numeric_limits<std::uint64_t>::max() - a)
+        throw FormatError(std::string("integer overflow in ") + what);
+    return a + b;
+}
+bool equal4(const std::uint8_t* p, const char* s) {
+    return p[0] == static_cast<std::uint8_t>(s[0]) &&
+           p[1] == static_cast<std::uint8_t>(s[1]) &&
+           p[2] == static_cast<std::uint8_t>(s[2]) &&
+           p[3] == static_cast<std::uint8_t>(s[3]);
+}
+void parse_chunks(const Bytes& bytes, std::uint64_t begin, std::uint64_t end,
+                  std::size_t parent, unsigned depth, RiffDocument& doc) {
+    if (depth > 16) throw FormatError("RIFF LIST nesting exceeds 16 levels");
+    std::uint64_t pos = begin;
+    while (pos < end) {
+        if (end - pos < 8) throw FormatError("truncated RIFF chunk header");
+        const auto h = static_cast<std::size_t>(pos);
+        RiffChunk chunk;
+        for (std::size_t i = 0; i < 4; ++i) chunk.id[i] = static_cast<char>(bytes[h + i]);
+        const std::uint32_t size = read_u32(bytes, h + 4);
+        chunk.header_offset = pos;
+        chunk.payload_offset = checked_add(pos, 8, "RIFF payload offset");
+        chunk.payload_size = size;
+        const std::uint64_t payload_end = checked_add(chunk.payload_offset, size, "RIFF chunk size");
+        chunk.padded_end = checked_add(payload_end, size & 1U, "RIFF pad byte");
+        if (chunk.padded_end > end) throw FormatError("RIFF chunk exceeds parent boundary");
+        chunk.parent = parent;
+        if (chunk.is_list()) {
+            if (size < 4) throw FormatError("LIST chunk is shorter than its list type");
+            const auto p = static_cast<std::size_t>(chunk.payload_offset);
+            for (std::size_t i = 0; i < 4; ++i) chunk.list_type[i] = static_cast<char>(bytes[p + i]);
+        }
+        const std::size_t index = doc.chunks.size();
+        doc.chunks.push_back(chunk);
+        if (chunk.is_list()) {
+            parse_chunks(bytes, chunk.payload_offset + 4, payload_end, index, depth + 1, doc);
+        }
+        pos = chunk.padded_end;
+    }
+    if (pos != end) throw FormatError("RIFF chunk traversal did not end on parent boundary");
+}
+
+} // namespace
+
+bool RiffChunk::is_list() const noexcept {
+    return id == std::array<char, 4>{'L', 'I', 'S', 'T'};
+}
+std::string RiffChunk::id_string() const { return std::string(id.begin(), id.end()); }
+std::string RiffChunk::list_type_string() const { return std::string(list_type.begin(), list_type.end()); }
+
+RiffDocument RiffDocument::parse(const Bytes& bytes, const std::string& expected_form) {
+    if (bytes.size() < 12) throw FormatError("file is shorter than RIFF header");
+    if (!equal4(bytes.data(), "RIFF")) throw FormatError("not a RIFF file");
+    const std::uint64_t end = checked_add(8, read_u32(bytes, 4), "RIFF declared size");
+    if (end != bytes.size()) throw FormatError("RIFF declared size does not match file length");
+    if (end < 12) throw FormatError("RIFF form header is truncated");
+    RiffDocument doc;
+    for (std::size_t i = 0; i < 4; ++i) doc.form[i] = static_cast<char>(bytes[8 + i]);
+    if (!expected_form.empty() &&
+        (expected_form.size() != 4 || std::string(doc.form.begin(), doc.form.end()) != expected_form))
+        throw FormatError("unexpected RIFF form type");
+    doc.declared_end = end;
+    parse_chunks(bytes, 12, end, static_cast<std::size_t>(-1), 0, doc);
+    return doc;
+}
+
+std::vector<std::size_t> RiffDocument::children_of(std::size_t parent) const {
+    std::vector<std::size_t> result;
+    for (std::size_t i = 0; i < chunks.size(); ++i)
+        if (chunks[i].parent == parent) result.push_back(i);
+    return result;
+}
+
+std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size) {
+    std::uint32_t crc = 0;
+    for (std::size_t i = 0; i < size; ++i) {
+        crc ^= static_cast<std::uint32_t>(data[i]) << 24U;
+        for (unsigned bit = 0; bit < 8; ++bit)
+            crc = (crc & 0x80000000U) != 0
+                ? (crc << 1U) ^ 0x04c11db7U : crc << 1U;
+    }
+    return crc;
+}
+
+VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
+                                   std::size_t maximum_bytes) {
+    if (bytes.empty() || bytes.size() > maximum_bytes)
+        throw FormatError("Ogg input size is empty or exceeds configured limit");
+    VorbisHeaders result;
+    std::size_t pos = 0;
+    std::uint32_t expected_sequence = 0;
+    bool first_page = true;
+    bool packet_open = false;
+    bool saw_eos = false;
+    Bytes packet;
+    unsigned header_packets = 0;
+    bool current_page_header = false;
+    bool current_page_audio = false;
+    std::size_t current_page_start = 0;
+    std::size_t current_page_end = 0;
+    while (pos < bytes.size()) {
+        if (bytes.size() - pos < 27) throw FormatError("truncated Ogg page header");
+        if (!equal4(bytes.data() + pos, "OggS")) throw FormatError("invalid Ogg capture pattern");
+        if (bytes[pos + 4] != 0) throw FormatError("unsupported Ogg bitstream version");
+        const std::uint8_t flags = bytes[pos + 5];
+        if ((flags & 0xf8U) != 0) throw FormatError("reserved Ogg header flags are set");
+        const std::uint32_t serial = read_be_u32(bytes, pos + 14);
+        const std::uint32_t sequence = read_be_u32(bytes, pos + 18);
+        const std::uint32_t stored_crc = read_be_u32(bytes, pos + 22);
+        const std::uint8_t segment_count = bytes[pos + 26];
+        if (bytes.size() - pos < 27U + segment_count)
+            throw FormatError("truncated Ogg lacing table");
+        std::size_t body_size = 0;
+        for (std::size_t i = 0; i < segment_count; ++i)
+            body_size += bytes[pos + 27 + i];
+        const std::size_t page_size = 27U + segment_count + body_size;
+        if (page_size > bytes.size() - pos) throw FormatError("truncated Ogg page body");
+        Bytes crc_page(bytes.begin() + static_cast<std::ptrdiff_t>(pos),
+                       bytes.begin() + static_cast<std::ptrdiff_t>(pos + page_size));
+        std::fill(crc_page.begin() + 22, crc_page.begin() + 26, 0);
+        if (ogg_crc(crc_page.data(), crc_page.size()) != stored_crc)
+            throw FormatError("Ogg page CRC mismatch");
+        if (first_page) {
+            if ((flags & 0x02U) == 0 || (flags & 0x01U) != 0 || sequence != 0)
+                throw FormatError("first Ogg page is not a valid BOS page");
+            result.serial = serial;
+            first_page = false;
+        } else {
+            if (serial != result.serial) throw FormatError("multiplexed or changing Ogg serial is unsupported");
+            if (sequence != expected_sequence) throw FormatError("Ogg page sequence is discontinuous");
+            if ((flags & 0x02U) != 0) throw FormatError("unexpected BOS flag after first Ogg page");
+            if (((flags & 0x01U) != 0) != packet_open)
+                throw FormatError("Ogg continued-packet flag is inconsistent");
+        }
+        if (sequence != expected_sequence) throw FormatError("unexpected initial Ogg page sequence");
+        expected_sequence = sequence + 1U;
+        if ((flags & 0x04U) != 0) saw_eos = true;
+        if (saw_eos && pos + page_size != bytes.size())
+            throw FormatError("bytes follow Ogg EOS page");
+
+        current_page_start = pos;
+        current_page_end = pos + page_size;
+        current_page_header = false;
+        current_page_audio = false;
+        std::size_t body_pos = pos + 27U + segment_count;
+        for (std::size_t i = 0; i < segment_count; ++i) {
+            const std::size_t lace = bytes[pos + 27U + i];
+            if (lace > bytes.size() - body_pos) throw FormatError("Ogg lacing exceeds page body");
+            packet.insert(packet.end(),
+                          bytes.begin() + static_cast<std::ptrdiff_t>(body_pos),
+                          bytes.begin() + static_cast<std::ptrdiff_t>(body_pos + lace));
+            body_pos += lace;
+            packet_open = lace == 255U;
+            if (!packet_open) {
+                if (header_packets < 3U) {
+                    const std::uint8_t expected_type = header_packets == 0U ? 1U :
+                                                       header_packets == 1U ? 3U : 5U;
+                    if (packet.size() < 7 || packet[0] != expected_type ||
+                        !std::equal(packet.begin() + 1, packet.begin() + 7,
+                                    std::array<std::uint8_t, 6>{'v','o','r','b','i','s'}.begin()))
+                        throw FormatError("Vorbis header packet order or signature is invalid");
+                    current_page_header = true;
+                    if (header_packets == 0U) {
+                        if (packet.size() < 30U) throw FormatError("Vorbis Identification Header is truncated");
+                        result.channels = packet[11];
+                        result.sample_rate = static_cast<std::uint32_t>(packet[12]) |
+                            (static_cast<std::uint32_t>(packet[13]) << 8U) |
+                            (static_cast<std::uint32_t>(packet[14]) << 16U) |
+                            (static_cast<std::uint32_t>(packet[15]) << 24U);
+                        if (result.channels == 0 || result.sample_rate == 0)
+                            throw FormatError("Vorbis Identification Header has invalid stream format");
+                    }
+                    ++header_packets;
+                } else {
+                    current_page_audio = true;
+                }
+                packet.clear();
+            }
+        }
+        if (current_page_header && current_page_audio)
+            throw FormatError("Ogg page mixes Vorbis headers and audio packets");
+        if (current_page_header) {
+            if (result.bundle.empty()) result.bundle.insert(result.bundle.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
+            else result.bundle.insert(result.bundle.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
+            ++result.header_page_count;
+        } else if (current_page_audio && !result.has_audio_page) {
+            result.has_audio_page = true;
+            result.audio_offset = current_page_start;
+        }
+        pos = current_page_end;
+    }
+    if (first_page || header_packets != 3U || packet_open)
+        throw FormatError("Ogg stream does not contain exactly three complete leading Vorbis headers");
+    if (require_audio && !result.has_audio_page)
+        throw FormatError("Ogg stream has no audio page after Vorbis headers");
+    if (result.bundle.empty()) throw FormatError("Vorbis header pages were not captured");
+    return result;
+}
+
+} // namespace ovcm::repair
