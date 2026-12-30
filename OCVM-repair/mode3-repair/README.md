@@ -13,8 +13,8 @@ The utility must preserve the source file. Its default operation is **profile di
 ## Product boundary and layout
 
 - Product directory: `OCVM-repair/mode3-repair/`.
-- Proposed executable: `vorbis-repair.exe`.
-- Own command-line interface, build target, tests, and documentation.
+- Shared executable: `ovcm-repair.exe`, using the `mode3` subcommand.
+- Mode 3 owns its implementation, tests, and documentation under this directory; the executable and common RIFF/Ogg infrastructure are owned by the `OCVM-repair/` root.
 - Reuse shared codec/bridge and the existing RC3 and upstream profile-table data through supported library interfaces. Do not copy profile tables into a third independent implementation.
 - Do not change the default behavior or interfaces of `vorbis.exe`, MFT, DirectShow, or FFmpeg.
 - Treat this as a proposed fourth product only after implementation and qualification. Until then, existing three-product packaging and release workflows remain unchanged.
@@ -79,11 +79,11 @@ Do not silently infer a profile from compressed file length alone. Do not alter 
 Exact spelling is provisional; behavior and safety invariants are normative.
 
 ```text
-vorbis-repair.exe inspect INPUT.wav
-vorbis-repair.exe inspect INPUT.wav --profile-out OUTPUT.vorbis
-vorbis-repair.exe inspect INPUT.wav --candidate N --profile-out OUTPUT.vorbis
-vorbis-repair.exe inspect INPUT.wav --list-candidates
-vorbis-repair.exe inspect INPUT.wav --candidate N --convert-mode2 OUTPUT.wav
+ovcm-repair.exe mode3 inspect INPUT.wav
+ovcm-repair.exe mode3 inspect INPUT.wav --profile-out OUTPUT.vorbis
+ovcm-repair.exe mode3 inspect INPUT.wav --candidate N --profile-out OUTPUT.vorbis
+ovcm-repair.exe mode3 inspect INPUT.wav --list-candidates
+ovcm-repair.exe mode3 inspect INPUT.wav --candidate N --convert-mode2 OUTPUT.wav
 ```
 
 The default command should produce a report and, when a single candidate is selected by the documented policy, export the profile sidecar. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite sidecars or converted outputs.
