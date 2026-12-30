@@ -36,7 +36,7 @@ The thresholds remain provisional. Real FFmpeg-decoded output from all six tags 
 The Linux FFmpeg runtime workflow runs two non-gating diagnostics on full sequential decodes:
 
 - `check_tone_fidelity.py` checks the known left/right tone content and cross-channel leakage.
-- `compare_pcm_fidelity.py` reports MAE, RMSE, correlation, RMS levels, and frame-count differences against `wav/input.wav`.
+- `compare_pcm_fidelity.py` accepts mono or stereo PCM16 WAVE inputs and reports MAE, RMSE, correlation, RMS levels, and frame-count differences. The shared canonical source is stereo; the original ACM all-profile experiment generates separate mono/stereo profile fixtures.
 - `test_tone_fidelity_real.py` checks all six real FFmpeg-decoded outputs and verifies that channel-swapped and silent negative controls fail the experimental thresholds.
 - `compare_independent_ogg_reference.py` reconstructs the Ogg logical stream for each of the six OVCM tags and compares its native FFmpeg Vorbis decode with the corresponding OVCM integration output. Mode 1 uses in-band headers; Mode 2 uses the Ogg header pages carried in WAVEFORMATEX extra bytes; Mode 3 uses the matching Mode 2 format's generated header pages. The script filters the auxiliary padding logical stream and decodes the primary serial-0 stream with FFmpeg's native `vorbis` decoder, not the OVCM bridge.
 
