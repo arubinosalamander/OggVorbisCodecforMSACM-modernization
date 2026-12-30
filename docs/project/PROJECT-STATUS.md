@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Functional implementation baseline: `eb8d545a3765e8d75d64d81fe9550b1860834bc0`  
+Repair source/test baseline: `bbf2d47caa4285b9b0af00820fee91222ba8bc76`  
 `master` has not been modified.
 
 ## Mode 3 profile handling
@@ -107,3 +107,43 @@ The independent `OCVM-repair/` C++17 project has initial Mode 1 WAVE and classic
 - Static review found that AVI `strf` accepted arbitrary nonzero sample rates while the WAVE path restricted the supported set. The AVI parser now applies the same four-rate allowlist; documentation was corrected to match the actual multiple-audio-stream selection rule. The four-rate policy is now exposed as one shared helper used by Mode 1 WAVE, AVI `strf`, and Mode 2 output validation; a focused test covers all accepted rates and representative rejected rates. A second review found that the AVI parser rejected multiple plausible JUNK header carriers globally, even when they belonged to different audio streams. Header carriers are now matched to the selected indexed audio stream by Ogg serial, and the synthetic multi-stream fixture uses distinct serials and payloads.
 
 **Verification status:** source and test files have been reviewed statically only. The current validator checks RIFF/Ogg structure and header identity; it does not yet invoke libvorbis for a full decode or compare PCM. The CMake build and CTest suite have not been executed in this session, so compilation and runtime correctness are not yet established. The Mode 1 WAVE/AVI CLI and file I/O/atomic output code exist but are uncompiled and unqualified. The AVI test fixture is authored but unrun. The AVI parser currently accepts only one classic `idx1`/`movi` layout and one offset convention; OpenDML/AVIX, real-corpus conversion, full libvorbis decode, and PCM comparison remain unverified. Mode 3 profile search and experimental converter implementation do not exist yet. Do not describe Repair as usable or release-ready.
+
+
+## Verified Repair implementation and CI update — 2026-12-30
+
+This section supersedes earlier statements in this document that the Repair source/tests were uncompiled or that the Mode 3 search/CLI path did not exist.
+
+### Current verified source state
+
+- Mode 1 WAVE and classic AVI recovery are implemented in the standalone `OCVM-repair/` project.
+- Mode 1 AVI stream selection requires `--stream N` whenever more than one AVI audio stream exists. The parser resolves selected indexed audio chunks, reads their Ogg serial, and matches only the JUNK sequence-0/1 header carrier with that serial. Header carriers belonging to other audio streams are ignored; duplicate carriers for the selected serial are rejected.
+- `tests/avi_tests.cpp` includes a synthetic two-audio-stream AVI with distinct Ogg serials (`0x44332211`, `0x88776655`) and separate JUNK header carriers. It verifies explicit selection of each stream, automatic-selection rejection, exact per-stream audio-page recovery, and duplicate matching-carrier rejection.
+- Mode 3 WAVE profile catalog, RC3/upstream providers, candidate assessment, upstream decoder validation, sidecar export, optional Mode 2 output, and real-fixture CLI integration tests are implemented.
+- The experimental Mode 2 → Mode 1 converter has an initial source prototype in `OCVM-repair/experimental/mode-converter/converter.cpp`. It is not part of the CMake build graph; the experimental option remains guarded and enabling it still fails configuration. The prototype has not been compiled or tested.
+
+### Repair CI evidence
+
+Standalone Repair workflow [52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770) completed successfully on source commit `bbf2d47caa4285b9b0af00820fee91222ba8bc76`.
+
+| Configuration | Windows 2022 | Ubuntu |
+|---|---:|---:|
+| Core | 4/4 CTest passed | 4/4 CTest passed |
+| RC3 + upstream Mode 3 providers | 10/10 CTest passed | 10/10 CTest passed |
+
+The provider-enabled suite includes real Mode 3 WAVE fixtures and CLI integration. The core suite includes the multi-audio-stream AVI/JUNK-serial selection tests. These results establish that the current Repair core and provider-enabled configurations compile and pass their CI tests on the two listed platforms.
+
+### Remaining Repair limitations
+
+- The Repair executable is not included in existing product packages and is not release-qualified.
+- Mode 1 AVI support remains limited to one classic `movi`, one `idx1`, and the `movi_type_pos` offset convention. OpenDML/AVI 2.0, AVIX, indexless files, and alternate index-offset conventions are rejected.
+- The multi-audio-stream regression is synthetic. Additional real-world AVI fixtures and independent decode/PCM comparison across those selected streams remain required.
+- Filesystem fault-injection, broader real-world malformed-container corpus coverage, and final Windows product qualification remain outstanding.
+- The experimental converter prototype is unbuilt and untested. It must remain isolated and excluded from packages.
+
+## Issue #38 completion record
+
+Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/38) has been updated with its final source-vendoring and compatibility evidence. The selected libogg/libvorbis trees are ordinary tracked files under `upstream/libogg/` and `upstream/libvorbis/`; 125/125 libogg and 421/421 libvorbis file blobs matched their selected upstream trees by relative path and Git blob SHA. Upstream compatibility workflow 52451598138 and coordinated product workflow 52451598141 succeeded, including the six-tag MFT/FFmpeg PCM-fidelity gate. Issue #38 remains open for maintainer review; no production RC3 dependency migration is implied.
+
+## Repository and branch safety
+
+All changes in this continuation remain on `development`. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` and was not modified.
