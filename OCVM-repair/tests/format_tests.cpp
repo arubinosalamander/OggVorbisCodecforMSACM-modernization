@@ -142,10 +142,9 @@ void test_mode1_wave_to_mode2() {
     const Mode1Wave source = parse_mode1_wave(source_bytes);
     check(source.tag == 0x674f && source.profile_bundle.size() != 0,
           "Mode 1 WAVE profile extraction");
-    const Bytes expected_padding = make_padding_bos_page();
-    check(source.audio_pages.size() > expected_padding.size() &&
-          std::equal(expected_padding.begin(), expected_padding.end(), source.audio_pages.begin()),
-          "empty auxiliary padding BOS page is retained with post-header audio data");
+    const Bytes expected_audio = make_ogg_page(Bytes{0,1,2}, 0x04U, 3U);
+    check(source.audio_pages == expected_audio,
+          "auxiliary padding BOS page is excluded from primary audio output");
     Bytes bad_fact = source_bytes;
     const std::array<std::uint8_t,4> fact_signature{'f','a','c','t'};
     const auto fact_pos = std::search(bad_fact.begin(), bad_fact.end(),
