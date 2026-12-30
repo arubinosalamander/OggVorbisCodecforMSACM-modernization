@@ -161,12 +161,12 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
         int bitrate_set = avctx->bit_rate > 0;
         if (mode_set && ovcm_mode_tag(s->mode, &requested_tag) < 0) {
             av_log(avctx, AV_LOG_ERROR,
-                   "Invalid OVCM mode '%s'; use 1, 2, 3, 1p, 2p or 3p\\n", s->mode);
+                   "Invalid OVCM mode '%s'; use 1, 2, 3, 1p, 2p or 3p\n", s->mode);
             return AVERROR(EINVAL);
         }
         if (mode_set && avctx->codec_tag && avctx->codec_tag != requested_tag) {
             av_log(avctx, AV_LOG_ERROR,
-                   "OVCM mode conflicts with the explicitly selected codec tag\\n");
+                   "OVCM mode conflicts with the explicitly selected codec tag\n");
             return AVERROR(EINVAL);
         }
         if (mode_set) s->tag = requested_tag;
@@ -174,35 +174,35 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
         else {
             s->tag = 0x6770;
             av_log(avctx, AV_LOG_INFO,
-                   "OVCM: mode omitted; using preset Mode 2+ (0x6770)\\n");
+                   "OVCM: mode omitted; using preset Mode 2+ (0x6770)\n");
         }
 
         if (s->quality >= 0) {
             if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
                                   s->quality, &s->average_bytes_per_second) < 0) {
                 av_log(avctx, AV_LOG_ERROR,
-                       "OVCM quality requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\\n");
+                       "OVCM quality requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\n");
                 return AVERROR(EINVAL);
             }
             avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
             av_log(avctx, AV_LOG_INFO,
-                   "OVCM: quality preset q=%d selected (%u bytes/s)\\n",
+                   "OVCM: quality preset q=%d selected (%u bytes/s)\n",
                    s->quality, s->average_bytes_per_second);
         } else if (!bitrate_set) {
             if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
                                   5, &s->average_bytes_per_second) < 0) {
                 av_log(avctx, AV_LOG_ERROR,
-                       "OVCM default q=5 requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\\n");
+                       "OVCM default q=5 requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\n");
                 return AVERROR(EINVAL);
             }
             avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
             av_log(avctx, AV_LOG_INFO,
-                   "OVCM: -q/-b:a omitted; using preset q=5 (%u bytes/s)\\n",
+                   "OVCM: -q/-b:a omitted; using preset q=5 (%u bytes/s)\n",
                    s->average_bytes_per_second);
         }
     }
     if (!ovcm_encoder_tag_valid(s->tag)) {
-        av_log(avctx, AV_LOG_ERROR, "Invalid OVCM WAVE tag 0x%04x\\n", s->tag);
+        av_log(avctx, AV_LOG_ERROR, "Invalid OVCM WAVE tag 0x%04x\n", s->tag);
         return AVERROR(EINVAL);
     }
     if (avctx->sample_rate <= 0 || avctx->ch_layout.nb_channels <= 0 ||
