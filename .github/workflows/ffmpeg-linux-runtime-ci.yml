@@ -102,6 +102,8 @@ jobs:
             --extra-libs="-lovcm_ffmpeg_bridge"
       - name: Build FFmpeg CLI and ffprobe
         run: make -C ffmpeg-src --jobs=2 ffmpeg ffprobe
+      - name: Unit-test random-access PCM seek comparison oracle
+        run: python3 -m unittest ffmpeg.tests.test_compare_seek -v
       - name: Build persistent-context seek harness
         run: |
           cc -Iffmpeg-src -Iffmpeg-src/compat -Wl,-rpath-link,bridge-build \
