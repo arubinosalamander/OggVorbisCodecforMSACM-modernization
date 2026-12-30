@@ -55,9 +55,9 @@ static Bytes wav(unsigned tag,unsigned ch,unsigned rate,uint32_t avg,const Bytes
 }
 static void usage() {
  std::wcerr << L"Vorbis legacy WAVE encoder/decoder\n"
-  << L"Encode: vorbis.exe -e -i input.wav -o output.wav -m 1|2|3|1p|2p|3p [-q 0..10]\n"
+  << L"Encode: vorbis.exe -e -i input.wav -o output.wav [-m 1|2|3|1p|2p|3p] [-q 0..10]\n"
   << L"Decode: vorbis.exe -d -i input.wav -o output.wav [--profile-in profile.ovp]\n"
-  << L"Options: -e encode, -d decode, -i input, -o output, -m legacy mode, -q quality index\n"
+  << L"Options: -e encode, -d decode, -i input, -o output, -m legacy mode (default 2p), -q quality index\n"
   << L"         --profile-out file exports the selected Mode 3/3+ headers; --profile-in file imports them\n"
   << L"Modes: 1=674f, 2=6750, 3=6751, 1p=676f, 2p=6770, 3p=6771\n";
 }
@@ -86,8 +86,9 @@ int wmain(int argc,wchar_t** argv) {
    else throw std::runtime_error("unknown argument");
   }
   require(!op.empty(),"select -e or -d"); require(!input.empty(),"missing -i input"); require(!output.empty(),"missing -o output");
-  if(op==L"encode" && mode.empty()) mode=L"2p";
-  else require(mode.empty() && !have_q && profile_out.empty(),
+  if(op==L"encode") {
+   if(mode.empty()) mode=L"2p";
+  } else require(mode.empty() && !have_q && profile_out.empty(),
       "-m, -q and --profile-out are encode-only options");
   require(profile_in.empty() || op==L"decode","--profile-in is decode-only");
   require(profile_out.empty() || op==L"encode","--profile-out is encode-only");
