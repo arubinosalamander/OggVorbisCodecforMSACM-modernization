@@ -67,6 +67,7 @@ void run_mode3(int argc, CharT** argv) {
     ensure_distinct_cli_paths(input_path, output_path);
 
     std::uint32_t maximum_distance = 10000U;
+    bool maximum_distance_explicit = false;
     std::optional<std::size_t> explicit_candidate;
     for (int i = 4; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
@@ -76,6 +77,7 @@ void run_mode3(int argc, CharT** argv) {
         if (option == "--max-delta") {
             maximum_distance = static_cast<std::uint32_t>(parse_decimal(
                 value, "--max-delta", std::numeric_limits<std::uint32_t>::max()));
+            maximum_distance_explicit = true;
         } else if (option == "--candidate") {
             explicit_candidate = static_cast<std::size_t>(parse_decimal(
                 value, "--candidate", std::numeric_limits<std::size_t>::max()));
@@ -88,6 +90,8 @@ void run_mode3(int argc, CharT** argv) {
     const std::uint32_t requested_average =
         input.embedded_profile_average_bytes_per_second.value_or(
             input.average_bytes_per_second);
+    if (requested_average == 0U && !maximum_distance_explicit)
+        maximum_distance = std::numeric_limits<std::uint32_t>::max();
     ovcm::repair::Mode3ProfileCatalog catalog;
 #if defined(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     ovcm::repair::load_product_rc3_mode3_profiles(catalog);
