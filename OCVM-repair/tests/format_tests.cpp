@@ -225,12 +225,23 @@ void test_ogg_headers() {
 }
 }
 
+void test_supported_sample_rates() {
+    check(is_supported_mode1_sample_rate(11025U), "11025 Hz Mode 1 rate accepted");
+    check(is_supported_mode1_sample_rate(22050U), "22050 Hz Mode 1 rate accepted");
+    check(is_supported_mode1_sample_rate(44100U), "44100 Hz Mode 1 rate accepted");
+    check(is_supported_mode1_sample_rate(48000U), "48000 Hz Mode 1 rate accepted");
+    check(!is_supported_mode1_sample_rate(8000U), "8000 Hz Mode 1 rate rejected");
+    check(!is_supported_mode1_sample_rate(96000U), "96000 Hz Mode 1 rate rejected");
+    check(!is_supported_mode1_sample_rate(0U), "zero Mode 1 rate rejected");
+}
+
 int main() {
     try {
         test_riff();
         test_ogg_headers();
         test_mode1_wave_to_mode2();
         test_atomic_file_repair();
+        test_supported_sample_rates();
         std::cout << "Repair format tests passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& e) {
