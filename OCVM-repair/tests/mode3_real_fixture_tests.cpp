@@ -4,7 +4,7 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdlib>
+#include <vector>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -13,6 +13,14 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+extern char** environ;
+#endif
 
 using namespace ovcm::repair;
 
@@ -24,6 +32,79 @@ Bytes read_fixture(const std::filesystem::path& path) {
     file.close();
     return bytes;
 }
+
+#ifdef _WIN32
+std::wstring quote_windows_argument(const std::wstring& value) {
+    std::wstring result(1, L'"');
+    std::size_t backslashes = 0;
+    for (const wchar_t ch : value) {
+        if (ch == L'\\\\') {
+            ++backslashes;
+        } else if (ch == L'"') {
+            result.append(backslashes * 2U + 1U, L'\\\\');
+            result.push_back(L'"');
+            backslashes = 0;
+        } else {
+            result.append(backslashes, L'\\\\');
+            backslashes = 0;
+            result.push_back(ch);
+        }
+    }
+    result.append(backslashes * 2U, L'\\\\');
+    result.push_back(L'"');
+    return result;
+}
+bool run_mode3_cli(const std::filesystem::path& input,
+                   const std::filesystem::path& sidecar,
+                   std::size_t candidate,
+                   const std::filesystem::path& mode2) {
+    const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
+    const std::vector<std::wstring> arguments{
+        executable.wstring(), L"mode3", input.wstring(), sidecar.wstring(),
+        L"--candidate", std::to_wstring(candidate),
+        L"--mode2-output", mode2.wstring()};
+    std::wstring command_line;
+    for (const auto& argument : arguments) {
+        if (!command_line.empty()) command_line.push_back(L' ');
+        command_line += quote_windows_argument(argument);
+    }
+    std::vector<wchar_t> mutable_command(command_line.begin(), command_line.end());
+    mutable_command.push_back(L'\\0');
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessW(executable.c_str(), mutable_command.data(), nullptr, nullptr,
+                        FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &process))
+        return false;
+    WaitForSingleObject(process.hProcess, INFINITE);
+    DWORD exit_code = 1;
+    const BOOL read_exit = GetExitCodeProcess(process.hProcess, &exit_code);
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return read_exit != FALSE && exit_code == 0;
+}
+#else
+bool run_mode3_cli(const std::filesystem::path& input,
+                   const std::filesystem::path& sidecar,
+                   std::size_t candidate,
+                   const std::filesystem::path& mode2) {
+    const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
+    std::vector<std::string> arguments{
+        executable.string(), "mode3", input.string(), sidecar.string(),
+        "--candidate", std::to_string(candidate),
+        "--mode2-output", mode2.string()};
+    std::vector<char*> argv;
+    argv.reserve(arguments.size() + 1U);
+    for (auto& argument : arguments) argv.push_back(argument.data());
+    argv.push_back(nullptr);
+    pid_t process = 0;
+    if (posix_spawn(&process, executable.c_str(), nullptr, nullptr, argv.data(), environ) != 0)
+        return false;
+    int status = 0;
+    if (waitpid(process, &status, 0) < 0) return false;
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+#endif
 
 void verify_fixture(const std::filesystem::path& path,
                     const Mode3ProfileCatalog& catalog) {
@@ -84,14 +165,7 @@ void verify_fixture(const std::filesystem::path& path,
     std::filesystem::create_directories(temp_dir);
     const auto sidecar_path = temp_dir / "recovered.vorbis";
     const auto mode2_path = temp_dir / "converted.wav";
-    const auto quote = [](const std::string& value) {
-        return std::string(1, '"') + value + '"';
-    };
-    const std::string command = quote(OVCM_REPAIR_CLI_PATH) + " mode3 " +
-        quote(path.string()) + " " + quote(sidecar_path.string()) +
-        " --candidate " + std::to_string(selected) + " --mode2-output " +
-        quote(mode2_path.string());
-    if (std::system(command.c_str()) != 0)
+    if (!run_mode3_cli(path, sidecar_path, selected, mode2_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
     const Bytes sidecar = read_fixture(sidecar_path);
     if (sidecar != candidate.bundle)
