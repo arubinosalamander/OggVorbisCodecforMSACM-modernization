@@ -14,9 +14,9 @@ CURRENT_PRODUCT = {
 UPSTREAM_BUNDLE = "legal/upstream/LICENSE-upstream.txt"
 UPSTREAM_SOURCES = ("upstream/libogg/COPYING", "upstream/libvorbis/COPYING")
 SEPARATOR = (
-    "\\n\\n================================================================\\n"
-    "LIBVORBIS 1.3.7 — ORIGINAL UPSTREAM COPYING TEXT\\n"
-    "================================================================\\n\\n"
+    "\n\n================================================================\n"
+    "LIBVORBIS 1.3.7 — ORIGINAL UPSTREAM COPYING TEXT\n"
+    "================================================================\n\n"
 )
 
 
@@ -39,7 +39,7 @@ def main() -> int:
         print("FAIL upstream: combined license bundle or source COPYING file is missing")
         failed = True
     else:
-        expected = upstream_paths[0].read_bytes().rstrip(b"\\r\\n")
+        expected = upstream_paths[0].read_bytes().rstrip(b"\r\n")
         expected += SEPARATOR.encode("utf-8")
         expected += upstream_paths[1].read_bytes()
         if bundle_path.read_bytes() != expected:
