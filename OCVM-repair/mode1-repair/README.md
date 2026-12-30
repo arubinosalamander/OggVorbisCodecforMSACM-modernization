@@ -8,6 +8,12 @@ Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 202
 
 Recover the original in-band Vorbis headers from legacy Mode 1 RIFF/WAVE and RIFF/AVI files and create a new Mode 2 WAVE file. The source is never modified. The repair tool does not use DirectShow or another media playback graph to discover headers; it parses the container and Ogg bytes directly.
 
+## Canonical profile-bundle interoperability
+
+The headers recovered from Mode 1 are exported internally as the same raw three-header Ogg-page bundle used by `vorbis.exe --profile-out` and FFmpeg `-profile_out`. The Mode 1 repair path may optionally write this exact bundle as an external sidecar for inspection or reuse. It must not add a Repair-specific wrapper or Mode 2's 8-byte version prefix to the sidecar.
+
+For Mode 2 WAVE output, the writer stores the same bundle after the required 8-byte legacy version prefix in the WAVEFORMATEX extension. The prefix is not part of the external profile file. A bundle is accepted only after the common Ogg/ Vorbis validation and stream-format compatibility checks.
+
 ## Input and output
 
 - Mode 1 WAVE tags: `0x674f` and `0x676f`.

@@ -4,6 +4,12 @@ Tags: DES, SCP, TST | Owner: `OCVM-repair/mode3-repair/README.md` | Updated: 202
 
 **Status: design baseline; implementation not yet started.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
+## Canonical profile-bundle interoperability
+
+The input sidecar format is exactly the raw three-header Ogg-page bundle exported by `vorbis.exe --profile-out` and FFmpeg `-profile_out`. No conversion or private Repair wrapper is required. The common profile-bundle reader validates the same framing, CRC, header order, and format compatibility used by the existing `--profile-in` / `-profile_in` paths.
+
+When Mode 3 Repair exports a selected profile, it writes this same byte representation so the result can be consumed by the existing CLI and FFmpeg external-profile decode options. When it creates Mode 2 WAVE, it embeds the bundle after the 8-byte legacy version prefix; that prefix is WAVE container metadata and is not written to the sidecar.
+
 ## Purpose
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.

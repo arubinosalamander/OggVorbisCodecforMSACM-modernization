@@ -33,6 +33,18 @@ The eventual executable is provisionally named `ovcm-repair.exe`, with subcomman
 
 The shared RIFF reader must understand bounded chunk traversal, word padding, nested `LIST` chunks, and multiple data-bearing chunks. Container-specific interpretation remains separate: WAVE uses `fmt `, optional `fact`, and `data`; AVI uses `hdrl`, `strl`, `strh`, `strf`, `movi`, and index structures.
 
+## Canonical external profile bundle
+
+The canonical reusable profile artifact is the exact byte sequence already emitted by `vorbis.exe --profile-out` and FFmpeg `-profile_out`. It contains the complete three-header Ogg-page bundle: Identification, Comment, and Setup. It is not a new Repair-specific format.
+
+- Existing CLI/FFmpeg `profile-out` files are valid inputs to the Repair common profile-bundle reader when their Ogg framing and headers pass validation.
+- Repair exports the same raw bundle bytes for a recovered or selected profile. It must not prepend a private wrapper, table identifier, or provenance field.
+- Existing CLI `--profile-in` and FFmpeg `-profile_in` consume the same raw bundle representation.
+- Mode 2 WAVE stores the same bundle inside its WAVEFORMATEX extension after the 8-byte legacy version prefix. The prefix belongs to the WAVE container representation, not to the external sidecar file.
+- The common layer converts between the raw bundle and container-specific storage; the canonical in-memory object is the validated three-header Ogg-page bundle.
+
+This provides interoperability between CLI, FFmpeg, Mode 1 Repair, and Mode 3 Repair without duplicating serializers or inventing another profile format. Interoperability still requires matching sample rate/channel count and successful decoder validation; sharing the same file format does not prove that a profile belongs to a particular audio stream.
+
 ## Shared architecture
 
 ### 1. RIFF/container layer

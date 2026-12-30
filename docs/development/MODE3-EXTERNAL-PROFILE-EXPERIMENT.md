@@ -30,6 +30,8 @@ For default Mode 3/3+ encoding, the requested bitrate is mapped to the nearest s
 
 ## External profile file
 
+This is the canonical interchange representation for the repair product as well. Mode 1 Repair and Mode 3 Repair must read and write this exact representation; no second profile file format is introduced. Mode 2 WAVE embeds the same bytes after its 8-byte legacy version prefix, while external sidecar files do not contain that prefix.
+
 The file contains exactly one profile's complete three-header Ogg-page bundle, not the full profile table.
 
 - `Encoder::headers` contains the complete header pages produced from the three packets returned by `vorbis_analysis_headerout`.
