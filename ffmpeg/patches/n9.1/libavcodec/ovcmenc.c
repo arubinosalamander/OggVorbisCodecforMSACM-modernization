@@ -457,6 +457,11 @@ static const AVOption ovcm_encoder_options[] = {
     { NULL },
 };
 
+static const FFCodecDefault ovcm_encoder_defaults[] = {
+    { "b", "0" },
+    { NULL },
+};
+
 static const AVClass ovcm_encoder_class = {
     .class_name = "ovcm encoder",
     .item_name  = av_default_item_name,
@@ -472,6 +477,7 @@ const FFCodec ff_ovcm_encoder = {
     .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME,
     .p.priv_class    = &ovcm_encoder_class,
     .priv_data_size = sizeof(OVCMEncoderContext),
+    .defaults       = ovcm_encoder_defaults,
     .init           = ovcm_encode_init,
     FF_CODEC_ENCODE_CB(ovcm_encode_frame),
     .close          = ovcm_encode_close,
