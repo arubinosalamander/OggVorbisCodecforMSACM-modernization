@@ -42,7 +42,7 @@ Bytes page(const std::vector<Bytes>&packets,std::uint8_t flags,std::uint32_t seq
  const auto crc=ogg_crc(b.data(),b.size());for(unsigned i=0;i<4;++i)b[22+i]=static_cast<std::uint8_t>(crc>>(8U*i));
  return b;
 }
-Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false,bool idx1_from_first_chunk=false){
+Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false,bool idx1_from_first_chunk=false,bool corrupt_second_index=false){
  Bytes p0=page({packet(1)},0x02,0);
  if(bad_header_crc)p0[22]^=0x01;
  const Bytes p1=mixed_header_audio
@@ -96,7 +96,7 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  std::uint32_t offset=static_cast<std::uint32_t>(audioChunkStart-indexBase);
  if(corrupt_index)offset+=4;
  u32(index,offset);u32(index,static_cast<std::uint32_t>(indexed_audio.size()));
- if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+indexed_audio.size()+(indexed_audio.size()&1U)-indexBase);u32(index,second_offset);const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);u32(index,static_cast<std::uint32_t>(second_audio.size()));}
+ if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+indexed_audio.size()+(indexed_audio.size()&1U)-indexBase)+(corrupt_second_index?4U:0U);u32(index,second_offset);const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);u32(index,static_cast<std::uint32_t>(second_audio.size()));}
  chunk(out,"idx1",index);
  const auto riffSize=static_cast<std::uint32_t>(out.size()-8U);
  for(unsigned i=0;i<4;++i)out[4+i]=static_cast<std::uint8_t>(riffSize>>(8U*i));
@@ -284,6 +284,14 @@ void test_bad_index(){
  bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(true));}catch(const FormatError&){rejected=true;}
  check(rejected,"idx1 offset mismatch rejected");
 }
+void test_bad_unselected_stream_index_rejected(){
+ // The selected stream is valid, but the other stream's idx1 entry is corrupt.
+ // The parser must validate the complete index rather than silently ignore it.
+ const auto avi=avi_fixture(false,false,false,false,false,true,false,false,true,true);
+ bool rejected=false;
+ try{(void)parse_mode1_avi(avi,0);}catch(const FormatError&){rejected=true;}
+ check(rejected,"corrupt idx1 entry for an unselected audio stream is rejected");
+}
 void test_invalid_stream_index(){
  bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(),-2);}catch(const FormatError&){rejected=true;}
  check(rejected,"negative non-sentinel stream index rejected");
@@ -344,6 +352,7 @@ int main(){
  try{
   run_test("synthetic recovery",test_recover);
   run_test("bad index",test_bad_index);
+  run_test("bad unselected stream index",test_bad_unselected_stream_index_rejected);
   run_test("alternate classic idx1 offset base",test_alternate_classic_idx1_offset_base);
   run_test("invalid stream index",test_invalid_stream_index);
   run_test("nested rec list",test_nested_rec_list);
