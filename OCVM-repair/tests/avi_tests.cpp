@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -95,6 +98,29 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  const auto riffSize=static_cast<std::uint32_t>(out.size()-8U);
  for(unsigned i=0;i<4;++i)out[4+i]=static_cast<std::uint8_t>(riffSize>>(8U*i));
  return out;
+}
+Bytes read_fixture(const std::filesystem::path& path) {
+ std::ifstream file(path, std::ios::binary);
+ if (!file) throw std::runtime_error("cannot open repository AVI fixture");
+ Bytes bytes(std::istreambuf_iterator<char>(file), {});
+ file.close();
+ return bytes;
+}
+void test_real_canonical_674f_avi() {
+ const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
+ const Bytes bytes = read_fixture(root / "test-data" / "avi" / "ovcm-674f.avi");
+ const auto repaired = parse_mode1_avi(bytes);
+ check(repaired.tag == 0x674fU, "canonical AVI retains Mode 1 tag family");
+ check(repaired.sample_rate != 0U && (repaired.channels == 1U || repaired.channels == 2U),
+       "canonical AVI format metadata recovered");
+ const auto profile = parse_vorbis_headers(repaired.profile_bundle, false);
+ check(profile.header_page_count == 2U && profile.bundle == repaired.profile_bundle,
+       "canonical AVI recovers both unindexed header pages exactly");
+ Bytes complete = repaired.profile_bundle;
+ complete.insert(complete.end(), repaired.audio_pages.begin(), repaired.audio_pages.end());
+ const auto stream = parse_vorbis_headers(complete, true);
+ check(stream.has_terminal_granule && stream.audio_offset == repaired.profile_bundle.size(),
+       "canonical AVI indexed audio pages continue the recovered header stream");
 }
 void test_unsupported_avi_sample_rate_rejected() {
  Bytes avi = avi_fixture();
