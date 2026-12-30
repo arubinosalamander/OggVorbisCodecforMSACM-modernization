@@ -4,6 +4,14 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 
 ## Current implementation
 
+## Encoder preset policy (development, 2026-12-30)
+
+- The FFmpeg OVCM encoder now selects Mode 2+ (`0x6770`) when neither `-m`/`-mode` nor `-tag:a` is supplied. An explicit mode or tag remains authoritative; conflicting `-m` and `-tag:a` values fail.
+- If neither legacy quality `-q`/`-quality` nor `-b:a` is supplied, the encoder selects q=5 from the existing 88-profile rate table for the input sample rate and channel count. Explicit `-q` selects that profile; explicit `-b:a` is retained when q is omitted.
+- At info log level, the encoder reports Mode 2+ and q=5 preset selection so the user can see why no explicit mode/quality option was applied.
+- Added `ffmpeg/tests/encoder-presets.sh` for omitted defaults, explicit mode/quality, and explicit bitrate precedence. The test has not yet been executed against a freshly built FFmpeg 9.1 binary; treat this change as implementation pending runtime validation.
+- Decode remains tag-driven. Encode/decode cannot be inferred safely from the `.wav` extension because both PCM WAV and OVCM-compressed WAV use RIFF/WAVE; FFmpeg's normal output codec selection remains the direction switch.
+
 - FFmpeg 9.1 is pinned to immutable upstream commit `74e4393595cf2b5857f0da925c4e0dd74ea306e`.
 - `ffmpeg/patches/n9.1/` contains only OVCM-owned integration patches and patch tooling. The upstream FFmpeg source is not vendored into the repository: Linux and Windows restore a bare Git object cache keyed by the exact commit, then create clean worktrees. Compiler outputs are reused through ccache.
 - The Windows package workflow also restores the MSYS2 package environment and FFmpeg compiler cache. Configure, linking, packaging, and tests still run; unchanged compilation units are reused.
