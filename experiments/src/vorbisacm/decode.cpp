@@ -126,7 +126,7 @@ LRESULT COggVorbisDecode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 		}
 		if(result<0) {
 			if(!(dwFlags&(DECODE_FLAGS_MODE2|DECODE_FLAGS_MODE3) && (long)(vd.sequence)==-1)) {
-				TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\\n", (long)(vd.sequence));
+				TRACE("Corrupt or missing data in bitstream (frame %ld); continuing...\n", (long)(vd.sequence));
 			}
 			continue;
 		}
