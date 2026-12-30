@@ -143,7 +143,7 @@ Mode 3/3+ initially targets RIFF/WAVE. It uses the profile-recovery design forme
 - Inspect Mode 3/3+ metadata and use the product RC3 table (176 combinations) by default. The upstream libvorbis 1.3.7 table (88 profiles) is an explicit alternative selected with `--source upstream --candidate N`.
 - Filter by format tag, sample rate, and channel count. Neighboring average-byte-rate candidates are never selected automatically; require both `--allow-neighbor` and an explicit `--candidate N`.
 - Validate candidates by full external-profile decode and decoded PCM sample count against the terminal granule. Report `structurally-consistent` only; do not treat `fact`, file size, or decoder success as proof of exact profile identity.
-- A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Multiple candidates, upstream profiles, and neighboring-rate candidates require explicit selection.
+- A sole exact-rate RC3 candidate is not exported automatically; `--accept-table-prior` is required to confirm the table-prior inference. Multiple candidates, upstream profiles, and neighboring-rate candidates require explicit `--candidate N` selection.
 - Default to exporting a complete three-header external profile sidecar.
 - Make Mode 2 conversion explicit, preserve compressed packet bytes, and never overwrite the source.
 
@@ -244,7 +244,7 @@ Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCode
 
 ## Mode 3 automatic-selection warning
 
-A sole exact-rate RC3 candidate may be auto-selected as a table-prior inference. This is not a check that all header values are intact and does not prove recovery of the original profile. A user test found that changing `nAvgBytesPerSec` to 8000 still allowed automatic confirmation with a warning and output writing. Therefore, automatic selection must not be treated as reliable detection of this header-corruption case. Verify important outputs independently and consult the Mode 3 Repair documentation for the limitation.
+A sole exact-rate RC3 match is only a table-prior inference; it does not validate every WAVE header field or prove recovery of the original profile. A user test changed `nAvgBytesPerSec` to 8000 and the prior implementation still wrote output. The CLI now blocks this implicit export and requires `--accept-table-prior` or explicit `--candidate N`. This confirmation cannot detect whether the metadata value itself is corrupt. A successful decode and matching terminal granule still do not prove exact setup-profile identity.
 
 
 ## Classic AVI idx1 offset compatibility update
