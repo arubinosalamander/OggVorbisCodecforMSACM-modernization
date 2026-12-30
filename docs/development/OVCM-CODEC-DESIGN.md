@@ -126,7 +126,7 @@ This recommendation is a project policy proposal, not a claim that the original 
 
 ## Known runtime defect and experimental correction
 
-The original decoder can accept EOS while packets remain queued in `ogg_stream_state`. Under tested small ACM Manager buffer partitions, the historical binary loses 2,288 output frames for non-PLUS Mode 1/2/3. The opt-in `OVCM_ACM_EOF_DRAIN` experiment drains queued packets before requesting another Ogg page and before declaring EOS. It restored the expected 529,200 frames for the tested 44.1 kHz stereo / quality-1 fixture across six tags and eight buffer combinations.
+The original decoder can accept EOS while packets remain queued in `ogg_stream_state`. Under tested small ACM Manager buffer partitions, the historical binary loses 2,288 output frames for non-PLUS Mode 1/2/3. The opt-in `OVCM_ACM_EOF_DRAIN` experiment drains queued packets, then processes complete pages already buffered in `ogg_sync_state`, and declares EOS only when both queues are empty and EOF has been reached. It restored the expected 529,200 frames for the tested 44.1 kHz stereo / quality-1 fixture across six tags and eight buffer combinations.
 
 This is a bounded historical ACM decoder finding. The opt-in variant is separate from the preserved baseline. It is not evidence of a defect in the root MFT/CLI, DirectShow, or FFmpeg decoders, which have independent implementations and tests.
 
