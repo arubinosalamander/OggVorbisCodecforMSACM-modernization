@@ -37,16 +37,21 @@ Bytes page(const std::vector<Bytes>&packets,std::uint8_t flags,std::uint32_t seq
  const auto crc=ogg_crc(b.data(),b.size());for(unsigned i=0;i<4;++i)b[22+i]=static_cast<std::uint8_t>(crc>>(8U*i));
  return b;
 }
-Bytes avi_fixture(bool corrupt_index=false){
- const Bytes p0=page({packet(1)},0x02,0);
- const Bytes p1=page({packet(3),packet(5)},0,1);
+Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false){
+ Bytes p0=page({packet(1)},0x02,0);
+ if(bad_header_crc)p0[22]^=0x01;
+ const Bytes p1=mixed_header_audio
+     ? page({packet(3),packet(5),Bytes{0,1,2}},0,1)
+     : page({packet(3),packet(5)},0,1);
  const Bytes audio=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
  Bytes fmt;u16(fmt,0x674f);u16(fmt,2);u32(fmt,44100);u32(fmt,16000);u16(fmt,1);u16(fmt,16);u16(fmt,8);u32(fmt,0x20020201);u32(fmt,0x20011231);
  Bytes strh(56,0);strh[0]='a';strh[1]='u';strh[2]='d';strh[3]='s';
  // Classic AVI stream byte clock is deliberately unrelated to codec average bytes/sec.
  strh[20]=1;strh[24]=100;strh[28]=0;strh[32]=100;
  Bytes strlPayload;four(strlPayload,"strl");chunk(strlPayload,"strh",strh);chunk(strlPayload,"strf",fmt);
- Bytes hdrlPayload;four(hdrlPayload,"hdrl");chunk(hdrlPayload,"LIST",strlPayload);
+ Bytes hdrlPayload;four(hdrlPayload,"hdrl");
+ if(open_dml)chunk(hdrlPayload,"indx",Bytes{0,0,0,0});
+ chunk(hdrlPayload,"LIST",strlPayload);
  Bytes out;four(out,"RIFF");u32(out,0);four(out,"AVI ");chunk(out,"LIST",hdrlPayload);
  Bytes moviPayload;four(moviPayload,"movi");
  // The two header pages are coalesced in one unindexed JUNK chunk.
@@ -54,7 +59,8 @@ Bytes avi_fixture(bool corrupt_index=false){
  // Rebuild movi contents in exact order: header carrier, unrelated JUNK, indexed audio.
  moviPayload.resize(4);
  chunk(moviPayload,"JUNK",headerBundle);
- chunk(moviPayload,"JUNK",Bytes{0x55,0x66,0x77});
+ if(nested_rec){Bytes rec;four(rec,"rec ");chunk(rec,"JUNK",Bytes{0x55,0x66,0x77});chunk(moviPayload,"LIST",rec);}
+ else chunk(moviPayload,"JUNK",Bytes{0x55,0x66,0x77});
  const auto moviChunkStart=out.size();
  const auto moviTypePos=moviChunkStart+8U;
  const auto audioChunkStart=moviTypePos+moviPayload.size();
@@ -89,8 +95,25 @@ void test_invalid_stream_index(){
  bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(),-2);}catch(const FormatError&){rejected=true;}
  check(rejected,"negative non-sentinel stream index rejected");
 }
+void test_nested_rec_list(){
+ const auto parsed=parse_mode1_avi(avi_fixture(false,false,false,false,true));
+ check(parsed.audio_pages==page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4),
+       "indexed audio page recovered when unrelated chunks are nested in LIST rec");
+}
+void test_open_dml_rejected(){
+ bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(false,false,false,true));}catch(const FormatError&){rejected=true;}
+ check(rejected,"OpenDML indx marker rejected");
+}
+void test_bad_header_crc(){
+ bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(false,true));}catch(const FormatError&){rejected=true;}
+ check(rejected,"bad CRC in JUNK header carrier rejected");
+}
+void test_header_audio_same_page_rejected(){
+ bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(false,false,true));}catch(const FormatError&){rejected=true;}
+ check(rejected,"header and audio packets sharing one Ogg page rejected");
+}
 }
 int main(){
- try{test_recover();test_bad_index();test_invalid_stream_index();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
+ try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
  catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\n';return EXIT_FAILURE;}
 }
