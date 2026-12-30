@@ -102,6 +102,8 @@ Bytes payload(const Bytes& bytes, const RiffChunk& c) {
 }
 
 Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
+    if (requested_stream < -1)
+        throw FormatError("AVI stream index must be -1 (automatic) or a non-negative ordinal");
     const auto doc=RiffDocument::parse(bytes,"AVI ");
     for(const auto& c:doc.chunks){
         const auto id=c.id_string();
