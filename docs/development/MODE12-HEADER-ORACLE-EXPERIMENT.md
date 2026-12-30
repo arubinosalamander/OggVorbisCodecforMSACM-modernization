@@ -31,7 +31,7 @@ For each of the 176 profiles it:
 
 ## Result
 
-**Implementation status:** the automated test has been added to the experiment CMake/CTest suite. **Execution status:** pending the Windows x64 Actions run for the commit that adds this test. No PASS claim is made before that run completes.
+**Implementation status:** added to the experiment CMake/CTest suite. **Execution status: PASS.** Windows x64 codec CI [run 52725926443](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52725926443) built the test and passed all 10 CTest cases, including `mode12_header_oracle` (0.66 seconds). The exact commit tested was `eebf994e019f683dbc4616a0de1b45a2e66d3570`.
 
 ## Interpretation and limits
 

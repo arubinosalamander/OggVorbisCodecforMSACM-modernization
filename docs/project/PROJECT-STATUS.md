@@ -29,7 +29,7 @@ The isolated experiment tree has meaningful tests, but the evidence is deliberat
 - The codec round-trip suite covers the six legacy WAVE modes, supported rates/channels/quality profiles; separate tests cover the FFmpeg bridge, MFT host activation, and CLI smoke behavior.
 - Windows x64 experiment workflow [52491817302](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52491817302) passed all 9 CTest cases.
 
-- A new `mode12_header_oracle` test now compares Mode 1 and Mode 2 generated headers against all 176 preserved original Mode 2/2+ profile entries. It also checks Mode 1's one-time in-band header emission and Mode 2's exact WAVEFORMATEX extra-data storage. The test is committed in this hand-off; its hosted Windows x64 result is pending and must not be described as passed until Actions completes. See [Mode 1/2 header oracle experiment](../development/MODE12-HEADER-ORACLE-EXPERIMENT.md).
+- The `mode12_header_oracle` test compares Mode 1 and Mode 2 generated headers against all 176 preserved original Mode 2/2+ profile entries. It also checks Mode 1's one-time in-band header emission and Mode 2's exact WAVEFORMATEX extra-data storage. Windows x64 run [52725926443](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52725926443) built the test and passed all 10 CTest cases. See [Mode 1/2 header oracle experiment](../development/MODE12-HEADER-ORACLE-EXPERIMENT.md).
 
 The experiment also contains a Mode 1 AVI header reconstruction test. That result must not be generalized to claim that the root DirectShow/FFmpeg products accept the original unindexed AVI layout. See [Mode 1 AVI analysis](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
