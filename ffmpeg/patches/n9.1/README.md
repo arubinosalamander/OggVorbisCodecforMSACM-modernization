@@ -75,7 +75,7 @@ the FFmpeg executables at runtime.
 
 Decoding is selected automatically from the six RIFF WAVE tags. For encoding,
 select `-c:a ovcm`. If neither `-m`/`-mode` nor `-tag:a` is supplied, the
-encoder selects Mode 2+ (`0x6770`). If neither `-q`/`-quality` nor `-b:a` is
+encoder selects Mode 2+ (`0x6770`). If neither `-q:a`/`-quality` nor `-b:a` is
 supplied, it selects legacy quality q=5 using the 88-profile rate table for
 the selected sample rate and channel count. At FFmpeg info log level, the
 encoder reports each preset that it selected. Explicit mode and quality
