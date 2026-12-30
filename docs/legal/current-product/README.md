@@ -17,16 +17,32 @@ current-product/
     └── AUTHORS
 ```
 
-## Product inclusion inventory
+## Common files in all three current-product ZIPs
 
-| Product package | Files staged from this directory | Additional package-specific legal files |
-|---|---|---|
-| MFT / CLI | `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, all four files under `libogg/` and `libvorbis/` | Microsoft VC++ 2015–2022 x64 redistributable is a prerequisite, not bundled. |
-| DirectShow | Same six files | Pinned Microsoft DirectShow BaseClasses `LICENSE`, staged as `LICENSE-DirectShow-BaseClasses-MIT.txt`. |
-| FFmpeg | Same six files | FFmpeg LGPLv2.1 text and source/license materials; licenses for every bundled MSYS2 runtime package under `licenses/msys2/`, plus `MSYS2-RUNTIME-LICENSES.txt`. |
+| ZIP path | Canonical source |
+|---|---|
+| `LICENSE-project.txt` | `docs/legal/current-product/LICENSE` |
+| `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | `docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` |
+| `licenses/libogg/COPYING` | `docs/legal/current-product/libogg/COPYING` |
+| `licenses/libogg/AUTHORS` | `docs/legal/current-product/libogg/AUTHORS` |
+| `licenses/libvorbis/COPYING` | `docs/legal/current-product/libvorbis/COPYING` |
+| `licenses/libvorbis/AUTHORS` | `docs/legal/current-product/libvorbis/AUTHORS` |
 
-The four codec files preserve the RC3-era Xiphophorus COPYING and AUTHORS notices. They must not be replaced with the newer upstream notices. The project-level `LICENSE` is the exact root `LICENSE` text; the attribution document preserves the original ACM declaration and explicitly records the unresolved modification/distribution permission question.
+## Package-specific additions
 
-The release workflow copies the two root files to package root (retaining the LICENSE-project.txt package filename for compatibility) and copies `libogg/` and `libvorbis/` under package `licenses/`. Package-specific dependency notices are sourced from their respective pinned or built dependency trees, not duplicated here.
+**MFT / CLI**
+- No additional license text is bundled. Microsoft VC++ 2015–2022 x64 redistributable is a runtime prerequisite and is not bundled.
+
+**DirectShow**
+- `LICENSE-DirectShow-BaseClasses-MIT.txt` — copied from the pinned Microsoft Windows-classic-samples BaseClasses `LICENSE`.
+
+**FFmpeg**
+- `LICENSE-FFmpeg-LGPLv2.1.txt` — FFmpeg's `COPYING.LGPLv2.1`.
+- `FFmpeg-README.md` and `FFmpeg-LICENSE.md` — FFmpeg's own accompanying license/source information.
+- `MSYS2-RUNTIME-LICENSES.txt` and `licenses/msys2/<package>/...` — inventory and license texts discovered for every bundled MSYS2 runtime package.
+
+The four codec files preserve the RC3-era Xiphophorus COPYING and AUTHORS notices. They must not be replaced with the newer upstream notices. The project-level `LICENSE` is byte-identical to the root `LICENSE`; the attribution document preserves the original ACM declaration and explicitly records the unresolved modification/distribution permission question.
+
+The release workflow stages the common files above from this directory. Package-specific dependency notices are sourced from their respective pinned or built dependency trees, not duplicated here.
 
 Run `python3 docs/legal/verify_bundles.py` to verify every canonical file against its authoritative source. This is a byte-identity check, not a legal opinion or a determination that distribution rights have been obtained.
