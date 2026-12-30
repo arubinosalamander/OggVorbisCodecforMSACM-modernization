@@ -11,9 +11,13 @@ The repair utility is separate from the MFT/CLI, DirectShow, and FFmpeg products
 ```text
 OCVM-repair/
 ├── CMakeLists.txt
+├── cli/
+│   └── main.cpp
 ├── common/
 │   ├── repair_format.hpp
-│   └── repair_format.cpp
+│   ├── repair_format.cpp
+│   ├── repair_io.hpp
+│   └── repair_io.cpp
 ├── tests/
 │   └── format_tests.cpp
 ├── mode1-repair/
@@ -25,7 +29,7 @@ OCVM-repair/
         └── README.md
 ```
 
-The initial executable target is `ovcm-repair` (Windows output name `ovcm-repair.exe`). Its first command is `mode1 INPUT.wav OUTPUT.wav`; Mode 3 and AVI commands are not implemented yet.
+The initial executable target is `ovcm-repair` (Windows output name `ovcm-repair.exe`). Its first command is `ovcm-repair mode1 INPUT.wav OUTPUT.wav`; Mode 3 and AVI commands are not implemented yet.
 
 ## Supported input containers
 
