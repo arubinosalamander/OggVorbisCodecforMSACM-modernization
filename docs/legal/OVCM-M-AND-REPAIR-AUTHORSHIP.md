@@ -56,6 +56,30 @@ Repair remains outside the distributable product packages unless separately qual
 7. Before distributing modified material derived from the original ACM implementation, obtain explicit permission from the relevant rights holder or a documented legal determination that the distribution is authorized. The existing original attribution notice alone is not permission to distribute modified derivatives.
 8. Maintain a source-level provenance review for files that are copied, adapted, generated from original tables, or imported from third parties. Resolve uncertain cases before changing package license claims.
 
+## Technical change classification versus legal modification
+
+Engineering records must describe **what a change does** separately from **what legal effect it may have**. The technical label is useful for reproducibility and review; it is not a legal safe harbor and does not decide whether a change is a modification or derivative work.
+
+Use the following technical categories when recording work against the original OVCM behavior:
+
+1. **Specification-restoring bug fix:** corrects an implementation defect so the behavior matches the documented or historically observed intended behavior.
+2. **Compatibility correction:** changes handling so an implementation accepts or emits the original format/layout expected by compatible software.
+3. **Port or environment adaptation:** changes platform, API, build, or runtime integration while aiming to preserve codec and file behavior.
+4. **Feature addition:** adds a capability not established as part of the original behavior.
+5. **Behavior/specification change:** intentionally changes observable output, accepted input, timing, state, or other externally visible behavior.
+
+A clear bug fix may still be legally treated as a modification when it changes or adapts protected source expression. Conversely, independently implementing a format rule or correcting behavior from facts and specifications does not automatically mean original source code was copied. The legal assessment depends on the actual files, expression used, source lineage, applicable terms, and governing law—not on the engineering label alone.
+
+For each material change involving original OVCM-derived material, record:
+
+- affected files and the baseline behavior/defect;
+- the original specification, source, binary, or oracle evidence for the intended behavior;
+- whether original code, tables, header bytes, fixtures, or other expression was copied, adapted, mechanically extracted, or independently implemented;
+- the technical category above and the product disposition (adopted / not applicable / deferred / rejected);
+- the applicable notice, permission status, and whether distribution is blocked pending review.
+
+When seeking clarification or permission from H. Mutsuki, describe the concrete intended scope rather than asking only whether "modification" is allowed. Distinguish specification-restoring bug fixes, compatibility corrections, platform ports, feature additions, and redistribution of modified source/binaries. Do not assume that permission for one category covers the others unless the rights holder expressly confirms that scope.
+
 ## Suggested development-credit wording
 
 The following wording may be used in project documentation or a non-legal credits section:
