@@ -248,3 +248,12 @@ Mode 1 AVI still needs broader real-world coverage, especially multi-audio-strea
 ## Repair AVI parser design update — 2026-12-30
 
 Implemented on `development`: classic AVI `idx1` resolution now tests two common offset bases (the `movi` fourcc and the first chunk after it) against all entries, validating exact chunk IDs/sizes and rejecting duplicates or ambiguous mappings. A synthetic regression covers the second base. This expands the supported classic AVI subset; it does not add OpenDML/AVIX support or establish broad real-world compatibility. Windows/Ubuntu CI must pass before this change is treated as verified.
+
+
+## AVI idx1 whole-index validation follow-up — 2026-12-30
+
+Repair workflow [52704571667](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52704571667) passed all four Windows 2022/Ubuntu core and Mode 3 provider-enabled jobs for commit `7d108e9798e18dc17d380e1eabcd5b369ec7d639`. The alternate classic `idx1` offset-base regression therefore passed on both platforms.
+
+A further test was added in commit `75a98b530f3649431eb61f157006421a43e3641d`: it builds a two-audio-stream AVI using the alternate offset base, keeps the selected stream's index entry valid, corrupts only the unselected stream's index entry, and expects parsing to reject the file. This verifies that the parser validates the complete `idx1` table rather than silently ignoring malformed entries for an unselected stream. Repair workflow [52705176737](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52705176737) was still running at this documentation update; do not mark the new test verified until all four jobs pass. CodeQL for the test commit was also queued.
+
+The supported scope remains one classic `movi` and one `idx1`, with the two documented offset bases. OpenDML/AVIX, multiple `movi` segments, and other index conventions remain unsupported. Synthetic regression success is not broad real-world AVI/player qualification.
