@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### 追加
+- `vorbis.exe` CLI と FFmpeg 9.1 連携で、Mode 3/3+ の完全な3ヘッダー Ogg ページ束を sidecar として書き出し・読み込みできるようにしました。読み込み時は固定プロファイル表の検索を迂回します。既定の固定表動作は変更せず、DirectShow と MFT にはこのオプションを追加していません。
+
+### 修正と互換性
+- RC3 Vorbis の coupling 計算で、通常の有限値では従来の float 演算を維持し、ゼロ・subnormal・float overflow の場合に限って double で再計算するようにしました。通常ケースの既存エンコード出力を維持しながら、例外的な数値条件を堅牢化します。リリース前の検証結果は CHMEMO と PROJECT-STATUS を参照してください。
+
+---
+
 ## [v0.1.3] — 2026-12-28 (prerelease)
 
 ### 修正
