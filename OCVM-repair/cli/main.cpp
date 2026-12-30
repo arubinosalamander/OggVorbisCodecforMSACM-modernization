@@ -9,6 +9,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <system_error>
 
 namespace {
 template <typename CharT>
@@ -107,7 +108,7 @@ void run_mode3(int argc, CharT** argv) {
                   << " decode=" << (result.decode.success ? "ok" : "failed")
                   << " samples=" << result.decode.decoded_sample_count
                   << " granule=" << (result.decode.matches_terminal_granule ? "match" : "mismatch")
-                  << " fact=" << (result.decode.matches_fact_sample_count ? "match" : "not-matched-or-absent")
+                  << " fact=" << (input.fact_sample_count.has_value() ? (result.decode.matches_fact_sample_count ? "match" : "mismatch") : "absent")
                   << " eligible=" << (result.eligible ? "yes" : "no");
         for (const auto& origin : candidate.origins) {
             std::cout << " source="
