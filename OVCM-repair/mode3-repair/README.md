@@ -65,10 +65,10 @@ Candidate search is staged rather than an unconditional brute-force sweep:
 1. Filter by supported Mode 3/3+ tag, sample rate, and channel count.
 2. Look up exact `nAvgBytesPerSec` keys in both table families.
 3. If exact lookup is absent or ambiguous, consider adjacent profile entries in each compatible table, with a documented neighborhood bound.
-4. Use file-level clues and full decode validation to rank remaining candidates.
+4. Use full external-profile decode and terminal-granule agreement to assess candidates; keep table provenance visible. The active CLI loads RC3 by default and loads upstream only when explicitly requested.
 5. Expand the neighborhood only when the evidence remains inconclusive, and report every expansion.
 
-Table identity is not assumed from the file. RC3 and upstream candidates are both considered until evidence excludes one. The implementation must retain provenance so the user can see which table supplied a candidate. A future table family should be addable through a provider interface without rewriting the scoring and WAVE parsing logic.
+Table identity is not assumed from the file. The CLI loads the RC3 table by default; the upstream table is an explicit alternative. Candidate provenance is retained so the user can see which table supplied a candidate. A future table family should be addable through a provider interface without rewriting the scoring and WAVE parsing logic.
 
 ## Evidence and scoring rules
 
@@ -80,7 +80,7 @@ Table identity is not assumed from the file. RC3 and upstream candidates are bot
 - `fact` sample count is advisory and may be absent or stale.
 - Decoded PCM sample count is the primary duration evidence.
 - Decoder success is necessary but not sufficient for candidate correctness.
-- If two or more candidates pass structural-consistency checks, report ambiguity and do not auto-convert.
+- If two or more candidates pass structural-consistency checks, report ambiguity and do not write Mode 2 output automatically.
 
 Do not silently infer a profile from compressed file length alone. Do not alter the input's average byte rate as a shortcut unless the selected profile has been independently validated and the operation is explicitly a metadata-only repair; metadata-only rewrite is not part of the initial product scope.
 
@@ -92,7 +92,6 @@ Exact spelling is provisional; behavior and safety invariants are normative.
 ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav
 ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --profile-out OUTPUT.vorbis
 ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --candidate N --profile-out OUTPUT.vorbis
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --list-candidates
 ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --candidate N
 ```
 
@@ -118,15 +117,15 @@ The command writes Mode 2 output after candidate selection and full decode/granu
 2. Table-provider abstraction for RC3 and upstream profile families.
 3. Exact and neighboring candidate enumeration with provenance.
 4. External-profile candidate decode and evidence scoring.
-5. Default sidecar export and ambiguity handling.
-6. Explicit Mode 2 conversion with byte-preservation and decode verification.
+5. Default Mode 2 WAVE output and ambiguity handling.
+6. Optional canonical sidecar export with byte-preservation and decode verification.
 7. Windows x64 packaging, security review, and release qualification as the fourth product.
 
 No release/package integration should be added before phase 7 is complete and approved.
 
 ## Boundary with experimental conversion
 
-Mode 3 Repair's normative operation remains profile discovery, validation, and export of the canonical external profile bundle. Its explicit optional Mode 2 reconstruction remains part of the repair workflow because it directly produces a usable repaired file from a validated candidate.
+Mode 3 Repair's normative operation is profile discovery and validation followed by packet-preserving Mode 2 WAVE reconstruction. The canonical external profile bundle is exported only when requested; it remains interoperable with the existing CLI and FFmpeg sidecar paths.
 
 General Mode1/Mode2/Mode3 conversion in either direction belongs to the independent experimental converter under `OVCM-repair/experimental/mode-converter/`. Mode 3 Repair must not depend on that module. Disabling or deleting the experimental converter must leave Mode 3 Repair buildable and fully testable.
 
@@ -134,12 +133,12 @@ General Mode1/Mode2/Mode3 conversion in either direction belongs to the independ
 
 ## Current verification
 
-The provider-enabled Repair matrix in [workflow 52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770) passed 10/10 CTest cases on both Windows 2022 and Ubuntu. The real-fixture test runs candidate assessment and upstream libvorbis decoding for the checked-in Mode 3/3+ WAVE fixtures, then invokes the `ovcm-repair mode3` CLI and verifies the exported sidecar and optional Mode 2 output against the in-memory validated artifacts. This is not yet a sweep of every legacy Mode 3 profile or every external sidecar compatibility combination.
+The provider-enabled Repair matrix in [workflow 52815101356](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52815101356) passed Core and Mode 3 provider CTest on Windows 2022 and Ubuntu. The real-fixture test verifies RC3 profile assessment for the checked-in Mode 3/3+ WAVE fixtures, exact compressed-data preservation, Mode 2 WAVEFORMATEX embedding, full decode from the embedded profile bundle, default Mode 2 CLI output, optional sidecar export, and source immutability. This is not yet a sweep of every legacy Mode 3 profile or every external sidecar compatibility combination.
 
 
 ## Review follow-up verification
 
-The updated candidate policy passed Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): core CTest 4/4 and provider-enabled CTest 10/10 on both Windows 2022 and Ubuntu. The real-fixture CLI test verifies default RC3 operation and rejects upstream selection without an explicit candidate. Structural consistency remains distinct from exact profile identity; the sole-exact-RC3 auto-selection rule is a conservative table prior, not a guarantee. Broader profile/corpus qualification remains outstanding.
+Historical candidate-policy validation remains bounded to the checked-in fixtures. Structural consistency is distinct from exact profile identity; the sole-exact-RC3 auto-selection rule is a conservative table prior, not a guarantee. Broader profile/corpus qualification remains outstanding.
 
 
 ## Automatic-selection limitation: header integrity is not established
