@@ -42,6 +42,36 @@ endif()
 set_target_properties(${OGG_LIBRARY} ${VORBIS_LIBRARY} ${VORBISENC_LIBRARY} PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
+# Reuse the same upstream-generated Mode 3 table as the MFT adapter. The
+# FFmpeg toolchain builds this bridge independently, so it owns the generator
+# target and generated include directory in this build tree.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../../libvorbis/configure.ac"
+  _OVCM_VORBIS_AC_INIT REGEX "^AC_INIT\\(\\[libvorbis\\]")
+string(REGEX MATCH "AC_INIT\\(\\[libvorbis\\],\\[([^]]+)\\]"
+  _OVCM_VORBIS_VERSION_MATCH "${_OVCM_VORBIS_AC_INIT}")
+set(OVCM_UPSTREAM_VORBIS_VERSION "${CMAKE_MATCH_1}")
+if(NOT OVCM_UPSTREAM_VORBIS_VERSION)
+  message(FATAL_ERROR "Could not determine vendored upstream libvorbis version")
+endif()
+set(OVCM_MODE3_UPSTREAM_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}")
+add_executable(mode3_upstream_header_table_generator
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/tools/generate_mode3_upstream_header_table.cpp")
+target_compile_features(mode3_upstream_header_table_generator PRIVATE cxx_std_17)
+target_compile_definitions(mode3_upstream_header_table_generator PRIVATE
+  OVCM_UPSTREAM_VORBIS_VERSION="${OVCM_UPSTREAM_VORBIS_VERSION}")
+target_include_directories(mode3_upstream_header_table_generator PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/include"
+  "${OGG_INCLUDE_DIR}" "${VORBIS_INCLUDE_DIR}")
+target_link_libraries(mode3_upstream_header_table_generator PRIVATE
+  "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
+add_custom_target(generate_mode3_upstream_header_table
+  COMMAND $<TARGET_FILE:mode3_upstream_header_table_generator>
+    "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}/mode3_upstream_headers.generated.h"
+  DEPENDS mode3_upstream_header_table_generator
+  BYPRODUCTS "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}/mode3_upstream_headers.generated.h"
+  VERBATIM)
+
 add_library(ovcm_ffmpeg_bridge SHARED ovcm_ffmpeg_bridge.cpp)
 target_compile_features(ovcm_ffmpeg_bridge PUBLIC cxx_std_17)
 target_compile_definitions(ovcm_ffmpeg_bridge PRIVATE
@@ -50,12 +80,14 @@ target_include_directories(ovcm_ffmpeg_bridge
   PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
   PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/include"
+    "${OVCM_MODE3_UPSTREAM_GENERATED_DIR}"
     "${OGG_INCLUDE_DIR}"
     "${VORBIS_INCLUDE_DIR}")
 target_link_libraries(ovcm_ffmpeg_bridge
   PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
 set_target_properties(ovcm_ffmpeg_bridge PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
+add_dependencies(ovcm_ffmpeg_bridge generate_mode3_upstream_header_table)
 
 include(CTest)
 if(BUILD_TESTING)
