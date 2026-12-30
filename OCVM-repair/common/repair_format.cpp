@@ -6,11 +6,6 @@
 namespace ovcm::repair {
 namespace {
 
-std::uint16_t read_u16(const Bytes& b, std::size_t p) {
-    if (p > b.size() || b.size() - p < 2) throw FormatError("truncated 16-bit field");
-    return static_cast<std::uint16_t>(b[p]) |
-           static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U);
-}
 std::uint32_t read_u32(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 4) throw FormatError("truncated 32-bit field");
     return static_cast<std::uint32_t>(b[p]) |
@@ -104,9 +99,8 @@ std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size) {
 }
 
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
-                                   std::size_t maximum_bytes) {
-    if (bytes.empty() || bytes.size() > maximum_bytes)
-        throw FormatError("Ogg input size is empty or exceeds configured limit");
+                                   std::size_t maximum_bundle_bytes) {
+    if (bytes.empty()) throw FormatError("Ogg input is empty");
     VorbisHeaders result;
     std::size_t pos = 0;
     std::uint32_t expected_sequence = 0;
@@ -213,6 +207,8 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                 bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
                 bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
             ++result.header_page_count;
+            if (result.bundle.size() > maximum_bundle_bytes)
+                throw FormatError("Vorbis header bundle exceeds configured limit");
         } else if (current_page_audio && !result.has_audio_page) {
             result.has_audio_page = true;
             result.audio_offset = current_page_start;

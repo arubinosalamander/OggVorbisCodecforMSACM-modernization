@@ -55,7 +55,7 @@ struct VorbisHeaders {
 // headers. A page that mixes header and audio packets is rejected.
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    bool require_audio = false,
-                                   std::size_t maximum_bytes = 1024U * 1024U);
+                                   std::size_t maximum_bundle_bytes = 1024U * 1024U);
 
 std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size);
 
