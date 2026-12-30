@@ -55,6 +55,7 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     std::size_t fmt_index = static_cast<std::size_t>(-1);
     std::vector<std::size_t> data_indices;
     std::vector<std::size_t> fact_indices;
+    Mode3WaveInput result;
     for (const auto index : roots) {
         const auto& chunk = riff.chunks[index];
         if (chunk.id_string() == "fmt ") {
@@ -79,7 +80,6 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     if (fmt.payload_size < 26U)
         throw FormatError("Mode 3 WAVE fmt is shorter than WAVEFORMATEX plus the 8-byte legacy prefix");
     const auto offset = static_cast<std::size_t>(fmt.payload_offset);
-    Mode3WaveInput result;
     result.tag = u16(bytes, offset);
     result.channels = u16(bytes, offset + 2U);
     result.sample_rate = u32(bytes, offset + 4U);
