@@ -7,6 +7,9 @@
 
 namespace ovcm::repair {
 
+void write_mode2_wave_file(const std::filesystem::path& output,
+                           const Bytes& mode2_wave);
+
 Mode3WaveInput read_mode3_wave_file(const std::filesystem::path& input);
 
 void write_profile_sidecar_file(const std::filesystem::path& output,
