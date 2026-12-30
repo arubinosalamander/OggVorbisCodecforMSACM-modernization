@@ -241,7 +241,6 @@ jobs:
             echo "Non-tag push: exercising package jobs without publishing."
           fi
       - name: Validate coordinated Release title metadata
-        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
           set -euo pipefail
@@ -251,14 +250,18 @@ jobs:
             exit 1
           fi
           title="${title_lines[0]}"
-          prefix="OVCM-M — ${GITHUB_REF_NAME} — "
-          if [[ "$title" != "$prefix"* ]]; then
-            echo "::error::Release title must begin with the exact product identifier and pushed tag: $prefix"
+          if [[ ! "$title" =~ ^OVCM-M[[:space:]]—[[:space:]](v[0-9]+\.[0-9]+\.[0-9]+)[[:space:]]—[[:space:]]([^\<\>]+)$ ]]; then
+            echo "::error::Release title must use 'OVCM-M — vX.Y.Z — Release subtitle' with no placeholders."
             exit 1
           fi
-          subtitle="${title#"$prefix"}"
-          if [[ -z "$subtitle" || "$subtitle" == *"<"* || "$subtitle" == *">"* ]]; then
-            echo "::error::Release subtitle is empty or still contains a placeholder."
+          title_version="${BASH_REMATCH[1]}"
+          subtitle="${BASH_REMATCH[2]}"
+          if [[ ! "$subtitle" =~ [^[:space:]] ]]; then
+            echo "::error::Release subtitle must not be empty."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/* && "$title_version" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::Release title version $title_version does not match pushed tag $GITHUB_REF_NAME."
             exit 1
           fi
           echo "Validated release title: $title"
