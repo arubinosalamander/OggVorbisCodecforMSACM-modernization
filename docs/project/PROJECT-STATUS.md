@@ -177,3 +177,15 @@ The review batch based on `dee6032e430026e991a00504eca128ae29372e66` addresses t
 - The Repair directory is renamed from the typo `OCVM-repair/` to `OVCM-repair/`.
 
 These changes are not yet covered by a post-change Repair CI run. The last verified Repair run remains 52687911066 on source commit 809dbc37403886f215820105743f41196243e79b.
+
+
+## Review-batch CI follow-up — 2026-12-30
+
+The review implementation was committed as `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`. Its first CI run `52690058191` found two test integration defects, not a source compile failure in the core configuration:
+
+- Ubuntu core: 3/4 passed; the real Mode 1+ test still expected the old strict rejection of stale `fact` metadata.
+- Ubuntu provider-enabled: build failed because `mode3_decode_tests.cpp` still referenced the removed `best_candidate_indices` API.
+
+Follow-up test commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. It changes the Mode 1+ test to require successful Mode 2 conversion and normalized `fact`, and updates the Mode 3 decoder test to assert structural consistency. A new CI run for this follow-up is not yet recorded. Do not treat either issue as verified until that run passes on Windows and Ubuntu.
+
+The directory rename, RC3/upstream candidate policy, no-clobber output default, and experiment/release-workflow documentation are present on `development`. Claude's FAST_HYPOT/CodeQL numerical concern remains intentionally unchanged pending separate investigation.

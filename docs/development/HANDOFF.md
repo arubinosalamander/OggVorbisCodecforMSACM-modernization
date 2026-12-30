@@ -20,7 +20,7 @@ Verified Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`
 
 ### Standalone Repair
 
-Source is being moved from `OCVM-repair/` to `OVCM-repair/` in the current review batch. The independent C++17 Repair project now includes:
+Source is now under `OVCM-repair/`; the previous `OCVM-repair/` spelling was a directory-name typo corrected in commit `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`. The independent C++17 Repair project now includes:
 
 - Bounded RIFF reader and Ogg page/packet/header validation.
 - Mode 1 WAVE → Mode 2 WAVE recovery.
@@ -46,7 +46,7 @@ The previous global-candidate rejection was corrected. The parser now associates
 Remaining AVI scope:
 - One classic `movi`, one `idx1`, and `movi_type_pos` offset convention only.
 - OpenDML/AVI 2.0, AVIX, indexless AVI, and alternate index bases are rejected.
-- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are now filtered; the checked-in 0x676f WAVE remains rejected by strict repair because its fact count is stale.
+- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are filtered; the checked-in 0x676f WAVE is now accepted with advisory `fact` metadata and its Mode 2 output normalizes `fact` to the primary EOS granule. The new test assertion is pending CI.
 - Run independent decode/PCM comparison for each recovered selected stream.
 
 ### Experimental Mode converter
@@ -90,7 +90,7 @@ No release or package qualification is claimed for the Repair utility or experim
 
 ## Review batch in progress
 
-Base: `dee6032e430026e991a00504eca128ae29372e66` (parent `0d19d9b03e4f4f117689087745ad9c502c516632`). No source validation has run for this batch yet.
+Review implementation commit: `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test follow-up commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. The first CI run exposed two stale assertions/API references; the follow-up fixes them and awaits a new run.
 
 - Mode 1+ padding stream: validate the full serial-`0xffffffff` empty-packet page sequence, filter it from primary output, and keep primary Ogg pages byte-identical.
 - Mode 1+ `fact`: advisory on input; normalize a valid output `fact` to primary EOS granule.

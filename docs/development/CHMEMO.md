@@ -30,3 +30,13 @@ This file is a development scratchpad, not a release changelog and not user-faci
 - Existing non-plus WAV duration/time-to-byte behavior in the Windows WAVE Parser remains a limitation. The DirectShow uninstall and installation-location changes do not address parser seeking or byte-position behavior.
 - FFmpeg 9.1 AVI VBR random seeking remains a separate limitation from DirectShow graph seeking.
 
+
+
+## Claude review follow-up status
+
+- Mode 1+ parser filters and validates the serial-`0xffffffff` empty-packet stream, including pages after primary EOS. The stale plus-mode `fact` count is advisory and output normalization targets the primary EOS granule.
+- Mode 3 now uses RC3 as the default family, requires explicit `--source upstream --candidate N` for upstream, and requires explicit candidate selection plus `--allow-neighbor` for neighbor rates. The assessor reports structural consistency, not profile identity; automatic selection is restricted to a sole exact-rate RC3 candidate.
+- Existing output paths are protected by default; explicit `--overwrite` is required.
+- Review implementation commit `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test-fix commit `505c88bfe597d68c31a684acc85bd459a0571ed5`. CI follow-up is pending.
+- `OVCM-repair/` is the corrected directory name. `experiments/` remains a distinct isolated product experiment tree with separate tag-gated release workflow.
+- FAST_HYPOT/CodeQL numerical behavior remains unmodified pending additional verification.
