@@ -6,12 +6,13 @@ This document records where the repository's existing license texts originate an
 
 All legal records and package-input files are managed under `docs/legal/`. The two distribution tracks use the same component layout:
 
-- `docs/legal/current-product/` contains the project license and original ACM attribution plus `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}` for the RC3-based current product.
-- `docs/legal/upstream/` contains `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}` for the independently vendored upstream snapshots.
+- `docs/legal/current-product/` is the complete canonical input set for the RC3-based product: `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, and `libogg/{COPYING, AUTHORS}` plus `libvorbis/{COPYING, AUTHORS}`.
+- `docs/legal/upstream/` is the complete canonical codec-notice set for upstream packages: `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`. Its component structure exactly matches the current-product folder.
 - Each component's COPYING and AUTHORS remain separate, unchanged files. No consolidated or synthesized license is created.
-- `docs/legal/verify_bundles.py` verifies each canonical file byte-for-byte against its corresponding source/provenance file. Both release workflows stage from these canonical directories.
+- The README in each product folder inventories the exact package inclusions and package-specific additions. `docs/legal/verify_bundles.py` verifies every canonical file byte-for-byte against its authoritative source and checks the exact component-folder contents.
+- Product release staging takes its project/ACM and codec notices only from `docs/legal/current-product/`; upstream release staging takes its codec notices only from `docs/legal/upstream/`.
 
-FFmpeg LGPL/source materials and dynamically discovered MSYS2 runtime licenses, and the external DirectShow BaseClasses notice, remain package-specific materials staged from their authoritative source during packaging.
+DirectShow BaseClasses, FFmpeg, and MSYS2 runtime licenses are package-specific additions staged from the pinned or built dependency source. The current-product inventory identifies which packages receive each addition.
 
 ## Repository license files
 
@@ -36,7 +37,7 @@ FFmpeg LGPL/source materials and dynamically discovered MSYS2 runtime licenses, 
 - **DirectShow:** the release package includes the Microsoft DirectShow BaseClasses MIT notice because the filter statically incorporates BaseClasses code. Keep this notice in the package; do not infer that it applies to unrelated repository files.
 - **Media Foundation Transform / CLI:** retain the project, libogg, libvorbis, and original ACM attribution notices required by the package staging and validation rules.
 
-The package-specific requirements are enforced by `.github/workflows/release.yml` and `.github/scripts/verify_release_packages.py`. Update both when a package's code or dependency inventory changes.
+The current-product package requirements are enforced by `.github/workflows/product-release.yml` and `.github/scripts/verify_release_packages.py`; upstream package requirements are enforced by `.github/workflows/upstream-release.yml`. Update these workflows and the two product-folder inventories together when a package's code or dependency inventory changes.
 
 ## Maintenance rules
 
