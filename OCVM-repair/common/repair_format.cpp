@@ -353,6 +353,15 @@ Bytes build_mode2_wave(const Mode1Wave& source) {
     if (source.version_prefix.size() != 8U || source.profile_bundle.empty() ||
         source.profile_bundle.size() > 65527U || source.audio_pages.empty())
         throw FormatError("Mode 1 source is incomplete or exceeds Mode 2 WAVEFORMATEX limits");
+    if (read_u32(source.version_prefix, 0) != 0x20020201U ||
+        read_u32(source.version_prefix, 4) != 0x20011231U)
+        throw FormatError("Mode 2 writer received an unsupported version prefix");
+    Bytes complete_stream = source.profile_bundle;
+    complete_stream.insert(complete_stream.end(), source.audio_pages.begin(), source.audio_pages.end());
+    const VorbisHeaders verified = parse_vorbis_headers(complete_stream, true);
+    if (!verified.has_terminal_granule || verified.bundle != source.profile_bundle ||
+        verified.sample_rate != source.sample_rate || verified.channels != source.channels)
+        throw FormatError("Mode 2 writer rejected inconsistent headers or audio pages");
     Bytes extra = source.version_prefix;
     extra.insert(extra.end(), source.profile_bundle.begin(), source.profile_bundle.end());
     if ((extra.size() & 1U) != 0) extra.push_back(0);

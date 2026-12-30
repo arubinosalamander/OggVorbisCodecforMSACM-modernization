@@ -101,9 +101,9 @@ void test_mode1_wave_to_mode2() {
     check(source.tag == 0x674f && source.profile_bundle.size() != 0,
           "Mode 1 WAVE profile extraction");
     Bytes bad_fact = source_bytes;
+    const std::array<std::uint8_t,4> fact_signature{'f','a','c','t'};
     const auto fact_pos = std::search(bad_fact.begin(), bad_fact.end(),
-        std::array<std::uint8_t,4>{'f','a','c','t'}.begin(),
-        std::array<std::uint8_t,4>{'f','a','c','t'}.end());
+        fact_signature.begin(), fact_signature.end());
     check(fact_pos != bad_fact.end(), "test fact chunk exists");
     *(fact_pos + 8) = 1;
     bool fact_rejected = false;
@@ -130,6 +130,9 @@ void test_mode1_wave_to_mode2() {
     const auto cb = static_cast<unsigned>(output[fp + 16]) |
                     (static_cast<unsigned>(output[fp + 17]) << 8U);
     check(cb >= 8U + source.profile_bundle.size(), "Mode 2 extension contains header bundle");
+    check(std::equal(source.profile_bundle.begin(), source.profile_bundle.end(),
+          output.begin() + static_cast<std::ptrdiff_t>(fp + 26U)),
+          "Mode 2 embedded profile bundle is byte-identical");
     const auto& data = riff.chunks[data_index];
     const Bytes expected_audio = source.audio_pages;
     check(data.payload_size == expected_audio.size() &&
