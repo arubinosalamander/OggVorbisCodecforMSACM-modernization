@@ -187,11 +187,26 @@ void test_real_mode1_plus_wave_padding_stream() {
      ++primary_pages;
  }
  check(primary_pages > 0U, "Mode 1+ primary audio pages are retained");
- bool stale_fact_rejected = false;
- try { (void)parse_mode1_wave(source); }
- catch (const FormatError&) { stale_fact_rejected = true; }
- check(stale_fact_rejected,
-       "Mode 1+ fixture with fact 9792 inconsistent with terminal granule is rejected by strict WAVE repair");
+ const auto repaired = parse_mode1_wave(source);
+ check(repaired.tag == 0x676fU && repaired.audio_pages == parsed.audio_pages,
+       "Mode 1+ WAVE repair accepts legacy fact metadata and retains primary audio pages");
+ const auto mode2 = build_mode2_wave(repaired);
+ validate_mode2_wave(mode2);
+ const auto mode2_riff = RiffDocument::parse(mode2, "WAVE");
+ bool normalized_fact = false;
+ for (const auto index : mode2_riff.children_of(no_parent)) {
+     const auto& chunk = mode2_riff.chunks[index];
+     if (chunk.id_string() != "fact") continue;
+     const auto offset = static_cast<std::size_t>(chunk.payload_offset);
+     const std::uint32_t fact_count =
+         static_cast<std::uint32_t>(mode2[offset]) |
+         (static_cast<std::uint32_t>(mode2[offset + 1U]) << 8U) |
+         (static_cast<std::uint32_t>(mode2[offset + 2U]) << 16U) |
+         (static_cast<std::uint32_t>(mode2[offset + 3U]) << 24U);
+     normalized_fact = fact_count == parsed.terminal_granule;
+ }
+ check(normalized_fact,
+       "Mode 1+ Mode 2 output normalizes fact to the primary EOS granule");
 }
 void test_real_canonical_avi_file_repair() {
  const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);

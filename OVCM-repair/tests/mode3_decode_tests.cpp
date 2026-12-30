@@ -95,10 +95,10 @@ int main() {
         catalog.add(record);
         const auto candidates = catalog.find(rate, channels, average, 0U);
         const auto assessment = assess_mode3_candidates(input, candidates);
-        if (assessment.best_candidate_indices.size() != 1U ||
-            assessment.best_candidate_indices.front() != 0U ||
+        if (assessment.structurally_consistent_indices.size() != 1U ||
+            assessment.structurally_consistent_indices.front() != 0U ||
             assessment.exact_profile_proven)
-            throw std::runtime_error("end-to-end candidate assessment did not select one best-supported profile");
+            throw std::runtime_error("end-to-end candidate assessment did not identify one structurally consistent profile");
 
         std::cout << "Repair Mode 3 candidate decode test passed; decoded " 
                   << decoded.decoded_sample_count << " samples\n";
