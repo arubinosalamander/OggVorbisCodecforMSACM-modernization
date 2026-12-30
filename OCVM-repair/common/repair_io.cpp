@@ -191,7 +191,7 @@ void validate_mode2_wave(const Bytes& bytes) {
     const auto bits = u16(bytes, fp + 14);
     const auto cb = u16(bytes, fp + 16);
     if ((tag != 0x6750U && tag != 0x6770U) || channels == 0 || channels > 2 ||
-        rate == 0 || average == 0 || align != 1 || bits != 16 ||
+        !is_supported_mode1_sample_rate(rate) || average == 0 || align != 1 || bits != 16 ||
         cb < 10U || (cb & 1U) != 0 || fmt.payload_size != 18U + cb)
         throw FormatError("invalid Mode 2 WAVEFORMATEX");
     if (u32(bytes, fp + 18) != 0x20020201U ||
