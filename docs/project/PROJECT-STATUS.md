@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Code head represented by this hand-off: `dce00da8bf06e871e5b7f15e6feb149c05e983cb` (CLI omitted-mode default and regression tests)  
+Code head represented by this hand-off: `6f059d91f2c42f09452ffff233a0fc6d1ceff152` (FFmpeg encoder presets: Mode 2+, q=5, standard qscale mapping)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -55,6 +55,12 @@ The experiment also contains a Mode 1 AVI header reconstruction test. That resul
 Historical product validation remains recorded in [upstream compatibility run 52451598138](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598138) and [coordinated product run 52451598141](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598141). These validate the listed test paths at their tested commits; they are not claims of validation for every later development commit.
 
 Latest product checks: MFT/CLI run [52740134078](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740134078), DirectShow run [52740134215](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740134215), and FFmpeg Linux runtime run [52740134227](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740134227) passed. The root product sources were not modified in this session. Experiment validation also passed on the latest experiment/test-harness commit: Windows codec CI [52742214988](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742214988), Mode 3 CI [52742215063](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215063), FFmpeg Linux runtime [52742215035](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215035), CodeQL [52742215365](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215365), and the expanded ACM 88-profile plus truncated-stream oracle [52742215001](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215001). Earlier all-profile runtime run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483) independently passed the 528-encode/1,056-decode matrix. No release/tag/publish action was taken; no formal release qualification is claimed.
+
+## FFmpeg encoder preset update (2026-12-30)
+
+- FFmpeg OVCM encoding now defaults to Mode 2+ (`0x6770`) when no `-m`/`-mode` or `-tag:a` is supplied. If neither `-q:a`/`-quality` nor `-b:a` is supplied, it selects legacy quality q=5 using the 88-profile rate table for the input rate/channel pair. Explicit mode/tag and quality/bitrate behavior is documented; conflicting mode and tag values fail.
+- At info log level, the encoder reports omitted-mode and omitted-quality preset selection. Decode remains driven by the input WAVE tag. `.wav` extension cannot distinguish PCM input from OVCM compressed input, so FFmpeg still requires the normal output codec selection (`-c:a ovcm`) for encoding.
+- Added `ffmpeg/tests/encoder-presets.sh` for default tag/rate, explicit mode, explicit quality, and explicit bitrate precedence. **Not yet run against a freshly built FFmpeg 9.1 binary.** Do not claim this change validated until FFmpeg patch application, adapter compilation, and this runtime test pass on the changed source.
 
 ## Upstream migration state
 
