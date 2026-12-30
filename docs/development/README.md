@@ -38,7 +38,7 @@ The hand-off is evidence-driven:
 
 1. Record each hypothesis, baseline/control, changed variable, procedure, result, and conclusion in the owning experiment/design document. Keep raw observations and limitations; a passing test proves only its stated fixture and scope.
 2. Classify each finding for the current product as **adopted**, **not applicable**, **deferred**, or **rejected**, with a reason and links to the relevant code/tests. Do not copy experimental code into the product merely because an experiment passes.
-3. Evaluate upstream findings separately. An upstream result is not an RC3 product change; migration requires its own compatibility and product validation.
+3. Propagate every applicable compatibility finding to both current product and upstream. Keep source trees isolated, but adapt the implementation to each architecture and record separate tests/evidence. Upstream is the future successor product line, not an unrelated parallel product; do not leave a shared fix in the RC3 tree only.
 4. Update `PROJECT-STATUS.md` with only the current state and next actions. Keep detailed experiment logs in their owning documents; archive superseded status snapshots under `history/`.
 5. `OVCM-repair/` is a separate, unshipped repair utility, not a fourth modernization track. The pinned FFmpeg 9.1 source checkout is also distinct from the repository-level `upstream/` tree.
 
@@ -53,8 +53,8 @@ The hand-off is evidence-driven:
 | `OVCM-CODEC-DESIGN.md` | DES / STS / SCP | Developer reference for the OVCM WAVE wrapper, 88-profile map, encode/decode pipeline, Mode 1/2/3 behavior, PLUS padding, and recommended Mode 2+ default policy |\n| `../OVCM-CODEC-REFERENCE.md` | USR | User-facing reference for OVCM formats, PLUS behavior, and the recommended output profile |\n| `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
 | `MODE12-HEADER-ORACLE-EXPERIMENT.md` | EXP / TST / STS | Mode 1/2 encoder header reproduction against all 176 original ACM Mode 2/2+ profile entries |
 | `VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | DES / SCP / STS | RC3 versus current upstream setup generation, Mode 3 compatibility, and comparison evidence |
-| `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Historical identifier/provenance proposal, superseded for the file-I/O experiment by the external profile bundle design |
-| `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | DES / EXP / TST | Implemented Mode 3/3+ sidecar path for CLI and FFmpeg; default fixed-table behavior remains unchanged; records validation and limitations |
+| `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Agreed fixed-table generation identity and lifecycle contract across RC3/current-upstream tables; implementation status and open format details |
+| `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | DES / EXP / TST | Separate optional Mode 3/3+ complete-header-bundle sidecar path for CLI and FFmpeg; it bypasses tables only when explicitly selected and does not replace generation identity |
 | `MODE1-AVI-MISSING-BOS-ANALYSIS.md` | DES / EXP / STS / TST | Missing/unindexed Mode 1 AVI BOS pages, actual DirectShow sample delivery evidence, and a repaired-fixture path validated by DirectShow and FFmpeg |
 | `../../OVCM-repair/README.md` | DES / SCP / TST | Shared architecture for independent Mode 1 and Mode 3 repair, including RIFF/WAVE and RIFF/AVI boundaries |
 | `../../OVCM-repair/mode1-repair/README.md` | DES / SCP / TST | Mode 1 WAVE/AVI header recovery and lossless Mode 2 WAVE reconstruction |
