@@ -82,6 +82,8 @@ jobs:
             ForEach-Object { Copy-Item $_.FullName $stage -Force }
           if (-not (Get-ChildItem $stage -File)) { throw 'No upstream DirectShow binaries were staged.' }
           Copy-Item upstream/README.md $stage/UPSTREAM-README.md
+          Copy-Item docs/legal/upstream/LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/upstream/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           $licenseStage = Join-Path $stage 'licenses'
           New-Item -ItemType Directory -Force $licenseStage | Out-Null
           Copy-Item docs/legal/upstream/libogg $licenseStage -Recurse
@@ -120,7 +122,7 @@ jobs:
           from zipfile import ZipFile
           from pathlib import Path
 
-          upstream_license = {'licenses/libogg/COPYING', 'licenses/libogg/AUTHORS', 'licenses/libvorbis/COPYING', 'licenses/libvorbis/AUTHORS'}
+          upstream_license = {'LICENSE-project.txt', 'ORIGINAL-VORBIS-ACM-ATTRIBUTION.md', 'licenses/libogg/COPYING', 'licenses/libogg/AUTHORS', 'licenses/libvorbis/COPYING', 'licenses/libvorbis/AUTHORS'}
           archives = {
               Path('release-assets/upstream-mft-cli-x64.zip'): upstream_license,
               Path('release-assets/upstream-directshow-x64.zip'): upstream_license | {
