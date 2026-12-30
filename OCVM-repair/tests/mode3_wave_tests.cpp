@@ -1,5 +1,6 @@
 #include "mode3_wave.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
@@ -21,6 +22,16 @@ void u16(Bytes& bytes, std::uint16_t value) {
 void u32(Bytes& bytes, std::uint32_t value) {
     for (unsigned i = 0; i < 4; ++i)
         bytes.push_back(static_cast<std::uint8_t>(value >> (8U * i)));
+}
+std::uint16_t get_u16(const Bytes& bytes, std::size_t offset) {
+    return static_cast<std::uint16_t>(bytes[offset] |
+        (static_cast<std::uint16_t>(bytes[offset + 1U]) << 8U));
+}
+std::uint32_t get_u32(const Bytes& bytes, std::size_t offset) {
+    return static_cast<std::uint32_t>(bytes[offset]) |
+        (static_cast<std::uint32_t>(bytes[offset + 1U]) << 8U) |
+        (static_cast<std::uint32_t>(bytes[offset + 2U]) << 16U) |
+        (static_cast<std::uint32_t>(bytes[offset + 3U]) << 24U);
 }
 Bytes page(std::uint32_t serial, std::uint32_t sequence, std::uint8_t flags,
            std::uint64_t granule, const Bytes& packet) {
@@ -136,7 +147,7 @@ void test_mode3_to_mode2_conversion_preserves_packets() {
           "Mode 3 conversion emits Mode 2 fmt/data and corrected fact");
     const auto& fmt = riff.chunks[fmt_index];
     const auto fp = static_cast<std::size_t>(fmt.payload_offset);
-    check(u16(output, fp) == 0x6750U && u32(output, fp + 8U) == 58000U,
+    check(get_u16(output, fp) == 0x6750U && get_u32(output, fp + 8U) == 58000U,
           "Mode 3 conversion writes Mode 2 tag and selected canonical average");
     const auto& data = riff.chunks[data_index];
     check(data.payload_size == input.ogg_data.size() &&
@@ -144,7 +155,7 @@ void test_mode3_to_mode2_conversion_preserves_packets() {
               output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
           "Mode 3 to Mode 2 conversion preserves every Ogg audio byte");
     const auto& fact = riff.chunks[fact_index];
-    check(u32(output, static_cast<std::size_t>(fact.payload_offset)) == 1024U,
+    check(get_u32(output, static_cast<std::size_t>(fact.payload_offset)) == 1024U,
           "stale Mode 3 fact is corrected from the terminal granule");
 }
 void test_bad_ogg_crc_rejected() {
