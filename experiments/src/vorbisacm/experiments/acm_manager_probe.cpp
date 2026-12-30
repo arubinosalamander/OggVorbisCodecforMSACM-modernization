@@ -262,8 +262,8 @@ int main(int argc, char** argv)
             stream, header, source_buffer, destination_buffer, wave, source_chunk_bytes);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
-        if (duration < 10.0 || duration > 13.0)
-            throw std::runtime_error("unexpected decoded duration: " + std::to_string(duration));
+        if (duration < 0.95 || duration > 1.05)
+            throw std::runtime_error("expected a one-second profile fixture, decoded duration: " + std::to_string(duration));
 
         std::vector<uint8_t> replay = convert_pass(
             stream, header, source_buffer, destination_buffer, wave, source_chunk_bytes);
