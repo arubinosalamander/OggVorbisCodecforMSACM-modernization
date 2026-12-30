@@ -85,15 +85,47 @@ def primary_ogg_stream(data: bytes, context: str) -> bytes:
     return bytes(output)
 
 
+def has_inband_vorbis_headers(data: bytes, label: str) -> bool:
+    offset = 0
+    while offset + 27 <= len(data):
+        if data[offset:offset + 4] != b"OggS":
+            raise ValueError(f"{label}: invalid Ogg capture pattern while checking in-band headers")
+        segments = data[offset + 26]
+        header_end = offset + 27 + segments
+        if header_end > len(data):
+            raise ValueError(f"{label}: truncated Ogg lacing while checking in-band headers")
+        body_size = sum(data[offset + 27:header_end])
+        page_end = header_end + body_size
+        if page_end > len(data):
+            raise ValueError(f"{label}: truncated Ogg page while checking in-band headers")
+        serial = struct.unpack_from("<I", data, offset + 14)[0]
+        if serial == 0:
+            flags = data[offset + 5]
+            body = data[header_end:page_end]
+            return bool(flags & 0x02) and body.startswith(b"\x01vorbis")
+        offset = page_end
+    return False
+
+
 def build_ogg_stream(path: Path, formats: dict[int, bytes]) -> tuple[int, bytes, str]:
     format_tag, fmt, data = read_ovcm_wav(path)
-    if format_tag in (0x674F, 0x676F):  # Mode 1: headers are in the data chunk.
+    inband = has_inband_vorbis_headers(data, path.name)
+    if format_tag in (0x674F, 0x676F):
+        if not inband:
+            raise ValueError(f"{path}: Mode 1 is missing its required in-band BOS/header pages")
         joined = data
-        header_source = "in-band Mode-1 headers"
-    elif format_tag in (0x6750, 0x6770):  # Mode 2: Ogg header pages are carried in fmt extra bytes.
-        joined = complete_ogg_pages(fmt[26:], f"{path} fmt header") + data
-        header_source = "WAVEFORMATEX Mode-2 extra pages"
-    elif format_tag in (0x6751, 0x6771):  # Mode 3: reconstruct headers from the matching Mode-2 format.
+        header_source = "in-band Mode 1 headers"
+    elif format_tag in (0x6750, 0x6770):
+        extra = complete_ogg_pages(fmt[26:], f"{path} fmt header")
+        if not extra:
+            raise ValueError(f"{path}: Mode 2 WAVEFORMATEX extra data has no complete Ogg headers")
+        if inband:
+            joined = data
+            header_source = "in-band headers (Mode 2 extra pages also present)"
+        else:
+            joined = extra + data
+            header_source = "Mode 2 WAVEFORMATEX extra pages (headerless payload)"
+    elif format_tag in (0x6751, 0x6771):
         companion_tag = format_tag - 1
         companion_fmt = formats.get(companion_tag)
         if companion_fmt is None:
@@ -102,9 +134,13 @@ def build_ogg_stream(path: Path, formats: dict[int, bytes]) -> tuple[int, bytes,
         companion_fields = struct.unpack_from("<HHIIHH", companion_fmt, 0)
         if fields[1:6] != companion_fields[1:6] or fmt[18:26] != companion_fmt[18:26]:
             raise ValueError(f"{path}: Mode-2 companion format tuple does not match")
-        header = complete_ogg_pages(companion_fmt[26:], f"{path} companion header")
-        joined = header + data
-        header_source = f"matching Mode-{2} companion {companion_tag:04x}"
+        if inband:
+            joined = data
+            header_source = "in-band headers (Mode 3 setup remains profile-derived for seek)"
+        else:
+            header = complete_ogg_pages(companion_fmt[26:], f"{path} companion header")
+            joined = header + data
+            header_source = f"matching Mode-2 companion {companion_tag:04x} (headerless payload)"
     else:
         raise ValueError(f"{path}: unsupported OVCM WAVE tag 0x{format_tag:04x}")
     return format_tag, primary_ogg_stream(joined, path.name), header_source

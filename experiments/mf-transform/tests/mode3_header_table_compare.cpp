@@ -80,6 +80,12 @@ int main() {
                             *profile_mode, profile_rate, profile_channels,
                             profile_average, profile_extra.data(),
                             profile_extra.size(), false);
+                        Encoder profile_encoder(profile_rate, profile_channels,
+                                                 profile_average, *profile_mode);
+                        const Bytes inband_headers =
+                            profile_encoder.push(nullptr, 0, false);
+                        require(inband_headers == fixed_table,
+                                "Mode 3 encoder did not emit the original headers in-band");
                         if (fixed_table != generated) {
                             throw std::runtime_error(
                                 "fixed/generated Setup Header mismatch: tag=" +
@@ -108,9 +114,14 @@ int main() {
         require(!generated_headers.empty(), "generated Mode 3+ headers are empty");
 
         Encoder encoder(rate, channels, average, *mode);
+        const Bytes inband_headers = encoder.push(nullptr, 0, false);
+        require(inband_headers == fixed_headers,
+                "representative Mode 3+ stream omitted its in-band headers");
         const Bytes input = make_pcm(22050 * 2, rate);
-        const Bytes compressed = encoder.push(input.data(), input.size(), true);
-        require(!compressed.empty(), "Mode 3+ encoder produced no audio pages");
+        const Bytes audio = encoder.push(input.data(), input.size(), true);
+        require(!audio.empty(), "Mode 3+ encoder produced no audio pages");
+        Bytes compressed = inband_headers;
+        append(compressed, audio.data(), audio.size());
 
         const Bytes fixed_pcm = decode(fixed_headers, compressed);
         const Bytes generated_pcm = decode(generated_headers, compressed);

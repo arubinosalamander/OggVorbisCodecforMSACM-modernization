@@ -71,8 +71,12 @@ int main() {
                         check(trailing <= 1 &&
                                   (trailing == 0 || mode2_extra.back() == 0),
                               "Mode 2 extra data has invalid alignment padding");
+                        const Bytes first_mode2_output =
+                            mode2_encoder.push(nullptr, 0, false);
+                        check(first_mode2_output == expected,
+                              "Mode 2 did not retain the original in-band header pages");
                         check(mode2_encoder.push(nullptr, 0, false).empty(),
-                              "Mode 2 leaked out-of-band headers into its audio payload");
+                              "Mode 2 emitted its in-band headers more than once");
 
                         ++profiles_checked;
                     }

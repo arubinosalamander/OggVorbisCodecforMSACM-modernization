@@ -66,7 +66,10 @@ public:
   require(!ended,"encoder ended"); require(bytes%(2*channels)==0,"partial PCM frame");
   require(!bytes || pcm,"null PCM");
   Bytes out; ogg_page pg{}; ogg_packet op{};
-  if(!header_sent) { if(mode.number==1) out=headers; header_sent=true; }
+  // The original ACM keeps Vorbis BOS/header pages in-band for every mode.
+  // Mode 2 also duplicates them in WAVEFORMATEX extra data; Mode 3 rebuilds
+  // them out-of-band for seek/setup while retaining the in-band stream headers.
+  if(!header_sent) { out=headers; header_sent=true; }
   // Header bytes are deliberately excluded from pseudo-CBR accounting.
   size_t frames=bytes/(2*channels), pos=0;
   while(pos<frames) {
