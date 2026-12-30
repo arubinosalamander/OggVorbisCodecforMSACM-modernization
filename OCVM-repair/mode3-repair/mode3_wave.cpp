@@ -43,6 +43,7 @@ AudioPageInfo validate_audio_pages(const Bytes& data) {
     constexpr std::uint32_t padding_serial = 0xffffffffU;
     std::size_t position = 0;
     bool target_found = false;
+    bool target_page_seen = false;
     bool packet_open = false;
     bool eos = false;
     std::uint32_t target_serial = 0;
@@ -89,8 +90,13 @@ AudioPageInfo validate_audio_pages(const Bytes& data) {
             if (sequence != expected_sequence)
                 throw FormatError("Mode 3 Ogg audio page sequence is discontinuous");
             expected_sequence = sequence + 1U;
-            if (((flags & 0x01U) != 0) != packet_open && sequence != result.audio_serial)
-                throw FormatError("Mode 3 Ogg continued-packet flag is inconsistent");
+            if (target_page_seen) {
+                if ((flags & 0x02U) != 0)
+                    throw FormatError("Mode 3 Ogg target stream has an unexpected later BOS page");
+                if (((flags & 0x01U) != 0) != packet_open)
+                    throw FormatError("Mode 3 Ogg continued-packet flag is inconsistent");
+            }
+            target_page_seen = true;
             for (std::size_t i = 0; i < segment_count; ++i)
                 packet_open = data[position + 27U + i] == 255U;
             if ((flags & 0x04U) != 0) {
