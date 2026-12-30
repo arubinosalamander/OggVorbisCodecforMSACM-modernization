@@ -83,7 +83,7 @@ In the canonical 12-second fixtures, the non-PLUS WAVE byte-rate estimate can be
 
 ## Recommended default
 
-For new OVCM WAVE output, the recommended default is **Mode 2+ (`0x6770`)**:
+For new OVCM WAVE output, the recommended default is **Mode 2+ (`0x6770`)**. The `vorbis.exe` CLI now selects Mode 2+ when `-m` / `--mode` is omitted. An explicit mode (`1`, `2`, `3`, `1p`, `2p`, or `3p`) always takes precedence. This default applies only to encoding; decoding continues to select its mode from the input WAVE tag.
 
 - It retains the historical in-band BOS/Vorbis headers.
 - It also carries the duplicate header pages in WAVEFORMATEX extra data.
