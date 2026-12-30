@@ -22,7 +22,6 @@ target_include_directories(ovcm_repair_common PUBLIC
 
 if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
-    get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
     set(OVCM_REPAIR_MODE3_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-mode3")
     file(MAKE_DIRECTORY "${OVCM_REPAIR_MODE3_GENERATED_DIR}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -130,6 +129,8 @@ if(OVCM_REPAIR_BUILD_TESTS)
     target_link_libraries(ovcm_repair_format_tests PRIVATE ovcm_repair_common)
     add_test(NAME ovcm_repair_format_tests COMMAND ovcm_repair_format_tests)
     add_executable(ovcm_repair_avi_tests tests/avi_tests.cpp)
+    target_compile_definitions(ovcm_repair_avi_tests PRIVATE
+        OVCM_REPAIR_REPO_ROOT="${OVCM_REPAIR_REPO_ROOT}")
     target_link_libraries(ovcm_repair_avi_tests PRIVATE ovcm_repair_common)
     add_test(NAME ovcm_repair_avi_tests COMMAND ovcm_repair_avi_tests)
     add_executable(ovcm_repair_mode3_catalog_tests tests/mode3_profile_catalog_tests.cpp)
