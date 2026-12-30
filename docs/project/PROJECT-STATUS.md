@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Current documentation hand-off commit before this update: `efd253bd964d35a192c0528f235ff9a2a652610b`  
+Implementation hand-off before this update: `8685c4d92bb75b89477002eb5c23dff8cd89a0a6`  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -28,6 +28,8 @@ The isolated experiment tree has meaningful tests, but the evidence is deliberat
 - Four fixed/generated fixture decode tests cover `0x6751` and `0x6771` and compare against canonical PCM.
 - The codec round-trip suite covers the six legacy WAVE modes, supported rates/channels/quality profiles; separate tests cover the FFmpeg bridge, MFT host activation, and CLI smoke behavior.
 - Windows x64 experiment workflow [52491817302](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52491817302) passed all 9 CTest cases.
+
+- A new `mode12_header_oracle` test now compares Mode 1 and Mode 2 generated headers against all 176 preserved original Mode 2/2+ profile entries. It also checks Mode 1's one-time in-band header emission and Mode 2's exact WAVEFORMATEX extra-data storage. The test is committed in this hand-off; its hosted Windows x64 result is pending and must not be described as passed until Actions completes. See [Mode 1/2 header oracle experiment](../development/MODE12-HEADER-ORACLE-EXPERIMENT.md).
 
 The experiment also contains a Mode 1 AVI header reconstruction test. That result must not be generalized to claim that the root DirectShow/FFmpeg products accept the original unindexed AVI layout. See [Mode 1 AVI analysis](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
@@ -64,7 +66,9 @@ Historical product validation remains recorded in [upstream compatibility run 52
 
 ## Next actions
 
-1. Continue the specification-reproduction track with an explicit behavior-coverage matrix: original source/API behavior, observable input/output, controlled fixture/oracle, result, and unverified gaps. Keep detailed results in the owning experiment documents.
+1. Run and inspect the Windows x64 `mode12_header_oracle` result on the new implementation commit; investigate any profile mismatch rather than weakening the byte comparison.
+2. Extend independent decoder-side fixture/PCM comparisons for Mode 1/2/3 and plus modes, separating original fixture evidence from same-implementation round trips.
+3. Continue the specification-reproduction track with an explicit behavior-coverage matrix: original source/API behavior, observable input/output, controlled fixture/oracle, result, and unverified gaps. Keep detailed results in the owning experiment documents.
 2. For each experiment conclusion, record its current-product disposition (adopted / not applicable / deferred / rejected) and link the exact product implementation and regression test. Do not infer adoption from experiment success.
 3. Assess upstream changes independently; keep the RC3 product baseline until a deliberate migration decision and complete compatibility gate exist.
 4. Obtain maintainer review/decision on Issue #38. Keep Issue #21 limited to the separate modern ACM DriverProc/ACM Manager design question.

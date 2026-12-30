@@ -51,6 +51,7 @@ The hand-off is evidence-driven:
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
 | `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
+| `MODE12-HEADER-ORACLE-EXPERIMENT.md` | EXP / TST / STS | Mode 1/2 encoder header reproduction against all 176 original ACM Mode 2/2+ profile entries |
 | `VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | DES / SCP / STS | RC3 versus current upstream setup generation, Mode 3 compatibility, and comparison evidence |
 | `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Historical identifier/provenance proposal, superseded for the file-I/O experiment by the external profile bundle design |
 | `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | DES / EXP / TST | Implemented Mode 3/3+ sidecar path for CLI and FFmpeg; default fixed-table behavior remains unchanged; records validation and limitations |
