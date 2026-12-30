@@ -266,6 +266,11 @@ void verify_fixture(const std::filesystem::path& path,
     validate_mode2_wave(cli_mode2);
     if (cli_mode2 != mode2)
         throw std::runtime_error(path.filename().string() + ": CLI Mode 2 output differs from validated in-memory output");
+    const auto default_mode2_path = temp_dir / "default-converted.wav";
+    if (!run_mode3_cli(path, default_mode2_path, cli_candidate))
+        throw std::runtime_error(path.filename().string() + ": default Mode 3-to-Mode 2 conversion failed");
+    if (read_fixture(default_mode2_path) != mode2)
+        throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the validated Mode 2 WAVE");
     if (read_fixture(path) != source)
         throw std::runtime_error(path.filename().string() + ": CLI modified the Mode 3 source");
     std::filesystem::remove_all(temp_dir);
