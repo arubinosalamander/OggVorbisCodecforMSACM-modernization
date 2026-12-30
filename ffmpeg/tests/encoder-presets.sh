@@ -103,10 +103,10 @@ grep -qi 'codec_tag=0x6770' <<<"$private_quality_info"
 grep -q 'bit_rate=192000' <<<"$private_quality_info"
 grep -q 'quality preset q=6' "$OUT/explicit-private-quality.log"
 
-encode explicit-bitrate -b:a 160k
+encode explicit-bitrate -b:a 96k
 explicit_bitrate_info=$(probe explicit-bitrate)
 grep -qi 'codec_tag=0x6770' <<<"$explicit_bitrate_info"
-grep -q 'bit_rate=160000' <<<"$explicit_bitrate_info"
+grep -q 'bit_rate=96000' <<<"$explicit_bitrate_info"
 if grep -q 'using preset q=5' "$OUT/explicit-bitrate.log"; then
   echo "q=5 preset unexpectedly overrode explicit -b:a" >&2
   exit 1
