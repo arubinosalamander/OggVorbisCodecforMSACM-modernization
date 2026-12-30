@@ -1,15 +1,27 @@
-# Upstream codec legal files
+# Upstream legal bundle
 
-This directory is the canonical legal-file set for packages built from the independent upstream migration workspace.
+Canonical package-input files for binary packages built from the independent `upstream/` migration workspace. This bundle is intentionally parallel to `docs/legal/current-product/`, with the same codec component directory structure.
+
+## Canonical layout
 
 ```text
 upstream/
-  libogg/
-    COPYING
-    AUTHORS
-  libvorbis/
-    COPYING
-    AUTHORS
+├── README.md
+├── libogg/
+│   ├── COPYING
+│   └── AUTHORS
+└── libvorbis/
+    ├── COPYING
+    └── AUTHORS
 ```
 
-The four files are retained separately and verbatim from the imported libogg 1.3.6 and libvorbis 1.3.7 source trees. Do not combine, rename, or rewrite them. Both upstream binary packages stage the same directory structure under `licenses/`. The DirectShow package additionally includes the applicable Microsoft DirectShow BaseClasses MIT notice.
+## Product inclusion inventory
+
+| Product package | Files staged from this directory | Additional package-specific legal files |
+|---|---|---|
+| Upstream MFT / CLI | All four files under `libogg/` and `libvorbis/` | None currently staged beyond the codec notices. |
+| Upstream DirectShow | Same four files | Pinned Microsoft DirectShow BaseClasses `LICENSE`, staged as `licenses/LICENSE-DirectShow-BaseClasses-MIT.txt`. |
+
+Each COPYING and AUTHORS file is retained separately and byte-identically from its corresponding imported source tree. The libogg and libvorbis notices are not interchangeable with the RC3-era current-product notices. Do not concatenate, rename, rewrite, or omit the AUTHORS files.
+
+The upstream release workflow copies these two component directories under package `licenses/`. Run `python3 docs/legal/verify_bundles.py` to verify every canonical file against the imported source tree. This check establishes byte identity only; upstream product migration and distribution still require separate approval.
