@@ -127,6 +127,10 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     if(hdrl==none||movi==none||idx1==none)throw FormatError("AVI requires hdrl, one movi list, and classic idx1");
     if(doc.chunks[idx1].header_offset<doc.chunks[movi].padded_end)
         throw FormatError("idx1 must follow movi in the supported classic AVI layout");
+    for(const auto& c:doc.chunks){
+        if(c.parent==none&&c.header_offset>doc.chunks[idx1].header_offset)
+            throw FormatError("classic idx1 must be the final top-level AVI chunk");
+    }
 
     std::vector<AviStream> audio_streams;
     std::size_t ordinal=0;
