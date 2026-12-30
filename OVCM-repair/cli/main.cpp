@@ -205,7 +205,7 @@ int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
         L"Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
         L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
-        L"       ovcm-repair mode3 <input.wav> <output-profile.vorbis> [--mode2 output.wav] [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N] [--overwrite]\n";
+        L"       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
         return 0;
@@ -247,8 +247,6 @@ int wmain(int argc, wchar_t** argv) {
             }
             ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output, overwrite);
             std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\n";
-        } else if (command == L"mode3") {
-            run_mode3(argc, argv);
         } else {
             std::wcerr << usage;
             return 2;
@@ -306,8 +304,6 @@ int main(int argc, char** argv) {
             }
             ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output, overwrite);
             std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
-        } else if (command == "mode3") {
-            run_mode3(argc, argv);
         } else {
             std::cerr << usage;
             return 2;
