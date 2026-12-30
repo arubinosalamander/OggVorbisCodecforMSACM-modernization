@@ -57,16 +57,27 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  Bytes moviPayload;four(moviPayload,"movi");
  // The two header pages are coalesced in one unindexed JUNK chunk.
  Bytes headerBundle=p0;headerBundle.insert(headerBundle.end(),p1.begin(),p1.end());
- // Rebuild movi contents in exact order: header carrier, unrelated JUNK, indexed audio.
+ // Rebuild movi contents in exact order: stream-specific header carriers,
+ // unrelated JUNK, then indexed audio pages.
  moviPayload.resize(4);
  chunk(moviPayload,"JUNK",headerBundle);
+ if(second_audio_stream){
+     const Bytes p0_second=page({packet(1)},0x02,0,0x88776655U);
+     const Bytes p1_second=page({packet(3),packet(5)},0,1,0x88776655U);
+     Bytes second_headers=p0_second;
+     second_headers.insert(second_headers.end(),p1_second.begin(),p1_second.end());
+     chunk(moviPayload,"JUNK",second_headers);
+ }
  if(nested_rec){Bytes rec;four(rec,"rec ");chunk(rec,"JUNK",Bytes{0x55,0x66,0x77});chunk(moviPayload,"LIST",rec);}
  else chunk(moviPayload,"JUNK",Bytes{0x55,0x66,0x77});
  const auto moviChunkStart=out.size();
  const auto moviTypePos=moviChunkStart+8U;
  const auto audioChunkStart=moviTypePos+moviPayload.size();
  chunk(moviPayload,"00wb",audio);
- if(second_audio_stream)chunk(moviPayload,"01wb",audio);
+ if(second_audio_stream){
+     const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);
+     chunk(moviPayload,"01wb",second_audio);
+ }
  chunk(out,"LIST",moviPayload);
  Bytes index;
  four(index,"00wb");u32(index,0x10);
@@ -121,9 +132,10 @@ void test_multiple_audio_stream_selection(){
  check(automatic_rejected,"multiple audio streams require explicit selection");
  const auto first=parse_mode1_avi(avi,0);
  const auto second=parse_mode1_avi(avi,1);
- const Bytes expected=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
- check(first.audio_pages==expected&&second.audio_pages==expected,
-       "explicit selection resolves the correct AVI audio stream ordinal");
+ const Bytes expected_first=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
+ const Bytes expected_second=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);
+ check(first.audio_pages==expected_first&&second.audio_pages==expected_second,
+       "explicit selection resolves the matching Ogg serial and JUNK header carrier");
 }
 }
 int main(){
