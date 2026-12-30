@@ -8,7 +8,7 @@ option(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER
 add_library(ovcm_repair_common
     common/repair_format.cpp
     common/repair_io.cpp
-    common/avi_repair.cpp)
+    common/avi_repair.cpp\n    mode3-repair/mode3_profile_catalog.cpp)
 target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_common PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common")
@@ -30,7 +30,7 @@ if(OVCM_REPAIR_BUILD_TESTS)
     add_test(NAME ovcm_repair_format_tests COMMAND ovcm_repair_format_tests)
     add_executable(ovcm_repair_avi_tests tests/avi_tests.cpp)
     target_link_libraries(ovcm_repair_avi_tests PRIVATE ovcm_repair_common)
-    add_test(NAME ovcm_repair_avi_tests COMMAND ovcm_repair_avi_tests)
+    add_test(NAME ovcm_repair_avi_tests COMMAND ovcm_repair_avi_tests)\n    add_executable(ovcm_repair_mode3_catalog_tests tests/mode3_profile_catalog_tests.cpp)\n    target_link_libraries(ovcm_repair_mode3_catalog_tests PRIVATE ovcm_repair_common)\n    add_test(NAME ovcm_repair_mode3_catalog_tests COMMAND ovcm_repair_mode3_catalog_tests)
 endif()
 
 # The experimental converter is intentionally not added to the build graph
