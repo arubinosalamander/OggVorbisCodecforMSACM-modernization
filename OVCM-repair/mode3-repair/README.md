@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile discovery, candidate decoding/assessment, and canonical profile-bundle output are implemented. Mode 2 WAVE conversion is an explicit opt-in operation. The updated CLI contract and integration test require CI verification; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile discovery, candidate decoding/assessment, and canonical profile-bundle output are implemented. Mode 2 WAVE conversion is an explicit opt-in operation. The new safe CLI contract is documented; its implementation and integration tests remain to be updated and CI-verified; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
@@ -41,11 +41,11 @@ The utility must preserve the source file and must never overwrite an existing f
 5. Search exact sample-rate/channel/average-rate matches first. Neighbor-rate candidates are never selected automatically; they require both `--allow-neighbor` and an explicit `--candidate`.
 6. Decode candidates using the complete external header bundle and report decoder errors, decoded PCM sample count, terminal-granule agreement, and `fact` comparison. The latter is advisory and is not a profile-identity score.
 7. The assessor reports only `structurally-consistent` when decoding succeeds and the decoded sample count matches the terminal granule. It does not rank candidates by duration clues. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice; multiple candidates, upstream candidates, and neighboring-rate candidates require explicit selection.
-8. Write the selected complete three-header bundle as the primary output. Print candidate source, rate distance, decode result, sample count, granule/fact observations, and the explicit warning that decoder acceptance does not prove exact profile identity. Only when `--mode2 OUTPUT.wav` is supplied, additionally create a Mode 2 WAVE with the same bundle in WAVEFORMATEX and the original compressed Ogg data pages unchanged.
+8. Write the selected complete three-header bundle as the primary output. Print candidate source, rate distance, decode result, sample count, granule/fact observations, and the explicit warning that decoder acceptance does not prove exact profile identity. Only when `-o OUTPUT.wav` is supplied, additionally create a Mode 2 WAVE with the same bundle in WAVEFORMATEX and the original compressed Ogg data pages unchanged.
 
 The utility must not claim certainty merely because libvorbis accepts the headers or decodes packets. A sole RC3 exact-rate candidate is only a conservative table-prior selection, not proof of exact profile identity. Mode 3 audio does not carry an independent setup-header fingerprint; a wrong but well-formed same-rate/channel profile can sometimes decode without a definitive error. Therefore `structurally-consistent` is not synonymous with correct profile identity, and explicit user selection remains necessary whenever the table/source/rate choice is not uniquely constrained.
 
-### Optional Mode 2 conversion (`--mode2 OUTPUT.wav`)
+### Optional Mode 2 conversion (`-o OUTPUT.wav`)
 
 Mode 2 conversion is not performed by default. When explicitly requested:
 
