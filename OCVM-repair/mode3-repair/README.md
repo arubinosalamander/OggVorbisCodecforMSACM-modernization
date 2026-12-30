@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile catalog and opt-in product RC3/upstream libvorbis table providers implemented; sidecar export and CLI integration remain unimplemented. Mode 3 WAVE metadata/Ogg audio-page inspection and optional upstream-libvorbis candidate decoding are implemented; qualification against all legacy fixtures remains pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile catalog and opt-in product RC3/upstream libvorbis table providers implemented; Mode 3 WAVE metadata/Ogg audio-page inspection, optional upstream-libvorbis candidate decoding, candidate assessment, and source CLI/sidecar export are implemented; qualification against all legacy fixtures remains pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
@@ -14,7 +14,7 @@ When Mode 3 Repair exports a selected profile, it writes this same byte represen
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.
 
-The utility must preserve the source file. Its default operation is **profile discovery and external profile export**, not media conversion. Mode 2 conversion is an explicit secondary operation, available only after a candidate has been selected and validated.
+The utility must preserve the source file. Its default operation is **profile discovery and external profile export**, not media conversion. The source CLI command is `ovcm-repair mode3 INPUT.wav OUTPUT.vorbis [--max-delta N] [--candidate N]`; it requires the upstream table/decode option. `--max-delta` defaults to 10,000 bytes/sec. `--candidate N` is an explicit zero-based selection when several eligible candidates remain tied. Mode 2 conversion is an explicit secondary operation, available only after a candidate has been selected and validated.
 
 ## Product boundary and layout
 
