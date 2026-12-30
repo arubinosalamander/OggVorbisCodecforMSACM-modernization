@@ -42,6 +42,21 @@ The legacy ACM table has 88 entries. Each of the eight rate/channel groups conta
 
 Within each group, the final index corresponds to quality 1.0. Profile lookup is based on sample rate, channels, bit depth, and nominal `nAvgBytesPerSec`; the rate table is not an ABR target. `oggFormatToIndex()` chooses the closest matching table entry, and the selected quality is passed to `vorbis_encode_init_vbr()`.
 
+The source's nominal bitrate table (kb/s; equivalently `nAvgBytesPerSec × 8`) is:
+
+| Rate | Channels | Q0.0 | Q0.1 | Q0.2 | Q0.3 | Q0.4 | Q0.5 | Q0.6 | Q0.7 | Q0.8 | Q0.9 | Q1.0 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 48,000 Hz | Stereo | 64 | 80 | 96 | 112 | 128 | 160 | 192 | 240 | 256 | 350 | 450 |
+| 48,000 Hz | Mono | 48 | 64 | 72 | 80 | 88 | 96 | 112 | 128 | 144 | 192 | 256 |
+| 44,100 Hz | Stereo | 64 | 80 | 96 | 112 | 128 | 160 | 192 | 240 | 256 | 350 | 450 |
+| 44,100 Hz | Mono | 48 | 64 | 72 | 80 | 88 | 96 | 112 | 128 | 144 | 192 | 256 |
+| 22,050 Hz | Stereo | 56 | 72 | 80 | 88 | 96 | 112 | 144 | 176 | 192 | 256 | 320 |
+| 22,050 Hz | Mono | 36 | 42 | 48 | 52 | 56 | 64 | 80 | 88 | 96 | 128 | 168 |
+| 11,025 Hz | Stereo | 36 | 44 | 50 | 52 | 56 | 64 | 80 | 96 | 112 | 144 | 168 |
+| 11,025 Hz | Mono | 22 | 26 | 28 | 30 | 32 | 34 | 40 | 48 | 56 | 72 | 88 |
+
+These values are legacy nominal format metadata, not measured output bitrates or ABR constraints.
+
 The fixed Setup Header dump contains 88 Mode 2 entries and 88 Mode 2+ entries. The corresponding Mode 2 and Mode 2+ setup-header bytes are identical per profile, but profile selection still matters. The table has 82 unique byte sequences in each group; do not treat entries as interchangeable merely because some profiles share bytes.
 
 ## Encoding pipeline
