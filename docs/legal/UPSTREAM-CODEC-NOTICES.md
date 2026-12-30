@@ -45,4 +45,6 @@ Before distributing an upstream-based package:
 5. Review any additional third-party code or generated data independently; these two COPYING files do not automatically cover unrelated project code, FFmpeg, DirectShow BaseClasses, original ACM-derived material, or other dependencies.
 6. Do not ship the upstream workspace merely because it builds or passes tests. Product migration and distribution remain separate approval decisions.
 
+The upstream release workflow stages the four separate files under a `licenses/` directory in both `upstream-mft-cli-x64.zip` and `upstream-directshow-x64.zip`, then checks that all four entries are present in each archive before publishing an upstream release. The normal `UPSTREAM - Build and test validation` workflow also runs `upstream/licenses/verify_bundle.py` to detect drift between staged copies and source originals.
+
 This is a source-provenance and packaging checklist, not a legal opinion or a grant of rights beyond the upstream licenses.
