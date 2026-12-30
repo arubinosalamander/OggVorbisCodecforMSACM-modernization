@@ -51,6 +51,9 @@ endif()
 if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     enable_language(C)
     get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis/configure.ac"
+        "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/tools/generate_mode3_upstream_header_table.cpp")
     set(_ovcm_saved_build_testing "${BUILD_TESTING}")
     set(BUILD_TESTING OFF)
     add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libogg"
