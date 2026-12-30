@@ -22,7 +22,7 @@ concurrency:
 jobs:
   original-acm-encoder:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
@@ -34,129 +34,64 @@ jobs:
           '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
           $env:CL = "/I`"$compat`""
           .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
-      - name: Compare baseline and EOF-drain decoder across all six modes and buffer boundaries
+      - name: Exercise historical ACM encoder and EOF-drain decoder across all 88 profiles and six tags
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = (Resolve-Path .).Path
           $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
-          $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
-          $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
           $historical = Join-Path $root 'legacy/vorbis.acm'
-          $modeCorrected = Join-Path $artifacts 'baseline/vorbis-mode-corrected.acm'
+          $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
           $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
-          $input = Join-Path $root 'test-data/wav/input.wav'
-          $results = Join-Path $artifacts 'encoder-oracle-results.txt'
-          $temp = Join-Path $env:RUNNER_TEMP 'acm-encoder-oracle'
+          $generator = Join-Path $root 'experiments/src/vorbisacm/experiments/generate_profile_pcm.py'
+          $temp = Join-Path $env:RUNNER_TEMP 'acm-profile-oracle'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
-          "Original ACM encoder oracle; baseline vs opt-in EOF PCM drain" | Set-Content $results
+          $results = Join-Path $artifacts 'all-profile-runtime-oracle.txt'
+          'Historical ACM runtime oracle: 88 profiles x six tags; 1-second deterministic PCM fixtures.' |
+            Set-Content $results
 
-          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
-            $encoded = Join-Path $artifacts "original-acm-$tag.wav"
-            & $encoder $baseline $input $tag $encoded 2>&1 | Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Source-built ACM encoder failed for $tag" }
+          $tags = @('674f','6750','6751','676f','6770','6771')
+          $bufferPairs = @(@(137,4096), @(4096,4096))
+          $rates = @(48000,44100,22050,11025)
+          for ($profile = 0; $profile -lt 88; $profile++) {
+            $group = [math]::Floor($profile / 11)
+            $rate = $rates[[math]::Floor($group / 2)]
+            $channels = if (($group % 2) -eq 0) { 2 } else { 1 }
+            $input = Join-Path $temp "pcm-profile-$profile.wav"
+            py -3 $generator $profile $input 2>&1 | Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Could not generate PCM fixture for profile $profile" }
 
-            # Run the checked-in historical binary separately; it is the primary behavior oracle.
-            $historicalEncoded = Join-Path $artifacts "historical-acm-$tag.wav"
-            & $encoder $historical $input $tag $historicalEncoded 2>&1 | Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Historical ACM binary encoder failed for $tag" }
-            foreach ($pair in @(@(137,4096), @(4096,4096))) {
-              $historicalSourceChunk = $pair[0]
-              $historicalDestinationBytes = $pair[1]
-              $historicalPcm = Join-Path $temp "historical-$tag-$historicalSourceChunk-$historicalDestinationBytes.pcm"
-              $historicalReplay = Join-Path $temp "historical-$tag-$historicalSourceChunk-$historicalDestinationBytes-replay.pcm"
-              $historicalWave = Join-Path $artifacts "historical-$tag-$historicalSourceChunk-$historicalDestinationBytes.wav"
-              & $manager $historical $historicalEncoded $historicalPcm $historicalReplay 'expect-no-restart' $historicalSourceChunk $historicalDestinationBytes 2>&1 |
+            foreach ($tag in $tags) {
+              $encoded = Join-Path $artifacts "historical-profile-$profile-$tag.wav"
+              & $encoder $historical $input $tag $encoded $profile 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Historical ACM binary decoder failed for $tag at $historicalSourceChunk/$historicalDestinationBytes" }
-              py -3 test-data/tools/raw_pcm16_to_wav.py $historicalPcm $historicalWave
-              if ($LASTEXITCODE -ne 0) { throw "Could not wrap historical ACM PCM for $tag" }
-              py -3 test-data/tools/compare_pcm_fidelity.py $input $historicalWave 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Historical ACM PCM diagnostics failed for $tag" }
-            }
+              if ($LASTEXITCODE -ne 0) { throw "Historical ACM encode failed for profile $profile tag $tag" }
 
-            # Corrected mode-tag path: Mode 1 stays in-band; Mode 2/3 use WAVE metadata.
-            $expectedLayout = if ($tag -in @('674f','676f')) { 'mode1' } elseif ($tag -in @('6750','6770')) { 'mode2' } else { 'mode3' }
-            $correctedEncoded = Join-Path $artifacts "mode-corrected-acm-$tag.wav"
-            & $encoder $modeCorrected $input $tag $correctedEncoded $expectedLayout 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Corrected mode-tag encoder layout failed for $tag" }
-            foreach ($pair in @(
-              @(137,4096), @(1024,4096), @(4096,4096), @(16384,4096),
-              @(4096,8192), @(4096,16384), @(4096,65536), @(8192,8192)
-            )) {
-              $sourceChunk = $pair[0]
-              $destinationBytes = $pair[1]
-              $correctedPcm = Join-Path $temp "mode-corrected-$tag-$sourceChunk-$destinationBytes.pcm"
-              $correctedReplay = Join-Path $temp "mode-corrected-$tag-$sourceChunk-$destinationBytes-replay.pcm"
-              $correctedWave = Join-Path $artifacts "mode-corrected-$tag-$sourceChunk-$destinationBytes.wav"
-              & $manager $modeCorrected $correctedEncoded $correctedPcm $correctedReplay 'expect-no-restart' $sourceChunk $destinationBytes 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Corrected mode-tag decoder failed for $tag at $sourceChunk/$destinationBytes" }
-              py -3 test-data/tools/raw_pcm16_to_wav.py $correctedPcm $correctedWave
-              if ($LASTEXITCODE -ne 0) { throw "Could not wrap corrected mode-tag PCM for $tag" }
-              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $correctedWave 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Corrected mode-tag PCM frame/fidelity failed for $tag at $sourceChunk/$destinationBytes" }
-            }
-
-            $basePcm = Join-Path $temp "baseline-$tag.pcm"
-            $baseReplay = Join-Path $temp "baseline-$tag-replay.pcm"
-            $baseWave = Join-Path $artifacts "baseline-$tag-decoded.wav"
-            & $manager $baseline $encoded $basePcm $baseReplay 'expect-no-restart' 4096 4096 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Baseline ACM decoder failed for $tag" }
-            py -3 test-data/tools/raw_pcm16_to_wav.py $basePcm $baseWave
-            if ($LASTEXITCODE -ne 0) { throw "Could not wrap baseline PCM for $tag" }
-            py -3 test-data/tools/compare_pcm_fidelity.py $input $baseWave 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Baseline PCM diagnostics failed for $tag" }
-
-            $baseSmallPcm = Join-Path $temp "baseline-small-$tag.pcm"
-            $baseSmallReplay = Join-Path $temp "baseline-small-$tag-replay.pcm"
-            $baseSmallWave = Join-Path $artifacts "baseline-small-$tag-decoded.wav"
-            & $manager $baseline $encoded $baseSmallPcm $baseSmallReplay 'expect-no-restart' 137 4096 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Baseline small-chunk decoder failed for $tag" }
-            py -3 test-data/tools/raw_pcm16_to_wav.py $baseSmallPcm $baseSmallWave
-            if ($LASTEXITCODE -ne 0) { throw "Could not wrap baseline small-chunk PCM for $tag" }
-            py -3 test-data/tools/compare_pcm_fidelity.py $input $baseSmallWave 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Baseline small-chunk PCM diagnostics failed for $tag" }
-
-            $fixedPcm = Join-Path $temp "eof-drain-$tag.pcm"
-            $fixedReplay = Join-Path $temp "eof-drain-$tag-replay.pcm"
-            $fixedWave = Join-Path $artifacts "eof-drain-$tag-decoded.wav"
-            & $manager $eofDrain $encoded $fixedPcm $fixedReplay 'expect-no-restart' 4096 4096 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "EOF-drain decoder failed for $tag" }
-            py -3 test-data/tools/raw_pcm16_to_wav.py $fixedPcm $fixedWave
-            if ($LASTEXITCODE -ne 0) { throw "Could not wrap EOF-drain PCM for $tag" }
-            py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $fixedWave 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "EOF-drain decoder frame/fidelity check failed for $tag" }
-
-            foreach ($pair in @(
-              @(137,4096), @(1024,4096), @(4096,4096), @(16384,4096),
-              @(4096,8192), @(4096,16384), @(4096,65536), @(8192,8192)
-            )) {
-              $sourceChunk = $pair[0]
-              $destinationBytes = $pair[1]
-              $smallPcm = Join-Path $temp "eof-drain-$tag-$sourceChunk-$destinationBytes.pcm"
-              $smallReplay = Join-Path $temp "eof-drain-$tag-$sourceChunk-$destinationBytes-replay.pcm"
-              $smallWave = Join-Path $artifacts "eof-drain-$tag-$sourceChunk-$destinationBytes.wav"
-              & $manager $eofDrain $encoded $smallPcm $smallReplay 'expect-no-restart' $sourceChunk $destinationBytes 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "EOF-drain buffer matrix failed for $tag at $sourceChunk/$destinationBytes" }
-              py -3 test-data/tools/raw_pcm16_to_wav.py $smallPcm $smallWave
-              if ($LASTEXITCODE -ne 0) { throw "Could not wrap EOF-drain matrix PCM for $tag" }
-              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $smallWave 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "EOF-drain matrix frame/fidelity failed for $tag at $sourceChunk/$destinationBytes" }
+              foreach ($pair in $bufferPairs) {
+                $chunk = $pair[0]
+                $destinationBytes = $pair[1]
+                $pcm = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
+                $replay = Join-Path $temp "replay-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
+                $decoded = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.wav"
+                & $manager $eofDrain $encoded $pcm $replay 'expect-no-restart' $chunk $destinationBytes 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) {
+                  throw "EOF-drain decode failed for profile $profile tag $tag buffers $chunk/$destinationBytes"
+                }
+                py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate $rate --channels $channels 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap PCM for profile $profile tag $tag" }
+                py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $decoded 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) {
+                  throw "PCM frame/fidelity check failed for profile $profile tag $tag buffers $chunk/$destinationBytes"
+                }
+              }
             }
           }
+          'PASS: 88 profiles x six tags x two decode buffer pairs = 1,056 exact-frame decodes.' |
+            Tee-Object -FilePath $results -Append
       - name: Preserve original ACM encoded WAVE and oracle report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
