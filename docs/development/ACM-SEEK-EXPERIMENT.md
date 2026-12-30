@@ -1,6 +1,6 @@
 # Original ACM baseline and synchronous restart experiment
 
-Tags: EXP, DES, SCP | Owner: `docs/development/ACM-SEEK-EXPERIMENT.md` | Updated: 2026-12-28
+Tags: EXP, DES, SCP | Owner: `docs/development/ACM-SEEK-EXPERIMENT.md` | Updated: 2026-12-30
 
 This is a reference-only experiment. It does not authorize installing, registering, packaging, or releasing an ACM driver.
 
@@ -8,12 +8,13 @@ This is a reference-only experiment. It does not authorize installing, registeri
 
 This is a non-release investigation of the preserved original ACM driver. It must not change the historical `legacy/vorbis.acm` binary, become a supported product, or add ACM tests to the release qualification matrix.
 
-Two independently buildable source variants are now defined under `src/vorbisacm/experiments/`:
+Three isolated build paths are maintained under `experiments/src/vorbisacm/`:
 
-- **Baseline**: original synchronous ACM behavior; `ACM_STREAMCONVERTF_START` remains ignored.
-- **Stream-start experiment**: opt-in build defines `OVCM_ACM_ENABLE_STREAM_START_RESET` and reinitializes the Ogg/Vorbis decoder when a conversion call carries `ACM_STREAMCONVERTF_START`.
+- **Baseline**: preserved synchronous ACM behavior; `ACM_STREAMCONVERTF_START` remains ignored and the original EOF packet-queue behavior is retained.
+- **Stream-start experiment**: opt-in build defines `OVCM_ACM_START_RESET` and reinitializes Ogg/Vorbis state when a conversion call carries `ACM_STREAMCONVERTF_START`.
+- **EOF-drain experiment**: opt-in build defines `OVCM_ACM_EOF_DRAIN` and drains packets already queued in `ogg_stream_state` before requesting another page or accepting EOS. It is built into `ReleaseEofDrain/vorbis.acm`; the default baseline output is unchanged.
 
-Build both with `src/vorbisacm/experiments/build_seek_variants.ps1`, or run the `.github/workflows/acm-seek-experiment.yml` workflow (manual dispatch only; pushes and pull requests do not trigger it). The project property `OVCM_ACM_EXPERIMENT=true` disables the historical post-build installation step, and outputs are kept in separate directories. No ACM driver is installed or registered.
+Use `experiments/src/vorbisacm/experiments/build_seek_variants.ps1` for baseline/START comparison and `build_encoder_oracle.ps1` for baseline/EOF-drain comparison. The process-local encoder oracle is exercised by `.github/workflows/experiments-acm-encoder-oracle.yml`; the START/seek experiment remains manual-only through `.github/workflows/acm-seek-experiment.yml`. The project property `OVCM_ACM_EXPERIMENT=true` disables the historical post-build installation step. All probes use `ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL`; no driver is installed, registered system-wide, or packaged.
 
 ## Automated direct-DriverProc result
 
@@ -21,30 +22,45 @@ The isolated x86 workflow passed on [run 51920010332](https://github.com/arubino
 
 This was a one-call full-input DriverProc test at the time of the run. It demonstrates that the direct ACM decoder can decode the six fixtures in this probe configuration; it does not establish that WMP's ACM manager call pattern or the player's source parser behaves identically. Follow-up [run 51920350020](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51920350020) passed the same six tags with 4,096-byte compressed chunks, START on the first call, and END on the last. Each tag required 41–166 conversion calls; the baseline/START/replay checks passed and all six source-fidelity metrics remained identical. The broader chunk-size sweep passed on [run 51920596967](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51920596967): 1,024 / 4,096 / 16,384-byte input chunks all produced identical PCM SHA-256 hashes for every tag (`352812EB2979B165AD83221A5DE62F12B6A0B77F5D60A8EB8505712957E1F902`). Each output was 529,200 frames and matched the canonical source metrics. This covers input chunk-boundary sensitivity for these three sizes, not small destination buffers or the exact ACM Manager callback pattern.
 
-## ACM Manager API probe
+## ACM Manager API probe and bounded-output result
 
-An additional x86 harness, `acm_manager_probe.exe`, now tests the same baseline and START variants through the Windows ACM Manager rather than calling `DriverProc` directly. It uses `acmDriverAdd` with `ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL`, then `acmDriverOpen`, synchronous `acmStreamOpen`, one prepared `ACMSTREAMHEADER`, repeated `acmStreamConvert` calls, and orderly unprepare/close/remove cleanup. The local function driver is scoped to the test process; it does not create a registry entry or install a system driver.
+The x86 `acm_manager_probe.exe` exercises the real Windows ACM Manager path with a process-local function driver: `acmDriverAdd`, `acmDriverOpen`, synchronous `acmStreamOpen`, a prepared `ACMSTREAMHEADER`, repeated `acmStreamConvert`, and orderly cleanup. The prepared source/destination pointers remain stable; partially consumed source bytes are compacted in place. This does not create a system registration or install the driver.
 
-The prepared source and destination pointers remain stable for the lifetime of the header, as required by the ACM Manager contract. Source chunks are staged into the same prepared buffer; partially consumed input is compacted in place. The harness sends START on the first conversion and END after the final source bytes have been supplied, then drains until the destination is not full. It compares sequential PCM, replay-from-byte-zero behavior, and PCM hashes across 1,024 / 4,096 / 16,384-byte source chunks.
+### Original ACM encoder output
 
-The initial ACM Manager run [51928068941](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928068941) reproduced the 674f tail loss at 1,024 / 4,096-byte chunks, confirming that the defect was not limited to the direct-DriverProc harness. After the decoder-loop fix described below, the Manager test passed all six tags and all three chunk sizes in [run 51928466787](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928466787). Microsoft API references: [acmDriverAdd](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmdriveradd), [acmStreamOpen](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamopen), [ACMSTREAMHEADER](https://learn.microsoft.com/en-us/windows/win32/api/msacm/ns-msacm-acmstreamheader), and [acmStreamConvert](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamconvert).
+Workflow [52735164102](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735164102) built the preserved ACM source and encoded the canonical 44.1 kHz stereo / quality-10 PCM fixture with all six tags. All six outputs contained valid Ogg audio pages, EOS, and final granule position 529,200.
 
-## Bounded-output finding and verified fix
+| Tag | Mode | Extra-data header pages | In-band BOS / Vorbis ID |
+|---|---|---:|---|
+| `0x674f` | Mode 1 | 0 | yes / yes |
+| `0x6750` | Mode 2 | 2 | yes / yes |
+| `0x6751` | Mode 3 | 0 | yes / yes |
+| `0x676f` | Mode 1+ | 0 | yes / yes |
+| `0x6770` | Mode 2+ | 2 | yes / yes |
+| `0x6771` | Mode 3+ | 0 | yes / yes |
 
-The 4 KiB PCM destination-buffer stress test exposed two independent state-boundary problems in the legacy decoder:
+This corrects the earlier assumption that Mode 2 payloads necessarily omit in-band headers: the measured original ACM output has two setup/header pages in WAVE extra data **and** an in-band BOS/Identification sequence in the compressed payload. The actual page/packet layout is preserved in the workflow artifacts. The decoder's mode-specific header preparation and duplicate handling must be evaluated against this observed output, not inferred from the format table alone.
 
-1. PrepareHeader reinitialized ogg_sync_state on every retry while the first Mode-1 Ogg page was incomplete. DECODE_FLAGS_SYNC_INITIALIZED now preserves partial header data across calls.
-2. When a destination buffer filled while packets from an already accepted Ogg page remained queued in ogg_stream_state, the callback returned. On the next call it asked ogg_sync_pageout for another page before draining the queued packets. At end-of-input, the pageout path could see no more pages and declare EOS while queued packets remained. The decode loop now drains ogg_stream_packetout before fetching another page and before declaring EOS.
+### Reproduced baseline decoder defect
 
-The regression history is recorded in [run 51922578061](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51922578061) and expanded matrix [run 51927331051](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51927331051). The latter exposed seven failing combinations across 4 / 8 / 16 KiB destinations and 1,024 / 4,096 / 16,384-byte source chunks. The Windows ACM Manager harness then reproduced the short 674f output independently in [run 51928068941](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928068941).
+The same workflow compared the unmodified baseline decoder with the opt-in EOF-drain variant through ACM Manager.
 
-After draining the logical packet queue before pageout/EOS, [run 51928466787](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51928466787) passed:
-- ACM Manager API: all six tags × all three source chunk sizes, with a 4 KiB destination buffer.
-- Direct DriverProc: all six tags × all three source chunk sizes × all three destination sizes (4 / 8 / 16 KiB).
-- Baseline and START-variant sequential PCM matched; START replay matched the initial decode; baseline replay after EOS produced zero bytes.
-- Every decode produced 529,200 frames / 12.000 seconds and the expected PCM fidelity metrics.
+- At 4,096-byte source and destination buffers, baseline Mode 1 tag `0x674f` returned 526,912 frames rather than the Ogg final-granule count of 529,200 (2,288 frames short).
+- With 137-byte source chunks and a 4,096-byte destination, baseline non-plus tags `0x674f`, `0x6750`, and `0x6751` each returned 526,912 frames. The three plus tags returned 529,200 frames.
+- The first attempted PCM-only EOF drain did not correct the defect. Inspection showed that the remaining packets were still queued in `ogg_stream_state`; the callback requested another Ogg page and accepted EOS before draining those queued packets.
 
-The PR-triggered workflow also passed on current head in [run 51938495996](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/51938495996), including the probe's new guard against a driver reporting more destination bytes than supplied. This verifies bounded-output and source-chunk segmentation for the tested matrix. It does not establish arbitrary-time seeking, player-specific call sequencing, or release qualification. Do not install or register the driver, change the preserved original binary, or move this experiment into the release gate.
+### Verified EOF-drain variant
+
+The opt-in `OVCM_ACM_EOF_DRAIN` loop now calls `ogg_stream_packetout()` before requesting another page and before accepting EOS. If a queued packet is available, it performs synthesis and drains the available PCM before advancing. The default baseline branch remains unchanged so the experiment can continue to reproduce original behavior.
+
+The expanded Windows ACM Manager matrix passed in [run 52735164102](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735164102):
+
+- All six original ACM tags were encoded successfully.
+- Baseline output was recorded for all six tags at 4,096/4,096 and 137/4,096 source/destination sizes.
+- The EOF-drain variant decoded all six tags across eight source/destination combinations: 137/4,096; 1,024/4,096; 4,096/4,096; 16,384/4,096; 4,096/8,192; 4,096/16,384; 4,096/65,536; and 8,192/8,192 bytes.
+- Every EOF-drain case returned exactly 529,200 frames / 12.000 seconds. PCM fidelity metrics matched the baseline's full-length decode: left MAE 20.38 / RMSE 25.57 / correlation 0.99999299; right MAE 18.71 / RMSE 23.46 / correlation 0.99999157.
+
+This verifies the specific packet-queue/EOF defect for the tested 44.1 kHz stereo / quality-10 fixture and the eight buffer combinations. It does not establish all 88 profiles, every sample rate/channel combination, malformed-stream behavior, or arbitrary-time seeking. Do not modify the preserved historical binary, install/register the driver, or move this ACM experiment into product release qualification.
 
 ## Important API constraint
 
@@ -82,6 +98,7 @@ Follow-up testing confirmed the parser-duration issue on the unchanged canonical
 - `dmStreamConvert` dispatches to a long-lived `COggVorbisDecode` instance. The decoder retains Ogg sync/page/packet state and Vorbis DSP/block overlap across conversion calls.
 - `ACMDM_STREAM_RESET` falls through the base driver's default handler and returns `MMSYSERR_NOTSUPPORTED`.
 - The decode callback handles `ACM_STREAMCONVERTF_END` to mark end-of-input, but the original baseline does not implement `ACM_STREAMCONVERTF_START`. The experimental variant now calls `Create()` on START to clear Ogg/Vorbis state and re-enter header preparation.
+- The original baseline also has a bounded-output EOF defect: small ACM Manager source/destination buffers can leave packets queued in `ogg_stream_state` when the callback accepts EOS. The opt-in EOF-drain variant fixes this by draining the packet queue before pageout/EOS; the default baseline deliberately retains the observed behavior for comparison.
 - Mode 1 carries Vorbis headers in the compressed WAVE data; Modes 2/3 reconstruct headers from format metadata or the built-in table. A nonzero seek cannot assume that Mode 1 headers will be present at the new file position.
 - Vorbis overlap state means an arbitrary Ogg page boundary is not automatically a valid decode restart point. A real random-access implementation needs an appropriate earlier page/preroll strategy and must trim PCM to the requested sample position.
 

@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Code head represented by this hand-off: `a74b0bd92268c257533510c9746e69e0b52eaf5c`  
+Code head represented by this hand-off: `5b520a2e98056a2b700448f662e36c29d535cd7c`  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -31,6 +31,7 @@ The isolated experiment tree has meaningful tests, but the evidence is deliberat
 
 - The `mode12_header_oracle` test compares Mode 1 and Mode 2 generated headers against all 176 preserved original Mode 2/2+ profile entries. It also checks Mode 1's one-time in-band header emission and Mode 2's exact WAVEFORMATEX extra-data storage. Windows x64 run [52725926443](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52725926443) built the test and passed all 10 CTest cases. See [Mode 1/2 header oracle experiment](../development/MODE12-HEADER-ORACLE-EXPERIMENT.md).
 - The experiment FFmpeg bridge fixture matrix decodes all six original compressed-WAVE fixtures and independently cross-checks the output against FFmpeg 9.1's native Vorbis decoder. It also encodes the canonical PCM source into all six modes, decodes the generated streams, and independently compares those outputs. Linux run [52727658206](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52727658206) passed 6/6 original-fixture comparisons and 6/6 generated-stream comparisons (529,200 frames each; max absolute difference 1 LSB). This is evidence for the tested 44.1 kHz stereo / quality-10 profile, not all 88 encoder profiles.
+- The original ACM x86 encoder/ACM Manager oracle encoded all six tags and exposed a bounded-output EOF defect: baseline non-plus Mode 1/2/3 loses 2,288 frames with the 137/4,096-byte source/destination configuration; Mode 1 also loses those frames at 4,096/4,096. The opt-in EOF-drain variant drains queued Ogg packets before pageout/EOS. Windows run [52735164102](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735164102) passed the six-tag encoder matrix and all eight buffer combinations for all six decoder tags, with exactly 529,200 frames in every EOF-drain case. This is original-ACM experiment evidence for one 44.1 kHz stereo / quality-10 fixture, not all 88 profiles. See [ACM bounded-output experiment](../development/ACM-SEEK-EXPERIMENT.md).
 
 The experiment also contains a Mode 1 AVI header reconstruction test. That result must not be generalized to claim that the root DirectShow/FFmpeg products accept the original unindexed AVI layout. See [Mode 1 AVI analysis](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
@@ -45,6 +46,8 @@ The experiment also contains a Mode 1 AVI header reconstruction test. That resul
 - The next-release user-visible changes are maintained in [CHMEMO](../development/CHMEMO.md) and [CHANGELOG.md](../../CHANGELOG.md#unreleased). Documentation taxonomy and internal experiments are not release-note entries.
 
 Historical product validation remains recorded in [upstream compatibility run 52451598138](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598138) and [coordinated product run 52451598141](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598141). These validate the listed test paths at their tested commits; they are not claims of validation for every later development commit.
+
+Latest product-specific checks after the current product encoder changes: MFT/CLI run [52733938840](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938840) and DirectShow run [52733938858](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938858) passed at product code head `6882b1a7bc75b174f8687bdebfdd594505a4909e`. FFmpeg Linux runtime run [52734633482](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52734633482) passed at `371e178dd6ed5f9a9d4cd5702c007d59206cbbdf`. The coordinated Windows package/release validation run remains pending; no formal release qualification is claimed.
 
 ## Upstream migration state
 
@@ -67,13 +70,13 @@ Historical product validation remains recorded in [upstream compatibility run 52
 
 ## Next actions
 
-1. Run and inspect the Windows x64 `mode12_header_oracle` result on the new implementation commit; investigate any profile mismatch rather than weakening the byte comparison.
-2. Extend independent decoder-side fixture/PCM comparisons for Mode 1/2/3 and plus modes, separating original fixture evidence from same-implementation round trips.
-3. Continue the specification-reproduction track with an explicit behavior-coverage matrix: original source/API behavior, observable input/output, controlled fixture/oracle, result, and unverified gaps. Keep detailed results in the owning experiment documents.
-2. For each experiment conclusion, record its current-product disposition (adopted / not applicable / deferred / rejected) and link the exact product implementation and regression test. Do not infer adoption from experiment success.
-3. Assess upstream changes independently; keep the RC3 product baseline until a deliberate migration decision and complete compatibility gate exist.
-4. Obtain maintainer review/decision on Issue #38. Keep Issue #21 limited to the separate modern ACM DriverProc/ACM Manager design question.
-5. Update this hand-off after the next material implementation or validation result. Keep detailed logs in their canonical documents and archive superseded hand-off snapshots under [history](../development/history/README.md).
+1. Extend the original ACM encoder/decoder oracle from the tested 44.1 kHz stereo / quality-10 fixture to all 88 profiles, four sample rates, mono/stereo, and all six tags.
+2. Add independent page/header/payload comparisons for the original encoder output, including Mode 2 extra-data plus in-band behavior, across the full profile matrix.
+3. Extend baseline-vs-EOF-drain checks to malformed/truncated input and verify the expected original behavior separately from the opt-in corrected behavior.
+4. Record each experiment's current-product disposition (adopted / not applicable / deferred / rejected) with the exact product implementation and regression test. Do not infer adoption from experiment success.
+5. Assess upstream changes independently; keep the RC3 product baseline until a deliberate migration decision and complete compatibility gate exist.
+6. Obtain maintainer review/decision on Issue #38. Keep Issue #21 limited to the separate modern ACM DriverProc/ACM Manager design question.
+7. Update this hand-off after the next material implementation or validation result. Keep detailed logs in their canonical documents and archive superseded hand-off snapshots under [history](../development/history/README.md).
 
 ## Superseded status record
 
