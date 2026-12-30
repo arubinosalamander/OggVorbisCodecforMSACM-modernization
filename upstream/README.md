@@ -56,9 +56,11 @@ in the Issue #38 investigation:
   libvorbis targets and validates each generated header with the upstream
   synthesis decoder.
 - The original RC3 table is preserved separately in
-  `legacy_mode3_headers_rc3.generated.h` and is used only by the explicit
-  legacy RC3 fixture probes. It is not substituted for the current upstream
-  table.
+  `legacy_mode3_headers_rc3.generated.h` as a distinct legacy compatibility
+  generation. It must remain selectable independently of the default current-
+  upstream table; the existing `--rc3-table` fixture probe demonstrates the
+  RC3 decode path but does not, by itself, implement the complete file-level
+  generation-identity contract.
 - CTest covers the 96/192 kHz encoder regression, all 88 current-upstream
   Mode 3 profiles, both legacy RC3 Mode 3/3+ PCM fixtures, and codec round trips.
 
@@ -88,14 +90,32 @@ To include DirectShow, configure with
 The FFmpeg bridge is built as part of the MFT project; the FFmpeg 9.1
 source-patching/package workflow remains a separate integration step.
 
-## Compatibility boundary
+## Compatibility boundary and Mode 3 table identity
 
 The upstream codec libraries are not a drop-in replacement for the RC3
-production baseline. Mode 1 must consume its authoritative in-band RC3
-headers. The upstream workspace's current Mode 3 table is generated from the
-vendored upstream libvorbis source and is distinct from the RC3 table retained
-for old files. The root-level product still defaults to the fixed RC3 table;
-the upstream table does not replace it.
+current-product baseline. Mode 1 must consume its authoritative in-band RC3
+headers. For Mode 3/3+, the upstream successor uses a fixed table generated
+from the vendored upstream libvorbis source as its default generation, while
+the RC3-derived table remains a separate legacy compatibility generation.
+The two tables are not interchangeable and must be selected by explicit
+generation identity / compatibility option, not by silently substituting one
+for the other.
+
+The agreed decode contract is to inspect the generation identifier together
+with the media format/header data, then resolve the matching immutable table:
+RC3, the current upstream generation, or a later registered generation. A
+missing identifier follows the defined legacy-file rule; an unknown identifier
+or contradictory file data is rejected rather than guessed. Setup/header
+digests and profile fields are validation evidence, not a substitute for the
+generation catalog. The exact identifier encoding and container storage are
+still implementation details to be finalized.
+
+**Implementation boundary:** the current workspace has the build-generated
+upstream 88-profile table and a separate RC3 legacy decode fixture/probe path.
+Those tests establish table generation and the RC3 fixture route, but do not
+yet establish complete user-facing table switching plus automatic file-level
+identity/data classification. Keep that gap visible in the project hand-off;
+do not describe the architecture as absent or the implementation as complete.
 
 
 ## Final compatibility validation recorded for Issue #38
