@@ -77,6 +77,8 @@ Use the existing DirectShow test preparation and registration procedure document
 
 ## FFmpeg bridge
 
+The codec bridge CTest suite also contains `bridge_fixture_matrix`. It decodes all six canonical compressed-WAVE fixtures, encodes the canonical PCM source into all six modes, decodes those generated streams, and writes the PCM/WAVE artifacts for comparison with FFmpeg's independent native Vorbis decoder. The Linux FFmpeg runtime workflow runs that independent comparison for both the original fixtures and the experiment-generated streams; this is distinct from the same-implementation round-trip tests.
+
 The codec bridge can be built independently on Linux or Windows:
 
 ```sh

@@ -40,4 +40,20 @@ if(BUILD_TESTING)
     "${VORBIS_INCLUDE_DIR}")
   target_link_libraries(bridge_roundtrip PRIVATE ovcm_ffmpeg_bridge)
   add_test(NAME bridge_roundtrip COMMAND bridge_roundtrip)
+
+  add_executable(bridge_fixture_matrix fixture_matrix.cpp)
+  target_compile_features(bridge_fixture_matrix PRIVATE cxx_std_17)
+  target_include_directories(bridge_fixture_matrix PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../mf-transform/include"
+    "${OGG_INCLUDE_DIR}"
+    "${VORBIS_INCLUDE_DIR}")
+  target_link_libraries(bridge_fixture_matrix PRIVATE ovcm_ffmpeg_bridge)
+  add_test(NAME bridge_fixture_matrix
+    COMMAND bridge_fixture_matrix
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../../test-data/wav/input.wav"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../../test-data/wav"
+      "${CMAKE_CURRENT_BINARY_DIR}/fixture-matrix")
+  set_tests_properties(bridge_fixture_matrix PROPERTIES
+    TIMEOUT 600 LABELS "codec;mode1;mode2;mode3;plus;independent-reference")
 endif()
