@@ -462,8 +462,7 @@ const FFCodec ff_ovcm_encoder = {
     CODEC_LONG_NAME("OVCM-M legacy Vorbis ACM-WAVE"),
     .p.type         = AVMEDIA_TYPE_AUDIO,
     .p.id           = AV_CODEC_ID_OVCM,
-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME |
-                      AV_CODEC_CAP_QSCALE,
+    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME,
     .p.priv_class    = &ovcm_encoder_class,
     .priv_data_size = sizeof(OVCMEncoderContext),
     .init           = ovcm_encode_init,
