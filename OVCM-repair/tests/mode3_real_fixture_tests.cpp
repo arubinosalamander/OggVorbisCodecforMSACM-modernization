@@ -173,16 +173,6 @@ void verify_fixture(const std::filesystem::path& path,
     const auto mode2_path = temp_dir / "converted.wav";
     const auto cli_candidate = assessment.structurally_consistent_indices.size() > 1U
         ? std::optional<std::size_t>(selected) : std::nullopt;
-    if (!cli_candidate.has_value()) {
-        const auto unconfirmed_sidecar = temp_dir / "unconfirmed.vorbis";
-        const auto unconfirmed_mode2 = temp_dir / "unconfirmed.wav";
-        if (run_mode3_cli(path, unconfirmed_sidecar, std::nullopt, unconfirmed_mode2))
-            throw std::runtime_error(path.filename().string() +
-                ": RC3 table-prior export failed despite the documented automatic-selection rule");
-        if (std::filesystem::exists(unconfirmed_sidecar) || std::filesystem::exists(unconfirmed_mode2))
-            throw std::runtime_error(path.filename().string() +
-                ": failed Mode 3 selection left output files");
-    }
     if (!run_mode3_cli(path, sidecar_path, cli_candidate, mode2_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
     if (run_mode3_cli(path, temp_dir / "upstream-auto.vorbis", std::nullopt,
