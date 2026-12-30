@@ -186,13 +186,15 @@ static size_t count_extra_ogg_pages(const std::vector<uint8_t>& format) {
     return pages;
 }
 
-static std::vector<uint8_t> get_destination_format(HACMDRIVER driver, DWORD tag) {
+static std::vector<uint8_t> get_destination_format(HACMDRIVER driver, DWORD tag, DWORD profile_index) {
     std::vector<uint8_t> storage(65536, 0);
     auto* wfx = reinterpret_cast<WAVEFORMATEX*>(storage.data());
 
     ACMFORMATDETAILS details{};
     details.cbStruct = sizeof(details);
-    details.dwFormatIndex = 32; // 44.1 kHz stereo, quality 1.0 in the 88-entry table.
+    if (profile_index >= 88)
+        throw std::runtime_error("profile index must be in the range 0..87");
+    details.dwFormatIndex = profile_index;
     details.dwFormatTag = tag;
     details.pwfx = wfx;
     details.cbwfx = static_cast<DWORD>(storage.size());
@@ -201,8 +203,11 @@ static std::vector<uint8_t> get_destination_format(HACMDRIVER driver, DWORD tag)
     if (result != MMSYSERR_NOERROR)
         throw std::runtime_error("acmFormatDetails failed for tag " +
                                  std::to_string(tag) + ": " + std::to_string(result));
-    if (wfx->wFormatTag != tag || wfx->nSamplesPerSec != 44100 ||
-        wfx->nChannels != 2 || wfx->wBitsPerSample != 16 ||
+    static const DWORD rates[] = {48000, 44100, 22050, 11025};
+    static const WORD channels[] = {2, 1};
+    const DWORD group = profile_index / 11;
+    if (wfx->wFormatTag != tag || wfx->nSamplesPerSec != rates[group / 2] ||
+        wfx->nChannels != channels[group % 2] || wfx->wBitsPerSample != 16 ||
         wfx->cbSize > storage.size() - sizeof(WAVEFORMATEX))
         throw std::runtime_error("ACM returned an unexpected destination profile");
     storage.resize(sizeof(WAVEFORMATEX) + wfx->cbSize);
@@ -336,6 +341,7 @@ int main(int argc, char** argv) {
         const std::string tag_text = argv[3];
         const std::string output_path = argv[4];
         const DWORD tag = static_cast<DWORD>(std::stoul(tag_text, nullptr, 16));
+        const DWORD profile_index = static_cast<DWORD>(std::stoul(argv[5]));
         const DWORD valid_tags[] = {0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771};
         if (std::find(std::begin(valid_tags), std::end(valid_tags), tag) == std::end(valid_tags))
             throw std::runtime_error("unsupported Vorbis ACM tag");
@@ -350,10 +356,11 @@ int main(int argc, char** argv) {
         source.wBitsPerSample = read_u16(input.format.data() + 14);
         source.cbSize = input.format.size() >= sizeof(WAVEFORMATEX)
             ? read_u16(input.format.data() + 16) : 0;
-        if (source.wFormatTag != WAVE_FORMAT_PCM || source.nChannels != 2 ||
-            source.nSamplesPerSec != 44100 || source.wBitsPerSample != 16 ||
+        if (source.wFormatTag != WAVE_FORMAT_PCM ||
+            (source.nChannels != 1 && source.nChannels != 2) ||
+            source.wBitsPerSample != 16 || source.nBlockAlign != source.nChannels * 2 ||
             input.data.size() % source.nBlockAlign != 0)
-            throw std::runtime_error("input must be stereo PCM16/44.1 kHz WAVE");
+            throw std::runtime_error("input must be mono/stereo PCM16 WAVE");
 
         module = LoadLibraryA(driver_path.c_str());
         if (!module)
@@ -372,7 +379,12 @@ int main(int argc, char** argv) {
         if (result != MMSYSERR_NOERROR)
             throw std::runtime_error("acmDriverOpen failed: " + std::to_string(result));
 
-        const std::vector<uint8_t> format = get_destination_format(driver, tag);
+        const std::vector<uint8_t> format = get_destination_format(driver, tag, profile_index);
+        const auto* destination_wfx = reinterpret_cast<const WAVEFORMATEX*>(format.data());
+        if (source.nSamplesPerSec != destination_wfx->nSamplesPerSec ||
+            source.nChannels != destination_wfx->nChannels ||
+            source.wBitsPerSample != destination_wfx->wBitsPerSample)
+            throw std::runtime_error("PCM fixture does not match selected ACM profile index");
         const std::vector<uint8_t> encoded =
             encode(driver, source, input.data, format);
         write_ovcm_wave(output_path, format, encoded);
@@ -409,7 +421,7 @@ int main(int argc, char** argv) {
                                      std::to_string(ogg.final_granule) +
                                      " expected=" + std::to_string(expected_frames));
 
-        std::cout << "PASS tag=0x" << tag_text
+        std::cout << "PASS profile_index=" << profile_index\n                  << " rate=" << destination_wfx->nSamplesPerSec\n                  << " channels=" << destination_wfx->nChannels\n                  << " quality=" << (profile_index % 11) / 10.0\n                  << " tag=0x" << tag_text
                   << " nAvgBytesPerSec=" << output_wfx->nAvgBytesPerSec
                   << " cbSize=" << output_wfx->cbSize
                   << " extra_ogg_pages=" << extra_pages
