@@ -80,7 +80,8 @@ try {
   )
   foreach ($variant in $variants) {
     $variantOut = Join-Path $outputRoot $variant.Name
-    New-Item -ItemType Directory -Force -Path $variantOut | Out-Null
+    $decodedOut = Join-Path $variantOut "decoded"
+    New-Item -ItemType Directory -Force -Path $variantOut, $decodedOut | Out-Null
     $variantExe = $variant.Exe
     foreach ($input in $inputs) {
       $stem = [IO.Path]::GetFileNameWithoutExtension($input)
@@ -88,9 +89,13 @@ try {
         foreach ($quality in $qualities) {
           $name = $stem + "__mode-" + $mode + "__q-" + $quality + ".wav"
           $dest = Join-Path $variantOut $name
+          $decoded = Join-Path $decodedOut $name
           Write-Host "Encode $($variant.Name): $name"
           & $variantExe -e -i $input -o $dest -m $mode -q $quality
           if ($LASTEXITCODE -ne 0) { throw "Encode failed: $($variant.Name) $name" }
+          Write-Host "Decode $($variant.Name): $name"
+          & $variantExe -d -i $dest -o $decoded
+          if ($LASTEXITCODE -ne 0) { throw "Decode failed: $($variant.Name) $name" }
         }
       }
     }
@@ -108,7 +113,7 @@ try {
   $csv = Join-Path $tempRoot "packet-comparison.csv"
   $json = Join-Path $tempRoot "summary.json"
   python (Join-Path $PSScriptRoot "compare_packets.py") --output-root $outputRoot --csv $csv --json $json
-  if ($LASTEXITCODE -ne 0) { throw "Packet comparison failed to parse one or more outputs" }
+  if ($LASTEXITCODE -ne 0) { throw "Packet/PCM comparison failed to parse one or more outputs" }
 
   $summary = Get-Content $json -Raw | ConvertFrom-Json
   $lines = @(
@@ -118,20 +123,26 @@ try {
     "- B: development source ($env:GITHUB_SHA)",
     "- C: development source plus isolated couple_hypot candidate",
     "- MSVC numerical probe: passed",
-    "- Encoded cases: $($summary.cases)",
+    "- Encoded/decoded cases: $($summary.cases)",
     "",
     "| Pair | Packet-identical cases | Different cases |",
     "|---|---:|---:|",
-    "| A vs B | $($summary.pairs.A_vs_B.equal) | $($summary.pairs.A_vs_B.different) |",
-    "| A vs C | $($summary.pairs.A_vs_C.equal) | $($summary.pairs.A_vs_C.different) |",
-    "| B vs C | $($summary.pairs.B_vs_C.equal) | $($summary.pairs.B_vs_C.different) |",
+    "| A vs B | $($summary.packet_pairs.A_vs_B.equal) | $($summary.packet_pairs.A_vs_B.different) |",
+    "| A vs C | $($summary.packet_pairs.A_vs_C.equal) | $($summary.packet_pairs.A_vs_C.different) |",
+    "| B vs C | $($summary.packet_pairs.B_vs_C.equal) | $($summary.packet_pairs.B_vs_C.different) |",
     "",
-    "A mismatch is reported for review and does not itself fail the run. Inspect the per-case CSV and JSON artifacts before deciding policy."
+    "| Pair | PCM-identical cases | Different cases |",
+    "|---|---:|---:|",
+    "| A vs B | $($summary.pcm_pairs.A_vs_B.equal) | $($summary.pcm_pairs.A_vs_B.different) |",
+    "| A vs C | $($summary.pcm_pairs.A_vs_C.equal) | $($summary.pcm_pairs.A_vs_C.different) |",
+    "| B vs C | $($summary.pcm_pairs.B_vs_C.equal) | $($summary.pcm_pairs.B_vs_C.different) |",
+    "",
+    "Inspect the per-case CSV and JSON artifacts before deciding policy."
   )
   if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_STEP_SUMMARY)) {
     $lines -join [Environment]::NewLine | Add-Content -Path $env:GITHUB_STEP_SUMMARY
   }
-  Write-Host "A/B/C validation completed. Reports: $csv ; $json"
+  Write-Host "A/B/C packet and PCM validation completed. Reports: $csv ; $json"
 }
 finally {
   if (Test-Path $baselineRoot) {

@@ -24,14 +24,19 @@ the hypot(double, double) behavior.
 ## Test matrix
 
 Four stereo PCM sources are used: the repository input.wav, plus generated
-transient-heavy, high-level, and low-level fixtures. Each is encoded with all
-six legacy modes (1, 2, 3, 1p, 2p, 3p) at quality indices 0, 1, 5, 8, and 10
-(120 cases per variant).
+transient-heavy, high-level, and low-level fixtures. Each is encoded and
+decoded with all six legacy modes (1, 2, 3, 1p, 2p, 3p) at quality indices
+0, 1, 5, 8, and 10 (120 cases per variant).
 
-The packet comparator parses each WAVE data chunk as Ogg pages and compares
-complete packet payload bytes grouped by logical-stream first-seen order.
-It also records a SHA-256 of the raw Ogg data chunk, so page-level/container
-differences remain visible separately from packet differences.
+The packet comparator parses each compressed WAVE data chunk as Ogg pages and
+compares complete packet payload bytes grouped by logical-stream first-seen
+order. It also records a SHA-256 of the raw Ogg data chunk, so page-level
+container differences remain visible separately from packet differences.
+
+For each encoded file, the matching A/B/C executable also decodes it to PCM.
+The comparator checks exact decoded PCM data-chunk bytes across variants and
+records the first differing byte offset and hashes. This is cross-build PCM
+parity, not a claim that lossy decoded PCM equals the original source PCM.
 
 The MSVC numerical probe checks the exact helper implementation against its
 expected float-path/double-fallback expression for an exponent boundary grid
@@ -61,11 +66,13 @@ A-vs-C provides context on how close the candidate is to the v0.1.2 baseline.
   a bitstream difference.
 - **B != C** identifies a candidate-related packet difference for that case;
   inspect its first differing packet and compare with A.
+- PCM parity is evaluated independently. Identical packet payloads do not
+  guarantee identical decoded PCM if decoder implementation changes.
 
-A successful workflow run means the three builds, encoding matrix, numerical
-probe, and packet parser completed. It does not automatically approve the
-candidate: inspect summary.json and packet-comparison.csv before making a
-source-policy decision.
+A successful workflow run means the three builds, 120 encode/decode cases per
+variant, numerical probe, and packet/PCM comparator completed. It does not
+automatically approve the candidate: inspect summary.json and
+packet-comparison.csv before making a source-policy decision.
 
 Run locally from a Visual Studio 2022 x64 developer environment with Python,
 CMake 3.20+, and the v0.1.2 tag available:

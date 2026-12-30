@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Ogg packet payloads from A=v0.1.2, B=development, C=development+candidate."""
+"""Compare Ogg packet payloads and decoded PCM from A, B, and C."""
 from pathlib import Path
 import argparse
 import csv
@@ -61,7 +61,7 @@ def ogg_packets(data, label):
         raise ValueError(f"{label}: unfinished packet(s) for serial(s) {unfinished}")
     return [packets[serial] for serial in order]
 
-def first_difference(a, b):
+def first_packet_difference(a, b):
     if len(a) != len(b):
         return {"kind": "stream-count", "left": len(a), "right": len(b)}
     for si, (sa, sb) in enumerate(zip(a, b)):
@@ -77,6 +77,18 @@ def first_difference(a, b):
                 }
     return None
 
+def first_pcm_difference(a, b):
+    if a == b:
+        return None
+    limit = min(len(a), len(b))
+    offset = next((i for i in range(limit) if a[i] != b[i]), limit)
+    return {
+        "kind": "pcm-bytes", "offset": offset,
+        "left_bytes": len(a), "right_bytes": len(b),
+        "left_sha256": hashlib.sha256(a).hexdigest(),
+        "right_sha256": hashlib.sha256(b).hexdigest(),
+    }
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--output-root", required=True)
@@ -88,53 +100,67 @@ def main():
     if not files:
         raise SystemExit("no A output files found")
     rows = []
+    pair_names = ("A_vs_B", "A_vs_C", "B_vs_C")
+    pair_keys = (("A_vs_B", "A", "B"), ("A_vs_C", "A", "C"), ("B_vs_C", "B", "C"))
     summary = {
         "definition": {
             "A": "v0.1.2 source",
             "B": "development source",
             "C": "development source with couple_hypot candidate applied in temporary copy",
-            "comparison": "exact Ogg packet payload bytes grouped by logical-stream first-seen order; Ogg page metadata is reported separately by data-chunk SHA-256",
+            "packet_comparison": "exact Ogg packet payload bytes grouped by logical-stream first-seen order; raw page data SHA-256 also recorded",
+            "pcm_comparison": "exact decoded PCM WAVE data-chunk bytes from each matching A/B/C encoder+decoder build",
         },
         "cases": len(files),
-        "pairs": {
-            "A_vs_B": {"equal": 0, "different": 0},
-            "A_vs_C": {"equal": 0, "different": 0},
-            "B_vs_C": {"equal": 0, "different": 0},
-        },
-        "examples": {"A_vs_B": [], "A_vs_C": [], "B_vs_C": []},
+        "packet_pairs": {pair: {"equal": 0, "different": 0} for pair in pair_names},
+        "pcm_pairs": {pair: {"equal": 0, "different": 0} for pair in pair_names},
+        "packet_examples": {pair: [] for pair in pair_names},
+        "pcm_examples": {pair: [] for pair in pair_names},
     }
     for fa in files:
         name = fa.name
         paths = {key: root / key / name for key in ("A", "B", "C")}
-        missing = [str(p) for p in paths.values() if not p.is_file()]
+        decoded = {key: root / key / "decoded" / name for key in ("A", "B", "C")}
+        missing = [str(p) for p in [*paths.values(), *decoded.values()] if not p.is_file()]
         if missing:
             raise SystemExit(f"missing matrix output for {name}: {missing}")
         raw = {key: wav_data(paths[key]) for key in ("A", "B", "C")}
         pkt = {key: ogg_packets(raw[key], str(paths[key])) for key in ("A", "B", "C")}
-        eq = {
-            "A_vs_B": pkt["A"] == pkt["B"],
-            "A_vs_C": pkt["A"] == pkt["C"],
-            "B_vs_C": pkt["B"] == pkt["C"],
-        }
-        diffs = {pair: first_difference(pkt[left], pkt[right]) for pair, left, right in (
-            ("A_vs_B", "A", "B"), ("A_vs_C", "A", "C"), ("B_vs_C", "B", "C")
-        )}
-        for pair, same in eq.items():
-            summary["pairs"][pair]["equal" if same else "different"] += 1
-            if not same and len(summary["examples"][pair]) < 12:
-                summary["examples"][pair].append({"case": name, "first_difference": diffs[pair]})
+        pcm = {key: wav_data(decoded[key]) for key in ("A", "B", "C")}
+        packet_eq = {pair: pkt[left] == pkt[right] for pair, left, right in pair_keys}
+        pcm_eq = {pair: pcm[left] == pcm[right] for pair, left, right in pair_keys}
+        packet_diffs = {pair: first_packet_difference(pkt[left], pkt[right]) for pair, left, right in pair_keys}
+        pcm_diffs = {pair: first_pcm_difference(pcm[left], pcm[right]) for pair, left, right in pair_keys}
+        for pair in pair_names:
+            same_packets = packet_eq[pair]
+            same_pcm = pcm_eq[pair]
+            summary["packet_pairs"][pair]["equal" if same_packets else "different"] += 1
+            summary["pcm_pairs"][pair]["equal" if same_pcm else "different"] += 1
+            if not same_packets and len(summary["packet_examples"][pair]) < 12:
+                summary["packet_examples"][pair].append({"case": name, "first_difference": packet_diffs[pair]})
+            if not same_pcm and len(summary["pcm_examples"][pair]) < 12:
+                summary["pcm_examples"][pair].append({"case": name, "first_difference": pcm_diffs[pair]})
         rows.append({
             "case": name,
-            "A_vs_B_packets_equal": eq["A_vs_B"],
-            "A_vs_C_packets_equal": eq["A_vs_C"],
-            "B_vs_C_packets_equal": eq["B_vs_C"],
-            "A_vs_B_first_difference": json.dumps(diffs["A_vs_B"], sort_keys=True) if diffs["A_vs_B"] else "",
-            "A_vs_C_first_difference": json.dumps(diffs["A_vs_C"], sort_keys=True) if diffs["A_vs_C"] else "",
-            "B_vs_C_first_difference": json.dumps(diffs["B_vs_C"], sort_keys=True) if diffs["B_vs_C"] else "",
+            "A_vs_B_packets_equal": packet_eq["A_vs_B"],
+            "A_vs_C_packets_equal": packet_eq["A_vs_C"],
+            "B_vs_C_packets_equal": packet_eq["B_vs_C"],
+            "A_vs_B_pcm_equal": pcm_eq["A_vs_B"],
+            "A_vs_C_pcm_equal": pcm_eq["A_vs_C"],
+            "B_vs_C_pcm_equal": pcm_eq["B_vs_C"],
+            "A_vs_B_first_packet_difference": json.dumps(packet_diffs["A_vs_B"], sort_keys=True) if packet_diffs["A_vs_B"] else "",
+            "A_vs_C_first_packet_difference": json.dumps(packet_diffs["A_vs_C"], sort_keys=True) if packet_diffs["A_vs_C"] else "",
+            "B_vs_C_first_packet_difference": json.dumps(packet_diffs["B_vs_C"], sort_keys=True) if packet_diffs["B_vs_C"] else "",
+            "A_vs_B_first_pcm_difference": json.dumps(pcm_diffs["A_vs_B"], sort_keys=True) if pcm_diffs["A_vs_B"] else "",
+            "A_vs_C_first_pcm_difference": json.dumps(pcm_diffs["A_vs_C"], sort_keys=True) if pcm_diffs["A_vs_C"] else "",
+            "B_vs_C_first_pcm_difference": json.dumps(pcm_diffs["B_vs_C"], sort_keys=True) if pcm_diffs["B_vs_C"] else "",
             "A_streams": len(pkt["A"]), "B_streams": len(pkt["B"]), "C_streams": len(pkt["C"]),
             "A_packets": sum(map(len, pkt["A"])),
             "B_packets": sum(map(len, pkt["B"])),
             "C_packets": sum(map(len, pkt["C"])),
+            "A_pcm_bytes": len(pcm["A"]), "B_pcm_bytes": len(pcm["B"]), "C_pcm_bytes": len(pcm["C"]),
+            "A_pcm_sha256": hashlib.sha256(pcm["A"]).hexdigest(),
+            "B_pcm_sha256": hashlib.sha256(pcm["B"]).hexdigest(),
+            "C_pcm_sha256": hashlib.sha256(pcm["C"]).hexdigest(),
             "A_data_sha256": hashlib.sha256(raw["A"]).hexdigest(),
             "B_data_sha256": hashlib.sha256(raw["B"]).hexdigest(),
             "C_data_sha256": hashlib.sha256(raw["C"]).hexdigest(),
