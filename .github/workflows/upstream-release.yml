@@ -38,7 +38,6 @@ jobs:
           Copy-Item legal/upstream/libvorbis-COPYING.txt $licenseStage
           Copy-Item legal/upstream/libogg-AUTHORS.txt $licenseStage
           Copy-Item legal/upstream/libvorbis-AUTHORS.txt $licenseStage
-          Copy-Item external/Windows-classic-samples/LICENSE (Join-Path $licenseStage 'LICENSE-DirectShow-BaseClasses-MIT.txt')
           if (-not (Test-Path (Join-Path $licenseStage 'libogg-COPYING.txt')) -or -not (Test-Path (Join-Path $licenseStage 'libvorbis-COPYING.txt'))) { throw 'Separate libogg/libvorbis license files are required in the package.' }
           Compress-Archive -Path "$stage/*" -DestinationPath upstream-mft-cli-x64.zip -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -85,6 +84,7 @@ jobs:
           Copy-Item legal/upstream/libvorbis-COPYING.txt $licenseStage
           Copy-Item legal/upstream/libogg-AUTHORS.txt $licenseStage
           Copy-Item legal/upstream/libvorbis-AUTHORS.txt $licenseStage
+          Copy-Item external/Windows-classic-samples/LICENSE (Join-Path $licenseStage 'LICENSE-DirectShow-BaseClasses-MIT.txt')
           if (-not (Test-Path (Join-Path $licenseStage 'libogg-COPYING.txt')) -or -not (Test-Path (Join-Path $licenseStage 'libvorbis-COPYING.txt'))) { throw 'Separate libogg/libvorbis license files are required in the package.' }
           Compress-Archive -Path "$stage/*" -DestinationPath upstream-directshow-x64.zip -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
