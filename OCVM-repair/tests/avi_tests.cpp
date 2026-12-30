@@ -135,6 +135,47 @@ void test_real_canonical_674f_avi() {
  check(mode2.size() > repaired.audio_pages.size(),
        "canonical AVI recovery builds a structurally valid Mode 2 WAVE");
 }
+void test_real_mode1_plus_wave_padding_stream() {
+ const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
+ const Bytes source = read_fixture(root / "test-data" / "wav" / "ovcm-676f.wav");
+ const auto repaired = parse_mode1_wave(source);
+ check(repaired.tag == 0x676fU, "real Mode 1+ WAVE tag is retained");
+ Bytes complete = repaired.profile_bundle;
+ complete.insert(complete.end(), repaired.audio_pages.begin(), repaired.audio_pages.end());
+ const auto stream = parse_vorbis_headers(complete, true);
+ check(stream.has_terminal_granule && stream.terminal_granule != 0U,
+       "real Mode 1+ primary stream reaches its terminal granule");
+
+ std::size_t pos = 0;
+ std::size_t primary_pages = 0;
+ while (pos < repaired.audio_pages.size()) {
+     const auto& pages = repaired.audio_pages;
+     check(pages.size() - pos >= 27U &&
+           pages[pos] == 'O' && pages[pos + 1U] == 'g' &&
+           pages[pos + 2U] == 'g' && pages[pos + 3U] == 'S',
+           "Mode 1+ extracted audio contains complete Ogg pages");
+     const std::uint32_t serial =
+         static_cast<std::uint32_t>(pages[pos + 14U]) |
+         (static_cast<std::uint32_t>(pages[pos + 15U]) << 8U) |
+         (static_cast<std::uint32_t>(pages[pos + 16U]) << 16U) |
+         (static_cast<std::uint32_t>(pages[pos + 17U]) << 24U);
+     check(serial != 0xffffffffU,
+           "Mode 1+ extracted audio excludes auxiliary padding pages");
+     const std::size_t segments = pages[pos + 26U];
+     check(pages.size() - pos >= 27U + segments,
+           "Mode 1+ extracted audio lacing table is bounded");
+     std::size_t body = 0;
+     for (std::size_t i = 0; i < segments; ++i) body += pages[pos + 27U + i];
+     const std::size_t page_size = 27U + segments + body;
+     check(page_size <= pages.size() - pos,
+           "Mode 1+ extracted audio page body is bounded");
+     pos += page_size;
+     ++primary_pages;
+ }
+ check(primary_pages > 0U, "Mode 1+ primary audio pages are retained");
+ const auto mode2 = build_mode2_wave(repaired);
+ validate_mode2_wave(mode2);
+}
 void test_real_canonical_avi_file_repair() {
  const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
  const Bytes source = read_fixture(root / "test-data" / "avi" / "ovcm-674f.avi");
@@ -261,6 +302,7 @@ int main(){
   run_test("indexed headers",test_headers_already_indexed);
   run_test("unsupported sample rate",test_unsupported_avi_sample_rate_rejected);
   run_test("real canonical AVI/WAVE comparison",test_real_canonical_674f_avi);
+  run_test("real Mode 1+ WAVE padding stream",test_real_mode1_plus_wave_padding_stream);
   run_test("real canonical AVI file repair",test_real_canonical_avi_file_repair);
   std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;
  }
