@@ -8,6 +8,41 @@
 
 using namespace ovcm::repair;
 
+namespace {
+void four(Bytes& bytes, const char* value) {
+    for (unsigned i = 0; i < 4; ++i)
+        bytes.push_back(static_cast<std::uint8_t>(value[i]));
+}
+void u16(Bytes& bytes, std::uint16_t value) {
+    bytes.push_back(static_cast<std::uint8_t>(value));
+    bytes.push_back(static_cast<std::uint8_t>(value >> 8U));
+}
+void u32(Bytes& bytes, std::uint32_t value) {
+    for (unsigned i = 0; i < 4; ++i)
+        bytes.push_back(static_cast<std::uint8_t>(value >> (8U * i)));
+}
+void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
+    four(out, id); u32(out, static_cast<std::uint32_t>(payload.size()));
+    out.insert(out.end(), payload.begin(), payload.end());
+    if ((payload.size() & 1U) != 0) out.push_back(0);
+}
+Bytes wrap_mode3_wave(const Bytes& audio, unsigned rate, unsigned channels,
+                      std::uint32_t average) {
+    Bytes fmt;
+    u16(fmt, 0x6751); u16(fmt, static_cast<std::uint16_t>(channels));
+    u32(fmt, rate); u32(fmt, average); u16(fmt, 1); u16(fmt, 16); u16(fmt, 8);
+    u32(fmt, 0x20020201); u32(fmt, 0x20011231);
+    Bytes wave;
+    four(wave, "RIFF"); u32(wave, 0); four(wave, "WAVE");
+    append_chunk(wave, "fmt ", fmt);
+    append_chunk(wave, "data", audio);
+    const auto size = static_cast<std::uint32_t>(wave.size() - 8U);
+    for (unsigned i = 0; i < 4; ++i)
+        wave[4 + i] = static_cast<std::uint8_t>(size >> (8U * i));
+    return wave;
+}
+}
+
 int main() {
     try {
         constexpr unsigned rate = 44100;
@@ -32,14 +67,10 @@ int main() {
         const Bytes compressed = encoder.push(pcm.data(), pcm.size(), true);
         if (compressed.empty()) throw std::runtime_error("upstream encoder produced no Mode 3 data");
 
-        Mode3WaveInput input;
-        input.tag = 0x6751;
-        input.channels = channels;
-        input.sample_rate = rate;
-        input.average_bytes_per_second = average;
-        input.ogg_data = compressed;
-        input.terminal_granule = frames;
-        input.fact_sample_count = frames;
+        const auto wave_bytes = wrap_mode3_wave(compressed, rate, channels, average);
+        const Mode3WaveInput input = parse_mode3_wave(wave_bytes);
+        if (input.terminal_granule == 0U)
+            throw std::runtime_error("Mode 3 parser did not recover the terminal granule");
 
         Mode3ProfileCandidate candidate;
         candidate.sample_rate = rate;
