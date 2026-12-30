@@ -6,6 +6,8 @@ option(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER
        "Build the isolated experimental Mode converter" OFF)
 option(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE
        "Generate and load the preserved product RC3 Mode 3 profile table" OFF)
+option(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE
+       "Build vendored upstream libvorbis and generate its 88 Mode 3 profiles" OFF)
 
 add_library(ovcm_repair_common
     common/repair_format.cpp
@@ -43,6 +45,56 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     target_compile_definitions(ovcm_repair_common PUBLIC OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=1)
 endif()
 
+if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
+    enable_language(C)
+    get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+    set(_ovcm_saved_build_testing "${BUILD_TESTING}")
+    set(BUILD_TESTING OFF)
+    add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libogg"
+                     "${CMAKE_CURRENT_BINARY_DIR}/upstream-libogg" EXCLUDE_FROM_ALL)
+    add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis"
+                     "${CMAKE_CURRENT_BINARY_DIR}/upstream-libvorbis" EXCLUDE_FROM_ALL)
+    if(_ovcm_saved_build_testing STREQUAL "")
+        unset(BUILD_TESTING)
+    else()
+        set(BUILD_TESTING "${_ovcm_saved_build_testing}")
+    endif()
+
+    file(STRINGS "${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis/configure.ac"
+        _OVCM_REPAIR_UPSTREAM_VORBIS_INIT REGEX "^AC_INIT\\(\\[libvorbis\\]")
+    string(REGEX MATCH "AC_INIT\\(\\[libvorbis\\],\\[([^]]+)\\]"
+        _OVCM_REPAIR_UPSTREAM_VORBIS_MATCH "${_OVCM_REPAIR_UPSTREAM_VORBIS_INIT}")
+    set(OVCM_REPAIR_UPSTREAM_VORBIS_VERSION "${CMAKE_MATCH_1}")
+    if(NOT OVCM_REPAIR_UPSTREAM_VORBIS_VERSION)
+        message(FATAL_ERROR "Could not determine vendored upstream libvorbis version")
+    endif()
+
+    set(OVCM_REPAIR_UPSTREAM_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-upstream-mode3")
+    set(OVCM_REPAIR_UPSTREAM_HEADER "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}/mode3_upstream_headers.generated.h")
+    file(MAKE_DIRECTORY "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}")
+    add_executable(ovcm_repair_upstream_mode3_generator
+        "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/tools/generate_mode3_upstream_header_table.cpp")
+    target_compile_features(ovcm_repair_upstream_mode3_generator PRIVATE cxx_std_17)
+    target_compile_definitions(ovcm_repair_upstream_mode3_generator PRIVATE
+        OVCM_UPSTREAM_VORBIS_VERSION="${OVCM_REPAIR_UPSTREAM_VORBIS_VERSION}")
+    target_include_directories(ovcm_repair_upstream_mode3_generator PRIVATE
+        "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
+    target_link_libraries(ovcm_repair_upstream_mode3_generator PRIVATE
+        Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+    add_custom_command(
+        OUTPUT "${OVCM_REPAIR_UPSTREAM_HEADER}"
+        COMMAND $<TARGET_FILE:ovcm_repair_upstream_mode3_generator>
+                "${OVCM_REPAIR_UPSTREAM_HEADER}"
+        DEPENDS ovcm_repair_upstream_mode3_generator
+        VERBATIM)
+    add_custom_target(ovcm_repair_generate_upstream_mode3_table
+        DEPENDS "${OVCM_REPAIR_UPSTREAM_HEADER}")
+    add_dependencies(ovcm_repair_common ovcm_repair_generate_upstream_mode3_table)
+    target_sources(ovcm_repair_common PRIVATE mode3-repair/mode3_profile_tables_upstream.cpp)
+    target_include_directories(ovcm_repair_common PRIVATE "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}")
+    target_compile_definitions(ovcm_repair_common PUBLIC OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=1)
+endif()
+
 if(MSVC)
     target_compile_options(ovcm_repair_common PRIVATE /W4 /permissive-)
 else()
@@ -69,6 +121,12 @@ if(OVCM_REPAIR_BUILD_TESTS)
         add_executable(ovcm_repair_mode3_rc3_table_tests tests/mode3_rc3_table_tests.cpp)
         target_link_libraries(ovcm_repair_mode3_rc3_table_tests PRIVATE ovcm_repair_common)
         add_test(NAME ovcm_repair_mode3_rc3_table_tests COMMAND ovcm_repair_mode3_rc3_table_tests)
+    endif()
+
+    if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
+        add_executable(ovcm_repair_mode3_upstream_table_tests tests/mode3_upstream_table_tests.cpp)
+        target_link_libraries(ovcm_repair_mode3_upstream_table_tests PRIVATE ovcm_repair_common)
+        add_test(NAME ovcm_repair_mode3_upstream_table_tests COMMAND ovcm_repair_mode3_upstream_table_tests)
     endif()
 endif()
 
