@@ -189,7 +189,7 @@ ffmpeg.exe -i input.wav -c:a ovcm -m 1 -q:a 7 encoded-mode1.wav
 ffmpeg.exe -i input.wav -c:a ovcm -m 2p -q:a 5 encoded-mode2plus.wav
 ```
 
-`-mode` / `-m` accepts `1`, `2`, `3`, `1p`, `2p`, or `3p` (`1+`, `2+`, `3+` are also accepted). `-quality` accepts the legacy quality index 0..10; FFmpeg's standard `-q:a` quality option is also mapped to the legacy index. An explicit `-tag:a` remains supported; if it conflicts with `-m`, encoding fails rather than silently choosing one. An explicit `-b:a` bitrate is retained when `-q` is omitted; the q=5 preset is used only when both quality and bitrate are omitted. Explicit `-q` takes precedence over `-b:a`.
+`-mode` / `-m` accepts `1`, `2`, `3`, `1p`, `2p`, or `3p` (`1+`, `2+`, `3+` are also accepted). `-quality` accepts the integer legacy quality index 0..10; FFmpeg's standard `-q:a` quality option is also mapped to that index. Fractional `-q:a` values are rejected. An explicit `-tag:a` remains supported; if it conflicts with `-m`, encoding fails rather than silently choosing one. An explicit `-b:a` bitrate is retained when `-q:a`/`-quality` is omitted; the q=5 preset is used only when both quality and bitrate are omitted. Explicit `-q:a`/`-quality` takes precedence over `-b:a`.
 
 Decode remains automatic from the input WAVE tag. For example:
 

@@ -1,15 +1,16 @@
 # FFmpeg integration status
 
-Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2026-12-28
+Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2026-12-30
 
 ## Current implementation
 
 ## Encoder preset policy (development, 2026-12-30)
 
 - The FFmpeg OVCM encoder now selects Mode 2+ (`0x6770`) when neither `-m`/`-mode` nor `-tag:a` is supplied. An explicit mode or tag remains authoritative; conflicting `-m` and `-tag:a` values fail.
-- If neither legacy quality `-q:a`/`-quality` nor `-b:a` is supplied, the encoder selects q=5 from the existing 88-profile rate table for the input sample rate and channel count. Explicit `-q` selects that profile; explicit `-b:a` is retained when q is omitted.
-- At info log level, the encoder reports Mode 2+ and q=5 preset selection so the user can see why no explicit mode/quality option was applied.
-- Added `ffmpeg/tests/encoder-presets.sh` for omitted defaults, explicit mode/quality, and explicit bitrate precedence. The test has not yet been executed against a freshly built FFmpeg 9.1 binary; treat this change as implementation pending runtime validation.
+- If neither legacy quality `-q:a`/`-quality` nor `-b:a` is supplied, the encoder selects q=5 from the existing 88-profile rate table for the input sample rate and channel count. Explicit `-q:a`/`-quality` selects that profile; explicit `-b:a` is retained when quality is omitted. Quality takes precedence when both are explicit.
+- FFmpeg 9.1 initializes the generic audio bitrate option `ab` to 128 kbps even when `-b:a` is omitted. The OVCM codec now sets its codec-specific `b` default to zero via `FFCodecDefault`, allowing q=5 to activate without interfering with an explicit CLI bitrate.
+- `-q:a` must resolve to an integer legacy index from 0 through 10; fractional values are rejected rather than truncated. At info log level, the encoder reports each preset it selects.
+- Added `ffmpeg/tests/encoder-presets.sh` and integrated it into Linux runtime CI. Run [52753625946](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52753625946) passed the preset regression and the full Linux FFmpeg runtime matrix. CodeQL [52753625936](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52753625936) passed. Coordinated Windows package validation [52753625875](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52753625875) is pending.
 - Decode remains tag-driven. Encode/decode cannot be inferred safely from the `.wav` extension because both PCM WAV and OVCM-compressed WAV use RIFF/WAVE; FFmpeg's normal output codec selection remains the direction switch.
 
 - FFmpeg 9.1 is pinned to immutable upstream commit `74e4393595cf2b5857f0da925c4e0dd74ea306e`.
@@ -32,14 +33,14 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 - The canonical non-plus WAVE headers retain their legacy nominal `nAvgBytesPerSec`. Windows WAVE Parser seek tests use temporary duration-normalized copies because the unchanged header makes the parser estimate only about three seconds for a twelve-second stream. Passing the normalized test does not establish seek compatibility with the unchanged file.
 - Do not infer DirectShow or ACM behavior from FFmpeg CLI/API results. The original ACM driver is reference-only and is not part of this product integration.
 
-## Current hand-off — 2026-12-28
+## Current hand-off — 2026-12-30
 
 - PR #34 has been merged into `master`; the three-product integration baseline described above is included in the published v0.1.2 prerelease. The historical run IDs above remain evidence for the commits they actually tested; they are not claims about the current `development` HEAD.
 - This document is the FFmpeg component status record, not the repository-wide release hand-off. Current release scope, branch state, and next repository actions are owned by [PROJECT-STATUS.md](../docs/project/PROJECT-STATUS.md).
 - No new FFmpeg implementation or validation action is implied by the completion of PR #19. For a later FFmpeg change, first identify the changed component and exact source SHA, then run the applicable gates in [CI-OPERATIONS.md](../docs/project/CI-OPERATIONS.md) and record the resulting evidence here.
 - Keep the established boundary: FFmpeg 9.1 CLI/API results do not establish DirectShow or ACM behavior; the AVI random-seek limitation remains separate from DirectShow graph-seek results.
 
-Last updated: 2026-12-28
+Last updated: 2026-12-30
 Working branch: `development`
 
 WMP-specific parser behavior and Vorbis ACM implementation/seek work are deferred; neither is an FFmpeg integration acceptance gate.

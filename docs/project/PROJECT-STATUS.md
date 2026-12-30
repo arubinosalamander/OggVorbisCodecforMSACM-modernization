@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Code head represented by this hand-off: `8fa29cc624f5532005a2bdb99800a3d7d66dab06` (FFmpeg encoder presets, qscale mapping, and regression script)  
+Code head represented by this hand-off: `25833640b51fcbd5e6c0a4f9d1b3bf3c49553888` (FFmpeg preset defaults, FFCodec bitrate default override, qscale mapping, and regression coverage)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -18,6 +18,14 @@ The work is divided into three distinct tracks. Their canonical definitions and 
 | **Upstream codec migration — `upstream/`** | Upgrade libogg/libvorbis while resolving RC3 compatibility gaps, especially Mode 3/3+ setup behavior. | Vendored upstream snapshots and compatibility adapters/tests are present. The upstream workspace does not replace the root RC3 baseline. Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/38) remains open for maintainer review; no production migration is implied. |
 
 `OVCM-repair/` is a separate unshipped repair utility, not a fourth track. The pinned FFmpeg 9.1 source checkout is distinct from the repository-level `upstream/` workspace.
+
+## FFmpeg encoder presets — implementation and validation (2026-12-30)
+
+- FFmpeg encoding with no mode/tag selects Mode 2+ (0x6770). With no -q:a/-quality and no explicit -b:a, it selects legacy q=5 from the 88-profile table.
+- FFmpeg 9.1's generic AVCodecContext default initializes audio bitrate to 128 kbps even when the user omits -b:a. The OVCM encoder now overrides that codec default to zero through FFCodecDefault; an explicitly supplied -b:a is still applied afterward and retained.
+- -q:a and -quality select integer legacy quality indices 0–10. Fractional qscale values are rejected rather than silently truncated. When both quality and bitrate are explicit, quality takes precedence.
+- Regression coverage includes omitted defaults, explicit Mode 1, standard qscale, private quality, explicit bitrate, quality-over-bitrate precedence, explicit tags, mode/tag conflicts, and fractional quality rejection.
+- Linux FFmpeg 9.1 full runtime run [52753625946](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52753625946) passed, including the encoder preset regression and existing WAVE/Wave64/AVI/seek/pipe matrix. CodeQL [52753625936](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52753625936) passed. The coordinated Windows package run [52753625875](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52753625875) is pending; no Windows preset-runtime result is claimed.
 
 ## Specification-reproduction evidence
 

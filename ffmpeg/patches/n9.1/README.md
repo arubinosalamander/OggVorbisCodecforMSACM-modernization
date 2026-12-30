@@ -77,8 +77,12 @@ Decoding is selected automatically from the six RIFF WAVE tags. For encoding,
 select `-c:a ovcm`. If neither `-m`/`-mode` nor `-tag:a` is supplied, the
 encoder selects Mode 2+ (`0x6770`). If neither `-q:a`/`-quality` nor `-b:a` is
 supplied, it selects legacy quality q=5 using the 88-profile rate table for
-the selected sample rate and channel count. At FFmpeg info log level, the
-encoder reports each preset that it selected. Explicit mode and quality
+the selected sample rate and channel count. The generic FFmpeg 128 kbps audio
+bitrate default is cleared for this codec so omission is distinguishable from
+an explicit -b:a; explicit bitrate values are preserved. -q:a and -quality
+use integer legacy indices 0 through 10, and fractional qscale values are
+rejected. At FFmpeg info log level, the encoder reports each preset that it
+selected. Explicit mode and quality
 options override their respective presets; an explicit `-tag:a` remains
 supported, and conflicting `-m` and `-tag:a` values are rejected. Decode
 continues to use the input WAVE tag and never applies these encoder defaults.
