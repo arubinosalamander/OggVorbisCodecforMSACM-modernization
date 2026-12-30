@@ -42,19 +42,35 @@ Mode 1 WAVE headers are in-band. A nonzero input-side seek before the decoder co
 
 Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
+## Proposed fourth product: Mode 3 legacy profile repair
+
+A new isolated product directory, [`mode3-repair/`](../../mode3-repair/README.md), now contains the initial design baseline. It is not implemented and is not yet part of release packaging.
+
+- Default operation: inspect legacy Mode 3/3+ WAVE, search both RC3 and upstream profile tables using format metadata and neighboring profile candidates, validate candidates by full decode, and export the selected complete external profile bundle.
+- Ambiguous candidates must be reported; the tool must not claim certainty based on decoder success alone.
+- Explicit optional operation: convert a validated file to Mode 2 by writing the selected header bundle into WAVEFORMATEX while preserving compressed packet bytes. Never overwrite the source.
+- The existing two table families have different cardinalities: product RC3 has 176 Mode 3/3+ combinations; upstream has 88 profiles. Candidate enumeration must not hard-code 88 as a universal count.
+- The directory owns its own CLI, build, tests, and documentation. The fourth-product package/release integration is deferred until implementation and qualification are complete.
+
 ## CI status
 
 Passed:
 
-- MFT/CLI package and external-profile tests: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) — MFT/CLI job passed.
-- Mode 3 bridge round-trip, external-profile validation, and canonical-rate tests: [run 52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed.
-- DirectShow restored Mode 1 AVI and full graph suite: [run 52596686316](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686316) passed.
-- FFmpeg Linux runtime: [run 52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed all WAV/Wave64/AVI, sidecar, seek, high-bitrate, and pipe tests.
-- Upstream generated-table tests: [run 52576594448](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52576594448) passed 12/12.
-- Documentation validation: [run 52598784800](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52598784800) passed.
+- Windows x64 MFT/CLI package: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) — job passed.
+- Windows x64 DirectShow package: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) — job passed.
+- Windows x64 FFmpeg package: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) — job passed.
+- Release assembly check: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) — passed. Release publication was skipped because this was not a release-tag event.
+- Mode 3 bridge round-trip, external-profile validation, and canonical-rate tests: [run 52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) — passed.
+- FFmpeg Linux runtime: [run 52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) — passed WAV/Wave64/AVI, sidecar, seek, high-bitrate, and pipe tests.
+- DirectShow restored Mode 1 AVI and full graph suite: [run 52596686316](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686316) — passed.
+- Upstream generated-table tests: [run 52576594448](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52576594448) — passed 12/12.
+- Documentation validation: [run 52598784800](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52598784800) and [run 52599484425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52599484425) — passed.
 
-Pending:
+No listed workflow remains pending.
 
-- Windows x64 release build covering MFT, DirectShow, and FFmpeg: [run 52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) is in progress. MFT/CLI and DirectShow jobs have passed; the portable FFmpeg package job is still building.
+## Remaining limitations and follow-up
 
-Remaining limitations: Mode 1 nonzero input-side seeking before in-band headers have been read; perfect detection of a different but well-formed same-format Mode 3 profile; cross-libvorbis-version sidecar compatibility and filesystem fault-injection testing are not yet qualified.
+- Mode 1 nonzero input-side seeking before in-band headers have been read remains unsupported.
+- Perfect detection of a different but well-formed same-format Mode 3 profile is impossible without independent stream identity evidence.
+- Cross-libvorbis-version sidecar compatibility and filesystem fault-injection testing are not yet qualified.
+- The Mode 3 repair utility is design-only; implementation, tests, and fourth-product qualification remain to do.
