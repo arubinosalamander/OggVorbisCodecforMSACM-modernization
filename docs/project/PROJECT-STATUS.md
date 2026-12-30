@@ -259,6 +259,18 @@ A further test was added in commit `75a98b530f3649431eb61f157006421a43e3641d`: i
 The supported scope remains one classic `movi` and one `idx1`, with the two documented offset bases. OpenDML/AVIX, multiple `movi` segments, and other index conventions remain unsupported. Synthetic regression success is not broad real-world AVI/player qualification.
 
 
+
+## Legacy AVI corpus availability and interim qualification strategy — 2026-12-30
+
+A broader real-world AVI muxer corpus is not immediately available. Development will therefore continue without blocking on external legacy-file collection.
+
+Interim work will prioritize static review of the custom RIFF/AVI parser, synthetic positive and negative fixtures, regression tests against the repository's existing canonical Mode 1 AVI/WAVE fixtures, and Windows/Ubuntu CI. These checks validate implemented structures and known cases only; they do not establish compatibility with uncollected VirtualDub, VirtualDubMod, AviSynth, DivX/Xvid, x264vfw, capture-device, or other historical AVI outputs.
+
+The current parser remains deliberately narrow: one classic movi, one idx1, and the two validated classic idx1 offset bases. OpenDML/AVIX and other unsupported layouts remain rejected. AVI output remains deferred and low priority.
+
+A source review checkpoint inspected `common/avi_repair.cpp`, `common/avi_repair.hpp`, `tests/avi_tests.cpp`, and the shared RIFF parser. The review confirmed the existing bounded RIFF traversal, whole-index mapping checks, explicit multi-audio-stream selection, Ogg page validation, and canonical AVI/WAVE comparison test. No source change was made in this review checkpoint, and no new build or test execution is claimed.
+
+
 ## Deferred AVI container output — 2026-12-30
 
 AVI container output is recorded as a low-priority future enhancement in `OVCM-repair/README.md`. Current Repair behavior remains Mode 1 AVI input to Mode 2 WAVE output; no AVI remuxing or source-AVI rewriting is implemented.
