@@ -119,3 +119,10 @@ The default command should produce a report and, when a single candidate is sele
 7. Windows x64 packaging, security review, and release qualification as the fourth product.
 
 No release/package integration should be added before phase 7 is complete and approved.
+
+## Boundary with experimental conversion
+
+Mode 3 Repair's normative operation remains profile discovery, validation, and export of the canonical external profile bundle. Its explicit optional Mode 2 reconstruction remains part of the repair workflow because it directly produces a usable repaired file from a validated candidate.
+
+General Mode1/Mode2/Mode3 conversion in either direction belongs to the independent experimental converter under `OCVM-repair/experimental/mode-converter/`. Mode 3 Repair must not depend on that module. Disabling or deleting the experimental converter must leave Mode 3 Repair buildable and fully testable.
+
