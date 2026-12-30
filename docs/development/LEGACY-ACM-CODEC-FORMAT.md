@@ -70,6 +70,19 @@ Consequently, `ACM_STREAMCONVERTF_START` or a generic decoder reset is not by it
 
 The shared seeking contract is maintained in [SEEKING-DESIGN.md](SEEKING-DESIGN.md).
 
+### Independent six-tag decoder cross-check
+
+The isolated FFmpeg bridge was tested against FFmpeg 9.1's native Vorbis decoder, which is a separate implementation and does not call the OVCM bridge.
+
+Linux runtime run [52727658206](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52727658206) performed two comparisons:
+
+- **Original compressed-WAVE fixtures:** the experiment bridge decoded all six Mode 1/2/3 and plus-mode fixtures. Native FFmpeg decoded the corresponding Ogg logical streams reconstructed from the original WAVE payload and mode-specific header source. All six comparisons passed: 529,200 frames each, RMSE 0.816124, maximum absolute difference 1 LSB, correlation 0.999999996527.
+- **Experiment-generated streams:** the experiment bridge encoded the canonical PCM source into all six modes, decoded those generated streams, and compared that PCM with native FFmpeg decoding of the generated Ogg streams. All six comparisons passed: 529,200 frames each, RMSE 0.816134, maximum absolute difference 1 LSB, correlation 0.999999996527.
+
+The same run also passed the experiment fixture-matrix CTest and the complete Linux FFmpeg runtime matrix, including WAV/Wave64/AVI, seek, and pipe checks. The bridge fixture matrix deliberately fragments decoder input into 137-byte pieces and verifies contiguous granule-derived PCM positions.
+
+This is independent **decode** agreement for the tested original fixtures and experiment-generated streams. It does not establish that the experiment encoder is byte-for-byte identical to the original ACM encoder, nor does it cover every sample-rate/channel/quality profile. The original 176-profile header oracle and all-profile internal round-trip tests cover separate parts of that space.
+ 
 ## Validation status and open work
 
 **Source-verified:** the 88-profile table, VBR quality selection, mode-specific header paths, pseudo-CBR padding stream, fixed-dump use, and fallback header-generation path described above were inspected in the preserved RC3 source.

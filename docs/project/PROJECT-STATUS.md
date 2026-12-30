@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Implementation hand-off before this update: `8685c4d92bb75b89477002eb5c23dff8cd89a0a6`  
+Code head represented by this hand-off: `a74b0bd92268c257533510c9746e69e0b52eaf5c`  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -30,6 +30,7 @@ The isolated experiment tree has meaningful tests, but the evidence is deliberat
 - Windows x64 experiment workflow [52491817302](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52491817302) passed all 9 CTest cases.
 
 - The `mode12_header_oracle` test compares Mode 1 and Mode 2 generated headers against all 176 preserved original Mode 2/2+ profile entries. It also checks Mode 1's one-time in-band header emission and Mode 2's exact WAVEFORMATEX extra-data storage. Windows x64 run [52725926443](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52725926443) built the test and passed all 10 CTest cases. See [Mode 1/2 header oracle experiment](../development/MODE12-HEADER-ORACLE-EXPERIMENT.md).
+- The experiment FFmpeg bridge fixture matrix decodes all six original compressed-WAVE fixtures and independently cross-checks the output against FFmpeg 9.1's native Vorbis decoder. It also encodes the canonical PCM source into all six modes, decodes the generated streams, and independently compares those outputs. Linux run [52727658206](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52727658206) passed 6/6 original-fixture comparisons and 6/6 generated-stream comparisons (529,200 frames each; max absolute difference 1 LSB). This is evidence for the tested 44.1 kHz stereo / quality-10 profile, not all 88 encoder profiles.
 
 The experiment also contains a Mode 1 AVI header reconstruction test. That result must not be generalized to claim that the root DirectShow/FFmpeg products accept the original unindexed AVI layout. See [Mode 1 AVI analysis](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
@@ -61,8 +62,8 @@ Historical product validation remains recorded in [upstream compatibility run 52
 
 - `development` is the only routine work branch. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5`.
 - No open pull requests were found. Open issues: [#21](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/21) (deferred ACM design and scoped future work) and [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/38) (upstream migration review).
-- Documentation workflow [52719676909](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52719676909) succeeded for the earlier documentation commit `248133c2748fafda7ca6566e9946d95449865f8a`. Subsequent CHMEMO/CHANGELOG/status edits have not yet been covered by that run; do not represent them as CI-verified.
-- Latest code validation observed for the pre-documentation code head `b6c0f26d17925d6d4cbdddf5dc32e61111e285c0`: Repair and CodeQL workflows above passed. Documentation-only commits followed; no product source was changed in this documentation task.
+- Documentation workflow [52727142446](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52727142446) passed for the experiment implementation commit `61b45efeffdf3229c52fe9fcc7d0f8b50c00f8b8`. This run preceded the latest workflow-only correction `a74b0bd92268c257533510c9746e69e0b52eaf5c`; the current status update will be checked by the next documentation run.
+- The new experiment-only codec and cross-decoder tests changed files under `experiments/`; root current-product codec sources were not modified. The Windows x64 experiment CTest run [52725926443](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52725926443) passed 10/10. The Linux independent reference matrix passed in [52727658206](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52727658206).
 
 ## Next actions
 
