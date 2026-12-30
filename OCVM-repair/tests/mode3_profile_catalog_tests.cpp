@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 using namespace ovcm::repair;
@@ -71,6 +72,8 @@ void test_neighbor_search_is_bounded_and_deterministic() {
           neighbors[1].average_distance == 5000, "neighbor distances recorded");
     check(catalog.find(44100, 2, 55000, 4999).empty(),
           "neighbor outside configured bound rejected");
+    check(catalog.find(44100, 2, 0, std::numeric_limits<std::uint32_t>::max()).size() == 2U,
+          "unknown average rate searches all profiles within matching format");
 }
 void test_format_and_bundle_validation() {
     Mode3ProfileCatalog catalog;
