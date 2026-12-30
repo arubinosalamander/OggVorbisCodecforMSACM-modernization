@@ -83,11 +83,13 @@ Every GitHub Release must use [`.github/RELEASE_TEMPLATE.md`](../../.github/RELE
 
 ## Release title convention
 
-The GitHub Release title is a separate standardized field; it is not the release-notes body and is not generated from asset names. Use this exact format:
+The GitHub Release title is a short product identifier, the exact version tag, and a concise release-specific subtitle:
 
-`OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
+`OVCM-M — vX.Y.Z — Release subtitle`
 
-The bare Git tag and title version must match. The tag-triggered workflow sets the title from the tag. Before each release, inspect the live Releases page to identify the latest published version; do not hardcode a current version in this design. The body comes from [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
+Use `OVCM-M` in the title because the full historical project name and product context are already explained in the Release body. Keep the subtitle short (normally 2–6 words), factual, and specific to the release's main user-visible change; do not reuse a generic subtitle across releases. Examples include `Compatibility & Modernization`, `Security and Stability`, and `Performance Improvements`. The examples are illustrative, not preset release classifications.
+
+The bare Git tag and title version must match exactly. Store the complete approved title in `.github/RELEASE_TITLE.txt`; the tag-triggered workflow validates its version against the pushed tag and uses that value for the Draft Release title. Update this file during release preparation for each new version. The operator must approve the title together with the version, CHANGELOG entry, and Release body before promotion. Do not infer a subtitle automatically from commit messages. The body comes from [`.github/RELEASE_TEMPLATE.md`](../../.github/RELEASE_TEMPLATE.md).
 
 ## Release-note preparation: CHMEMO to CHANGELOG
 
@@ -114,7 +116,7 @@ For an ordinary coordinated release, the tag-triggered workflow is the **single 
 6. Verify the resulting `master` merge commit, expected parents, tree equality with the merged `development` tip, post-merge backup identity, and successful PR checks. Verify that the next version tag is unused.
 7. Create and push one annotated version tag on the verified `master` commit. This push starts the release workflow. **Do not manually create a Draft Release.**
 8. Let that one tag run perform source verification, all three Windows x64 package builds, FFmpeg FATE, exact three-ZIP assembly/package validation, and the final Draft Release operation. If every required job succeeds, `softprops/action-gh-release` creates or updates the Draft Release using:
-   - canonical title `OggVorbisCodecforMSACM-Modernization — vX.Y.Z`;
+   - approved title from `.github/RELEASE_TITLE.txt` (format `OVCM-M — vX.Y.Z — Release subtitle`);
    - the pushed bare version tag;
    - body from `.github/RELEASE_TEMPLATE.md`;
    - `prerelease: true` and `draft: true`;
