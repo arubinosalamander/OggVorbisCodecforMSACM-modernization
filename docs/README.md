@@ -31,6 +31,7 @@ This directory is the canonical index for project-wide documentation. Component-
 | User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | On user-visible changes update Unreleased; on Release publication or replacement update the version, date, prerelease status, assets and compatibility notes to match the actual GitHub Release. Check alongside project hand-off, release design and release procedure. |
 | License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
 | Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
+| OVCM-M and Repair development credit | `docs/legal/OVCM-M-AND-REPAIR-AUTHORSHIP.md` | Separates ChatGPT AI-assisted implementation / NARO project-developer credit from copyright ownership, source provenance, and distribution permission | Keep development credit distinct from legal copyright and license statements; unresolved derivative-work permissions remain explicit. |
 
 ## Component documentation
 
