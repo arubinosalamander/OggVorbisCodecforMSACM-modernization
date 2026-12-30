@@ -69,6 +69,7 @@ struct Mode1Wave {
 // 8-byte version prefix and emits a Mode 2 WAVE without re-encoding packets.
 Mode1Wave parse_mode1_wave(const Bytes& bytes);
 Bytes build_mode2_wave(const Mode1Wave& source);
+void validate_mode2_wave(const Bytes& bytes);
 
 // Parses a single, non-multiplexed Ogg logical stream. The returned bundle
 // contains exact complete Ogg pages carrying the three ordered Vorbis

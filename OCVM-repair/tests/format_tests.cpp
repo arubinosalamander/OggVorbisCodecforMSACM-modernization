@@ -134,6 +134,7 @@ void test_mode1_wave_to_mode2() {
     catch (const FormatError&) { fact_rejected = true; }
     check(fact_rejected, "stale fact sample count rejection");
     const Bytes output = build_mode2_wave(source);
+    validate_mode2_wave(output);
     const auto riff = RiffDocument::parse(output, "WAVE");
     std::size_t fmt_index = static_cast<std::size_t>(-1);
     std::size_t data_index = static_cast<std::size_t>(-1);

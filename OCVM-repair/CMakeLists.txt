@@ -6,7 +6,8 @@ option(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER
        "Build the isolated experimental Mode converter" OFF)
 
 add_library(ovcm_repair_common
-    common/repair_format.cpp)
+    common/repair_format.cpp
+    common/repair_io.cpp)
 target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_common PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common")
@@ -17,6 +18,9 @@ else()
     target_compile_options(ovcm_repair_common PRIVATE
         -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
+
+add_executable(ovcm-repair cli/main.cpp)
+target_link_libraries(ovcm-repair PRIVATE ovcm_repair_common)
 
 if(OVCM_REPAIR_BUILD_TESTS)
     enable_testing()
