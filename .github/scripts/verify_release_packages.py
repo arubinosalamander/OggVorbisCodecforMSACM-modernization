@@ -84,14 +84,15 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             if pure.suffix.lower() in FORBIDDEN_SUFFIXES or FORBIDDEN_PARTS.intersection(pure.parts):
                 fail(f"{path.name} contains test/build payload: {name}")
 
+        missing = spec["required"] - names
+        if missing:
+            fail(f"{path.name} is missing required files: {', '.join(sorted(missing))}")
+
         for package_name, source_relative in CURRENT_PRODUCT_LEGAL.items():
             expected = (ROOT / source_relative).read_bytes()
             if archive.read(package_name) != expected:
                 fail(f"{path.name} {package_name} does not match the current-product legal bundle")
 
-        missing = spec["required"] - names
-        if missing:
-            fail(f"{path.name} is missing required files: {', '.join(sorted(missing))}")
         empty_required = sorted(name for name in spec["required"] if info_by_name[name].file_size == 0)
         if empty_required:
             fail(f"{path.name} contains empty required files: {', '.join(empty_required)}")
