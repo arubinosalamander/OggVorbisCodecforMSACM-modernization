@@ -42,6 +42,7 @@ struct RiffDocument {
 
 struct VorbisHeaders {
     Bytes bundle;
+    Bytes audio_pages;
     std::size_t header_page_count = 0;
     std::uint32_t serial = 0;
     std::uint32_t sample_rate = 0;
@@ -77,8 +78,9 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes);
 Bytes build_mode2_wave(const Mode1Wave& source);
 void validate_mode2_wave(const Bytes& bytes);
 
-// Parses one primary Vorbis logical stream and recognizes the legacy
-// auxiliary padding stream only as a single BOS page with one zero-length packet (serial 0xffffffff).
+// Parses one primary Vorbis logical stream plus the legacy auxiliary padding
+// stream (serial 0xffffffff), whose pages each carry one zero-length packet.
+// Padding pages must begin with BOS/sequence 0 and then continue sequentially.
 // The returned bundle contains exact primary-stream pages carrying the three
 // ordered Vorbis headers. A page mixing header and audio packets is rejected.
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
