@@ -11,10 +11,13 @@ This document records where the repository's existing license texts originate an
 | `src/libvorbis/COPYING` | Same Xiphophorus text | License notice retained with the libvorbis source. | Keep with the corresponding source. |
 | `legacy/COPYING.txt` | Byte-identical Xiphophorus text | Historical copy referenced by the original ACM `readme.txt`. | Preserve the legacy filename and location so the original documentation's reference remains meaningful. |
 | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Summary of the original Japanese `legacy/readme.txt` declaration | Records H. Mutsuki's separate 2001 ACM copyright and original freeware/unmodified-content distribution condition. | The original declaration does not identify itself as BSD, MIT, or LGPL. Do not relabel it. |
+| `docs/legal/OVCM-M-AND-REPAIR-AUTHORSHIP.md` | Project development-credit and provenance record | Records ChatGPT as AI-assisted implementation and NARO as project developer/maintainer for OVCM-M and OVCM-Repair. | Development credit is not a copyright assignment, legal authorship determination, license grant, or proof of exclusive ownership. |
 
 ## Component and release-package notices
 
 - **Original ACM source:** retain the original Japanese declaration and the accompanying libVorbis notice. The original Japanese README is the controlling source where the mechanical English translation differs.
+- **OVCM-M modernization:** use the project-level development credit recorded in [OVCM-M and Repair authorship](OVCM-M-AND-REPAIR-AUTHORSHIP.md). Keep it separate from legal copyright and license statements. Source-derived portions, profile data, and third-party components retain their respective provenance and terms.
+- **OVCM-Repair:** its own development credit is ChatGPT (AI-assisted implementation) / NARO (project developer and maintainer). Repair is currently unshipped and excluded from product packages. Any future distribution requires a separate source/data provenance and license review.
 - **libogg / libvorbis:** retain the corresponding Xiphophorus notice with source and binary distributions.
 - **FFmpeg:** its release package must retain the applicable LGPL notice, corresponding-source materials, and license inventory for bundled runtime dependencies. The package validator and release workflow define the actual staged files.
 - **DirectShow:** the release package includes the Microsoft DirectShow BaseClasses MIT notice because the filter statically incorporates BaseClasses code. Keep this notice in the package; do not infer that it applies to unrelated repository files.
@@ -29,4 +32,6 @@ The package-specific requirements are enforced by `.github/workflows/release.yml
 3. Keep the legacy `COPYING.txt` because the original Japanese README refers to that filename.
 4. Preserve the original ACM declaration separately from the Xiphophorus license text.
 5. For each newly bundled dependency, record its exact version, source, license text, and affected package before release.
-6. If ownership or license scope is uncertain, mark it unresolved and obtain appropriate review; do not guess or silently broaden a license grant.
+6. Treat ChatGPT / NARO as a development-credit line, not as a conclusive copyright-ownership statement.
+7. Do not claim that the original ACM modification/distribution permission has been resolved. The original attribution record expressly identifies the unmodified-content condition; obtain appropriate permission or legal review before relying on a distribution basis for modified ACM-derived material.
+8. If ownership or license scope is uncertain, mark it unresolved and obtain appropriate review; do not guess or silently broaden a license grant.
