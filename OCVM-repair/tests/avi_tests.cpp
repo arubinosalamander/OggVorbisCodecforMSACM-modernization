@@ -128,6 +128,10 @@ void test_real_canonical_674f_avi() {
        reference.profile_bundle == repaired.profile_bundle &&
        reference.audio_pages == repaired.audio_pages,
        "canonical AVI recovery is byte-identical to the matching Mode 1 WAVE stream");
+ const Bytes mode2 = build_mode2_wave(repaired);
+ validate_mode2_wave(mode2);
+ check(mode2.size() > repaired.audio_pages.size(),
+       "canonical AVI recovery builds a structurally valid Mode 2 WAVE");
 }
 void test_unsupported_avi_sample_rate_rejected() {
  Bytes avi = avi_fixture();
