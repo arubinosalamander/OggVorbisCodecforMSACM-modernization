@@ -42,6 +42,7 @@ jobs:
           $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
           $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
           $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
+          $historical = Join-Path $root 'legacy/vorbis.acm'
           $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
           $input = Join-Path $root 'test-data/wav/input.wav'
@@ -53,7 +54,27 @@ jobs:
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
             $encoded = Join-Path $artifacts "original-acm-$tag.wav"
             & $encoder $baseline $input $tag $encoded 2>&1 | Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder failed for $tag" }
+            if ($LASTEXITCODE -ne 0) { throw "Source-built ACM encoder failed for $tag" }
+
+            # Run the checked-in historical binary separately; it is the primary behavior oracle.
+            $historicalEncoded = Join-Path $artifacts "historical-acm-$tag.wav"
+            & $encoder $historical $input $tag $historicalEncoded 2>&1 | Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Historical ACM binary encoder failed for $tag" }
+            foreach ($pair in @(@(137,4096), @(4096,4096))) {
+              $historicalSourceChunk = $pair[0]
+              $historicalDestinationBytes = $pair[1]
+              $historicalPcm = Join-Path $temp "historical-$tag-$historicalSourceChunk-$historicalDestinationBytes.pcm"
+              $historicalReplay = Join-Path $temp "historical-$tag-$historicalSourceChunk-$historicalDestinationBytes-replay.pcm"
+              $historicalWave = Join-Path $artifacts "historical-$tag-$historicalSourceChunk-$historicalDestinationBytes.wav"
+              & $manager $historical $historicalEncoded $historicalPcm $historicalReplay 'expect-no-restart' $historicalSourceChunk $historicalDestinationBytes 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Historical ACM binary decoder failed for $tag at $historicalSourceChunk/$historicalDestinationBytes" }
+              py -3 test-data/tools/raw_pcm16_to_wav.py $historicalPcm $historicalWave
+              if ($LASTEXITCODE -ne 0) { throw "Could not wrap historical ACM PCM for $tag" }
+              py -3 test-data/tools/compare_pcm_fidelity.py $input $historicalWave 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Historical ACM PCM diagnostics failed for $tag" }
+            }
 
             $basePcm = Join-Path $temp "baseline-$tag.pcm"
             $baseReplay = Join-Path $temp "baseline-$tag-replay.pcm"
