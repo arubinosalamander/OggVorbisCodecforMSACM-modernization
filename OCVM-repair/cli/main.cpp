@@ -218,7 +218,7 @@ int wmain(int argc, wchar_t** argv) {
                 profile_output = std::filesystem::path(argv[5]);
             else if (argc != 4) { std::wcerr << usage; return 2; }
             ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
-            std::wcout << L"Mode 1 input repaired to Mode 2 WAVE.\\n";
+            std::wcout << L"Mode 1 input repaired to Mode 2 WAVE.\n";
         } else if (command == L"mode1-avi") {
             int stream = -1;
             std::optional<std::filesystem::path> profile_output;
@@ -230,7 +230,7 @@ int wmain(int argc, wchar_t** argv) {
                 else throw ovcm::repair::FormatError("unknown AVI option");
             }
             ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
-            std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\\n";
+            std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\n";
         } else if (command == L"mode3") {
             run_mode3(argc, argv);
         } else {
@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
                 profile_output = std::filesystem::path(argv[5]);
             else if (argc != 4) { std::cerr << usage; return 2; }
             ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
-            std::cout << "Mode 1 input repaired to Mode 2 WAVE.\\n";
+            std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
         } else if (command == "mode1-avi") {
             int stream = -1;
             std::optional<std::filesystem::path> profile_output;
@@ -277,7 +277,7 @@ int main(int argc, char** argv) {
                 else throw ovcm::repair::FormatError("unknown AVI option");
             }
             ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
-            std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\\n";
+            std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
         } else if (command == "mode3") {
             run_mode3(argc, argv);
         } else {
