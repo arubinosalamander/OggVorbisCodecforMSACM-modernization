@@ -42,7 +42,8 @@ void Mode3ProfileCatalog::add(Mode3ProfileRecord record) {
 std::vector<Mode3ProfileCandidate> Mode3ProfileCatalog::find(
     std::uint32_t sample_rate, std::uint8_t channels,
     std::uint32_t requested_average_bytes_per_second,
-    std::uint32_t maximum_average_distance) const {
+    std::uint32_t maximum_average_distance,
+    bool neighboring_only) const {
     if (!is_supported_mode1_sample_rate(sample_rate) ||
         (channels != 1U && channels != 2U))
         throw FormatError("Mode 3 profile search has unsupported format metadata");
@@ -66,8 +67,11 @@ std::vector<Mode3ProfileCandidate> Mode3ProfileCatalog::find(
                   requested_average_bytes_per_second
             : static_cast<std::uint64_t>(requested_average_bytes_per_second) -
                   record.average_bytes_per_second;
-        if (has_exact ? distance != 0U : distance > maximum_average_distance)
+        if (neighboring_only) {
+            if (distance == 0U || distance > maximum_average_distance) continue;
+        } else if (has_exact ? distance != 0U : distance > maximum_average_distance) {
             continue;
+        }
 
         auto found = std::find_if(candidates.begin(), candidates.end(),
             [&](const Mode3ProfileCandidate& candidate) {
