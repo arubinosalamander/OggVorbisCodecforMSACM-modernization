@@ -242,6 +242,6 @@ void test_duplicate_selected_header_carrier_rejected(){
 }
 }
 int main(){
- try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();test_duplicate_selected_header_carrier_rejected();test_headers_already_indexed();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
- catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\n';return EXIT_FAILURE;}
+ try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();test_duplicate_selected_header_carrier_rejected();test_headers_already_indexed();test_unsupported_avi_sample_rate_rejected();test_real_canonical_674f_avi();test_real_canonical_avi_file_repair();std::cout<<"Repair AVI tests passed\\n";return EXIT_SUCCESS;}
+ catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\\n';return EXIT_FAILURE;}
 }
