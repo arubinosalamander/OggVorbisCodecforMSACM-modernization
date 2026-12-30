@@ -112,6 +112,30 @@ int main() {
             throw std::runtime_error("real Mode 1+ WAVE decoded sample count differs from terminal granule");
         std::cout << "Real Mode 1+ WAVE external-profile decode passed; decoded "
                   << plus_decoded.decoded_sample_count << " sample frames.\n";
+
+        const Bytes plus_avi_bytes = read_fixture(root / "test-data" / "avi" / "ovcm-676f.avi");
+        const auto plus_avi = parse_mode1_avi(plus_avi_bytes);
+        Bytes plus_avi_complete = plus_avi.profile_bundle;
+        plus_avi_complete.insert(plus_avi_complete.end(),
+                                 plus_avi.data_pages.begin(), plus_avi.data_pages.end());
+        const auto plus_avi_stream = parse_vorbis_headers(plus_avi_complete, true);
+        Mode3WaveInput plus_avi_input;
+        plus_avi_input.sample_rate = plus_avi.sample_rate;
+        plus_avi_input.channels = plus_avi.channels;
+        plus_avi_input.audio_serial = plus_avi_stream.serial;
+        plus_avi_input.terminal_granule = plus_avi_stream.terminal_granule;
+        plus_avi_input.ogg_data = plus_avi.data_pages;
+        Mode3ProfileCandidate plus_avi_candidate;
+        plus_avi_candidate.sample_rate = plus_avi.sample_rate;
+        plus_avi_candidate.channels = static_cast<std::uint8_t>(plus_avi.channels);
+        plus_avi_candidate.bundle = plus_avi.profile_bundle;
+        const auto plus_avi_decoded = decode_mode3_candidate(plus_avi_input, plus_avi_candidate);
+        if (!plus_avi_decoded.success)
+            throw std::runtime_error("real Mode 1+ AVI did not decode: " + plus_avi_decoded.error);
+        if (!plus_avi_decoded.matches_terminal_granule)
+            throw std::runtime_error("real Mode 1+ AVI decoded sample count differs from terminal granule");
+        std::cout << "Real Mode 1+ AVI external-profile decode passed; decoded "
+                  << plus_avi_decoded.decoded_sample_count << " sample frames.\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "Repair Mode 1 AVI decode test failed: " << error.what() << '\n';
