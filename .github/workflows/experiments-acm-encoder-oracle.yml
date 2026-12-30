@@ -10,7 +10,8 @@ on:
       - 'experiments/src/vorbisacm/decode.cpp'
       - 'experiments/src/vorbisacm/experiments/**'
       - '.github/workflows/experiments-acm-encoder-oracle.yml'
-      - 'test-data/wav/input.wav'\n      - 'test-data/tools/compare_pcm_fidelity.py'
+      - 'test-data/wav/input.wav'
+      - 'test-data/tools/compare_pcm_fidelity.py'
 
 permissions:
   contents: read
