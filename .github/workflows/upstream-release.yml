@@ -34,11 +34,8 @@ jobs:
           Copy-Item upstream/README.md $stage/UPSTREAM-README.md
           $licenseStage = Join-Path $stage 'licenses'
           New-Item -ItemType Directory -Force $licenseStage | Out-Null
-          Copy-Item legal/upstream/libogg-COPYING.txt $licenseStage
-          Copy-Item legal/upstream/libvorbis-COPYING.txt $licenseStage
-          Copy-Item legal/upstream/libogg-AUTHORS.txt $licenseStage
-          Copy-Item legal/upstream/libvorbis-AUTHORS.txt $licenseStage
-          if (-not (Test-Path (Join-Path $licenseStage 'libogg-COPYING.txt')) -or -not (Test-Path (Join-Path $licenseStage 'libvorbis-COPYING.txt'))) { throw 'Separate libogg/libvorbis license files are required in the package.' }
+          Copy-Item legal/upstream/LICENSE-upstream.txt (Join-Path $licenseStage 'LICENSE-upstream.txt')
+          if (-not (Test-Path (Join-Path $licenseStage 'LICENSE-upstream.txt'))) { throw 'Combined upstream codec license file is required in the package.' }
           Compress-Archive -Path "$stage/*" -DestinationPath upstream-mft-cli-x64.zip -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -80,12 +77,9 @@ jobs:
           Copy-Item upstream/README.md $stage/UPSTREAM-README.md
           $licenseStage = Join-Path $stage 'licenses'
           New-Item -ItemType Directory -Force $licenseStage | Out-Null
-          Copy-Item legal/upstream/libogg-COPYING.txt $licenseStage
-          Copy-Item legal/upstream/libvorbis-COPYING.txt $licenseStage
-          Copy-Item legal/upstream/libogg-AUTHORS.txt $licenseStage
-          Copy-Item legal/upstream/libvorbis-AUTHORS.txt $licenseStage
+          Copy-Item legal/upstream/LICENSE-upstream.txt (Join-Path $licenseStage 'LICENSE-upstream.txt')
           Copy-Item external/Windows-classic-samples/LICENSE (Join-Path $licenseStage 'LICENSE-DirectShow-BaseClasses-MIT.txt')
-          if (-not (Test-Path (Join-Path $licenseStage 'libogg-COPYING.txt')) -or -not (Test-Path (Join-Path $licenseStage 'libvorbis-COPYING.txt'))) { throw 'Separate libogg/libvorbis license files are required in the package.' }
+          if (-not (Test-Path (Join-Path $licenseStage 'LICENSE-upstream.txt'))) { throw 'Combined upstream codec license file is required in the package.' }
           Compress-Archive -Path "$stage/*" -DestinationPath upstream-directshow-x64.zip -Force
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -116,15 +110,10 @@ jobs:
           from zipfile import ZipFile
           from pathlib import Path
 
-          codec_notices = {
-              'licenses/libogg-COPYING.txt',
-              'licenses/libvorbis-COPYING.txt',
-              'licenses/libogg-AUTHORS.txt',
-              'licenses/libvorbis-AUTHORS.txt',
-          }
+          upstream_license = {'licenses/LICENSE-upstream.txt'}
           archives = {
-              Path('release-assets/upstream-mft-cli-x64.zip'): codec_notices,
-              Path('release-assets/upstream-directshow-x64.zip'): codec_notices | {
+              Path('release-assets/upstream-mft-cli-x64.zip'): upstream_license,
+              Path('release-assets/upstream-directshow-x64.zip'): upstream_license | {
                   'licenses/LICENSE-DirectShow-BaseClasses-MIT.txt',
               },
           }
@@ -134,7 +123,7 @@ jobs:
               missing = sorted(required - names)
               if missing:
                   raise SystemExit(f'{archive}: missing applicable legal files: {missing}')
-              print(f'PASS {archive}: all track-specific codec and applicable dependency notices present')
+              print(f'PASS {archive}: combined upstream codec license and applicable dependency notices present')
           PY
       - name: Publish upstream GitHub Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
