@@ -138,8 +138,8 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     if (fmt_index == static_cast<std::size_t>(-1) || data_indices.empty())
         throw FormatError("Mode 3 WAVE is missing fmt or data");
     const auto& fmt = riff.chunks[fmt_index];
-    if (fmt.payload_size != 26U)
-        throw FormatError("Mode 3 WAVE fmt must be WAVEFORMATEX plus the 8-byte legacy prefix");
+    if (fmt.payload_size < 26U)
+        throw FormatError("Mode 3 WAVE fmt is shorter than WAVEFORMATEX plus the 8-byte legacy prefix");
     const auto offset = static_cast<std::size_t>(fmt.payload_offset);
     Mode3WaveInput result;
     result.tag = u16(bytes, offset);
@@ -149,17 +149,27 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     const auto block_align = u16(bytes, offset + 12U);
     const auto bits_per_sample = u16(bytes, offset + 14U);
     const auto extra_size = u16(bytes, offset + 16U);
-    if ((result.tag != 0x6751U && result.tag != 0x6771U) ||
+    if ((extra_size != 8U && extra_size != 16U) ||
+        fmt.payload_size != 18U + extra_size ||
+        (result.tag != 0x6751U && result.tag != 0x6771U) ||
         (result.channels != 1U && result.channels != 2U) ||
         !is_supported_mode1_sample_rate(result.sample_rate) ||
         result.average_bytes_per_second == 0U || block_align != 1U ||
-        bits_per_sample != 16U || extra_size != 8U)
+        bits_per_sample != 16U)
         throw FormatError("unsupported or malformed Mode 3 WAVEFORMATEX");
     result.version_prefix.assign(bytes.begin() + static_cast<std::ptrdiff_t>(offset + 18U),
                                  bytes.begin() + static_cast<std::ptrdiff_t>(offset + 26U));
     if (u32(result.version_prefix, 0) != 0x20020201U ||
         u32(result.version_prefix, 4) != 0x20011231U)
         throw FormatError("Mode 3 WAVE has an unsupported legacy version prefix");
+    if (extra_size == 16U) {
+        if (!four(bytes, offset + 26U, "OVM3"))
+            throw FormatError("Mode 3 WAVE has an unknown 8-byte format extension");
+        const auto profile_average = u32(bytes, offset + 30U);
+        if (profile_average == 0U)
+            throw FormatError("Mode 3 WAVE embedded profile average is zero");
+        result.embedded_profile_average_bytes_per_second = profile_average;
+    }
 
     for (const auto index : data_indices) {
         const auto& chunk = riff.chunks[index];
