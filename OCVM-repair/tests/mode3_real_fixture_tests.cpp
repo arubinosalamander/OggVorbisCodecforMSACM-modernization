@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -56,13 +57,16 @@ std::wstring quote_windows_argument(const std::wstring& value) {
 }
 bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& sidecar,
-                   std::size_t candidate,
+                   const std::optional<std::size_t>& candidate,
                    const std::filesystem::path& mode2) {
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     const std::vector<std::wstring> arguments{
         executable.wstring(), L"mode3", input.wstring(), sidecar.wstring(),
-        L"--candidate", std::to_wstring(candidate),
         L"--mode2-output", mode2.wstring()};
+    if (candidate.has_value()) {
+        arguments.insert(arguments.begin() + 5, L"--candidate");
+        arguments.insert(arguments.begin() + 6, std::to_wstring(*candidate));
+    }
     std::wstring command_line;
     for (const auto& argument : arguments) {
         if (!command_line.empty()) command_line.push_back(L' ');
@@ -91,8 +95,11 @@ bool run_mode3_cli(const std::filesystem::path& input,
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
         executable.string(), "mode3", input.string(), sidecar.string(),
-        "--candidate", std::to_string(candidate),
         "--mode2-output", mode2.string()};
+    if (candidate.has_value()) {
+        arguments.insert(arguments.begin() + 5, "--candidate");
+        arguments.insert(arguments.begin() + 6, std::to_string(*candidate));
+    }
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
     for (auto& argument : arguments) argv.push_back(argument.data());
@@ -165,7 +172,9 @@ void verify_fixture(const std::filesystem::path& path,
     std::filesystem::create_directories(temp_dir);
     const auto sidecar_path = temp_dir / "recovered.vorbis";
     const auto mode2_path = temp_dir / "converted.wav";
-    if (!run_mode3_cli(path, sidecar_path, selected, mode2_path))
+    if (!run_mode3_cli(path, sidecar_path,
+        assessment.best_candidate_indices.size() > 1U ? std::optional<std::size_t>(selected) : std::nullopt,
+        mode2_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
     const Bytes sidecar = read_fixture(sidecar_path);
     if (sidecar != candidate.bundle)
