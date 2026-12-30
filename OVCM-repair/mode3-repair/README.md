@@ -1,6 +1,6 @@
 # Mode 3 legacy profile repair utility
 
-Tags: DES, SCP, TST | Owner: `OCVM-repair/mode3-repair/README.md` | Updated: 2026-12-30
+Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
 **Status: profile catalog, opt-in product RC3/upstream libvorbis table providers, Mode 3 WAVE inspection, candidate decoding/assessment, CLI sidecar export, and optional Mode 2 output are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
@@ -14,19 +14,19 @@ When Mode 3 Repair exports a selected profile, it writes this same byte represen
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.
 
-The utility must preserve the source file. Its default operation is **profile discovery and external profile export**, not media conversion. The source CLI command is `ovcm-repair mode3 INPUT.wav OUTPUT.vorbis [--max-delta N] [--candidate N] [--mode2-output FILE]`; it requires the upstream table/decode option. `--max-delta` defaults to 10,000 bytes/sec; when `nAvgBytesPerSec` and the optional `OVM3` key are both zero, the default search expands to all profiles matching sample rate and channels. `--candidate N` is an explicit zero-based selection when several eligible candidates remain tied. `--mode2-output` explicitly writes a packet-preserving Mode 2 WAVE after candidate decode/granule validation; it uses the selected profile's canonical average-rate key and corrects a stale `fact` count to the terminal granule. The original Mode 3 source remains untouched.
+The utility must preserve the source file. Its default operation is **profile discovery and external profile export**, not media conversion. The source CLI command is `ovcm-repair mode3 INPUT.wav OUTPUT.vorbis [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--mode2-output FILE]`; it requires the upstream decoder build option. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are never selected automatically; they require both `--allow-neighbor` and `--candidate`. `--source` defaults to `rc3`; upstream is opt-in. Neighbor-rate search is not automatic and requires `--allow-neighbor` together with an explicit `--candidate`. `--candidate N` is an explicit zero-based selection. `--source upstream` requires explicit candidate selection. Neighbor-rate candidates require both `--allow-neighbor` and `--candidate N`. `--overwrite` is required to replace an existing sidecar or Mode 2 output. `--mode2-output` explicitly writes a packet-preserving Mode 2 WAVE after candidate decode/granule validation; it uses the selected profile's canonical average-rate key and corrects a stale `fact` count to the terminal granule. The original Mode 3 source remains untouched.
 
 ## Product boundary and layout
 
-- Product directory: `OCVM-repair/mode3-repair/`.
+- Product directory: `OVCM-repair/mode3-repair/`.
 - Shared executable: `ovcm-repair.exe`, using the `mode3` subcommand.
-- Mode 3 owns its implementation, tests, and documentation under this directory; the executable and common RIFF/Ogg infrastructure are owned by the `OCVM-repair/` root.
+- Mode 3 owns its implementation, tests, and documentation under this directory; the executable and common RIFF/Ogg infrastructure are owned by the `OVCM-repair/` root.
 - Reuse shared codec/bridge and the existing RC3 and upstream profile-table data through supported library interfaces. Do not copy profile tables into a third independent implementation.
 - `mode3_wave.*` parses the Mode 3/3+ WAVE tags, validates the 8-byte legacy version prefix and optional `OVM3` embedded profile-average extension, concatenates multiple `data` chunks, validates Ogg CRC/page sequence/serial/continuation/EOS, and records optional `fact` agreement without treating a mismatch as conclusive rejection. It does not yet decode audio.
 - `mode3_profile_catalog.*` provides a validated in-memory catalog, exact-match precedence, bounded neighbor search, deterministic ordering, and byte-identical bundle deduplication with retained table provenance.
 - `mode3_profile_tables_rc3.cpp` loads the preserved 176-entry RC3 table by invoking the existing `experiments/mf-transform/tools/generate_mode3_header_table.py` generator at CMake configure time. Enable it with `-DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON`; its focused cardinality test is included only in that configuration.
 - `mode3_profile_tables_upstream.cpp` loads 88 profiles generated by the vendored upstream libvorbis. Enable it with `-DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON`; this builds the vendored libogg/libvorbis generator and includes a version/cardinality test.
-- Both providers are opt-in so the standalone Repair core remains dependency-light. Enabling the upstream provider also compiles `mode3_profile_decode_upstream.cpp`, which decodes the complete Ogg data using a candidate's external profile and records decoded sample count, terminal-granule agreement, and `fact` agreement. Decoder success alone is not an exact-profile proof. The candidate assessor requires decoded sample count to match the terminal granule for eligibility, uses `fact` and exact average-rate clues only as ranking evidence, and preserves ties as ambiguous. It always leaves `exact_profile_proven=false` because Mode 3 packets do not carry an independent setup fingerprint.
+- Both providers are opt-in so the standalone Repair core remains dependency-light. Enabling the upstream provider also compiles `mode3_profile_decode_upstream.cpp`, which decodes the complete Ogg data using a candidate's external profile and records decoded sample count, terminal-granule agreement, and `fact` agreement. Decoder success alone is not an exact-profile proof. The candidate assessor calls a candidate structurally consistent only when decoding succeeds and decoded sample count matches the terminal granule. `fact` is advisory. These checks do not prove setup identity and are not used to rank one candidate above another. Automatic export is restricted to a sole exact-rate RC3 candidate; upstream and neighboring-rate candidates require explicit user selection. It always leaves `exact_profile_proven=false` because Mode 3 packets do not carry an independent setup fingerprint.
 - Do not change the default behavior or interfaces of `vorbis.exe`, MFT, DirectShow, or FFmpeg.
 - Treat this as a proposed fourth product only after implementation and qualification. Until then, existing three-product packaging and release workflows remain unchanged.
 
@@ -44,7 +44,7 @@ The utility must preserve the source file. Its default operation is **profile di
 8. If one candidate is sufficiently supported, export its complete three-header Ogg-page bundle using the same representation accepted by the existing `--profile-in` path. If multiple candidates remain plausible, require explicit selection or export separate candidate sidecars. Never silently choose an ambiguous candidate.
 9. Print a report containing the chosen/remaining candidate(s), source table, rate distance, format match, decode result, decoded sample count, `fact` comparison, and confidence/reason codes.
 
-The utility must not claim certainty merely because libvorbis accepts the headers or decodes packets. Mode 3 audio does not carry an independent setup-header fingerprint; a wrong but well-formed same-rate/channel profile can sometimes decode without a definitive error. Candidate scoring therefore reports evidence and ambiguity instead of asserting perfect identification.
+The utility must not claim certainty merely because libvorbis accepts the headers or decodes packets. A sole RC3 exact-rate candidate is a conservative table-prior selection, not proof of exact profile identity. Mode 3 audio does not carry an independent setup-header fingerprint; a wrong but well-formed same-rate/channel profile can sometimes decode without a definitive error. Candidate scoring therefore reports evidence and ambiguity instead of asserting perfect identification.
 
 ### Optional: convert to Mode 2
 
@@ -78,10 +78,10 @@ Table identity is not assumed from the file. RC3 and upstream candidates are bot
 - Exact average-byte-rate match is strong lookup evidence, not conclusive proof.
 - Neighboring average-byte-rate matches are weaker evidence; distance and table ordering must be visible.
 - `data` length divided by average byte rate is only a rough duration clue and must not be treated as the authoritative media duration.
-- `fact` sample count is useful corroborating evidence but may be absent or stale.
+- `fact` sample count is advisory and may be absent or stale.
 - Decoded PCM sample count is the primary duration evidence.
 - Decoder success is necessary but not sufficient for candidate correctness.
-- If two candidates produce indistinguishable validation evidence, report ambiguity and do not auto-convert.
+- If two or more candidates pass structural-consistency checks, report ambiguity and do not auto-convert.
 
 Do not silently infer a profile from compressed file length alone. Do not alter the input's average byte rate as a shortcut unless the selected profile has been independently validated and the operation is explicitly a metadata-only repair; metadata-only rewrite is not part of the initial product scope.
 
@@ -97,7 +97,7 @@ ovcm-repair.exe mode3 inspect INPUT.wav --list-candidates
 ovcm-repair.exe mode3 inspect INPUT.wav --candidate N --convert-mode2 OUTPUT.wav
 ```
 
-The default command should produce a report and, when a single candidate is selected by the documented policy, export the profile sidecar. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite sidecars or converted outputs.
+The default command should produce a report and may export only a sole exact-rate RC3 candidate that passes structural-consistency checks. Upstream or neighbor candidates require explicit selection. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite sidecars or converted outputs.
 
 ## Initial test plan
 
@@ -129,7 +129,7 @@ No release/package integration should be added before phase 7 is complete and ap
 
 Mode 3 Repair's normative operation remains profile discovery, validation, and export of the canonical external profile bundle. Its explicit optional Mode 2 reconstruction remains part of the repair workflow because it directly produces a usable repaired file from a validated candidate.
 
-General Mode1/Mode2/Mode3 conversion in either direction belongs to the independent experimental converter under `OCVM-repair/experimental/mode-converter/`. Mode 3 Repair must not depend on that module. Disabling or deleting the experimental converter must leave Mode 3 Repair buildable and fully testable.
+General Mode1/Mode2/Mode3 conversion in either direction belongs to the independent experimental converter under `OVCM-repair/experimental/mode-converter/`. Mode 3 Repair must not depend on that module. Disabling or deleting the experimental converter must leave Mode 3 Repair buildable and fully testable.
 
 
 

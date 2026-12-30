@@ -4,7 +4,7 @@ on:
   push:
     branches: [development]
     paths:
-      - 'OCVM-repair/**'
+      - 'OVCM-repair/**'
       - 'src/vorbisacm/dump.inl'
       - 'experiments/mf-transform/tools/generate_mode3_header_table.py'
       - 'upstream/libogg/**'
@@ -54,7 +54,7 @@ jobs:
       - name: Configure standalone Repair
         shell: bash
         run: |
-          cmake -S OCVM-repair -B build-repair \
+          cmake -S OVCM-repair -B build-repair \
             -DOVCM_REPAIR_BUILD_TESTS=ON \
             -DOVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=OFF \
             ${{ matrix.mode3_options }}

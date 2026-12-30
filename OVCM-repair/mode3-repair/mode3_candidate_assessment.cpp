@@ -1,6 +1,5 @@
 #include "mode3_candidate_assessment.hpp"
 
-#include <stdexcept>
 #include <utility>
 
 namespace ovcm::repair {
@@ -13,27 +12,18 @@ Mode3CandidateSetAssessment rank_mode3_candidate_results(
 
     Mode3CandidateSetAssessment assessment;
     assessment.candidates.reserve(candidates.size());
-    unsigned best_score = 0;
     for (std::size_t i = 0; i < candidates.size(); ++i) {
         Mode3CandidateAssessment item;
         item.candidate_index = i;
         item.decode = decode_results[i];
-        item.eligible = item.decode.success && item.decode.matches_terminal_granule;
-        if (item.eligible) {
-            item.evidence_score = 4U;
-            if (item.decode.matches_fact_sample_count) ++item.evidence_score;
-            if (candidates[i].average_distance == 0U) ++item.evidence_score;
-            if (item.evidence_score > best_score) {
-                best_score = item.evidence_score;
-                assessment.best_candidate_indices.clear();
-                assessment.best_candidate_indices.push_back(i);
-            } else if (item.evidence_score == best_score) {
-                assessment.best_candidate_indices.push_back(i);
-            }
-        }
+        item.structurally_consistent =
+            item.decode.success && item.decode.matches_terminal_granule;
+        if (item.structurally_consistent)
+            assessment.structurally_consistent_indices.push_back(i);
         assessment.candidates.push_back(std::move(item));
     }
-    assessment.ambiguous = assessment.best_candidate_indices.size() > 1U;
+    assessment.ambiguous = assessment.structurally_consistent_indices.size() > 1U;
+    // Successful decode and duration agreement cannot identify a setup header.
     assessment.exact_profile_proven = false;
     return assessment;
 }

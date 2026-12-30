@@ -1,6 +1,6 @@
 # Experimental Mode converter
 
-Tags: DES, SCP, TST | Owner: `OCVM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
+Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
 
 **Status: design plus an unintegrated Mode 2 → Mode 1 source prototype; not built or tested.** This module is deliberately independent of the normative Repair core.
 

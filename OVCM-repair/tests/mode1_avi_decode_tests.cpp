@@ -68,6 +68,28 @@ int main() {
         const Bytes plus_ogg(plus_bytes.begin() + static_cast<std::ptrdiff_t>(plus_begin),
                              plus_bytes.begin() + static_cast<std::ptrdiff_t>(plus_end));
         const auto plus_stream = parse_vorbis_headers(plus_ogg, true);
+        const auto repaired_plus = parse_mode1_wave(plus_bytes);
+        if (repaired_plus.tag != 0x676fU ||
+            repaired_plus.audio_pages != plus_stream.audio_pages ||
+            repaired_plus.profile_bundle != plus_stream.bundle)
+            throw std::runtime_error("Mode 1+ WAVE parser did not isolate the primary stream");
+        const auto plus_mode2 = build_mode2_wave(repaired_plus);
+        validate_mode2_wave(plus_mode2);
+        const auto plus_mode2_riff = RiffDocument::parse(plus_mode2, "WAVE");
+        bool normalized_fact = false;
+        for (const auto index : plus_mode2_riff.children_of(no_parent)) {
+            const auto& chunk = plus_mode2_riff.chunks[index];
+            if (chunk.id_string() != "fact") continue;
+            const auto fp = static_cast<std::size_t>(chunk.payload_offset);
+            const std::uint32_t fact_count =
+                static_cast<std::uint32_t>(plus_mode2[fp]) |
+                (static_cast<std::uint32_t>(plus_mode2[fp + 1U]) << 8U) |
+                (static_cast<std::uint32_t>(plus_mode2[fp + 2U]) << 16U) |
+                (static_cast<std::uint32_t>(plus_mode2[fp + 3U]) << 24U);
+            normalized_fact = fact_count == plus_stream.terminal_granule;
+        }
+        if (!normalized_fact)
+            throw std::runtime_error("Mode 1+ Mode 2 output fact was not normalized to primary EOS granule");
         if (plus_stream.audio_pages.size() >= plus_ogg.size())
             throw std::runtime_error("real Mode 1+ auxiliary padding pages were not filtered");
 

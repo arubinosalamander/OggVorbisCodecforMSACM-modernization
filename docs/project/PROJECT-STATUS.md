@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Repair source/test baseline: `bbf2d47caa4285b9b0af00820fee91222ba8bc76`  
+Review batch base: `dee6032e430026e991a00504eca128ae29372e66`  
 `master` has not been modified.
 
 ## Mode 3 profile handling
@@ -44,7 +44,7 @@ Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-B
 
 ## Independent repair product implementation
 
-The independent [`OCVM-repair/`](../../OCVM-repair/README.md) C++17 project now has initial source for Mode 1 WAVE and classic AVI recovery, built around shared RIFF/Ogg parsing and the Mode 2 WAVE writer. The CLI source exposes `mode1` and `mode1-avi`; it is not compiled or qualified and is not included in release packaging.
+The independent [`OVCM-repair/`](../../OVCM-repair/README.md) C++17 project contains Mode 1 WAVE/classic AVI recovery and Mode 3 profile assessment. It remains separate from the three shipped products and is not included in release packaging or release-qualified.
 
 - Mode 1 WAVE: parses bounded RIFF chunks, extracts in-band Vorbis headers, and writes a new Mode 2 WAVE without re-encoding compressed packets.
 - Mode 1 AVI: source implementation parses one classic `movi` plus `idx1`, selects an `auds`/`strf` stream, validates all index references, matches a sequence-0/1 JUNK header carrier to the selected stream by Ogg serial, and appends indexed audio pages. Other audio streams' header carriers are ignored; duplicate carriers for the selected serial are rejected. The `strf` codec average-byte-rate is preserved. AVI sample-rate acceptance is aligned with Mode 1 WAVE (11,025, 22,050, 44,100, and 48,000 Hz); explicit selection is required whenever multiple audio streams exist.
@@ -53,7 +53,7 @@ The independent [`OCVM-repair/`](../../OCVM-repair/README.md) C++17 project now 
 - Mode 3 ambiguity must be reported; decoder success alone is not proof of exact profile identity.
 - Optional Mode 2 conversion preserves compressed packet bytes and never overwrites the source.
 - Added `common/avi_repair.hpp/.cpp`, `mode1-avi` CLI dispatch, and a synthetic `tests/avi_tests.cpp` fixture. The tests are included in the standalone Repair CI suite; see the verified 2026-12-30 results below.
-- Mode 3 now has a standalone in-memory profile-catalog foundation in `OCVM-repair/mode3-repair/mode3_profile_catalog.*`: validated three-header bundles, exact-match precedence, bounded neighboring-rate search, deterministic candidate ordering, and byte-identical bundle deduplication while retaining table provenance. An opt-in RC3 provider invokes the existing Python generator to load the preserved 176-entry product table; an opt-in upstream provider builds vendored libogg/libvorbis and uses the existing encoder-based generator to load 88 upstream profiles with a recorded library version. Each provider has a conditional cardinality/version test. Synthetic catalog and both table-provider tests passed in the provider-enabled Repair CI configuration; see the verified 2026-12-30 results below. A Mode 3/3+ WAVE parser now reads the 26-byte legacy fmt layout and the optional 34-byte `OVM3` profile-average extension, concatenates multiple `data` chunks, validates target Ogg page CRC/sequence/serial/continuation/EOS framing while allowing the serial-`0xffffffff` padding stream, and records optional `fact` agreement as evidence rather than hard rejection. Synthetic parser tests cover split Ogg pages across RIFF data chunks, terminal granule/fact matching and mismatch, OVM3 metadata, serial-`0xffffffff` padding pages, and CRC rejection. A Mode 3-to-Mode 2 builder test verifies differing header/audio serials, byte-identical compressed audio, corrected `fact`, and ancillary chunk preservation. These tests passed in the provider-enabled Repair CI configuration; see the verified 2026-12-30 results below. An optional upstream-libvorbis decoder path now initializes a candidate's complete external profile, feeds the entire Ogg data stream in bounded chunks, and records decoded PCM sample count plus terminal-granule and `fact` agreement. It is compiled with `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON` and has a synthetic encoder/decoder round-trip test. A separate evidence assessor requires decoded sample count to match terminal granule for eligibility, ranks `fact` and exact average-rate agreement as clues, retains equal-scoring candidates as ambiguous, and never claims exact profile identity. The CLI now retries bounded neighboring-rate candidates only when every exact-rate candidate fails decode/granule qualification; exact candidates that remain eligible are not diluted by neighboring profiles. Ranking tests are authored but uncompiled/unrun. A Mode 3 CLI path now reads the WAVE, loads enabled table families, searches exact/bounded-neighbor candidates, decodes and reports evidence, requires explicit `--candidate N` when the best-supported results tie, and exports the selected canonical sidecar through the atomic profile writer. An explicit `--mode2-output FILE` path now builds a Mode 2 WAVE with the selected candidate's canonical average-rate key, exact header bundle, unchanged compressed Ogg data, preserved ancillary chunks, and corrected `fact` granule when representable. Mode 2 validation now validates the external profile and audio logical stream independently, allowing their Ogg serial numbers to differ as the decoder does. `--max-delta` defaults to 10,000 bytes/sec; if both the WAVE average-rate field and optional `OVM3` key are zero, the default search spans all profiles matching sample rate/channels. The source CLI and sidecar workflow are uncompiled/unrun; qualification against real legacy Mode 3 corpus files remains unimplemented. Package/release integration is deferred until implementation and qualification are complete.
+- Mode 3 now has a standalone in-memory profile-catalog foundation in `OVCM-repair/mode3-repair/mode3_profile_catalog.*`: validated three-header bundles, exact-match precedence, bounded neighboring-rate search, deterministic candidate ordering, and byte-identical bundle deduplication while retaining table provenance. An opt-in RC3 provider invokes the existing Python generator to load the preserved 176-entry product table; an opt-in upstream provider builds vendored libogg/libvorbis and uses the existing encoder-based generator to load 88 upstream profiles with a recorded library version. Each provider has a conditional cardinality/version test. Synthetic catalog and both table-provider tests passed in the provider-enabled Repair CI configuration; see the verified 2026-12-30 results below. A Mode 3/3+ WAVE parser now reads the 26-byte legacy fmt layout and the optional 34-byte `OVM3` profile-average extension, concatenates multiple `data` chunks, validates target Ogg page CRC/sequence/serial/continuation/EOS framing while allowing the serial-`0xffffffff` padding stream, and records optional `fact` agreement as evidence rather than hard rejection. Synthetic parser tests cover split Ogg pages across RIFF data chunks, terminal granule/fact matching and mismatch, OVM3 metadata, serial-`0xffffffff` padding pages, and CRC rejection. A Mode 3-to-Mode 2 builder test verifies differing header/audio serials, byte-identical compressed audio, corrected `fact`, and ancillary chunk preservation. These tests passed in the provider-enabled Repair CI configuration; see the verified 2026-12-30 results below. An optional upstream-libvorbis decoder path now initializes a candidate's complete external profile, feeds the entire Ogg data stream in bounded chunks, and records decoded PCM sample count plus terminal-granule and `fact` agreement. It is compiled with `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON` and has a synthetic encoder/decoder round-trip test. A separate evidence assessor requires decoded sample count to match terminal granule for eligibility, ranks `fact` and exact average-rate agreement as clues, retains equal-scoring candidates as ambiguous, and never claims exact profile identity. The CLI now retries bounded neighboring-rate candidates only when every exact-rate candidate fails decode/granule qualification; exact candidates that remain eligible are not diluted by neighboring profiles. Ranking tests are authored but uncompiled/unrun. A Mode 3 CLI path now reads the WAVE, loads enabled table families, searches exact/bounded-neighbor candidates, decodes and reports evidence, requires explicit `--candidate N` when the best-supported results tie, and exports the selected canonical sidecar through the atomic profile writer. An explicit `--mode2-output FILE` path now builds a Mode 2 WAVE with the selected candidate's canonical average-rate key, exact header bundle, unchanged compressed Ogg data, preserved ancillary chunks, and corrected `fact` granule when representable. Mode 2 validation now validates the external profile and audio logical stream independently, allowing their Ogg serial numbers to differ as the decoder does. `--max-delta` defaults to 10,000 bytes/sec; if both the WAVE average-rate field and optional `OVM3` key are zero, the default search spans all profiles matching sample rate/channels. The source CLI and sidecar workflow are uncompiled/unrun; qualification against real legacy Mode 3 corpus files remains unimplemented. Package/release integration is deferred until implementation and qualification are complete.
 
 ## CI status
 
@@ -80,7 +80,7 @@ The documentation-only validation run [52667624587](https://github.com/arubinosa
 
 ## Experimental Mode converter design decision
 
-Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental module under `OCVM-repair/experimental/mode-converter/`; it is not part of the normative Mode 1 or Mode 3 Repair paths.
+Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental module under `OVCM-repair/experimental/mode-converter/`; it is not part of the normative Mode 1 or Mode 3 Repair paths.
 
 - The converter covers six directed pairs and is opt-in through `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`, default OFF.
 - Repair commands never call the converter, and the Repair core must build and pass its tests with the converter disabled or absent.
@@ -93,9 +93,9 @@ Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental modul
 
 ## Repair implementation progress
 
-The independent `OCVM-repair/` C++17 project has initial Mode 1 WAVE and classic AVI source implementation on `development`.
+The independent `OVCM-repair/` C++17 project has initial Mode 1 WAVE and classic AVI source implementation on `development`.
 
-- Added standalone `OCVM-repair/CMakeLists.txt`, defaulting the experimental converter option OFF.
+- Added standalone `OVCM-repair/CMakeLists.txt`, defaulting the experimental converter option OFF.
 - Added a bounded RIFF chunk parser with nested LIST traversal, parent bounds, odd-byte padding, and 64-bit checked arithmetic.
 - Added an Ogg parser with CRC, little-endian field decoding, serial/sequence/continuation checks, exact header-page capture, and Vorbis Identification Header format extraction.
 - Added an in-memory Mode 1 WAVE → Mode 2 WAVE path. It preserves the 8-byte legacy prefix, exact profile header pages, audio page bytes, and ancillary chunks; it does not re-encode.
@@ -115,11 +115,11 @@ This section supersedes earlier statements in this document that the Repair sour
 
 ### Current verified source state
 
-- Mode 1 WAVE and classic AVI recovery are implemented in the standalone `OCVM-repair/` project.
+- Mode 1 WAVE and classic AVI recovery are implemented in the standalone `OVCM-repair/` project.
 - Mode 1 AVI stream selection requires `--stream N` whenever more than one AVI audio stream exists. The parser resolves selected indexed audio chunks, reads their Ogg serial, and matches only the JUNK sequence-0/1 header carrier with that serial. Header carriers belonging to other audio streams are ignored; duplicate carriers for the selected serial are rejected.
 - `tests/avi_tests.cpp` includes a synthetic two-audio-stream AVI with distinct Ogg serials (`0x44332211`, `0x88776655`) and separate JUNK header carriers. It verifies explicit selection of each stream, automatic-selection rejection, exact per-stream audio-page recovery, and duplicate matching-carrier rejection.
 - Mode 3 WAVE profile catalog, RC3/upstream providers, candidate assessment, upstream decoder validation, sidecar export, optional Mode 2 output, and real-fixture CLI integration tests are implemented.
-- The experimental Mode 2 → Mode 1 converter has an initial source prototype in `OCVM-repair/experimental/mode-converter/converter.cpp`. It is not part of the CMake build graph; the experimental option remains guarded and enabling it still fails configuration. The prototype has not been compiled or tested.
+- The experimental Mode 2 → Mode 1 converter has an initial source prototype in `OVCM-repair/experimental/mode-converter/converter.cpp`. It is not part of the CMake build graph; the experimental option remains guarded and enabling it still fails configuration. The prototype has not been compiled or tested.
 
 ### Repair CI evidence
 
@@ -155,7 +155,7 @@ Static review found that three existing AVI test functions were defined but not 
 
 The real Mode 1+ WAVE fixture (`0x676f`) contains an auxiliary Ogg logical stream with serial `0xffffffff`: one BOS page followed by 18,188 continuation pages in the fixture, each carrying exactly one zero-length packet. These pages may be interleaved with primary audio pages and may continue after the primary stream's EOS. The primary parser now validates the auxiliary stream's BOS/sequence/lacing/granule/CRC constraints, permits only the documented empty-packet page shape, filters all auxiliary pages from the extracted primary audio-page sequence, and rejects primary pages after primary EOS. A real-fixture CTest exercises this parser behavior; the provider-enabled decode test confirms the extracted primary audio decodes and its sample count matches the primary EOS granule.
 
-The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the primary Ogg EOS granule is 529,200. The existing strict Mode 1 WAVE policy therefore rejects this particular file at the `fact` consistency check. The Ogg parser/decode tests deliberately inspect its data stream independently; they do not claim that this stale-fact WAVE is repairable. A Mode 1+ WAVE with absent or matching `fact` metadata can proceed through the normal repair path.
+The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the primary Ogg EOS granule is 529,200. The review batch changes Mode 1+ handling so `fact` is advisory and the Mode 2 output normalizes it to the primary EOS granule. This source change is pending CI and must not be treated as validated until the new workflow passes.
 
 - Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`.
 - Repair workflow [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066) succeeded.
@@ -164,3 +164,16 @@ The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the
 - The canonical real 0x674f AVI/WAVE byte-comparison and real-file repair/sidecar/source-immutability tests execute and pass.
 - Real multi-audio-stream AVI corpus coverage and independent per-stream PCM comparison remain outstanding. The checked-in real AVI fixture is single-stream; multi-stream selection coverage remains synthetic.
 - Repair remains excluded from product packages and is not release-qualified.
+
+
+## Claude review follow-up — source changes pending CI
+
+The review batch based on `dee6032e430026e991a00504eca128ae29372e66` addresses the reported Mode 1 and Mode 3 defects:
+
+- Mode 1+ auxiliary serial `0xffffffff` pages are validated as a separate empty-packet logical stream, including CRC, BOS, sequence, lacing, granule, and pages after primary EOS. They are excluded from primary audio output; the original primary audio-page bytes remain unchanged.
+- Mode 1+ `fact` is advisory because the canonical plus corpus stores a legacy constant. Mode 2 output rewrites a structurally valid `fact` count to the primary EOS granule. Mode 2 validation no longer treats a stale count as a fatal error.
+- Mode 3 candidate assessment reports structural consistency rather than ranking duration clues as identity evidence. RC3 is the default source; upstream requires explicit `--source upstream` and `--candidate`. Neighbor-rate selection requires `--allow-neighbor` and explicit `--candidate`. Automatic selection is limited to one exact-rate RC3 candidate and still does not claim exact identity.
+- Output writers now refuse existing destinations by default. CLI replacement requires explicit `--overwrite`; the no-overwrite install is atomic/no-clobber.
+- The Repair directory is renamed from the typo `OCVM-repair/` to `OVCM-repair/`.
+
+These changes are not yet covered by a post-change Repair CI run. The last verified Repair run remains 52687911066 on source commit 809dbc37403886f215820105743f41196243e79b.

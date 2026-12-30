@@ -2,8 +2,8 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Current repository HEAD at hand-off refresh: `0d19d9b03e4f4f117689087745ad9c502c516632`  
-Parent: `3a75d1524d6ec1648889ed28960893529bd451f0`  
+Current repository HEAD at hand-off refresh: `dee6032e430026e991a00504eca128ae29372e66`  
+Parent: `0d19d9b03e4f4f117689087745ad9c502c516632`  
 Verified Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`  
 `master`: `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
@@ -20,7 +20,7 @@ Verified Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`
 
 ### Standalone Repair
 
-Source is under `OCVM-repair/`. The independent C++17 Repair project now includes:
+Source is being moved from `OCVM-repair/` to `OVCM-repair/` in the current review batch. The independent C++17 Repair project now includes:
 
 - Bounded RIFF reader and Ogg page/packet/header validation.
 - Mode 1 WAVE → Mode 2 WAVE recovery.
@@ -35,7 +35,7 @@ Latest completed Repair CI run: [52687911066](https://github.com/arubinosalamand
 | Core | 4/4 CTest passed | 4/4 CTest passed |
 | RC3 + upstream Mode 3 providers | 10/10 CTest passed | 10/10 CTest passed |
 
-The core AVI tests include a synthetic two-audio-stream AVI with distinct Ogg serial numbers and separate JUNK header carriers. Explicit selection recovers the corresponding stream; automatic selection rejects multiple audio streams; duplicate matching carriers are rejected. Static audit found three existing AVI test functions were not called by `main()`; the canonical real AVI/WAVE byte comparison, real-file repair/sidecar/source-immutability test, and unsupported sample-rate test are now invoked. All pass in run 52687911066. The real Mode 1+ WAVE fixture exposed an auxiliary padding logical stream (serial `0xffffffff`) containing a BOS page followed by 18,188 sequential empty-packet pages. The parser validates and filters these pages from the primary audio-page output, including pages after primary EOS. The provider-enabled test decodes the extracted primary Mode 1+ audio and confirms terminal-granule sample-count agreement. That fixture's WAVE `fact` count (9,792) conflicts with its EOS granule (529,200), so strict Mode 1 WAVE repair correctly rejects that specific file; raw Ogg parsing/decoding is tested separately. The provider-enabled tests also include real Mode 3 WAVE fixtures and CLI sidecar/Mode 2 output integration.
+The core AVI tests include a synthetic two-audio-stream AVI with distinct Ogg serial numbers and separate JUNK header carriers. Explicit selection recovers the corresponding stream; automatic selection rejects multiple audio streams; duplicate matching carriers are rejected. Static audit found three existing AVI test functions were not called by `main()`; the canonical real AVI/WAVE byte comparison, real-file repair/sidecar/source-immutability test, and unsupported sample-rate test are now invoked. All pass in run 52687911066. The real Mode 1+ WAVE fixture exposed an auxiliary padding logical stream (serial `0xffffffff`) containing a BOS page followed by 18,188 sequential empty-packet pages. The parser validates and filters these pages from the primary audio-page output, including pages after primary EOS. The provider-enabled test decodes the extracted primary Mode 1+ audio and confirms terminal-granule sample-count agreement. That fixture's WAVE `fact` count (9,792) conflicts with its EOS granule (529,200). The current review batch changes Mode 1+ handling to treat `fact` as advisory and normalize it in Mode 2 output; this change awaits a fresh CI run. The provider-enabled tests also include real Mode 3 WAVE fixtures and CLI sidecar/Mode 2 output integration.
 
 This CI result validates the tested configurations only. It does not establish release readiness or complete real-world AVI compatibility.
 
@@ -52,8 +52,8 @@ Remaining AVI scope:
 ### Experimental Mode converter
 
 A first Mode 2 → Mode 1 source prototype exists in:
-- `OCVM-repair/experimental/mode-converter/converter.hpp`
-- `OCVM-repair/experimental/mode-converter/converter.cpp`
+- `OVCM-repair/experimental/mode-converter/converter.hpp`
+- `OVCM-repair/experimental/mode-converter/converter.cpp`
 
 It is deliberately not included in the CMake build graph. `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON` still fails configuration as a guard. The prototype has not been compiled or tested. Before enabling it:
 1. Review page serial/sequence rebinding and CRC regeneration.
@@ -74,8 +74,8 @@ Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-moderniz
 - `docs/project/PROJECT-STATUS.md`: authoritative Repair CI status, AVI serial-selection behavior, Issue #38 completion evidence, remaining limits; stale pre-CI verification statements were corrected.
 - `docs/development/CHMEMO.md`: provisional Mode 3 sidecar, unshipped Repair utility, and unbuilt converter prototype.
 - `upstream/README.md` and `docs/development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md`: final Issue #38 build/regression evidence and migration boundary.
-- `OCVM-repair/README.md`, `mode1-repair/README.md`, and `mode3-repair/README.md`: implementation boundaries, multi-stream behavior, real-fixture and Repair CI evidence.
-- `OCVM-repair/experimental/mode-converter/README.md`: prototype status and qualification gaps.
+- `OVCM-repair/README.md`, `mode1-repair/README.md`, and `mode3-repair/README.md`: implementation boundaries, multi-stream behavior, real-fixture and Repair CI evidence.
+- `OVCM-repair/experimental/mode-converter/README.md`: prototype status and qualification gaps.
 
 ## Next actions
 
@@ -86,3 +86,16 @@ Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-moderniz
 5. Keep package/release integration deferred until explicit qualification.
 
 No release or package qualification is claimed for the Repair utility or experimental converter.
+
+
+## Review batch in progress
+
+Base: `dee6032e430026e991a00504eca128ae29372e66` (parent `0d19d9b03e4f4f117689087745ad9c502c516632`). No source validation has run for this batch yet.
+
+- Mode 1+ padding stream: validate the full serial-`0xffffffff` empty-packet page sequence, filter it from primary output, and keep primary Ogg pages byte-identical.
+- Mode 1+ `fact`: advisory on input; normalize a valid output `fact` to primary EOS granule.
+- Mode 3: RC3 default; upstream opt-in; no score-based candidate ranking; no automatic neighbor selection; report structural consistency rather than identity.
+- Output: refuse existing destinations unless `--overwrite` is explicitly passed.
+- Repair directory typo corrected to `OVCM-repair/`.
+- Root `experiments/` remains a separate product experiment tree. Its release workflow can write to the repository only in the explicit corpus-refresh job and tag-gated draft-release job; this is not a Repair release path.
+- CodeQL/FAST_HYPOT concern remains intentionally untouched pending separate numerical and bitstream-equivalence evidence.

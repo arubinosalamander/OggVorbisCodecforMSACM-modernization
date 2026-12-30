@@ -226,6 +226,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
     bool packet_open = false;
     bool saw_eos = false;
     bool padding_stream_started = false;
+    bool padding_sequence_exhausted = false;
     std::uint32_t expected_padding_sequence = 0;
     Bytes packet;
     unsigned header_packets = 0;
@@ -269,9 +270,13 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                 padding_stream_started = true;
                 expected_padding_sequence = 1U;
             } else {
-                if (flags != 0U || sequence != expected_padding_sequence)
+                if (padding_sequence_exhausted || flags != 0U ||
+                    sequence != expected_padding_sequence)
                     throw FormatError("auxiliary Ogg padding stream sequence is discontinuous");
-                expected_padding_sequence = sequence + 1U;
+                if (sequence == std::numeric_limits<std::uint32_t>::max())
+                    padding_sequence_exhausted = true;
+                else
+                    expected_padding_sequence = sequence + 1U;
             }
             pos += page_size;
             continue;
@@ -434,14 +439,19 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
     result.profile_bundle = headers.bundle;
     result.audio_pages = headers.audio_pages;
 
-    if (fact_indices.size() > 1U) throw FormatError("WAVE contains multiple fact chunks");
+    if (fact_indices.size() > 1U)
+        throw FormatError("WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
-        if (fact.payload_size != 4U || !headers.has_terminal_granule ||
-            headers.terminal_granule > std::numeric_limits<std::uint32_t>::max() ||
-            read_u32(bytes, static_cast<std::size_t>(fact.payload_offset)) !=
-                static_cast<std::uint32_t>(headers.terminal_granule))
-            throw FormatError("WAVE fact sample count cannot be validated against Ogg EOS granule");
+        if (fact.payload_size != 4U || !headers.has_terminal_granule)
+            throw FormatError("WAVE fact chunk is structurally invalid");
+        const auto fact_count = read_u32(bytes, static_cast<std::size_t>(fact.payload_offset));
+        if (result.tag != 0x676fU &&
+            (headers.terminal_granule > std::numeric_limits<std::uint32_t>::max() ||
+             fact_count != static_cast<std::uint32_t>(headers.terminal_granule)))
+            throw FormatError("Mode 1 WAVE fact sample count does not match Ogg EOS granule");
+        // Mode 1+ corpus files carry a legacy constant fact count. It is
+        // advisory; the primary Ogg EOS granule is the authoritative duration.
     }
     for (const std::size_t index : top_indices) {
         if (index == fmt_index ||
@@ -493,8 +503,24 @@ Bytes build_mode2_wave(const Mode1Wave& source) {
     put_u32(out, 0);
     append_four(out, "WAVE");
     append_chunk(out, "fmt ", fmt);
-    for (const auto& raw : source.ancillary_chunks)
-        out.insert(out.end(), raw.begin(), raw.end());
+    for (const auto& raw : source.ancillary_chunks) {
+        if (raw.size() >= 12U && equal4(raw.data(), "fact") &&
+            read_u32(raw, 4U) == 4U) {
+            // Normalize a legacy/stale fact count to the authoritative
+            // primary-stream EOS granule in the Mode 2 output.
+            Bytes normalized = raw;
+            if (verified.terminal_granule <= std::numeric_limits<std::uint32_t>::max()) {
+                const auto count = static_cast<std::uint32_t>(verified.terminal_granule);
+                for (unsigned i = 0; i < 4U; ++i)
+                    normalized[8U + i] = static_cast<std::uint8_t>(count >> (8U * i));
+                out.insert(out.end(), normalized.begin(), normalized.end());
+            }
+            // If the granule cannot be represented by WAVE fact, omit the
+            // optional chunk rather than writing a truncated value.
+        } else {
+            out.insert(out.end(), raw.begin(), raw.end());
+        }
+    }
     append_chunk(out, "data", source.audio_pages);
     if (out.size() < 8U || out.size() - 8U > std::numeric_limits<std::uint32_t>::max())
         throw FormatError("Mode 2 WAVE output exceeds RIFF 32-bit size");

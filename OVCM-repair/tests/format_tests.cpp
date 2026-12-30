@@ -219,7 +219,11 @@ void test_atomic_file_repair() {
         file << "replace-me";
     }
     const auto profile_path = dir / "profile.vorbis";
-    repair_mode1_wave_file(input, output, profile_path);
+    bool existing_output_rejected = false;
+    try { repair_mode1_wave_file(input, output, profile_path); }
+    catch (const FormatError&) { existing_output_rejected = true; }
+    check(existing_output_rejected, "existing destination is not overwritten by default");
+    repair_mode1_wave_file(input, output, profile_path, true);
     std::ifstream input_file(input, std::ios::binary);
     const Bytes unchanged(std::istreambuf_iterator<char>(input_file), {});
     input_file.close();

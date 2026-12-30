@@ -58,7 +58,8 @@ std::wstring quote_windows_argument(const std::wstring& value) {
 bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& sidecar,
                    const std::optional<std::size_t>& candidate,
-                   const std::filesystem::path& mode2) {
+                   const std::filesystem::path& mode2,
+                   bool upstream_without_candidate = false) {
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
@@ -67,6 +68,10 @@ bool run_mode3_cli(const std::filesystem::path& input,
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, L"--candidate");
         arguments.insert(arguments.begin() + 5, std::to_wstring(*candidate));
+    }
+    if (upstream_without_candidate) {
+        arguments.insert(arguments.begin() + 4, L"--source");
+        arguments.insert(arguments.begin() + 5, L"upstream");
     }
     std::wstring command_line;
     for (const auto& argument : arguments) {
@@ -92,7 +97,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
 bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& sidecar,
                    const std::optional<std::size_t>& candidate,
-                   const std::filesystem::path& mode2) {
+                   const std::filesystem::path& mode2,
+                   bool upstream_without_candidate = false) {
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
         executable.string(), "mode3", input.string(), sidecar.string(),
@@ -100,6 +106,10 @@ bool run_mode3_cli(const std::filesystem::path& input,
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, "--candidate");
         arguments.insert(arguments.begin() + 5, std::to_string(*candidate));
+    }
+    if (upstream_without_candidate) {
+        arguments.insert(arguments.begin() + 4, "--source");
+        arguments.insert(arguments.begin() + 5, "upstream");
     }
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
@@ -129,23 +139,11 @@ void verify_fixture(const std::filesystem::path& path,
     if (candidates.empty())
         throw std::runtime_error(path.filename().string() + ": no profile candidates");
     auto assessment = assess_mode3_candidates(input, candidates);
-
-    const bool exact_tier = std::any_of(candidates.begin(), candidates.end(),
-        [](const Mode3ProfileCandidate& candidate) {
-            return candidate.average_distance == 0U;
-        });
-    if (assessment.best_candidate_indices.empty() && exact_tier) {
-        auto neighbors = catalog.find(input.sample_rate, input.channels,
-                                      requested_average, maximum_distance, true);
-        if (!neighbors.empty()) {
-            candidates = std::move(neighbors);
-            assessment = assess_mode3_candidates(input, candidates);
-        }
-    }
-    if (assessment.best_candidate_indices.empty())
+    if (assessment.structurally_consistent_indices.size() != 1U ||
+        candidates[assessment.structurally_consistent_indices.front()].average_distance != 0U)
         throw std::runtime_error(path.filename().string() +
-            ": no candidate passes full decode/granule checks");
-    const auto selected = assessment.best_candidate_indices.front();
+            ": RC3 fixture candidate is not uniquely exact-rate and structurally consistent");
+    const auto selected = assessment.structurally_consistent_indices.front();
     const auto& candidate = candidates[selected];
     if (!assessment.candidates[selected].decode.success ||
         !assessment.candidates[selected].decode.matches_terminal_granule)
@@ -174,9 +172,13 @@ void verify_fixture(const std::filesystem::path& path,
     const auto sidecar_path = temp_dir / "recovered.vorbis";
     const auto mode2_path = temp_dir / "converted.wav";
     if (!run_mode3_cli(path, sidecar_path,
-        assessment.best_candidate_indices.size() > 1U ? std::optional<std::size_t>(selected) : std::nullopt,
+        assessment.structurally_consistent_indices.size() > 1U ? std::optional<std::size_t>(selected) : std::nullopt,
         mode2_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
+    if (run_mode3_cli(path, temp_dir / "upstream-auto.vorbis", std::nullopt,
+                      temp_dir / "upstream-auto.wav", true))
+        throw std::runtime_error(path.filename().string() +
+            ": upstream profile family was automatically selected without --candidate");
     const Bytes sidecar = read_fixture(sidecar_path);
     if (sidecar != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": CLI sidecar differs from selected profile");
@@ -191,7 +193,7 @@ void verify_fixture(const std::filesystem::path& path,
     std::cout << path.filename().string() << ": "
               << input.sample_rate << " Hz, " << input.channels << " ch, "
               << candidates.size() << " candidate(s), best set "
-              << assessment.best_candidate_indices.size() << ", selected average "
+              << assessment.structurally_consistent_indices.size() << ", selected average "
               << candidate.nearest_average_bytes_per_second << ", "
               << assessment.candidates[selected].decode.decoded_sample_count
               << " decoded sample frames; CLI sidecar and Mode 2 output passed.\n";
@@ -202,7 +204,6 @@ int main() {
     try {
         Mode3ProfileCatalog catalog;
         load_product_rc3_mode3_profiles(catalog);
-        load_upstream_mode3_profiles(catalog);
         const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
         verify_fixture(root / "test-data" / "wav" / "ovcm-6751.wav", catalog);
         verify_fixture(root / "test-data" / "wav" / "ovcm-6771.wav", catalog);

@@ -1,6 +1,6 @@
 # Mode 1 Repair
 
-Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 2026-12-30
+Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-30
 
 **Status: Mode 1 WAVE and classic AVI recovery paths build and pass the current standalone Repair CI tests on Windows and Ubuntu; not yet release-qualified.**
 
@@ -24,7 +24,7 @@ For Mode 2 WAVE output, the writer stores the same bundle after the required 8-b
 
 ## WAVE recovery
 
-The first in-memory implementation is in `OCVM-repair/common/repair_format.cpp`:
+The first in-memory implementation is in `OVCM-repair/common/repair_format.cpp`:
 
 - Parses the bounded RIFF/WAVE chunk tree and requires one 26-byte Mode 1 `fmt ` chunk with the two known legacy version DWORDs.
 - Concatenates top-level `data` chunks in file order, validates the Ogg logical stream and exact three ordered Vorbis header packets, and matches Identification Header sample rate/channels against WAVEFORMATEX.
@@ -84,7 +84,7 @@ The multiple-audio-stream AVI test remains synthetic. Real-world multi-stream AV
 
 Mode 1 Repair has one normative output: a new Mode 2 WAVE file with the original compressed audio packets preserved. It does not expose Mode 1-to-Mode 3 conversion, Mode 2-to-Mode 1 conversion, or any other mode-conversion behavior.
 
-All Mode1/Mode2/Mode3 directed conversions belong to the independent experimental converter under `OCVM-repair/experimental/mode-converter/`. The Repair implementation must not depend on that module. Disabling or deleting the experimental converter must leave Mode 1 Repair buildable and fully testable.
+All Mode1/Mode2/Mode3 directed conversions belong to the independent experimental converter under `OVCM-repair/experimental/mode-converter/`. The Repair implementation must not depend on that module. Disabling or deleting the experimental converter must leave Mode 1 Repair buildable and fully testable.
 
 
 

@@ -1,6 +1,6 @@
 # Isolated Vorbis ACM-compatibility experiment
 
-This directory is an isolated working copy of the product components. All implementation changes for this experiment belong under `experiments/`; the production directories at the repository root remain unchanged.
+This directory is an isolated working copy of the product components. All implementation changes for this experiment belong under `experiments/`; the production directories at the repository root remain unchanged. It is not the authoritative source tree for the root product components and is not the standalone Repair utility under `OVCM-repair/`. The duplicated sources are intentional experimental copies and must not be confused with `upstream/`, which contains selected upstream source snapshots.
 
 ## Component layout
 
@@ -65,6 +65,14 @@ ctest --test-dir build-experiments-bridge --output-on-failure
 ```
 
 The full FFmpeg integration applies the OVCM patch set to the pinned FFmpeg 9.1 source checkout. That external FFmpeg checkout is a build dependency; it is not the repository-level Vorbis `upstream/` tree and is not copied into `experiments/`.
+
+## Relationship to other repository trees and release workflow
+
+- `experiments/` is the isolated experimental product copy (MFT/CLI, DirectShow, FFmpeg, and RC3 codec sources). It is distinct from the root product source trees, the vendored `upstream/` snapshots, and the standalone unshipped `OVCM-repair/` utility.
+- `.github/workflows/experiments-release.yml` validates/packages the experiment. Development pushes and pull requests run validation/package jobs according to changed paths; they do not publish a release.
+- The `experiments-v*` tag path is the release gate. The publish job has `contents: write` and creates a draft prerelease only after all required package, corpus, FATE, and assembly gates succeed.
+- The manual `workflow_dispatch` input `refresh_test_data=true` enables a separate maintenance job with `contents: write` and `actions: write`. That job regenerates the shared corpus, commits it directly to `development`, then dispatches validation again. Do not use this input for ordinary tests; it is a repository-writing operation.
+- These workflow permissions do not grant the Repair utility release or package status. Repair remains excluded from all three experiment packages.
 
 ## Scope boundary
 

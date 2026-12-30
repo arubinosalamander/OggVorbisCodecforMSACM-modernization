@@ -11,13 +11,12 @@ namespace ovcm::repair {
 struct Mode3CandidateAssessment {
     std::size_t candidate_index = 0;
     Mode3DecodeResult decode;
-    unsigned evidence_score = 0;
-    bool eligible = false;
+    bool structurally_consistent = false;
 };
 
 struct Mode3CandidateSetAssessment {
     std::vector<Mode3CandidateAssessment> candidates;
-    std::vector<std::size_t> best_candidate_indices;
+    std::vector<std::size_t> structurally_consistent_indices;
     bool ambiguous = false;
     // Decoder acceptance and matching duration clues cannot prove exact
     // setup identity for packet streams without an independent fingerprint.
