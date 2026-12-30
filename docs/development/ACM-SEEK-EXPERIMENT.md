@@ -64,7 +64,7 @@ This verifies the specific packet-queue/EOF defect for the tested 44.1 kHz stere
 
 ### Historical binary cross-check
 
-The process-local probe exercised the checked-in historical @@legacy/vorbis.acm@@ binary directly in [run 52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990). For all six tags, the historical binary matched the source-built baseline's observed in-band BOS/header layout, Mode 2/2+ extra-page count, and EOS granule 529,200. Its small-chunk decoder results also matched: at 137/4,096, non-plus Mode 1/2/3 returned 526,912 frames and plus modes returned 529,200; at 4,096/4,096, Mode 1 non-plus returned 526,912 while the other five returned full duration. This validates the source-built baseline against the historical binary for these cases, not complete binary/source equivalence.
+The process-local probe exercised the checked-in historical `legacy/vorbis.acm` binary directly in [run 52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990). For all six tags, the historical binary matched the source-built baseline's observed in-band BOS/header layout, Mode 2/2+ extra-page count, and EOS granule 529,200. Its small-chunk decoder results also matched: at 137/4,096, non-plus Mode 1/2/3 returned 526,912 frames and plus modes returned 529,200; at 4,096/4,096, Mode 1 non-plus returned 526,912 while the other five returned full duration. This validates the source-built baseline against the historical binary for these cases, not complete binary/source equivalence.
 
 ### Encoder mode-tag dispatch control
 
