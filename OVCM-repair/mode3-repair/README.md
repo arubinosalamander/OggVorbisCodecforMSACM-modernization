@@ -132,7 +132,7 @@ General Mode1/Mode2/Mode3 conversion in either direction belongs to the independ
 
 ## Current verification
 
-The provider-enabled Repair matrix in [workflow 52815101356](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52815101356) passed Core and Mode 3 provider CTest on Windows 2022 and Ubuntu. The real-fixture test verifies RC3 profile assessment for the checked-in Mode 3/3+ WAVE fixtures, exact compressed-data preservation, Mode 2 WAVEFORMATEX embedding, full decode from the embedded profile bundle, default Mode 2 CLI output, optional sidecar export, and source immutability. This is not yet a sweep of every legacy Mode 3 profile or every external sidecar compatibility combination.
+The provider-enabled Repair matrix in [historical workflow 52815101356](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52815101356) passed Core and Mode 3 provider CTest on Windows 2022 and Ubuntu for the earlier CLI contract. The updated profile-first CLI and opt-in `--mode2` behavior are covered by revised integration-test source but have not yet been verified by a CI run. The real-fixture coverage retains checks for RC3 profile assessment, exact compressed-data preservation, Mode 2 WAVEFORMATEX embedding when requested, full decode from the embedded profile bundle, canonical profile output, and source immutability. This is not yet a sweep of every legacy Mode 3 profile or every external sidecar compatibility combination.
 
 
 ## Review follow-up verification
