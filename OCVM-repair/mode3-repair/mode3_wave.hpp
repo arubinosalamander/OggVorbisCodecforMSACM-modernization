@@ -26,6 +26,8 @@ struct Mode3WaveInput {
 // Parses legacy Mode 3/3+ WAVE metadata and validates the multiplexed Ogg
 // page stream without assuming that the setup headers are stored in-band.
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes);
+// The caller must pass a candidate that has already passed full decode and
+// terminal-granule assessment; this writer preserves packets but does not decode.
 Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
                                   const Mode3ProfileCandidate& candidate);
 
