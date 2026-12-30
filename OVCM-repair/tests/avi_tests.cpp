@@ -92,7 +92,8 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  chunk(out,"LIST",moviPayload);
  Bytes index;
  four(index,"00wb");u32(index,0x10);
- const auto indexBase=moviTypePos+(idx1_from_first_chunk?4U:0U);\n std::uint32_t offset=static_cast<std::uint32_t>(audioChunkStart-indexBase);
+ const auto indexBase=moviTypePos+(idx1_from_first_chunk?4U:0U);
+ std::uint32_t offset=static_cast<std::uint32_t>(audioChunkStart-indexBase);
  if(corrupt_index)offset+=4;
  u32(index,offset);u32(index,static_cast<std::uint32_t>(indexed_audio.size()));
  if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+indexed_audio.size()+(indexed_audio.size()&1U)-indexBase);u32(index,second_offset);const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);u32(index,static_cast<std::uint32_t>(second_audio.size()));}
@@ -340,7 +341,8 @@ void run_test(const char* name, void (*test)()) {
 int main(){
  try{
   run_test("synthetic recovery",test_recover);
-  run_test("bad index",test_bad_index);\n  run_test("alternate classic idx1 offset base",test_alternate_classic_idx1_offset_base);
+  run_test("bad index",test_bad_index);
+  run_test("alternate classic idx1 offset base",test_alternate_classic_idx1_offset_base);
   run_test("invalid stream index",test_invalid_stream_index);
   run_test("nested rec list",test_nested_rec_list);
   run_test("OpenDML rejection",test_open_dml_rejected);
