@@ -149,11 +149,13 @@ Keep the Release body and versioned CHANGELOG entry consistent, but do not copy 
 
 ## Release title convention
 
-Use this exact title format for every coordinated GitHub Release:
+Use this format for every coordinated GitHub Release:
 
-`OggVorbisCodecforMSACM-Modernization — vX.Y.Z`
+`OVCM-M — vX.Y.Z — Release subtitle`
 
-The bare Git tag and the version in the title must be identical. The `release.yml` workflow sets the title from the pushed tag using this convention. Do not manually create a Draft Release or prepare a separate title in the GitHub UI. Before each release, check the live Releases page to identify the latest published release; do not hardcode the latest version in this procedure. The body is supplied by [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md).
+Keep the product identifier short; the Release body already gives the full project name and product context. The subtitle should be a concise, factual description of the main user-visible change in that release (normally 2–6 words), not a generic label reused every time. The exact examples and policy are maintained in [RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md).
+
+Store the complete approved title in [`.github/RELEASE_TITLE.txt`](.github/RELEASE_TITLE.txt). Its version must match the bare Git tag exactly. Update it during release preparation for each version, and include the title in the operator's explicit approval alongside the version, CHANGELOG entry, and Release body. The tag-triggered `product-release.yml` workflow validates and uses this file when creating the Draft Release. Do not manually create a Draft Release or infer a subtitle from commit messages. The body is supplied by [`.github/RELEASE_TEMPLATE.md`](.github/RELEASE_TEMPLATE.md).
 
 ## 正式リリース実行手順（重複検証禁止）
 
