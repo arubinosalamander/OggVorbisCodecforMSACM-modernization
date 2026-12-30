@@ -149,10 +149,16 @@ Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-moderniz
 All changes in this continuation remain on `development`. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` and was not modified.
 
 
-## AVI real-fixture test activation — 2026-12-30
+## AVI real-fixture activation and auxiliary padding handling — 2026-12-30
 
-Static review found that three existing AVI test functions were defined but not called by the AVI test executable: the canonical 0x674f AVI/WAVE byte-comparison test, the real-file atomic repair/sidecar/source-immutability test, and the unsupported-sample-rate rejection test. The AVI test entry point now invokes all three. This closes a test-discovery gap; it does not add new AVI parser behavior.
+Static review found that three existing AVI test functions were defined but not called by the AVI test executable: the canonical 0x674f AVI/WAVE byte-comparison test, the real-file atomic repair/sidecar/source-immutability test, and the unsupported-sample-rate rejection test. The AVI test entry point now invokes all three and reports the failing test name on error.
 
-- Source commit: `8978da1fe747e0657a4d50053e6b17282eb35b53`.
-- Repair workflow [52685132300](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52685132300) was triggered by the push and is pending at the time of this update. Do not count these newly activated cases as passed until that run completes successfully.
-- Real multi-audio-stream AVI corpus coverage and independent per-stream PCM comparison remain outstanding. The currently checked-in real AVI fixture is the canonical single-stream 0x674f case; multi-stream selection coverage remains synthetic.
+The newly active real WAVE comparison exposed an auxiliary Ogg padding logical stream in the canonical Mode 1 WAVE fixture. It is one BOS page with serial `0xffffffff`, sequence 0, one lacing value of zero (one zero-length packet), and zero granule position. The primary Vorbis parser now recognizes exactly this auxiliary page, validates its framing/CRC, excludes it from the extracted primary audio pages, and continues validating the primary stream's own sequence and EOS. Other auxiliary padding-page forms remain unsupported and are rejected.
+
+- Repair source/test commit: `3a2b59f24d62cf5efaf3d330d4250c449a967397`.
+- Repair workflow [52686441890](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52686441890) succeeded.
+- Windows 2022: Core 4/4 CTest; RC3 + upstream Mode 3 providers 10/10 CTest.
+- Ubuntu: Core 4/4 CTest; RC3 + upstream Mode 3 providers 10/10 CTest.
+- The real canonical 0x674f AVI/WAVE byte-comparison and real-file repair/sidecar/source-immutability tests now execute and pass in the AVI test target.
+- Real multi-audio-stream AVI corpus coverage and independent per-stream PCM comparison remain outstanding. The checked-in real AVI fixture is single-stream; multi-stream selection coverage remains synthetic.
+- Repair remains excluded from product packages and is not release-qualified.
