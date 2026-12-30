@@ -74,10 +74,14 @@ the FFmpeg executables at runtime.
 ## Usage intent
 
 Decoding is selected automatically from the six RIFF WAVE tags. For encoding,
-select the OVCM codec and set the intended WAVE tag, e.g. through FFmpeg's
-`-tag:a 0x6771` option for Mode 3+. If no tag is supplied, the adapter defaults
-to Mode 1 (0x674f). Also set a supported sample rate, channel count and target
-bitrate corresponding to the legacy ACM rate table.
+select `-c:a ovcm`. If neither `-m`/`-mode` nor `-tag:a` is supplied, the
+encoder selects Mode 2+ (`0x6770`). If neither `-q`/`-quality` nor `-b:a` is
+supplied, it selects legacy quality q=5 using the 88-profile rate table for
+the selected sample rate and channel count. At FFmpeg info log level, the
+encoder reports each preset that it selected. Explicit mode and quality
+options override their respective presets; an explicit `-tag:a` remains
+supported, and conflicting `-m` and `-tag:a` values are rejected. Decode
+continues to use the input WAVE tag and never applies these encoder defaults.
 
 ## Implemented baseline and remaining validation
 
