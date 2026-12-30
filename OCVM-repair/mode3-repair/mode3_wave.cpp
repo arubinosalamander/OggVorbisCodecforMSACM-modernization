@@ -83,6 +83,8 @@ AudioPageInfo validate_audio_pages(const Bytes& data) {
                 expected_sequence = sequence;
                 if ((flags & 0x01U) != 0)
                     throw FormatError("first Mode 3 audio page begins with an unresolved continued packet");
+                if ((flags & 0x02U) != 0 && sequence != 0U)
+                    throw FormatError("Mode 3 Ogg BOS page does not have sequence number zero");
             } else if (serial != target_serial) {
                 throw FormatError("Mode 3 WAVE contains multiple non-padding Ogg logical streams");
             }
