@@ -42,15 +42,16 @@ Mode 1 WAVE headers are in-band. A nonzero input-side seek before the decoder co
 
 Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
-## Proposed fourth product: Mode 3 legacy profile repair
+## Proposed independent repair product
 
-A new isolated product directory, [`mode3-repair/`](../../mode3-repair/README.md), now contains the initial design baseline. It is not implemented and is not yet part of release packaging.
+The new [`OCVM-repair/`](../../OCVM-repair/README.md) design groups Mode 1 and Mode 3 recovery behind shared RIFF/Ogg parsing and validation layers. It is architecture-only; no repair executable is implemented or included in release packaging.
 
-- Default operation: inspect legacy Mode 3/3+ WAVE, search both RC3 and upstream profile tables using format metadata and neighboring profile candidates, validate candidates by full decode, and export the selected complete external profile bundle.
-- Ambiguous candidates must be reported; the tool must not claim certainty based on decoder success alone.
-- Explicit optional operation: convert a validated file to Mode 2 by writing the selected header bundle into WAVEFORMATEX while preserving compressed packet bytes. Never overwrite the source.
-- The existing two table families have different cardinalities: product RC3 has 176 Mode 3/3+ combinations; upstream has 88 profiles. Candidate enumeration must not hard-code 88 as a universal count.
-- The directory owns its own CLI, build, tests, and documentation. The fourth-product package/release integration is deferred until implementation and qualification are complete.
+- Mode 1 supports both RIFF/WAVE and RIFF/AVI input in the design. It recovers exact in-band Vorbis headers, including validated unindexed JUNK pages in AVI, and writes a new Mode 2 WAVE without re-encoding audio packets.
+- Mode 1 AVI first targets classic `idx1`; OpenDML/AVI 2.0 indexes require a separately tested implementation. Unsupported layouts must fail explicitly.
+- Mode 3 initially supports WAVE, searches both RC3 (176 Mode 3/3+ combinations) and upstream (88 profiles) table families, validates candidates by full decode, and exports a complete external profile bundle by default.
+- Mode 3 ambiguity must be reported; decoder success alone is not proof of exact profile identity.
+- Optional Mode 2 conversion preserves compressed packet bytes and never overwrites the source.
+- Both components have separate subdirectories under the common product root. Package/release integration is deferred until implementation and qualification are complete.
 
 ## CI status
 

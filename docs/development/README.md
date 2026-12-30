@@ -35,6 +35,9 @@ Use these tags in document metadata or headings when useful. A document may have
 | `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Historical identifier/provenance proposal, superseded for the file-I/O experiment by the external profile bundle design |
 | `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | DES / EXP / TST | Implemented Mode 3/3+ sidecar path for CLI and FFmpeg; default fixed-table behavior remains unchanged; records validation and limitations |
 | `MODE1-AVI-MISSING-BOS-ANALYSIS.md` | DES / EXP / STS / TST | Missing/unindexed Mode 1 AVI BOS pages, actual DirectShow sample delivery evidence, and a repaired-fixture path validated by DirectShow and FFmpeg |
+| `../../OCVM-repair/README.md` | DES / SCP / TST | Shared architecture for independent Mode 1 and Mode 3 repair, including RIFF/WAVE and RIFF/AVI boundaries |
+| `../../OCVM-repair/mode1-repair/README.md` | DES / SCP / TST | Mode 1 WAVE/AVI header recovery and lossless Mode 2 WAVE reconstruction |
+| `../../OCVM-repair/mode3-repair/README.md` | DES / SCP / TST | Mode 3/3+ WAVE profile discovery, sidecar export, and optional Mode 2 conversion |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
 | `PLAYER-SEEK-TRACE-MANIFEST.md` | TST / EXP | Blank evidence template for a future player/ACM API and file-I/O trace; not a completed test record |

@@ -1,8 +1,8 @@
 # Mode 3 legacy profile repair utility
 
-Tags: DES, SCP, TST | Owner: `mode3-repair/README.md` | Updated: 2026-12-30
+Tags: DES, SCP, TST | Owner: `OCVM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: design baseline; implementation not yet started.** This is a proposed fourth product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: design baseline; implementation not yet started.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Purpose
 
@@ -12,7 +12,7 @@ The utility must preserve the source file. Its default operation is **profile di
 
 ## Product boundary and layout
 
-- Product directory: `mode3-repair/`.
+- Product directory: `OCVM-repair/mode3-repair/`.
 - Proposed executable: `vorbis-repair.exe`.
 - Own command-line interface, build target, tests, and documentation.
 - Reuse shared codec/bridge and the existing RC3 and upstream profile-table data through supported library interfaces. Do not copy profile tables into a third independent implementation.

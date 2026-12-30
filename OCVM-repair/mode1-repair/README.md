@@ -1,0 +1,55 @@
+# Mode 1 Repair
+
+Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 2026-12-30
+
+**Status: design only; no executable implementation yet.**
+
+## Purpose
+
+Recover the original in-band Vorbis headers from legacy Mode 1 RIFF/WAVE and RIFF/AVI files and create a new Mode 2 WAVE file. The source is never modified. The repair tool does not use DirectShow or another media playback graph to discover headers; it parses the container and Ogg bytes directly.
+
+## Input and output
+
+- Mode 1 WAVE tags: `0x674f` and `0x676f`.
+- Mode 1 AVI: audio `strf` must identify one of the Mode 1 tags.
+- Output WAVE tags: `0x6750` and `0x6770`, preserving the base/plus family.
+- Output Mode 2 `fmt ` extension: the 8-byte legacy version prefix followed by the exact complete Ogg pages carrying the Identification, Comment, and Setup packets, with the required single zero alignment byte if the extension length is odd.
+- Output `data`: the original compressed audio pages after the header pages. Do not decode/re-encode.
+
+## WAVE recovery
+
+Mode 1 WAVE stores the header packets at the beginning of the Ogg stream in `data`. The parser must validate the initial page(s), assemble packets across page boundaries, and extract exactly the three Vorbis headers. The output's Mode 2 extension carries these header pages; the output data starts with the first audio page.
+
+The source may contain additional RIFF chunks and odd-sized chunks. The writer must use checked RIFF sizes and preserve supported ancillary metadata. If the source's `fact` sample count is present, carry it forward only after validating it against the recovered stream's terminal granule/sample count. If it is stale or inconsistent, report the discrepancy and do not silently rewrite it.
+
+## AVI recovery
+
+### Known canonical layout
+
+The canonical `0x674f` AVI stores two primary-stream Ogg header pages (sequence 0 and sequence 1) in one unindexed `JUNK` chunk within `movi`. A separate JUNK chunk carries an auxiliary padding-stream page (serial `0xffffffff`) and is not part of the target audio stream. The first indexed audio page is sequence 2.
+
+This layout is documented in [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../../docs/development/MODE1-AVI-MISSING-BOS-ANALYSIS.md). The existing `test-data/tools/restore_mode1_avi_headers.py` is a fixture-preparation utility, not the product implementation; it creates a derived AVI for decoder regression tests and does not create Mode 2 WAVE output.
+
+### Required algorithm
+
+1. Parse RIFF/AVI top-level chunks and the `LIST 'hdrl'` stream list.
+2. Identify the audio stream using `strh.fccType == 'auds'` and its matching `strf`. Require explicit selection when multiple supported audio streams exist.
+3. Parse `LIST 'movi'` recursively, including `LIST 'rec '` nesting, while preserving exact file offsets and chunk sizes.
+4. Read `idx1` and validate the selected audio entries against actual chunks. Reassemble audio chunks in index order; do not assume physical file order is sufficient.
+5. Scan unindexed JUNK chunks only as bounded candidates. Accept the candidate only when it contains the missing primary-stream header pages with valid Ogg CRCs, expected BOS/page sequence, matching serial, and the exact three Vorbis header packets.
+6. Verify that the first indexed audio page continues the same serial and next sequence number. Exclude unrelated padding-stream JUNK pages.
+7. Create a Mode 2 WAVE with recovered header pages in `fmt ` and indexed audio pages in `data`.
+
+### Index support
+
+The first implementation supports classic AVI with a valid `idx1`. OpenDML/AVI 2.0 (`indx`, `ix##`, AVIX segments), nonstandard index-offset bases, and indexless files are not supported until their exact ordering and boundary rules are implemented and tested. Such inputs must fail explicitly; never guess packet order.
+
+## Acceptance tests
+
+- Canonical 674f AVI: recover the two header pages from the correct JUNK chunk and ignore the padding-stream JUNK page.
+- Derived Mode 2 WAVE: correct tag, sample rate, channels, version prefix, complete header bundle, and data pages beginning at sequence 2.
+- Source AVI/WAVE checksum unchanged.
+- All audio packet payloads preserved exactly once and in order.
+- Output decodes through the ordinary Mode 2 path and matches the corresponding Mode 1 reference PCM in frame count and alignment.
+- Malformed RIFF, malformed index, invalid Ogg CRC, serial mismatch, sequence gap, missing setup, and ambiguous JUNK candidates are rejected.
+- No release/package integration until the Windows x64 and cross-platform parser/decoder tests pass.

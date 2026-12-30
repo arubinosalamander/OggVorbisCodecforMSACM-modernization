@@ -1,0 +1,135 @@
+# OVCM Repair
+
+Tags: DES, SCP, TST | Owner: `OCVM-repair/README.md` | Updated: 2026-12-30
+
+**Status: architecture baseline.** This directory groups the planned Mode 1 and Mode 3 recovery tools into one independent repair product. The shared parser and validation layers are designed here; implementation and qualification are not yet complete. No repair executable is included in current product packages.
+
+## Product boundary
+
+The repair utility is separate from the MFT/CLI, DirectShow, and FFmpeg products. It reads source files without modifying them and writes new outputs only. It must not be added to release packaging until both repair paths are implemented, tested, and explicitly qualified.
+
+```text
+OCVM-repair/
+├── README.md
+├── common/
+│   ├── riff-reader
+│   ├── ogg-parser
+│   ├── atomic-output
+│   └── validation
+├── mode1-repair/
+│   └── README.md
+└── mode3-repair/
+    └── README.md
+```
+
+The eventual executable is provisionally named `ovcm-repair.exe`, with subcommands for Mode 1 and Mode 3 operations. Exact CLI spelling is deferred until the first usable implementation.
+
+## Supported input containers
+
+| Repair path | RIFF/WAVE | RIFF/AVI |
+|---|---|---|
+| Mode 1 | In scope | In scope |
+| Mode 3/3+ | Initial scope | Not in initial scope |
+
+The shared RIFF reader must understand bounded chunk traversal, word padding, nested `LIST` chunks, and multiple data-bearing chunks. Container-specific interpretation remains separate: WAVE uses `fmt `, optional `fact`, and `data`; AVI uses `hdrl`, `strl`, `strh`, `strf`, `movi`, and index structures.
+
+## Shared architecture
+
+### 1. RIFF/container layer
+
+- Use 64-bit checked offsets and lengths before every seek, allocation, or addition.
+- Enforce parent-chunk boundaries and RIFF-declared file bounds; never scan arbitrary bytes outside a validated chunk.
+- Handle odd-sized RIFF chunks and their pad byte without including the pad in payload data.
+- Preserve unknown chunks when a format-specific writer can safely carry them; otherwise report which metadata is not retained.
+- Keep AVI stream byte-clock metadata separate from the codec's WAVEFORMATEX average-byte-rate field.
+
+### 2. Ogg/Vorbis layer
+
+- Parse Ogg capture pattern, version, header flags, granule position, serial number, page sequence, lacing table, and page body.
+- Validate Ogg CRC and page boundaries before accepting any page.
+- Reassemble packets across continued pages and identify the three ordered Vorbis header packets by packet type and signature.
+- Track each logical stream independently. A valid auxiliary padding stream is not the target Vorbis stream.
+- Reject ambiguous serial selection, discontinuous page sequences, malformed continuation, missing header packets, and unsupported multiplexing rather than guessing.
+- Retain exact header-page bytes when they can be separated cleanly from audio pages. If a header and audio packet share a page, either repaginate packet payloads with regenerated Ogg framing under a separately tested path or reject it in the first implementation. Never silently discard an audio packet.
+
+### 3. Validation and output layer
+
+- Source files are opened read-only. Input and output paths must be distinct.
+- Build output in a temporary sibling file, flush/close it, reopen and validate it, then atomically replace/rename to the requested destination where supported.
+- Never report success for a partial output. Never overwrite or delete the source.
+- Validate the new Mode 2 WAVE structure and decode it through the ordinary Mode 2 decoder path.
+- Compare decoded PCM against an independent reference where available; packet-byte preservation alone does not prove correct stream reconstruction.
+
+## Mode 1 recovery
+
+Mode 1 tags are `0x674f` and `0x676f`. Their authoritative Identification, Comment, and Setup headers are in-band. The repair tool must recover those exact headers; it must not synthesize a replacement profile from sample rate, channels, or average byte rate.
+
+### WAVE input
+
+1. Parse the WAVE `fmt ` and `data` chunks with strict bounds.
+2. Confirm a supported Mode 1 tag and the expected version-prefix format.
+3. Parse the leading Ogg logical stream and extract the complete three-header packet sequence.
+4. Separate the header pages from the remaining audio pages without changing compressed Vorbis packet payloads.
+5. Write a new Mode 2 WAVE with the matching Mode 2 tag (`0x6750` or `0x6770`), the original sample rate/channel/codec average-byte-rate metadata, and the exact header pages in the WAVEFORMATEX extension.
+6. Place only the remaining audio pages in the output `data` chunk. Mode 2 stores its headers out-of-band; do not duplicate the Mode 1 header pages in the output data.
+
+### AVI input
+
+The canonical `0x674f` AVI provides a concrete recovery case: two primary-stream Ogg header pages (sequence 0 and 1) are preserved in one unindexed `JUNK` chunk inside `movi`; the first indexed audio page is sequence 2. A separate JUNK chunk contains an unrelated padding-stream page and must not be treated as a header.
+
+1. Parse `hdrl` and identify the audio stream from its `strh`/`strf` pair. If more than one audio stream exists, require an explicit stream selection unless exactly one supported Mode 1 stream is present.
+2. Parse `movi`, including nested `LIST 'rec '` containers. Enumerate candidate JUNK payloads only within validated movi bounds.
+3. Parse the AVI index and resolve the selected audio stream's chunk order. Cross-check every referenced offset, chunk ID, and size against the actual chunk.
+4. Inspect unindexed JUNK chunks as possible header carriers, but accept one only if its Ogg CRC, target serial, BOS flag, page sequence, packet types, and continuity prove that it supplies the missing prefix of the indexed stream. Ignore unrelated padding-stream pages.
+5. Reassemble the target Ogg logical stream in page-sequence order: recovered header pages followed by indexed audio pages. Validate serial consistency, sequence continuity, packet boundaries, and the three Vorbis header packets.
+6. Write a Mode 2 WAVE. Copy only the compressed audio pages to `data`; put the recovered header pages in the Mode 2 WAVEFORMATEX extension. Preserve the source codec average byte rate from AVI `strf`; do not substitute `strh.dwRate` or derive it from the AVI byte clock.
+7. Validate the output and decode it. The AVI's `dwScale`, `dwRate`, and `dwLength` describe AVI stream timing/byte accounting, not the WAVE codec profile.
+
+Classic AVI with `idx1` is the first implementation target. OpenDML/AVI 2.0 superindexes and standard indexes (`indx`/`ix##`), AVIX segments, and unusual index-offset conventions must be explicitly implemented and tested before they are claimed as supported. Until then, detect them and fail with a specific unsupported-layout diagnostic. Do not fall back to blind physical chunk concatenation when an index is absent or inconsistent.
+
+### Mode 1 conversion invariants
+
+- No Vorbis re-encoding.
+- The three original Vorbis header packets must be byte-identical to the recovered source packets.
+- Every compressed audio packet must be retained exactly once and in logical stream order.
+- The output Mode 2 WAVE must decode successfully.
+- For the canonical 674f AVI, decoded PCM must match the corresponding validated reference decode with zero frame shift and the established fidelity tolerance.
+- The canonical corpus remains immutable; all generated Mode 2 files are derived test artifacts.
+
+## Mode 3 recovery
+
+Mode 3/3+ initially targets RIFF/WAVE. It uses the profile-recovery design formerly documented under the standalone `mode3-repair/` directory:
+
+- Inspect Mode 3/3+ metadata and search both product RC3 (176 combinations) and upstream libvorbis 1.3.7 (88 profiles) table families.
+- Filter by format tag, sample rate, and channel count; use exact and bounded neighboring average-byte-rate candidates.
+- Validate candidates by full external-profile decode, decoder errors, decoded PCM sample count, terminal granule behavior, and optional `fact` comparison.
+- Report ambiguity rather than treating decoder success as proof of the exact profile.
+- Default to exporting a complete three-header external profile sidecar.
+- Make Mode 2 conversion explicit, preserve compressed packet bytes, and never overwrite the source.
+
+Mode 3 AVI recovery is deferred. It requires a separate design for extracting WAVEFORMATEX profile clues from AVI `strf`, selecting the correct audio stream, and reconciling AVI indexes before it can be included.
+
+## Verification strategy
+
+The test suite must separate parser correctness, stream reconstruction, output correctness, and decode fidelity.
+
+- RIFF/WAVE: valid Mode 1 input, multiple/odd chunks, optional `fact`, malformed sizes, truncated data, duplicate chunks, and integer-overflow boundaries.
+- RIFF/AVI: canonical 674f JUNK-header fixture, unrelated padding JUNK, already-indexed headers, interleaved video/audio, nested rec lists, multiple audio streams, malformed `idx1`, bad offsets/sizes, and missing indexes.
+- Ogg: bad CRC, truncated lacing/body, wrong serial, page-sequence gaps, continued packets, malformed header order, extra header packets, and header/audio cohabitation on one page.
+- Mode 1 conversion: source remains byte-identical; header and audio packet payloads are preserved; output WAVE tags and extension are correct; decode succeeds; PCM sample count and alignment match reference.
+- Mode 3: both table families, exact/non-key/neighbor candidates, ambiguity, malformed WAVE, sidecar validation, and byte-preserving optional Mode 2 conversion.
+- Fault injection: write/flush/reopen/validation/rename failures leave no destination reported as successful and never damage the source.
+- Regression: all existing MFT/CLI, DirectShow, and FFmpeg behavior remains unchanged.
+
+## Implementation order
+
+1. Common bounded RIFF reader and Ogg page/packet parser with unit tests.
+2. Mode 1 WAVE inspection and Mode 2 writer.
+3. Mode 1 classic AVI `idx1` reader, JUNK header recovery, and Mode 2 WAVE writer.
+4. Full Mode 1 fixture matrix and independent decode/PCM verification.
+5. Mode 3 table-provider abstraction, candidate search, validation, and sidecar export.
+6. Mode 3 optional Mode 2 conversion.
+7. OpenDML AVI support and any additional container layouts.
+8. Windows x64 qualification and only then fourth-product packaging/release integration.
+
+Do not integrate this product into existing release workflows before implementation and qualification are complete.
