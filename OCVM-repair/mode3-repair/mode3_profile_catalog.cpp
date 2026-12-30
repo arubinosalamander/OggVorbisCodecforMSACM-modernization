@@ -44,8 +44,7 @@ std::vector<Mode3ProfileCandidate> Mode3ProfileCatalog::find(
     std::uint32_t requested_average_bytes_per_second,
     std::uint32_t maximum_average_distance) const {
     if (!is_supported_mode1_sample_rate(sample_rate) ||
-        (channels != 1U && channels != 2U) ||
-        requested_average_bytes_per_second == 0U)
+        (channels != 1U && channels != 2U))
         throw FormatError("Mode 3 profile search has unsupported format metadata");
 
     bool has_exact = false;
