@@ -42,16 +42,16 @@ Mode 1 WAVE headers are in-band. A nonzero input-side seek before the decoder co
 
 Analysis: [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../development/MODE1-AVI-MISSING-BOS-ANALYSIS.md).
 
-## Proposed independent repair product
+## Independent repair product implementation
 
-The new [`OCVM-repair/`](../../OCVM-repair/README.md) design groups Mode 1 and Mode 3 recovery behind shared RIFF/Ogg parsing and validation layers. It is architecture-only; no repair executable is implemented or included in release packaging.
+The independent [`OCVM-repair/`](../../OCVM-repair/README.md) C++17 project now has initial source for Mode 1 WAVE and classic AVI recovery, built around shared RIFF/Ogg parsing and the Mode 2 WAVE writer. The CLI source exposes `mode1` and `mode1-avi`; it is not compiled or qualified and is not included in release packaging.
 
-- Mode 1 supports both RIFF/WAVE and RIFF/AVI input in the design. It recovers exact in-band Vorbis headers, including validated unindexed JUNK pages in AVI, and writes a new Mode 2 WAVE without re-encoding audio packets.
-- Mode 1 AVI first targets classic `idx1`; OpenDML/AVI 2.0 indexes require a separately tested implementation. Unsupported layouts must fail explicitly.
+- Mode 1 WAVE: parses bounded RIFF chunks, extracts in-band Vorbis headers, and writes a new Mode 2 WAVE without re-encoding compressed packets.\n- Mode 1 AVI: source implementation parses one classic `movi` plus `idx1`, selects an `auds`/`strf` stream, validates all index references, recovers the sequence-0/1 header bundle from a bounded JUNK candidate, and appends indexed audio pages. The `strf` codec average-byte-rate is preserved.
+- Mode 1 AVI currently supports only the classic `idx1` offset convention relative to the `movi` type position. OpenDML/AVI 2.0, AVIX, multiple `movi`, nonstandard index bases, and indexless layouts are rejected.
 - Mode 3 initially supports WAVE, searches both RC3 (176 Mode 3/3+ combinations) and upstream (88 profiles) table families, validates candidates by full decode, and exports a complete external profile bundle by default.
 - Mode 3 ambiguity must be reported; decoder success alone is not proof of exact profile identity.
 - Optional Mode 2 conversion preserves compressed packet bytes and never overwrites the source.
-- Both components have separate subdirectories under the common product root. Package/release integration is deferred until implementation and qualification are complete.
+- Added `common/avi_repair.hpp/.cpp`, `mode1-avi` CLI dispatch, and a synthetic `tests/avi_tests.cpp` fixture. The tests are authored but not compiled or run.\n- Mode 3 remains design-only. Package/release integration is deferred until implementation and qualification are complete.
 
 ## CI status
 
@@ -91,13 +91,13 @@ Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental modul
 
 ## Repair implementation progress
 
-The independent `OCVM-repair/` C++17 project has moved from architecture-only to initial source implementation on `development`.
+The independent `OCVM-repair/` C++17 project has initial Mode 1 WAVE and classic AVI source implementation on `development`.
 
 - Added standalone `OCVM-repair/CMakeLists.txt`, defaulting the experimental converter option OFF.
 - Added a bounded RIFF chunk parser with nested LIST traversal, parent bounds, odd-byte padding, and 64-bit checked arithmetic.
 - Added an Ogg parser with CRC, little-endian field decoding, serial/sequence/continuation checks, exact header-page capture, and Vorbis Identification Header format extraction.
 - Added an in-memory Mode 1 WAVE → Mode 2 WAVE path. It preserves the 8-byte legacy prefix, exact profile header pages, audio page bytes, and ancillary chunks; it does not re-encode.
-- Added the `ovcm-repair mode1 INPUT.wav OUTPUT.wav` CLI path with source/output path separation, exclusive temporary output, flush/reopen checks, Mode 2 RIFF/Ogg structural validation, and atomic replacement.
-- Added focused C++ tests for RIFF bounds and nested LISTs, Ogg CRC/header parsing, WAVE reconstruction, byte preservation, stale `fact` rejection, source immutability, and same-path rejection.
+- Added the `ovcm-repair mode1 INPUT.wav OUTPUT.wav` and `ovcm-repair mode1-avi INPUT.avi OUTPUT.wav [--stream N]` CLI paths with source/output path separation, exclusive temporary output, flush/reopen checks, Mode 2 RIFF/Ogg structural validation, and atomic replacement.\n- Added a classic AVI parser for `hdrl`/`strl`/`strh`/`strf`, nested `movi` chunks, `idx1` cross-checking, and recovery of two unindexed Ogg header pages from JUNK.
+- Added focused C++ tests for RIFF bounds and nested LISTs, Ogg CRC/header parsing, WAVE reconstruction, byte preservation, stale `fact` rejection, source immutability, and same-path rejection. Added a synthetic classic AVI test for JUNK-header recovery and malformed `idx1` rejection.
 
-**Verification status:** source and test files have been reviewed statically only. The current validator checks RIFF/Ogg structure and header identity; it does not yet invoke libvorbis for a full decode or compare PCM. The CMake build and CTest suite have not been executed in this session, so compilation and runtime correctness are not yet established. The Mode 1 WAVE CLI and file I/O/atomic output code now exist but are uncompiled and unqualified. Mode 1 AVI recovery, Mode 3 profile search, and experimental converter implementation do not exist yet. Do not describe Repair as usable or release-ready.
+**Verification status:** source and test files have been reviewed statically only. The current validator checks RIFF/Ogg structure and header identity; it does not yet invoke libvorbis for a full decode or compare PCM. The CMake build and CTest suite have not been executed in this session, so compilation and runtime correctness are not yet established. The Mode 1 WAVE/AVI CLI and file I/O/atomic output code exist but are uncompiled and unqualified. The AVI test fixture is authored but unrun. The AVI parser currently accepts only one classic `idx1`/`movi` layout and one offset convention; OpenDML/AVIX, real-corpus conversion, full libvorbis decode, and PCM comparison remain unverified. Mode 3 profile search and experimental converter implementation do not exist yet. Do not describe Repair as usable or release-ready.
