@@ -278,3 +278,15 @@ AVI container output is recorded as a low-priority future enhancement in `OVCM-r
 Any future AVI output should be a separate remuxing feature that copies compressed video chunks without decoding/re-encoding, reconstructs the repaired audio stream, and consistently updates AVI stream headers, RIFF/LIST sizes, interleaving, and indexes. It must write a new file and receive independent compatibility qualification.
 
 Real-world AVI layout variation is an explicit risk: AVI 1.0 versus OpenDML/AVI 2.0, index offset conventions, chunk ordering, nested record lists, padding, and inconsistent legacy headers. Support should be declared per validated layout and muxer corpus; ambiguous or unsupported inputs must be rejected rather than guessed. This documentation change does not expand the current parser's supported formats or claim broad AVI compatibility.
+
+
+## Classic AVI idx1 placement hardening — 2026-12-30
+
+The classic AVI parser now requires the single `idx1` chunk to be the final top-level chunk, in addition to requiring it to follow the single `movi` list. This matches the documented AVI 1.0 form (`hdrl`, `movi`, optional `idx1`) and keeps the parser's declared scope explicit. Top-level chunks after `idx1` are rejected rather than silently accepted.
+
+Synthetic negative regressions now cover an empty `idx1`, duplicate `idx1` chunks, and a top-level `JUNK` chunk after `idx1`. Existing malformed-offset and whole-index validation tests remain in place.
+
+- Parser change: `638af74536b44724f165af9d26c12936730e4247`.
+- Test change: `8269343e95b27f9d421ccecc072dcfdf244da78e`.
+- The implementation and new tests have been committed to `development`. CI/build/test verification for these commits is pending; no pass is claimed yet.
+- No changes were made to `master`; no merge, release, tag, package publication, or workflow dispatch was performed.
