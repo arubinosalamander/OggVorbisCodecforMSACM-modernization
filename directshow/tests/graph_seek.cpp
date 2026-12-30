@@ -973,7 +973,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) return 2;
     HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     if (FAILED(hr)) return 1;
-    if (argc >= 3 && argc <= 6) {
+    if (argc >= 3 && argc <= 7) {
         const WORD expected_tag=static_cast<WORD>(std::wcstoul(argv[2],nullptr,0));
         const wchar_t* mode=argc>=4 ? argv[3] : L"";
         const bool diagnostic_stop=std::wcscmp(mode,L"--diagnostic-segment-stop")==0;
