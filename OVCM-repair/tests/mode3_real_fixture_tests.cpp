@@ -143,11 +143,11 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.push_back(mode2.wstring());
     }
     if (candidate.has_value()) {
-        arguments.insert(arguments.begin() + 4, L"--candidate");
-        arguments.insert(arguments.begin() + 5, std::to_wstring(*candidate));
+        arguments.insert(arguments.begin() + 5, L"--candidate");
+        arguments.insert(arguments.begin() + 6, std::to_wstring(*candidate));
     }
     if (upstream_without_candidate) {
-        arguments.insert(arguments.begin() + 4, L"--source");
+        arguments.insert(arguments.begin() + 5, L"--source");
         arguments.insert(arguments.begin() + 5, L"upstream");
     }
     std::wstring command_line;
@@ -185,11 +185,11 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.push_back(mode2.string());
     }
     if (candidate.has_value()) {
-        arguments.insert(arguments.begin() + 4, "--candidate");
-        arguments.insert(arguments.begin() + 5, std::to_string(*candidate));
+        arguments.insert(arguments.begin() + 5, "--candidate");
+        arguments.insert(arguments.begin() + 6, std::to_string(*candidate));
     }
     if (upstream_without_candidate) {
-        arguments.insert(arguments.begin() + 4, "--source");
+        arguments.insert(arguments.begin() + 5, "--source");
         arguments.insert(arguments.begin() + 5, "upstream");
     }
     std::vector<char*> argv;
