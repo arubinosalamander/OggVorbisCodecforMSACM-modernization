@@ -1,5 +1,6 @@
 #include "repair_format.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -42,7 +43,7 @@ Bytes make_mode1_wave() {
                                         i == 0 ? 0x02U : 0U, i);
         stream.insert(stream.end(), page.begin(), page.end());
     }
-    const auto audio = make_ogg_page(Bytes{0,1,2}, 0U, 3U);
+    const auto audio = make_ogg_page(Bytes{0,1,2}, 0x04U, 3U);
     stream.insert(stream.end(), audio.begin(), audio.end());
     Bytes fmt;
     put32(fmt, 0x674fU); // lower 16 bits are the format tag
@@ -56,6 +57,7 @@ Bytes make_mode1_wave() {
     Bytes b;
     put_four(b, "RIFF"); put32(b, 0); put_four(b, "WAVE");
     append_chunk(b, "fmt ", fmt);
+    append_chunk(b, "fact", Bytes{0,0,0,0});
     append_chunk(b, "data", stream);
     const auto size = static_cast<std::uint32_t>(b.size() - 8U);
     for (unsigned i = 0; i < 4; ++i) b[4 + i] = static_cast<std::uint8_t>(size >> (8U * i));
@@ -98,6 +100,16 @@ void test_mode1_wave_to_mode2() {
     const Mode1Wave source = parse_mode1_wave(source_bytes);
     check(source.tag == 0x674f && source.profile_bundle.size() != 0,
           "Mode 1 WAVE profile extraction");
+    Bytes bad_fact = source_bytes;
+    const auto fact_pos = std::search(bad_fact.begin(), bad_fact.end(),
+        std::array<std::uint8_t,4>{'f','a','c','t'}.begin(),
+        std::array<std::uint8_t,4>{'f','a','c','t'}.end());
+    check(fact_pos != bad_fact.end(), "test fact chunk exists");
+    *(fact_pos + 8) = 1;
+    bool fact_rejected = false;
+    try { (void)parse_mode1_wave(bad_fact); }
+    catch (const FormatError&) { fact_rejected = true; }
+    check(fact_rejected, "stale fact sample count rejection");
     const Bytes output = build_mode2_wave(source);
     const auto riff = RiffDocument::parse(output, "WAVE");
     std::size_t fmt_index = static_cast<std::size_t>(-1);

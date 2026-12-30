@@ -193,7 +193,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         current_page_start = pos;
         current_page_end = pos + page_size;
         current_page_header = false;
-        current_page_audio = header_packets >= 3U && (segment_count != 0U || packet_open);
+        current_page_audio = header_packets >= 3U;
         std::size_t body_pos = pos + 27U + segment_count;
         for (std::size_t i = 0; i < segment_count; ++i) {
             if (header_packets < 3U) current_page_header = true;
@@ -228,6 +228,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                     ++header_packets;
                 } else {
                     current_page_audio = true;
+                    result.has_audio_page = true;
                 }
                 packet.clear();
             }
@@ -237,17 +238,13 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         if (current_page_header && current_page_audio)
             throw FormatError("Ogg page mixes Vorbis headers and audio packets");
         if (current_page_header) {
-            if (result.bundle.empty()) result.bundle.insert(result.bundle.end(),
-                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
-                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
-            else result.bundle.insert(result.bundle.end(),
+            result.bundle.insert(result.bundle.end(),
                 bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
                 bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
             ++result.header_page_count;
             if (result.bundle.size() > maximum_bundle_bytes)
                 throw FormatError("Vorbis header bundle exceeds configured limit");
-        } else if (current_page_audio && !result.has_audio_page) {
-            result.has_audio_page = true;
+        } else if (current_page_audio && result.audio_offset == 0U) {
             result.audio_offset = current_page_start;
         }
         pos = current_page_end;
@@ -319,6 +316,8 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
                    bytes.begin() + static_cast<std::ptrdiff_t>(end));
     }
     const VorbisHeaders headers = parse_vorbis_headers(ogg, true);
+    if (!headers.has_terminal_granule)
+        throw FormatError("Mode 1 WAVE Ogg stream has no terminal EOS page");
     if (headers.sample_rate != result.sample_rate || headers.channels != result.channels)
         throw FormatError("Mode 1 WAVEFORMATEX does not match in-band Vorbis Identification Header");
     result.profile_bundle = headers.bundle;
