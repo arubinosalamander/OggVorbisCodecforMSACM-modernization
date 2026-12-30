@@ -188,7 +188,15 @@ void test_ogg_continued_packet_validation() {
 }
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
-    bytes[bytes.size() - 1] ^= 1U;
+    const auto riff = RiffDocument::parse(bytes, "WAVE");
+    std::size_t corrupted_offset = 0;
+    for (const auto index : riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = riff.chunks[index];
+        if (chunk.id_string() == "data" && chunk.payload_size != 0U)
+            corrupted_offset = static_cast<std::size_t>(chunk.payload_offset + chunk.payload_size - 1U);
+    }
+    check(corrupted_offset != 0U, "fixture has a data byte to corrupt");
+    bytes[corrupted_offset] ^= 1U;
     bool rejected = false;
     try { (void)parse_mode3_wave(bytes); } catch (const FormatError&) { rejected = true; }
     check(rejected, "Mode 3 Ogg CRC corruption rejected");
