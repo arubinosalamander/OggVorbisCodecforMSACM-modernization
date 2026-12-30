@@ -17,12 +17,12 @@ The versions are confirmed by each snapshot's `configure.ac`. The upstream impor
 
 ## Notices to preserve
 
-Keep each component's own upstream notice with that component. In addition to the source-tree originals, separately named distribution copies are maintained under [`upstream/licenses/`](../../upstream/licenses/). These are intentionally separate files, not one combined Ogg/Vorbis license:
+Keep each component's own upstream notice with that component. In addition to the source-tree originals, separately named distribution copies are maintained under [`legal/upstream/`](../../legal/upstream/). These are intentionally separate files, not one combined Ogg/Vorbis license:
 
 | Component | Source license file | Separate bundle file | Copyright text in that file | Companion attribution |
 |---|---|---|---|---|
-| libogg | `upstream/libogg/COPYING` | `upstream/licenses/libogg-COPYING.txt` | `Copyright (c) 2002, Xiph.org Foundation` | `upstream/libogg/AUTHORS`, `upstream/licenses/libogg-AUTHORS.txt`, and individual source-file headers |
-| libvorbis | `upstream/libvorbis/COPYING` | `upstream/licenses/libvorbis-COPYING.txt` | `Copyright (c) 2002-2020 Xiph.org Foundation` | `upstream/libvorbis/AUTHORS`, `upstream/licenses/libvorbis-AUTHORS.txt`, and individual source-file headers |
+| libogg | `upstream/libogg/COPYING` | `legal/upstream/libogg-COPYING.txt` | `Copyright (c) 2002, Xiph.org Foundation` | `upstream/libogg/AUTHORS`, `legal/upstream/libogg-AUTHORS.txt`, and individual source-file headers |
+| libvorbis | `upstream/libvorbis/COPYING` | `legal/upstream/libvorbis-COPYING.txt` | `Copyright (c) 2002-2020 Xiph.org Foundation` | `upstream/libvorbis/AUTHORS`, `legal/upstream/libvorbis-AUTHORS.txt`, and individual source-file headers |
 
 Both COPYING files contain the upstream BSD-style three-condition redistribution terms and disclaimer. Preserve their complete text verbatim. The README copyright summaries and individual source/header copyright ranges are also part of the imported upstream source. They are not a single repository-wide year range: for example, the libogg and libvorbis README summaries and individual files contain different historical ranges.
 
@@ -39,12 +39,12 @@ Do **not** mechanically replace these dates with the current year, combine the t
 Before distributing an upstream-based package:
 
 1. Include the complete `upstream/libogg/COPYING` and `upstream/libvorbis/COPYING` texts, with their corresponding source trees in source distributions.
-2. For any binary distribution containing both libraries, include `upstream/licenses/libogg-COPYING.txt` and `upstream/licenses/libvorbis-COPYING.txt` as two distinct files (or reproduce each complete text separately in accompanying documentation). Never combine them into a generic license file. A single-codec package carries the corresponding component's notice.
+2. For any binary distribution containing both libraries, include `legal/upstream/libogg-COPYING.txt` and `legal/upstream/libvorbis-COPYING.txt` as two distinct files (or reproduce each complete text separately in accompanying documentation). Never combine them into a generic license file. A single-codec package carries the corresponding component's notice.
 3. Retain the corresponding AUTHORS files and all upstream source-file notices when distributing source; the separately named bundle copies are `libogg-AUTHORS.txt` and `libvorbis-AUTHORS.txt`.
 4. Identify the exact upstream commits and any local patches in the package's source/provenance inventory.
 5. Review any additional third-party code or generated data independently; these two COPYING files do not automatically cover unrelated project code, FFmpeg, DirectShow BaseClasses, original ACM-derived material, or other dependencies.
 6. Do not ship the upstream workspace merely because it builds or passes tests. Product migration and distribution remain separate approval decisions.
 
-The upstream release workflow stages the four separate files under a `licenses/` directory in both `upstream-mft-cli-x64.zip` and `upstream-directshow-x64.zip`, then checks that all four entries are present in each archive before publishing an upstream release. The normal `UPSTREAM - Build and test validation` workflow also runs `upstream/licenses/verify_bundle.py` to detect drift between staged copies and source originals.
+The upstream release workflow stages the four codec files under `licenses/` in both upstream ZIPs. The DirectShow ZIP additionally carries the pinned Microsoft DirectShow BaseClasses MIT notice. The archive check requires the four upstream codec files in both ZIPs and the BaseClasses notice in the DirectShow ZIP. Both upstream CI and release packaging run `legal/verify_bundles.py` to detect drift between each track-specific bundle and its source originals.
 
 This is a source-provenance and packaging checklist, not a legal opinion or a grant of rights beyond the upstream licenses.
