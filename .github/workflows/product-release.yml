@@ -13,6 +13,7 @@ on:
       - ".gitattributes"
       - "experiments/src/**"
       - "legacy/vorbis.acm"
+      - "experiments/src/**"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
@@ -49,6 +50,7 @@ on:
       - ".gitattributes"
       - "experiments/src/**"
       - "legacy/vorbis.acm"
+      - "experiments/src/**"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
@@ -161,8 +163,13 @@ jobs:
                   .github/scripts/verify_release_packages.py)
                     validator_changed=true
                     ;;
-                  .github/workflows/product-release.yml|.github/scripts/*|LICENSE|docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md|docs/legal/**)
+                  .github/workflows/product-release.yml|.github/scripts/*|.gitattributes|LICENSE|docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md|docs/legal/**)
                     full_pipeline=true
+                    ;;
+                  experiments/src/*|legacy/vorbis.acm)
+                    run_mft=true
+                    run_directshow=true
+                    run_ffmpeg=true
                     ;;
                   src/libogg/*|src/libvorbis/*|mf-transform/include/*)
                     shared_changed=true
@@ -1063,8 +1070,8 @@ jobs:
           gh workflow run product-release.yml --ref development -f refresh_test_data=false
 
   release-assembly-check:
-    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
-    if: always() && needs.detect-changes.outputs.any_package == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
+    needs: [verify-release-source, detect-changes, test-data-validation, historical-acm-fixtures, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    if: always() && needs.detect-changes.outputs.any_package == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') && needs.historical-acm-fixtures.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1113,6 +1120,7 @@ jobs:
       startsWith(github.ref, 'refs/tags/') &&
       needs.detect-changes.outputs.any_package == 'true' &&
       needs.test-data-validation.result == 'success' &&
+      needs.historical-acm-fixtures.result == 'success' &&
       needs.verify-release-source.result == 'success' &&
       needs.detect-changes.result == 'success' &&
       needs.mft-cli-package.result == 'success' &&
@@ -1120,7 +1128,7 @@ jobs:
       needs.ffmpeg-package.result == 'success' &&
       needs.ffmpeg-fate.result == 'success' &&
       needs.release-assembly-check.result == 'success'
-    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    needs: [verify-release-source, detect-changes, test-data-validation, historical-acm-fixtures, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
