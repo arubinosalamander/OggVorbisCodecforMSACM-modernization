@@ -37,7 +37,7 @@ Bytes page(const std::vector<Bytes>&packets,std::uint8_t flags,std::uint32_t seq
  const auto crc=ogg_crc(b.data(),b.size());for(unsigned i=0;i<4;++i)b[22+i]=static_cast<std::uint8_t>(crc>>(8U*i));
  return b;
 }
-Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false){
+Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false,bool indexed_headers=false){
  Bytes p0=page({packet(1)},0x02,0);
  if(bad_header_crc)p0[22]^=0x01;
  const Bytes p1=mixed_header_audio
@@ -60,7 +60,7 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  // Rebuild movi contents in exact order: stream-specific header carriers,
  // unrelated JUNK, then indexed audio pages.
  moviPayload.resize(4);
- chunk(moviPayload,"JUNK",headerBundle);
+ if(!indexed_headers)chunk(moviPayload,"JUNK",headerBundle);
  if(duplicate_header_carrier)chunk(moviPayload,"JUNK",headerBundle);
  if(second_audio_stream){
      const Bytes p0_second=page({packet(1)},0x02,0,0x88776655U);
@@ -74,7 +74,12 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  const auto moviChunkStart=out.size();
  const auto moviTypePos=moviChunkStart+8U;
  const auto audioChunkStart=moviTypePos+moviPayload.size();
- chunk(moviPayload,"00wb",audio);
+ Bytes indexed_audio;
+ if(indexed_headers){
+     indexed_audio=headerBundle;
+     indexed_audio.insert(indexed_audio.end(),audio.begin(),audio.end());
+ }else indexed_audio=audio;
+ chunk(moviPayload,"00wb",indexed_audio);
  if(second_audio_stream){
      const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);
      chunk(moviPayload,"01wb",second_audio);
@@ -84,7 +89,7 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  four(index,"00wb");u32(index,0x10);
  std::uint32_t offset=static_cast<std::uint32_t>(audioChunkStart-moviTypePos);
  if(corrupt_index)offset+=4;
- u32(index,offset);u32(index,static_cast<std::uint32_t>(audio.size()));
+ u32(index,offset);u32(index,static_cast<std::uint32_t>(indexed_audio.size()));
  if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+audio.size()+(audio.size()&1U)-moviTypePos);u32(index,second_offset);u32(index,static_cast<std::uint32_t>(audio.size()));}
  chunk(out,"idx1",index);
  const auto riffSize=static_cast<std::uint32_t>(out.size()-8U);
@@ -141,6 +146,16 @@ void test_multiple_audio_stream_selection(){
        first_profile.serial==0x44332211U&&second_profile.serial==0x88776655U,
        "explicit selection resolves the matching Ogg serial and JUNK header carrier");
 }
+void test_headers_already_indexed(){
+ const auto avi=avi_fixture(false,false,false,false,false,false,false,true);
+ const auto recovered=parse_mode1_avi(avi);
+ const Bytes expected_audio=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
+ const Bytes expected_headers=page({packet(1)},0x02,0);
+ const Bytes second_header=page({packet(3),packet(5)},0,1);
+ const auto profile=parse_vorbis_headers(recovered.profile_bundle,false);
+ check(profile.header_page_count==2&&recovered.audio_pages==expected_audio,
+       "already-indexed BOS/header pages are separated from audio without JUNK recovery");
+}
 void test_duplicate_selected_header_carrier_rejected(){
  bool rejected=false;
  try{(void)parse_mode1_avi(avi_fixture(false,false,false,false,false,false,true));}
@@ -149,6 +164,6 @@ void test_duplicate_selected_header_carrier_rejected(){
 }
 }
 int main(){
- try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();test_duplicate_selected_header_carrier_rejected();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
+ try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();test_duplicate_selected_header_carrier_rejected();test_headers_already_indexed();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
  catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\n';return EXIT_FAILURE;}
 }
