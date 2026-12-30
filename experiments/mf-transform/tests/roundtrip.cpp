@@ -207,9 +207,22 @@ int main() {
    size_t unit=ch*2;
    constexpr unsigned frames=8192;
    Bytes input;
-   for(unsigned i=0;i<frames;++i) for(unsigned c=0;c<ch;++c) {
-    int v=int(12000*std::sin(6.283185307179586*440*i/rate));
-    uint16_t u=uint16_t(v); input.push_back(uint8_t(u)); input.push_back(uint8_t(u>>8));
+   uint32_t noise_state=0x6d2b79f5u ^ (uint32_t(m.tag)<<16) ^
+                        (rate*33u) ^ (ch*0x9e3779b9u) ^ quality;
+   for(unsigned i=0;i<frames;++i) for(unsigned channel=0;channel<ch;++channel) {
+    // Exercise mixed tones, deterministic broadband energy, channel phase,
+    // and sparse transients instead of relying on a stationary sine alone.
+    noise_state=noise_state*1664525u+1013904223u;
+    const int noise=int((noise_state>>16)&0x7fffu)-16384;
+    const double phase=channel ? 0.37 : 0.0;
+    int v=int(6500*std::sin(6.283185307179586*440*i/rate+phase))+
+          int(3200*std::sin(6.283185307179586*997*i/rate+phase*0.5))+
+          int(1400*std::sin(6.283185307179586*6131*i/rate))+
+          noise/5;
+    if(i%997u==0u) v+=(channel&1u)?-15000:15000;
+    v=std::max(-30000,std::min(30000,v));
+    uint16_t u=uint16_t(int16_t(v));
+    input.push_back(uint8_t(u)); input.push_back(uint8_t(u>>8));
    }
    auto feed=[&](const Bytes& b) {
     append(compressed,b.data(),b.size());
