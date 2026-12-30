@@ -12,6 +12,9 @@ on:
       - '.github/workflows/experiments-acm-encoder-oracle.yml'
       - 'test-data/wav/input.wav'
       - 'test-data/tools/compare_pcm_fidelity.py'
+      - 'mf-transform/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
 
 permissions:
   contents: read
@@ -35,6 +38,17 @@ jobs:
           '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
           $env:CL = "/I`"$compat`""
           .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
+      - name: Build current RC3 product decoder for historical ACM cross-compatibility
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cmake -S mf-transform -B product-build -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" -DBUILD_TESTING=OFF
+          if ($LASTEXITCODE -ne 0) { throw "Current product configure failed" }
+          cmake --build product-build --config Release --target vorbis_cli
+          if ($LASTEXITCODE -ne 0) { throw "Current product CLI build failed" }
+          $exe = (Resolve-Path product-build/Release/vorbis.exe).Path
+          if (-not (Test-Path $exe)) { throw "Current product decoder was not produced" }
+          "Current product decoder: $exe" | Tee-Object -FilePath (Join-Path $pwd 'experiments/src/vorbisacm/experiments/artifacts/all-profile-runtime-oracle.txt') -Append
       - name: Exercise historical ACM encoder and EOF-drain decoder across all 88 profiles and six tags
         shell: pwsh
         run: |
@@ -69,6 +83,19 @@ jobs:
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Historical ACM encode failed for profile $profile tag $tag" }
 
+              # Decode the historical binary's actual output with the current RC3 product CLI.
+              $productDecoded = Join-Path $temp "product-decoded-profile-$profile-$tag.wav"
+              & (Join-Path $root 'product-build/Release/vorbis.exe') -d -i $encoded -o $productDecoded 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) {
+                throw "Current product rejected historical ACM output for profile $profile tag $tag"
+              }
+              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $productDecoded 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) {
+                throw "Current product historical-ACM cross-decode frame/fidelity check failed for profile $profile tag $tag"
+              }
+
               foreach ($pair in $bufferPairs) {
                 $chunk = $pair[0]
                 $destinationBytes = $pair[1]
@@ -91,7 +118,7 @@ jobs:
               }
             }
           }
-          'PASS: 88 profiles x six tags x two decode buffer pairs = 1,056 exact-frame decodes.' |
+          'PASS: historical ACM -> current product CLI cross-decode: 88 profiles x six tags = 528 exact-frame decodes; historical ACM EOF-drain oracle: 1,056 exact-frame decodes.' |
             Tee-Object -FilePath $results -Append
       - name: Verify truncated Ogg/WAVE EOF handling across all 88 profiles
         shell: pwsh
