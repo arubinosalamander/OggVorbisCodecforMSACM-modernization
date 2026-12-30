@@ -18,7 +18,7 @@ void put_four(Bytes& b, const char* s) {
 }
 Bytes make_riff() {
     Bytes b;
-    put_four(b, "RIFF"); put32(b, 4 + 8 + 4); put_four(b, "WAVE");
+    put_four(b, "RIFF"); put32(b, 14); put_four(b, "WAVE");
     put_four(b, "JUNK"); put32(b, 1); b.push_back(0x42); b.push_back(0);
     return b;
 }
@@ -28,15 +28,12 @@ Bytes make_ogg_page(const Bytes& packet, std::uint8_t flags, std::uint32_t seq) 
     put_four(b, "OggS"); b.push_back(0); b.push_back(flags);
     for (unsigned i = 0; i < 8; ++i) b.push_back(0);
     b.push_back(0x11); b.push_back(0x22); b.push_back(0x33); b.push_back(0x44);
-    b.push_back(static_cast<std::uint8_t>(seq >> 24U));
-    b.push_back(static_cast<std::uint8_t>(seq >> 16U));
-    b.push_back(static_cast<std::uint8_t>(seq >> 8U));
-    b.push_back(static_cast<std::uint8_t>(seq));
+    for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(seq >> (8U * i)));
     for (unsigned i = 0; i < 4; ++i) b.push_back(0);
     b.push_back(1); b.push_back(static_cast<std::uint8_t>(packet.size()));
     b.insert(b.end(), packet.begin(), packet.end());
     const auto crc = ogg_crc(b.data(), b.size());
-    for (unsigned i = 0; i < 4; ++i) b[22 + i] = static_cast<std::uint8_t>(crc >> (24U - 8U * i));
+    for (unsigned i = 0; i < 4; ++i) b[22 + i] = static_cast<std::uint8_t>(crc >> (8U * i));
     return b;
 }
 Bytes header_packet(std::uint8_t type) {
@@ -67,6 +64,13 @@ void test_ogg_headers() {
     check(parsed.header_page_count == 3, "Ogg header page count");
     check(parsed.bundle == stream, "Ogg exact header bundle");
     check(parsed.sample_rate == 44100 && parsed.channels == 2, "Vorbis identification fields");
+    Bytes with_audio = stream;
+    const Bytes audio_packet{0x00, 0x01, 0x02};
+    const auto audio_page = make_ogg_page(audio_packet, 0U, 3U);
+    with_audio.insert(with_audio.end(), audio_page.begin(), audio_page.end());
+    const auto with_audio_result = parse_vorbis_headers(with_audio, true);
+    check(with_audio_result.has_audio_page && with_audio_result.audio_offset == stream.size(),
+          "Ogg first audio page offset");
     stream[stream.size() - 1] ^= 1U;
     bool rejected = false;
     try { (void)parse_vorbis_headers(stream); } catch (const FormatError&) { rejected = true; }

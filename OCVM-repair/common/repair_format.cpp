@@ -18,13 +18,6 @@ std::uint32_t read_u32(const Bytes& b, std::size_t p) {
            (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
            (static_cast<std::uint32_t>(b[p + 3]) << 24U);
 }
-std::uint32_t read_be_u32(const Bytes& b, std::size_t p) {
-    if (p > b.size() || b.size() - p < 4) throw FormatError("truncated Ogg field");
-    return (static_cast<std::uint32_t>(b[p]) << 24U) |
-           (static_cast<std::uint32_t>(b[p + 1]) << 16U) |
-           (static_cast<std::uint32_t>(b[p + 2]) << 8U) |
-           static_cast<std::uint32_t>(b[p + 3]);
-}
 std::uint64_t checked_add(std::uint64_t a, std::uint64_t b, const char* what) {
     if (b > std::numeric_limits<std::uint64_t>::max() - a)
         throw FormatError(std::string("integer overflow in ") + what);
@@ -132,9 +125,9 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         if (bytes[pos + 4] != 0) throw FormatError("unsupported Ogg bitstream version");
         const std::uint8_t flags = bytes[pos + 5];
         if ((flags & 0xf8U) != 0) throw FormatError("reserved Ogg header flags are set");
-        const std::uint32_t serial = read_be_u32(bytes, pos + 14);
-        const std::uint32_t sequence = read_be_u32(bytes, pos + 18);
-        const std::uint32_t stored_crc = read_be_u32(bytes, pos + 22);
+        const std::uint32_t serial = read_u32(bytes, pos + 14);
+        const std::uint32_t sequence = read_u32(bytes, pos + 18);
+        const std::uint32_t stored_crc = read_u32(bytes, pos + 22);
         const std::uint8_t segment_count = bytes[pos + 26];
         if (bytes.size() - pos < 27U + segment_count)
             throw FormatError("truncated Ogg lacing table");
@@ -172,6 +165,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         current_page_audio = false;
         std::size_t body_pos = pos + 27U + segment_count;
         for (std::size_t i = 0; i < segment_count; ++i) {
+            if (header_packets < 3U) current_page_header = true;
             const std::size_t lace = bytes[pos + 27U + i];
             if (lace > bytes.size() - body_pos) throw FormatError("Ogg lacing exceeds page body");
             packet.insert(packet.end(),
@@ -195,8 +189,10 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                             (static_cast<std::uint32_t>(packet[13]) << 8U) |
                             (static_cast<std::uint32_t>(packet[14]) << 16U) |
                             (static_cast<std::uint32_t>(packet[15]) << 24U);
-                        if (result.channels == 0 || result.sample_rate == 0)
-                            throw FormatError("Vorbis Identification Header has invalid stream format");
+                        if (result.channels == 0 || result.sample_rate == 0 ||
+                            packet[7] != 0 || packet[8] != 0 || packet[9] != 0 || packet[10] != 0 ||
+                            (packet[29] & 1U) == 0)
+                            throw FormatError("Vorbis Identification Header has invalid stream format or framing");
                     }
                     ++header_packets;
                 } else {
