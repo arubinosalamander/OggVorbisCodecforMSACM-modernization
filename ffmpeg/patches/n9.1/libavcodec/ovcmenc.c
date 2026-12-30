@@ -159,6 +159,9 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
         uint32_t requested_tag = 0;
         int mode_set = s->mode && s->mode[0];
         int bitrate_set = avctx->bit_rate > 0;
+        int quality = s->quality;
+        if (quality < 0 && avctx->global_quality > 0)
+            quality = avctx->global_quality / FF_QP2LAMBDA;
         if (mode_set && ovcm_mode_tag(s->mode, &requested_tag) < 0) {
             av_log(avctx, AV_LOG_ERROR,
                    "Invalid OVCM mode '%s'; use 1, 2, 3, 1p, 2p or 3p\n", s->mode);
@@ -177,9 +180,9 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
                    "OVCM: mode omitted; using preset Mode 2+ (0x6770)\n");
         }
 
-        if (s->quality >= 0) {
+        if (quality >= 0) {
             if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
-                                  s->quality, &s->average_bytes_per_second) < 0) {
+                                  quality, &s->average_bytes_per_second) < 0) {
                 av_log(avctx, AV_LOG_ERROR,
                        "OVCM quality requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\n");
                 return AVERROR(EINVAL);
@@ -187,7 +190,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
             avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
             av_log(avctx, AV_LOG_INFO,
                    "OVCM: quality preset q=%d selected (%u bytes/s)\n",
-                   s->quality, s->average_bytes_per_second);
+                   quality, s->average_bytes_per_second);
         } else if (!bitrate_set) {
             if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
                                   5, &s->average_bytes_per_second) < 0) {
@@ -444,8 +447,6 @@ static const AVOption ovcm_encoder_options[] = {
       AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
     { "quality", "legacy ACM quality index 0..10 (default 5 if bitrate is omitted)",
       OFFSET(quality), AV_OPT_TYPE_INT, { .i64 = -1 }, -1, 10, FLAGS },
-    { "q", "alias for quality", OFFSET(quality),
-      AV_OPT_TYPE_INT, { .i64 = -1 }, -1, 10, FLAGS },
     { NULL },
 };
 
@@ -461,7 +462,8 @@ const FFCodec ff_ovcm_encoder = {
     CODEC_LONG_NAME("OVCM-M legacy Vorbis ACM-WAVE"),
     .p.type         = AVMEDIA_TYPE_AUDIO,
     .p.id           = AV_CODEC_ID_OVCM,
-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME,
+    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_SMALL_LAST_FRAME |
+                      AV_CODEC_CAP_QSCALE,
     .p.priv_class    = &ovcm_encoder_class,
     .priv_data_size = sizeof(OVCMEncoderContext),
     .init           = ovcm_encode_init,
