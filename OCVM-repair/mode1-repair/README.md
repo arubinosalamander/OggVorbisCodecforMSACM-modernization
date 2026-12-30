@@ -50,7 +50,7 @@ This layout is documented in [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../../docs/deve
 2. Identify the audio stream using `strh.fccType == 'auds'` and its matching `strf`. Require explicit selection whenever multiple audio streams exist, including when only one stream is a supported Mode 1 candidate.
 3. Parse `LIST 'movi'` recursively, including `LIST 'rec '` nesting, while preserving exact file offsets and chunk sizes.
 4. Read `idx1` and validate the selected audio entries against actual chunks. Reassemble audio chunks in index order; do not assume physical file order is sufficient.
-5. Scan unindexed JUNK chunks only as bounded candidates. Accept the candidate only when it contains the missing primary-stream header pages with valid Ogg CRCs, expected BOS/page sequence, matching serial, and the exact three Vorbis header packets.
+5. Scan unindexed JUNK chunks only as bounded candidates. Associate sequence-0/1 candidates with their Ogg serial and select the one matching the chosen stream's indexed audio pages. Ignore other streams' carriers; reject duplicate carriers for the selected serial. The common Ogg parser then validates CRCs, packet order, and continuity.
 6. Verify that the first indexed audio page continues the same serial and next sequence number. Exclude unrelated padding-stream JUNK pages.
 7. Create a Mode 2 WAVE with recovered header pages in `fmt ` and indexed audio pages in `data`.
 
