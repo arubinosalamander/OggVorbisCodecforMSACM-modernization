@@ -9,6 +9,8 @@ option(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE
 option(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE
        "Build vendored upstream libvorbis and generate its 88 Mode 3 profiles" OFF)
 
+get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+
 add_library(ovcm_repair_common
     common/repair_format.cpp
     common/repair_io.cpp
