@@ -194,6 +194,20 @@ void test_atomic_file_repair() {
     std::ifstream output_file(output, std::ios::binary);
     const Bytes repaired(std::istreambuf_iterator<char>(output_file), {});
     validate_mode2_wave(repaired);
+    const auto profile_path = dir / "profile.vorbis";
+    const auto parsed_source = parse_mode1_wave(source);
+    write_profile_sidecar_file(profile_path, parsed_source.profile_bundle);
+    std::ifstream profile_file(profile_path, std::ios::binary);
+    const Bytes sidecar(std::istreambuf_iterator<char>(profile_file), {});
+    check(sidecar == parsed_source.profile_bundle,
+          "profile sidecar is byte-identical to canonical three-header bundle");
+    bool audio_in_sidecar_rejected = false;
+    Bytes invalid_sidecar = parsed_source.profile_bundle;
+    invalid_sidecar.insert(invalid_sidecar.end(), parsed_source.audio_pages.begin(),
+                           parsed_source.audio_pages.end());
+    try { write_profile_sidecar_file(dir / "invalid.vorbis", invalid_sidecar); }
+    catch (const FormatError&) { audio_in_sidecar_rejected = true; }
+    check(audio_in_sidecar_rejected, "profile sidecar rejects audio pages");
     bool same_path_rejected = false;
     try { repair_mode1_wave_file(input, input); }
     catch (const FormatError&) { same_path_rejected = true; }
