@@ -27,6 +27,27 @@ bool four(const Bytes& bytes, std::size_t offset, const char* value) {
         bytes[offset + 3] == static_cast<std::uint8_t>(value[3]);
 }
 
+void append_four(Bytes& bytes, const char* value) {
+    for (unsigned i = 0; i < 4; ++i)
+        bytes.push_back(static_cast<std::uint8_t>(value[i]));
+}
+void append_u16(Bytes& bytes, std::uint16_t value) {
+    bytes.push_back(static_cast<std::uint8_t>(value));
+    bytes.push_back(static_cast<std::uint8_t>(value >> 8U));
+}
+void append_u32(Bytes& bytes, std::uint32_t value) {
+    for (unsigned i = 0; i < 4; ++i)
+        bytes.push_back(static_cast<std::uint8_t>(value >> (8U * i)));
+}
+void append_riff_chunk(Bytes& bytes, const char* id, const Bytes& payload) {
+    if (payload.size() > std::numeric_limits<std::uint32_t>::max())
+        throw FormatError("Mode 2 output chunk exceeds RIFF size limits");
+    append_four(bytes, id);
+    append_u32(bytes, static_cast<std::uint32_t>(payload.size()));
+    bytes.insert(bytes.end(), payload.begin(), payload.end());
+    if ((payload.size() & 1U) != 0U) bytes.push_back(0);
+}
+
 
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     const auto riff = RiffDocument::parse(bytes, "WAVE");
@@ -44,6 +65,12 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
             data_indices.push_back(index);
         } else if (chunk.id_string() == "fact") {
             fact_indices.push_back(index);
+        } else {
+            const auto begin = static_cast<std::size_t>(chunk.header_offset);
+            const auto end = static_cast<std::size_t>(chunk.padded_end);
+            result.ancillary_chunks.emplace_back(
+                bytes.begin() + static_cast<std::ptrdiff_t>(begin),
+                bytes.begin() + static_cast<std::ptrdiff_t>(end));
         }
     }
     if (fmt_index == static_cast<std::size_t>(-1) || data_indices.empty())
@@ -106,6 +133,67 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
             *result.fact_sample_count == static_cast<std::uint32_t>(result.terminal_granule);
     }
     return result;
+}
+
+
+Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
+                                  const Mode3ProfileCandidate& candidate) {
+    if ((input.tag != 0x6751U && input.tag != 0x6771U) ||
+        candidate.sample_rate != input.sample_rate ||
+        candidate.channels != input.channels ||
+        candidate.nearest_average_bytes_per_second == 0U ||
+        input.version_prefix.size() != 8U)
+        throw FormatError("Mode 3 conversion metadata is inconsistent");
+    const auto profile = parse_vorbis_headers(candidate.bundle, false);
+    if (profile.bundle != candidate.bundle || profile.has_audio_page ||
+        profile.has_terminal_granule || profile.sample_rate != input.sample_rate ||
+        profile.channels != input.channels)
+        throw FormatError("selected Mode 3 profile does not match the input format");
+    const auto audio = validate_ogg_audio_pages(input.ogg_data);
+    if (audio.serial != input.audio_serial ||
+        audio.terminal_granule != input.terminal_granule)
+        throw FormatError("Mode 3 audio stream changed after input validation");
+    if (candidate.bundle.size() > 65527U)
+        throw FormatError("profile bundle is too large for a Mode 2 WAVEFORMATEX extension");
+
+    Bytes extra = input.version_prefix;
+    extra.insert(extra.end(), candidate.bundle.begin(), candidate.bundle.end());
+    if ((extra.size() & 1U) != 0U) extra.push_back(0);
+    if (extra.size() > std::numeric_limits<std::uint16_t>::max())
+        throw FormatError("Mode 2 WAVEFORMATEX extension exceeds 16-bit cbSize");
+
+    Bytes fmt;
+    append_u16(fmt, input.tag == 0x6751U ? 0x6750U : 0x6770U);
+    append_u16(fmt, input.channels);
+    append_u32(fmt, input.sample_rate);
+    append_u32(fmt, candidate.nearest_average_bytes_per_second);
+    append_u16(fmt, 1U);
+    append_u16(fmt, 16U);
+    append_u16(fmt, static_cast<std::uint16_t>(extra.size()));
+    fmt.insert(fmt.end(), extra.begin(), extra.end());
+
+    Bytes output;
+    append_four(output, "RIFF");
+    append_u32(output, 0U);
+    append_four(output, "WAVE");
+    append_riff_chunk(output, "fmt ", fmt);
+    for (const auto& ancillary : input.ancillary_chunks)
+        output.insert(output.end(), ancillary.begin(), ancillary.end());
+    if (input.fact_sample_count.has_value() &&
+        audio.terminal_granule <= std::numeric_limits<std::uint32_t>::max()) {
+        Bytes fact;
+        append_u32(fact, static_cast<std::uint32_t>(audio.terminal_granule));
+        append_riff_chunk(output, "fact", fact);
+    }
+    append_riff_chunk(output, "data", input.ogg_data);
+    if (output.size() < 8U ||
+        output.size() - 8U > std::numeric_limits<std::uint32_t>::max())
+        throw FormatError("Mode 2 output exceeds RIFF size limits");
+    const auto riff_size = static_cast<std::uint32_t>(output.size() - 8U);
+    for (unsigned i = 0; i < 4; ++i)
+        output[4U + i] = static_cast<std::uint8_t>(riff_size >> (8U * i));
+    validate_mode2_wave(output);
+    return output;
 }
 
 } // namespace ovcm::repair
