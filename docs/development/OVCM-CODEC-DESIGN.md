@@ -93,7 +93,7 @@ Consequences:
 - The audio logical stream remains VBR.
 - Padding is a distinct Ogg logical stream, not silent PCM and not Vorbis audio.
 - A demuxer must identify logical streams and exclude padding from audio synthesis.
-- PLUS increases output size and makes the aggregate byte clock track the nominal WAVE byte rate more closely; it does not guarantee constant instantaneous bitrate.
+- PLUS can increase output size by adding padding pages and makes the aggregate byte clock track the nominal WAVE byte rate more closely when the audio payload falls below that estimate; it does not guarantee constant instantaneous bitrate.
 - Mode 2+ and Mode 3+ use the corresponding PLUS profile's WAVE metadata; their reconstructed setup header bytes match the corresponding non-PLUS profile entries.
 
 ## Recommended normative profile policy
