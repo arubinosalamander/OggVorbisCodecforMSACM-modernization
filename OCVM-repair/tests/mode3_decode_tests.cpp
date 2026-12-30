@@ -83,7 +83,23 @@ int main() {
             throw std::runtime_error("candidate decode returned no PCM");
         if (!decoded.matches_terminal_granule)
             throw std::runtime_error("decoded PCM sample count differs from the Ogg terminal granule");
-        std::cout << "Repair Mode 3 candidate decode test passed; decoded "
+
+        Mode3ProfileCatalog catalog;
+        Mode3ProfileRecord record;
+        record.family = Mode3ProfileFamily::UpstreamLibvorbis;
+        record.sample_rate = rate;
+        record.channels = static_cast<std::uint8_t>(channels);
+        record.average_bytes_per_second = average;
+        record.bundle = encoder.headers;
+        catalog.add(record);
+        const auto candidates = catalog.find(rate, channels, average, 0U);
+        const auto assessment = assess_mode3_candidates(input, candidates);
+        if (assessment.best_candidate_indices.size() != 1U ||
+            assessment.best_candidate_indices.front() != 0U ||
+            assessment.exact_profile_proven)
+            throw std::runtime_error("end-to-end candidate assessment did not select one best-supported profile");
+
+        std::cout << "Repair Mode 3 candidate decode test passed; decoded " 
                   << decoded.decoded_sample_count << " samples\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {
