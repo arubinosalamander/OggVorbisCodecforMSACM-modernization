@@ -13,8 +13,8 @@ Windows 10/11 x64. The binary DLLs require the Microsoft Visual C++ 2015–2022 
 Encode PCM WAVE to one of the six legacy Vorbis WAVE formats:
 
 ```bat
-vorbis.exe -e -i input.wav -o encoded.wav -m 2 -q 5
-vorbis.exe -e -i input.wav -o encoded-plus.wav -m 2p -q 5
+vorbis.exe -e -i input.wav -o encoded-default.wav -q 5
+vorbis.exe -e -i input.wav -o encoded-mode2.wav -m 2 -q 5
 ```
 
 Decode a legacy Vorbis WAVE file to PCM WAVE. The mode is detected from the input format tag:
@@ -35,11 +35,13 @@ Arguments:
 | `-d`, `--decode` | Decode |
 | `-i`, `--input` | Input WAVE path |
 | `-o`, `--output` | Output WAVE path |
-| `-m`, `--mode` | Encoding mode; required for encode |
+| `-m`, `--mode` | Optional encoding mode: `1`, `2`, `3`, `1p`, `2p`, or `3p`; defaults to `2p` (Mode 2+, WAVE tag `0x6770`) when omitted |
 | `-q`, `--quality` | Quality index 0–10; default 5 |
 | `--profile-out` | Export the selected Mode 3/3+ complete header bundle to a sidecar file (encode only) |
 | `--profile-in` | Decode Mode 3/3+ using a supplied complete header-bundle sidecar, bypassing the fixed table (decode only) |
 | `-h`, `--help` | Show help |
+
+When encoding, omitting `-m` selects **Mode 2+ (`0x6770`)**. An explicitly supplied mode always takes precedence. This default applies only to encoding; decoding identifies the mode from the input WAVE format tag and never substitutes the default.
 
 Mode mapping:
 
@@ -54,7 +56,7 @@ Mode mapping:
 
 The CLI uses wide-character Windows arguments and filesystem paths, so Unicode filenames are supported. Encode input must be signed 16-bit PCM WAVE, mono or stereo, at 11025, 22050, 44100 or 48000 Hz. Decode input must be one of the six legacy WAVE formats. Output is RIFF/WAVE, not raw Ogg.
 
-The process returns 0 on success and a nonzero exit code on invalid arguments, unsupported formats or I/O/codec errors. Standard error receives the error message, making it suitable for frontend subprocess integration.
+The CLI tests verify both the omitted-mode default (Mode 2+) and an explicit Mode 1 override. The process returns 0 on success and a nonzero exit code on invalid arguments, unsupported formats or I/O/codec errors. Standard error receives the error message, making it suitable for frontend subprocess integration.
 
 ## Release package
 
