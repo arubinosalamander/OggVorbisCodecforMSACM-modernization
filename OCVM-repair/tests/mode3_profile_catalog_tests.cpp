@@ -33,7 +33,7 @@ Bytes page(const Bytes& value, std::uint8_t flags, std::uint32_t sequence,
     four(result, "OggS"); result.push_back(0); result.push_back(flags);
     for (unsigned i = 0; i < 8; ++i) result.push_back(0);
     u32(result, serial); u32(result, sequence); u32(result, 0);
-    result.push_back(static_cast<std::uint8_t>(value.size()));
+    result.push_back(1U); // one lacing segment for this test packet
     result.push_back(static_cast<std::uint8_t>(value.size()));
     result.insert(result.end(), value.begin(), value.end());
     const auto crc = ogg_crc(result.data(), result.size());
