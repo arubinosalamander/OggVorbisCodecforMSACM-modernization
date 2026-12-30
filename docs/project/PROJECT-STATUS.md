@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Code head represented by this hand-off: `5b520a2e98056a2b700448f662e36c29d535cd7c`  
+Code head represented by this hand-off: `bcb000274647d51c203151083385039a42c53e6d`  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
