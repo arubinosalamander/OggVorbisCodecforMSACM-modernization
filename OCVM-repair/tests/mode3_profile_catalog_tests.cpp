@@ -61,6 +61,9 @@ void test_exact_precedence_and_deduplication() {
     check(exact.size() == 1, "identical exact profiles deduplicated");
     check(exact[0].origins.size() == 2, "deduplicated profile retains both table origins");
     check(exact[0].average_distance == 0, "exact candidate has zero distance");
+    const auto fallback = catalog.find(44100, 2, 56000, 5000, true);
+    check(fallback.size() == 1U && fallback[0].average_distance == 4000U,
+          "neighbor-only fallback excludes exact candidates after exact decode failure");
 }
 void test_neighbor_search_is_bounded_and_deterministic() {
     Mode3ProfileCatalog catalog;
