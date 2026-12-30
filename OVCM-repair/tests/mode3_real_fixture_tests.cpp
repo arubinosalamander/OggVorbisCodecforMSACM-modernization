@@ -93,13 +93,13 @@ void verify_mode2_embedded_profile_decodes(const Bytes& wave,
     const auto data_size = static_cast<std::size_t>(data->payload_size);
     Bytes ogg_data(wave.begin() + static_cast<std::ptrdiff_t>(data_offset),
                    wave.begin() + static_cast<std::ptrdiff_t>(data_offset + data_size));
-    const auto in_band = parse_vorbis_headers(ogg_data, true);
     Mode3WaveInput mode2_input = original;
     mode2_input.tag = tag;
     mode2_input.average_bytes_per_second = average;
     mode2_input.ogg_data = std::move(ogg_data);
-    mode2_input.audio_serial = in_band.serial;
-    mode2_input.terminal_granule = in_band.terminal_granule;
+    // Retain the validated primary-stream granule from the original parser.
+    // Mode 2 data may also contain the legacy auxiliary padding stream, which
+    // parse_vorbis_headers intentionally does not accept as a single bundle.
     mode2_input.fact_sample_count.reset();
     const auto decoded = decode_mode3_candidate(mode2_input, candidate);
     if (!decoded.success || !decoded.matches_terminal_granule)
