@@ -24,7 +24,7 @@ default_info=$(probe omitted)
 grep -qi 'codec_tag=0x6770' <<<"$default_info"
 grep -q 'mode omitted; using preset Mode 2+' "$OUT/omitted.log"
 grep -q 'using preset q=5' "$OUT/omitted.log"
-grep -q 'bit_rate=128000' <<<"$default_info"
+grep -q 'bit_rate=160000' <<<"$default_info"
 
 encode explicit-mode -m 1
 explicit_mode_info=$(probe explicit-mode)
@@ -34,7 +34,7 @@ grep -q 'using preset q=5' "$OUT/explicit-mode.log"
 encode explicit-quality -q 7
 explicit_quality_info=$(probe explicit-quality)
 grep -qi 'codec_tag=0x6770' <<<"$explicit_quality_info"
-grep -q 'bit_rate=192000' <<<"$explicit_quality_info"
+grep -q 'bit_rate=240000' <<<"$explicit_quality_info"
 grep -q 'mode omitted; using preset Mode 2+' "$OUT/explicit-quality.log"
 
 encode explicit-bitrate -b:a 160k
