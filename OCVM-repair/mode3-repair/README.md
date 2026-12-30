@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile catalog and opt-in product RC3/upstream libvorbis table providers implemented; Mode 3 WAVE metadata/Ogg audio-page inspection, optional upstream-libvorbis candidate decoding, candidate assessment, and source CLI/sidecar export are implemented; qualification against all legacy fixtures remains pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile catalog, opt-in product RC3/upstream libvorbis table providers, Mode 3 WAVE inspection, candidate decoding/assessment, CLI sidecar export, and optional Mode 2 output are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
@@ -131,3 +131,8 @@ Mode 3 Repair's normative operation remains profile discovery, validation, and e
 
 General Mode1/Mode2/Mode3 conversion in either direction belongs to the independent experimental converter under `OCVM-repair/experimental/mode-converter/`. Mode 3 Repair must not depend on that module. Disabling or deleting the experimental converter must leave Mode 3 Repair buildable and fully testable.
 
+
+
+## Current verification
+
+The provider-enabled Repair matrix in [workflow 52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770) passed 10/10 CTest cases on both Windows 2022 and Ubuntu. The real-fixture test runs candidate assessment and upstream libvorbis decoding for the checked-in Mode 3/3+ WAVE fixtures, then invokes the `ovcm-repair mode3` CLI and verifies the exported sidecar and optional Mode 2 output against the in-memory validated artifacts. This is not yet a sweep of every legacy Mode 3 profile or every external sidecar compatibility combination.
