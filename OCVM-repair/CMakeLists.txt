@@ -28,6 +28,9 @@ if(OVCM_REPAIR_BUILD_TESTS)
     add_executable(ovcm_repair_format_tests tests/format_tests.cpp)
     target_link_libraries(ovcm_repair_format_tests PRIVATE ovcm_repair_common)
     add_test(NAME ovcm_repair_format_tests COMMAND ovcm_repair_format_tests)
+    add_executable(ovcm_repair_avi_tests tests/avi_tests.cpp)
+    target_link_libraries(ovcm_repair_avi_tests PRIVATE ovcm_repair_common)
+    add_test(NAME ovcm_repair_avi_tests COMMAND ovcm_repair_avi_tests)
 endif()
 
 # The experimental converter is intentionally not added to the build graph
