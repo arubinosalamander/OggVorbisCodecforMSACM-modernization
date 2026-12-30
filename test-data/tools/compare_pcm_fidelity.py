@@ -20,8 +20,8 @@ def read_pcm(path: Path) -> tuple[int, int, list[array.array]]:
         channels, width, rate, frames = (
             wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()
         )
-        if width != 2 or channels != 2:
-            raise ValueError(f"{path}: expected stereo PCM16")
+        if width != 2 or channels not in (1, 2):
+            raise ValueError(f"{path}: expected mono or stereo PCM16")
         raw = wav.readframes(frames)
     samples = array.array("h")
     samples.frombytes(raw)
@@ -73,6 +73,8 @@ def main() -> int:
     dec_rate, dec_frames, dec_channels = read_pcm(args.decoded)
     if ref_rate != dec_rate:
         raise ValueError(f"sample-rate mismatch: reference={ref_rate}, decoded={dec_rate}")
+    if len(ref_channels) != len(dec_channels):
+        raise ValueError(f"channel-count mismatch: reference={len(ref_channels)}, decoded={len(dec_channels)}")
     common_frames = min(ref_frames, dec_frames)
     print(
         f"{args.decoded}: reference={ref_frames / ref_rate:.3f}s "
@@ -84,7 +86,8 @@ def main() -> int:
         if args.require_exact_frames:
             print("FAIL: exact PCM frame count required", file=sys.stderr)
             return 1
-    for index, label in enumerate(("L", "R")):
+    labels = ("M",) if len(ref_channels) == 1 else ("L", "R")
+    for index, label in enumerate(labels):
         result = metrics(
             ref_channels[index][:common_frames],
             dec_channels[index][:common_frames],
