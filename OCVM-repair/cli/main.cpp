@@ -91,11 +91,7 @@ void run_mode3(int argc, CharT** argv) {
 
     if (mode2_output_path.has_value()) {
         ensure_distinct_cli_paths(input_path, *mode2_output_path);
-        std::error_code path_error;
-        if (std::filesystem::weakly_canonical(output_path, path_error) ==
-                std::filesystem::weakly_canonical(*mode2_output_path, path_error) &&
-            !path_error)
-            throw ovcm::repair::FormatError("profile sidecar and Mode 2 output paths must be different");
+        ensure_distinct_cli_paths(output_path, *mode2_output_path);
     }
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
     const std::uint32_t requested_average =
@@ -154,8 +150,15 @@ void run_mode3(int argc, CharT** argv) {
                   << "]; exact profile identity is not proven.\n";
     }
 
+    std::optional<ovcm::repair::Bytes> mode2_bytes;
+    if (mode2_output_path.has_value())
+        mode2_bytes = ovcm::repair::build_mode2_wave_from_mode3(input, candidates[selected]);
     ovcm::repair::write_profile_sidecar_file(output_path, candidates[selected].bundle);
     std::cout << "Exported canonical three-header profile sidecar.\n";
+    if (mode2_output_path.has_value()) {
+        ovcm::repair::write_mode2_wave_file(*mode2_output_path, *mode2_bytes);
+        std::cout << "Wrote packet-preserving Mode 2 WAVE output.\n";
+    }
 #else
     (void)argc;
     (void)argv;
@@ -170,7 +173,7 @@ int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
         L"Usage: ovcm-repair mode1 <input.wav> <output.wav>\n"
         L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N]\n"
-        L"       ovcm-repair mode3 <input.wav> <output.vorbis> [--max-delta N] [--candidate N]\n";
+        L"       ovcm-repair mode3 <input.wav> <output.vorbis> [--max-delta N] [--candidate N] [--mode2-output FILE]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
         return 0;
