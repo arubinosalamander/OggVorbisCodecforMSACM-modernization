@@ -29,6 +29,52 @@ This is an experimental convenience feature. It must not become a dependency of 
 - Initial output scope is WAVE. Mode 1 AVI may be read by the Repair path, but AVI writing is deferred from this experimental converter.
 - Never overwrite the source. Use temporary output, reopen/validate, then atomic replacement where supported.
 
+## Packet-level conversion design
+
+The converter changes container placement and Ogg page framing only. It does not decode/re-encode audio packets.
+
+| Direction | Required profile evidence | Planned transformation |
+|---|---|---|
+| Mode 1 → Mode 2 | In-band three-header bundle | Move exact header pages from \`data\` to the Mode 2 \`fmt \` extension; keep audio pages unchanged. |
+| Mode 1 → Mode 3 | In-band three-header bundle | Remove header pages from \`data\`, write Mode 3 metadata, and require \`--profile-out\` for the exact sidecar. |
+| Mode 2 → Mode 1 | Embedded three-header bundle | Move headers into \`data\`. Rebind header-page serial/sequence/CRC to the audio logical stream when needed; preserve audio packet payloads. |
+| Mode 2 → Mode 3 | Embedded three-header bundle | Remove the embedded bundle, retain audio pages, write Mode 3 metadata and export the exact sidecar. |
+| Mode 3 → Mode 1 | Explicit sidecar or uniquely selected candidate | Require full decode and terminal-granule qualification, then prepend validated/rebound header pages to \`data\`. |
+| Mode 3 → Mode 2 | Explicit sidecar or uniquely selected candidate | Require full decode and terminal-granule qualification, then embed the selected bundle in the Mode 2 \`fmt \` extension. |
+
+### Ogg page rebinding
+
+A profile bundle may have a different Ogg serial number from the audio pages. When headers are moved in-band, the converter must:
+
+1. Parse every page boundary and lacing table within the bounded bundle/audio regions.
+2. Confirm the bundle contains exactly the three ordered Vorbis headers and ends on a packet boundary.
+3. Select the audio logical-stream serial as the output serial.
+4. Rewrite only Ogg page serial, page sequence, and CRC fields for header pages; number them from zero.
+5. Renumber target audio pages immediately after the header pages if required. Preserve lacing, granule positions, continuation flags, and every compressed packet payload byte.
+6. Exclude the auxiliary padding logical stream from the single-stream Mode 1 output; reject any other unexpected multiplexed stream.
+7. Reparse the combined stream and require contiguous sequence, valid CRC, three headers, audio packets, and terminal EOS before writing.
+
+If an audio page begins with a continued packet, or the header/audio boundary cannot be separated without changing packet payloads, reject the conversion. Do not silently drop or repaginate packet data in the first implementation.
+
+### Metadata and identity rules
+
+- Preserve sample rate, channels, legacy version prefix, codec average-byte-rate metadata, and safe ancillary WAVE chunks.
+- Mode 3 \`OVM3\` average-rate metadata is a search hint, not a profile fingerprint. It never overrides full decode/granule validation.
+- A Mode 3 input with multiple equally supported candidates requires an explicit \`--candidate N\`; decoder success alone does not establish exact profile identity.
+- A Mode 1/2 to Mode 3 conversion must export the original profile bundle. The Mode 3 WAVE alone cannot carry that setup identity.
+- Mode 3 to Mode 1/2 requires a supplied sidecar or an explicitly selected recovered candidate; never synthesize headers from average rate.
+
+## Implementation order
+
+1. Implement the independent Mode 2 WAVE reader and Mode 2 → Mode 1 writer, including Ogg page rebinding and packet-byte identity tests.
+2. Add Mode 1 → Mode 3 and Mode 2 → Mode 3 with mandatory profile sidecar output.
+3. Add Mode 3 → Mode 2 by reusing only the stable low-level WAVE/Ogg writer primitives, not the Mode 3 Repair command handler.
+4. Add Mode 3 → Mode 1 with explicit profile input/candidate selection and page rebinding.
+5. Add CLI dispatch, atomic file output, malformed-input/fault-injection tests, and Windows x64 qualification for each pair.
+6. Keep all converter targets and tests behind the OFF-by-default option; do not add package/release integration.
+
+The first implementation milestone is Mode 2 → Mode 1 only. The remaining five directions stay unavailable until their own tests pass.
+
 ## Provisional command
 
 ```text
