@@ -243,6 +243,10 @@ void validate_mode2_wave(const Bytes& bytes) {
     }
 }
 
+Mode3WaveInput read_mode3_wave_file(const std::filesystem::path& input) {
+    return parse_mode3_wave(read_file(input));
+}
+
 void write_profile_sidecar_file(const std::filesystem::path& output,
                                 const Bytes& profile_bundle) {
     if (profile_bundle.empty() || profile_bundle.size() > 1024U * 1024U)
