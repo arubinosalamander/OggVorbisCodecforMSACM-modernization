@@ -197,7 +197,13 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
                 break;
             }
             const auto& actual=doc.chunks[found->second];
-            if(actual.id!=e.id||actual.payload_size!=e.size||actual.is_list()||
+            // AVIIF_LIST (0x00000001) identifies a LIST entry; its FOURCC
+            // is the list type (for example, "rec "), not the physical "LIST" ID.
+            const bool list_entry=(e.flags&0x00000001U)!=0;
+            const bool id_matches=list_entry
+                ? actual.is_list()&&actual.list_type==e.id
+                : !actual.is_list()&&actual.id==e.id;
+            if(!id_matches||actual.payload_size!=e.size||
                !seen.insert(found->second).second){
                 valid=false;
                 break;
