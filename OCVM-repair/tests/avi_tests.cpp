@@ -121,6 +121,13 @@ void test_real_canonical_674f_avi() {
  const auto stream = parse_vorbis_headers(complete, true);
  check(stream.has_terminal_granule && stream.audio_offset == repaired.profile_bundle.size(),
        "canonical AVI indexed audio pages continue the recovered header stream");
+ const Bytes reference_bytes = read_fixture(root / "test-data" / "wav" / "ovcm-674f.wav");
+ const auto reference = parse_mode1_wave(reference_bytes);
+ check(reference.sample_rate == repaired.sample_rate &&
+       reference.channels == repaired.channels &&
+       reference.profile_bundle == repaired.profile_bundle &&
+       reference.audio_pages == repaired.audio_pages,
+       "canonical AVI recovery is byte-identical to the matching Mode 1 WAVE stream");
 }
 void test_unsupported_avi_sample_rate_rejected() {
  Bytes avi = avi_fixture();
