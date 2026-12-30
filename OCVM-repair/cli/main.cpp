@@ -104,8 +104,20 @@ void run_mode3(int argc, CharT** argv) {
     ovcm::repair::load_product_rc3_mode3_profiles(catalog);
 #endif
     ovcm::repair::load_upstream_mode3_profiles(catalog);
-    const auto candidates = catalog.find(input.sample_rate, input.channels,
-                                         requested_average, maximum_distance);
+    auto candidates = catalog.find(input.sample_rate, input.channels,
+                                     requested_average, maximum_distance);
+    if (candidates.empty() &&
+        input.embedded_profile_average_bytes_per_second.has_value() &&
+        input.average_bytes_per_second != requested_average) {
+        const auto fallback_distance =
+            input.average_bytes_per_second == 0U && !maximum_distance_explicit
+                ? std::numeric_limits<std::uint32_t>::max()
+                : maximum_distance;
+        candidates = catalog.find(input.sample_rate, input.channels,
+                                  input.average_bytes_per_second, fallback_distance);
+        if (!candidates.empty())
+            std::cout << "OVM3 profile key had no table match; falling back to nAvgBytesPerSec.\\n";
+    }
     if (candidates.empty())
         throw ovcm::repair::FormatError("no Mode 3 profile candidates match the WAVE metadata and search bound");
 
