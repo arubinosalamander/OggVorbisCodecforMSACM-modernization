@@ -290,3 +290,17 @@ Synthetic negative regressions now cover an empty `idx1`, duplicate `idx1` chunk
 - Test change: `8269343e95b27f9d421ccecc072dcfdf244da78e`.
 - The implementation and new tests have been committed to `development`. CI/build/test verification for these commits is pending; no pass is claimed yet.
 - No changes were made to `master`; no merge, release, tag, package publication, or workflow dispatch was performed.
+
+
+## AVIIF_LIST / LIST rec index-entry support — 2026-12-30
+
+A second AVI 1.0 index review found that valid classic `idx1` tables can contain entries for interleaved `LIST 'rec '` records. Such entries set `AVIIF_LIST` (0x00000001), store the list type (`rec `) in the index FOURCC, and refer to the LIST chunk header. The previous whole-index validator treated every entry as a non-LIST chunk and would reject this documented layout.
+
+The validator now interprets the `AVIIF_LIST` flag explicitly: LIST entries must resolve to an actual LIST chunk whose list type matches the index FOURCC; ordinary entries must resolve to a non-LIST chunk whose chunk ID matches. Both forms must still match the exact payload size and must not duplicate a physical chunk mapping. The selected audio stream is still extracted only from its `##wb` entries.
+
+A synthetic fixture now places the selected audio chunk inside a `LIST 'rec '` record and indexes both the record and audio chunk. This complements the existing nested-record test, which did not previously include the record-list entry in `idx1`.
+
+- Parser change: `a5d7c8b6abd90360c8972a7231f30d7237a053d4`.
+- Regression test change: `55186d5137279571069cae04a3801a293e6b955d`.
+- Windows/Ubuntu CI and CodeQL for this follow-up are pending; no pass is claimed yet.
+- This is classic AVI 1.0 `idx1` support only; it does not add OpenDML/AVIX support or establish broad real-world corpus compatibility.
