@@ -148,7 +148,7 @@ bool run_mode3_cli(const std::filesystem::path& input,
     }
     if (upstream_without_candidate) {
         arguments.insert(arguments.begin() + 5, L"--source");
-        arguments.insert(arguments.begin() + 5, L"upstream");
+        arguments.insert(arguments.begin() + 6, L"upstream");
     }
     std::wstring command_line;
     for (const auto& argument : arguments) {
@@ -190,7 +190,7 @@ bool run_mode3_cli(const std::filesystem::path& input,
     }
     if (upstream_without_candidate) {
         arguments.insert(arguments.begin() + 5, "--source");
-        arguments.insert(arguments.begin() + 5, "upstream");
+        arguments.insert(arguments.begin() + 6, "upstream");
     }
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
