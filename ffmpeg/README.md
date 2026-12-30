@@ -174,11 +174,30 @@ Decode a legacy OVCM AVI/WAVE audio stream to ordinary PCM WAV:
 ffmpeg.exe -i legacy.avi -vn -c:a pcm_s16le decoded.wav
 ```
 
-Encode a WAV file as legacy Mode 1 in an AVI container:
+Encode a WAV file as OVCM in a WAV container with the safe presets:
 
 ```bat
-ffmpeg.exe -i input.wav -c:a ovcm -tag:a 0x674f -b:a 450000 encoded.avi
+ffmpeg.exe -i input.wav -c:a ovcm encoded.wav
 ```
+
+When encoding, omitted mode and quality options select **Mode 2+** (`0x6770`) and legacy ACM quality **q=5**. FFmpeg prints both preset decisions at `info` log level. The quality preset is resolved through the legacy 88-profile table for the input sample rate and channel count; it is not a generic Vorbis quality value. Supported input PCM formats are 11.025, 22.05, 44.1 and 48 kHz, mono or stereo.
+
+Override either preset explicitly:
+
+```bat
+ffmpeg.exe -i input.wav -c:a ovcm -m 1 -q 7 encoded-mode1.wav
+ffmpeg.exe -i input.wav -c:a ovcm -m 2p -q 5 encoded-mode2plus.wav
+```
+
+`-mode` / `-m` accepts `1`, `2`, `3`, `1p`, `2p`, or `3p` (`1+`, `2+`, `3+` are also accepted). `-quality` / `-q` accepts the legacy quality index 0..10. An explicit `-tag:a` remains supported; if it conflicts with `-m`, encoding fails rather than silently choosing one. An explicit `-b:a` bitrate is retained when `-q` is omitted; the q=5 preset is used only when both quality and bitrate are omitted. Explicit `-q` takes precedence over `-b:a`.
+
+Decode remains automatic from the input WAVE tag. For example:
+
+```bat
+ffmpeg.exe -i encoded.wav -c:a pcm_s16le decoded.wav
+```
+
+FFmpeg cannot safely infer encode versus decode from `.wav` alone: both ordinary PCM WAV and OVCM-compressed WAV use the same container extension. Select the encoder on the output with `-c:a ovcm`; for decoding, the input codec is detected from its WAVE tag.
 
 The supported legacy tags are `0x674f`, `0x6750`, `0x6751`,
 `0x676f`, `0x6770`, and `0x6771`. This build targets FFmpeg 9.1 and
