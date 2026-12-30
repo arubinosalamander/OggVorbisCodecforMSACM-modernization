@@ -63,7 +63,7 @@ jobs:
 
             py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $pcmWave
             if ($LASTEXITCODE -ne 0) { throw "Could not wrap original ACM decoded PCM for $tag" }
-            py -3 test-data/tools/compare_pcm_fidelity.py $input $pcmWave 2>&1 |
+            py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $pcmWave 2>&1 |
               Tee-Object -FilePath $results -Append
             if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder/decoder PCM fidelity failed for $tag" }
           }

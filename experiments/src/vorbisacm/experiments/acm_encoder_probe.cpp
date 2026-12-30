@@ -113,6 +113,55 @@ static void write_ovcm_wave(
     write_file(path, out);
 }
 
+struct OggSummary {
+    bool first_audio_page_bos = false;
+    bool first_packet_is_vorbis_id = false;
+    bool eos = false;
+    uint64_t final_granule = 0;
+    size_t audio_pages = 0;
+};
+
+static uint64_t read_u64(const uint8_t* p) {
+    return uint64_t(read_u32(p)) | (uint64_t(read_u32(p + 4)) << 32);
+}
+
+static OggSummary inspect_audio_ogg(const std::vector<uint8_t>& data) {
+    OggSummary summary;
+    size_t pos = 0;
+    while (pos + 27 <= data.size()) {
+        if (std::memcmp(data.data() + pos, "OggS", 4) != 0)
+            throw std::runtime_error("invalid Ogg capture pattern in encoder output");
+        const size_t segments = data[pos + 26];
+        if (pos + 27 + segments > data.size())
+            throw std::runtime_error("truncated Ogg lacing table");
+        size_t body_size = 0;
+        for (size_t i = 0; i < segments; ++i)
+            body_size += data[pos + 27 + i];
+        const size_t page_size = 27 + segments + body_size;
+        if (page_size > data.size() - pos)
+            throw std::runtime_error("truncated Ogg page in encoder output");
+
+        const uint32_t serial = read_u32(data.data() + pos + 14);
+        if (serial == 0) {
+            if (summary.audio_pages == 0) {
+                summary.first_audio_page_bos = (data[pos + 5] & 0x02) != 0;
+                const size_t body = pos + 27 + segments;
+                summary.first_packet_is_vorbis_id =
+                    body_size >= 7 && data[body] == 0x01 &&
+                    std::memcmp(data.data() + body + 1, "vorbis", 6) == 0;
+            }
+            ++summary.audio_pages;
+            summary.final_granule = read_u64(data.data() + pos + 6);
+            if ((data[pos + 5] & 0x04) != 0)
+                summary.eos = true;
+        }
+        pos += page_size;
+    }
+    if (summary.audio_pages == 0)
+        throw std::runtime_error("no audio logical-stream pages in ACM output");
+    return summary;
+}
+
 static size_t count_extra_ogg_pages(const std::vector<uint8_t>& format) {
     if (format.size() < sizeof(WAVEFORMATEX) + 8)
         return 0;
@@ -239,10 +288,8 @@ static std::vector<uint8_t> encode(
             first_call = false;
             const bool destination_full =
                 header.cbDstLengthUsed == destination_buffer.size();
-            if (buffered_source == 0 &&
-                source_offset == source_data.size() &&
-                !destination_full)
-                break;
+            if (calls > 100000)
+                throw std::runtime_error("ACM encoder exceeded drain-call safety limit");
             if (consumed == 0 && header.cbDstLengthUsed == 0) {
                 if (buffered_source == 0 && source_offset == source_data.size())
                     break;
@@ -346,13 +393,29 @@ int main(int argc, char** argv) {
             encoded[first_page_header_size] == 0x01 &&
             std::memcmp(encoded.data() + first_page_header_size + 1, "vorbis", 6) == 0;
         const size_t extra_pages = count_extra_ogg_pages(format);
+        const OggSummary ogg = inspect_audio_ogg(encoded);
+        const size_t expected_extra_pages =
+            (tag == 0x6750 || tag == 0x6770) ? 2u : 0u;
+        const size_t expected_frames = input.data.size() / source.nBlockAlign;
+        if (!ogg.first_audio_page_bos || !ogg.first_packet_is_vorbis_id)
+            throw std::runtime_error("original ACM encoder did not emit in-band Vorbis BOS/header pages");
+        if (extra_pages != expected_extra_pages)
+            throw std::runtime_error("unexpected number of Ogg pages in WAVEFORMATEX extra data");
+        if (!ogg.eos || ogg.final_granule != expected_frames)
+            throw std::runtime_error("original ACM encoder did not flush the complete PCM duration: granule=" +
+                                     std::to_string(ogg.final_granule) +
+                                     " expected=" + std::to_string(expected_frames));
 
         std::cout << "PASS tag=0x" << tag_text
                   << " nAvgBytesPerSec=" << output_wfx->nAvgBytesPerSec
                   << " cbSize=" << output_wfx->cbSize
                   << " extra_ogg_pages=" << extra_pages
-                  << " first_page_BOS=" << (first_page_bos ? "true" : "false")
-                  << " first_packet_VorbisID=" << (first_packet_is_vorbis_id ? "true" : "false")
+                  << " inband_BOS=true"
+                  << " inband_VorbisID=true"
+                  << " audio_pages=" << ogg.audio_pages
+                  << " audio_EOS=true"
+                  << " final_granule=" << ogg.final_granule
+                  << " expected_frames=" << expected_frames
                   << " output=" << output_path << "\n";
 
         result = acmDriverClose(driver, 0);

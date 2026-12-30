@@ -64,6 +64,8 @@ def metrics(reference: array.array, decoded: array.array) -> dict[str, float]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-exact-frames", action="store_true",
+                        help="fail if decoded and reference PCM frame counts differ")
     parser.add_argument("reference", type=Path)
     parser.add_argument("decoded", type=Path)
     args = parser.parse_args()
@@ -79,6 +81,9 @@ def main() -> int:
     )
     if ref_frames != dec_frames:
         print(f"  FRAME COUNT DIFFERENCE: {dec_frames - ref_frames:+d}")
+        if args.require_exact_frames:
+            print("FAIL: exact PCM frame count required", file=sys.stderr)
+            return 1
     for index, label in enumerate(("L", "R")):
         result = metrics(
             ref_channels[index][:common_frames],

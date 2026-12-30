@@ -130,9 +130,8 @@ static std::vector<uint8_t> convert_pass(
         }
 
         first_call = false;
-        const bool destination_full = header.cbDstLengthUsed == destination_buffer.size();
-        if (buffered_source == 0 && source_offset == wave.data.size() && !destination_full)
-            break;
+        if (calls > 100000)
+            throw std::runtime_error("ACM Manager decoder exceeded drain-call safety limit");
 
         if (consumed == 0 && header.cbDstLengthUsed == 0)
         {
