@@ -5,6 +5,8 @@ on:
     branches: [development]
     paths:
       - 'fast-hypot-validation/**'
+      - 'src/libvorbis/lib/psy.c'
+      - 'experiments/src/libvorbis/lib/psy.c'
       - '.github/workflows/fast-hypot-validation.yml'
 
 permissions:

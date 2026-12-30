@@ -3,6 +3,7 @@
 
 #ifdef _WIN32
 #include <float.h>
+/* Preserve legacy float rounding except when the float sum loses range. */
 static __inline double couple_hypot(float a, float b){
   float s = a*a + b*b;
   if (s >= FLT_MIN && s <= FLT_MAX)

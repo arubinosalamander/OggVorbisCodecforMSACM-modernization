@@ -1,15 +1,16 @@
 # FAST_HYPOT validation harness
 
 This is a non-product validation harness. It does not modify the product psy.c,
-the experiments psy.c, or either os.h file.
+the experiments psy.c, or either os.h file during its test run.
 
 ## A/B/C definitions
 
 - **A**: libogg/libvorbis source trees from immutable tag v0.1.2
   (f84ae3c920b79d928769d02c43efba63f64ddb03).
 - **B**: current development libogg/libvorbis source trees.
-- **C**: temporary copies of B with only the two couple_point() calls changed
-  to the proposed couple_hypot() implementation.
+- **C**: a temporary copy of B with the proposed couple_hypot candidate
+  applied. If B already contains the exact candidate, the patcher verifies it
+  and leaves the temporary copy unchanged.
 
 All three variants are configured using the same current mf-transform CMake
 project, x64 generator, Release configuration, and its existing rc3.cmake
@@ -51,9 +52,9 @@ scales.h, and vorbisenc.c, as well as a codebook security guard. Therefore,
 A-vs-B and A-vs-C are historical comparisons, not isolated measurements of
 the FAST_HYPOT change.
 
-B-vs-C is the direct test of the proposed helper: the two builds share the
-same development source and differ only at the two couple_point() call sites.
-A-vs-C provides context on how close the candidate is to the v0.1.2 baseline.
+B-vs-C is the direct test of the proposed helper before it is adopted. After
+the candidate is present in B, C verifies that the temporary-copy patcher
+recognizes the exact implementation and keeps the candidate source identical.
 
 - **A = C** across the matrix supports that the candidate restores the
   v0.1.2 packet output for the tested corpus.

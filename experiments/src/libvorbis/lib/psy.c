@@ -29,6 +29,25 @@
 #include "scales.h"
 #include "misc.h"
 
+#ifndef OVCM_COUPLE_HYPOT_IMPL_H
+#define OVCM_COUPLE_HYPOT_IMPL_H
+
+#ifdef _WIN32
+#include <float.h>
+/* Preserve legacy float rounding except when the float sum loses range. */
+static __inline double couple_hypot(float a, float b){
+  float s = a*a + b*b;
+  if (s >= FLT_MIN && s <= FLT_MAX)
+    return sqrt(s);
+  return sqrt((double)a*a + (double)b*b);
+}
+#else
+#  define couple_hypot(a,b) hypot((double)(a),(double)(b))
+#endif
+
+#endif
+
+
 #define NEGINF -9999.f
 
 /* Why Bark scale for encoding but not masking computation? Because
@@ -912,7 +931,7 @@ static void couple_point(float A, float B, float fA, float fB,
 			 float granule,float igranule,
 			 float fmag, float *mag, float *ang){
 
-  float origmag=FAST_HYPOT((double)(A*fA),(double)(B*fB)),corr;
+  float origmag=couple_hypot(A*fA,B*fB),corr;
 
   if(fmag!=0.f){
     
@@ -922,7 +941,7 @@ static void couple_point(float A, float B, float fA, float fB,
       *mag=B;
     }
     
-    corr=origmag/FAST_HYPOT((double)(fmag*fA),(double)(fmag*fB));
+    corr=origmag/couple_hypot(fmag*fA,fmag*fB);
     *mag=rint((double)(*mag*corr*igranule))*granule; 
     *ang=0.f;
 
