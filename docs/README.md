@@ -36,6 +36,7 @@ This directory is the canonical index for project-wide documentation. Component-
 
 ## Distribution legal bundles
 
+- `legal/README.md` — canonical index and separation rules for the two distribution legal bundles.
 - `legal/current-product/` — RC3-era legal files used by the current MFT/CLI, DirectShow, and FFmpeg packages.
 - `legal/upstream/` — current upstream libogg/libvorbis notices and AUTHORS files used only by upstream-based packages.
 - `legal/verify_bundles.py` — byte-identity check for both track-specific bundles.
