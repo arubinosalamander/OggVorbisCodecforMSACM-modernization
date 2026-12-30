@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 PAIRS = (
     ("libogg/COPYING", "licenses/libogg-COPYING.txt"),
     ("libvorbis/COPYING", "licenses/libvorbis-COPYING.txt"),
