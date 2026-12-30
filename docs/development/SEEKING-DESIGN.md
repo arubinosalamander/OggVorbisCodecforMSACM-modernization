@@ -110,3 +110,9 @@ A second, non-gating diagnostic compares each decoded PCM channel with the canon
 - [Ogg/Vorbis framing specification](https://xiph.org/vorbis/doc/framing.html)
 - [Microsoft ACM stream reset](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamreset)
 - [Microsoft ACM stream convert](https://learn.microsoft.com/en-us/windows/win32/api/msacm/nf-msacm-acmstreamconvert)
+
+## Random-access seek PCM oracle tightening (2026-12-31)
+
+The FFmpeg seek comparison helper `ffmpeg/tests/compare_seek.py` compares a post-seek PCM window with the corresponding continuous-decode window, allowing a bounded sample alignment to account for codec preroll at the seek boundary. A result whose best alignment lands exactly on the configured search-window edge is now rejected: it is evidence that the required offset may exceed the tested bound, not a valid in-tolerance match. A zero-second alignment tolerance means exact sample alignment. Seek time, alignment tolerance, and mean-error arguments must be finite and non-negative.
+
+This tightens the test oracle only; it does not change decoder seek behavior or establish arbitrary-time seek correctness. The FFmpeg workflow must still exercise multiple interior targets and the six-tag matrix, and DirectShow graph seek remains a separate container/splitter path. The continuous decode remains the PCM reference; compare sample content after the 100 ms preroll guard and report the best alignment and mean absolute error.
