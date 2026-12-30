@@ -30,7 +30,9 @@ This directory is the canonical index for project-wide documentation. Component-
 | ACM seek experiment | `docs/development/ACM-SEEK-EXPERIMENT.md` | Non-release baseline vs `ACM_STREAMCONVERTF_START` experiment | Keep opt-in and outside product/release gates. |
 | User-facing changelog | `CHANGELOG.md` | Versioned changes and compatibility notes for users | On user-visible changes update Unreleased; on Release publication or replacement update the version, date, prerelease status, assets and compatibility notes to match the actual GitHub Release. Check alongside project hand-off, release design and release procedure. |
 | License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
-| Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
+| Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | The canonical current-product package copy is `docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`; keep package NOTICE and staging paths aligned. |
+| Current-product legal inventory | `docs/legal/current-product/README.md` | Exact canonical legal inputs and package-specific additions for MFT/CLI, DirectShow, and FFmpeg | Update with current-product workflow and package validator changes. |
+| Upstream legal inventory | `docs/legal/upstream/README.md` | Exact canonical codec notice inputs and package-specific additions for upstream MFT/CLI and DirectShow | Update with upstream release workflow changes. |
 | OVCM-M and Repair development credit | `docs/legal/OVCM-M-AND-REPAIR-AUTHORSHIP.md` | Separates ChatGPT AI-assisted implementation / NARO project-developer credit from copyright ownership, source provenance, and distribution permission | Keep development credit distinct from legal copyright and license statements; unresolved derivative-work permissions remain explicit. |
 | Upstream codec notices | `docs/legal/UPSTREAM-CODEC-NOTICES.md` | Records the separate upstream libogg 1.3.6 / libvorbis 1.3.7 copyright and BSD-style notices, imported revisions, and future distribution requirements | Keep separate from the RC3 original ACM and root product notices; update when upstream snapshots or local patches change. Package-ready upstream files live under `docs/legal/upstream/`. |
 
@@ -38,13 +40,11 @@ This directory is the canonical index for project-wide documentation. Component-
 
 All legal records and package-input files are managed under `docs/legal/`.
 
-- `docs/legal/current-product/` — project/ACM records plus `libogg/` and `libvorbis/` folders, each containing COPYING and AUTHORS.
-- `docs/legal/upstream/` — the same `libogg/` and `libvorbis/` component-folder structure for upstream COPYING and AUTHORS.
-- `docs/legal/verify_bundles.py` — byte-identity check against source/provenance files.
+- `docs/legal/current-product/` — canonical `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, and `libogg/{COPYING, AUTHORS}` plus `libvorbis/{COPYING, AUTHORS}`. Its README lists the exact files staged into each current-product ZIP and the package-specific DirectShow/FFmpeg additions.
+- `docs/legal/upstream/` — `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`, using the identical component-folder structure. Its README lists the exact files staged into upstream ZIPs and the DirectShow addition.
+- `docs/legal/verify_bundles.py` — byte-identity checks for every canonical file against its source/provenance file, plus exact component-folder checks.
 
-Both tracks use the same component layout. Release workflows stage from these canonical directories; there is no separate root-level `legal/` tree.
-
-The package workflows stage only the bundle matching their product track.
+Both tracks use the same component layout and keep their original notices separate. `.github/workflows/product-release.yml` stages only the current-product bundle; `.github/workflows/upstream-release.yml` stages only the upstream bundle. The old root-level `legal/` management tree is retired.
 
 ## Component documentation
 
@@ -70,7 +70,7 @@ Current, maintained version-specific release notes belong in `docs/releases/` wh
 
 ## Release package documentation
 
-Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The authoritative package contents are defined by `.github/workflows/release.yml` and checked by `.github/scripts/verify_release_packages.py`.
+Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The current-product package contents are defined by `.github/workflows/product-release.yml` and checked by `.github/scripts/verify_release_packages.py`; upstream package contents are defined by `.github/workflows/upstream-release.yml`.
 
 ## Change checklist
 
