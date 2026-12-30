@@ -69,7 +69,7 @@ Passed:
 - Upstream generated-table tests: [run 52576594448](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52576594448) — passed 12/12.
 - Documentation validation: [run 52598784800](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52598784800) and [run 52599484425](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52599484425) — passed.
 
-The latest documentation-only validation run [52667624587](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52667624587) is in progress. No Repair build or CTest workflow was triggered; the new AVI test cases remain uncompiled and unrun.
+The documentation-only validation run [52667624587](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52667624587) passed. No Repair build or CTest workflow was triggered; the new AVI test cases remain uncompiled and unrun.
 
 ## Remaining limitations and follow-up
 
