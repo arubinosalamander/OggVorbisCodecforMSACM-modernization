@@ -36,7 +36,46 @@ typedef struct OVCMEncoderContext {
     int64_t emitted_granule;
     int drained;
     char *profile_out;
+    char *mode;
+    int quality;
 } OVCMEncoderContext;
+
+static int ovcm_mode_tag(const char *mode, uint32_t *tag)
+{
+    if (!mode || !tag) return AVERROR(EINVAL);
+    if (!strcmp(mode, "1")) *tag = 0x674f;
+    else if (!strcmp(mode, "2")) *tag = 0x6750;
+    else if (!strcmp(mode, "3")) *tag = 0x6751;
+    else if (!strcmp(mode, "1p") || !strcmp(mode, "1+")) *tag = 0x676f;
+    else if (!strcmp(mode, "2p") || !strcmp(mode, "2+")) *tag = 0x6770;
+    else if (!strcmp(mode, "3p") || !strcmp(mode, "3+")) *tag = 0x6771;
+    else return AVERROR(EINVAL);
+    return 0;
+}
+
+static const uint32_t ovcm_profile_bytes_per_second[8][11] = {
+    {8000,10000,12000,14000,16000,20000,24000,30000,32000,43750,56250},
+    {6000,8000,9000,10000,11000,12000,14000,16000,18000,24000,32000},
+    {8000,10000,12000,14000,16000,20000,24000,30000,32000,43750,56250},
+    {6000,8000,9000,10000,11000,12000,14000,16000,18000,24000,32000},
+    {7000,9000,10000,11000,12000,14000,18000,22000,24000,32000,40000},
+    {4500,5250,6000,6500,7000,8000,10000,11000,12000,16000,21000},
+    {4500,5500,6250,6500,7000,8000,10000,12000,14000,18000,21000},
+    {2750,3250,3500,3750,4000,4250,5000,6000,7000,9000,11000}
+};
+
+static int ovcm_profile_rate(int sample_rate, int channels, int quality,
+                             uint32_t *bytes_per_second)
+{
+    static const int rates[4] = {48000,44100,22050,11025};
+    int i, row = -1;
+    if (quality < 0 || quality > 10 || !bytes_per_second) return AVERROR(EINVAL);
+    for (i = 0; i < 4; ++i)
+        if (rates[i] == sample_rate) { row = 2*i + (channels == 1); break; }
+    if (row < 0 || channels < 1 || channels > 2) return AVERROR(EINVAL);
+    *bytes_per_second = ovcm_profile_bytes_per_second[row][quality];
+    return 0;
+}
 
 static int ovcm_encoder_tag_valid(uint32_t tag)
 {
@@ -116,11 +155,54 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     size_t extra_size = 0;
     int ret;
 
-    /* Mode 1 is the default when the caller did not select a WAVE tag. */
-    s->tag = avctx->codec_tag ? avctx->codec_tag : 0x674f;
+    {
+        uint32_t requested_tag = 0;
+        int mode_set = s->mode && s->mode[0];
+        int bitrate_set = avctx->bit_rate > 0;
+        if (mode_set && ovcm_mode_tag(s->mode, &requested_tag) < 0) {
+            av_log(avctx, AV_LOG_ERROR,
+                   "Invalid OVCM mode '%s'; use 1, 2, 3, 1p, 2p or 3p\\n", s->mode);
+            return AVERROR(EINVAL);
+        }
+        if (mode_set && avctx->codec_tag && avctx->codec_tag != requested_tag) {
+            av_log(avctx, AV_LOG_ERROR,
+                   "OVCM mode conflicts with the explicitly selected codec tag\\n");
+            return AVERROR(EINVAL);
+        }
+        if (mode_set) s->tag = requested_tag;
+        else if (avctx->codec_tag) s->tag = avctx->codec_tag;
+        else {
+            s->tag = 0x6770;
+            av_log(avctx, AV_LOG_INFO,
+                   "OVCM: mode omitted; using preset Mode 2+ (0x6770)\\n");
+        }
+
+        if (s->quality >= 0) {
+            if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
+                                  s->quality, &s->average_bytes_per_second) < 0) {
+                av_log(avctx, AV_LOG_ERROR,
+                       "OVCM quality requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\\n");
+                return AVERROR(EINVAL);
+            }
+            avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
+            av_log(avctx, AV_LOG_INFO,
+                   "OVCM: quality preset q=%d selected (%u bytes/s)\\n",
+                   s->quality, s->average_bytes_per_second);
+        } else if (!bitrate_set) {
+            if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
+                                  5, &s->average_bytes_per_second) < 0) {
+                av_log(avctx, AV_LOG_ERROR,
+                       "OVCM default q=5 requires 11.025, 22.05, 44.1 or 48 kHz mono/stereo\\n");
+                return AVERROR(EINVAL);
+            }
+            avctx->bit_rate = (int64_t)s->average_bytes_per_second * 8;
+            av_log(avctx, AV_LOG_INFO,
+                   "OVCM: -q/-b:a omitted; using preset q=5 (%u bytes/s)\\n",
+                   s->average_bytes_per_second);
+        }
+    }
     if (!ovcm_encoder_tag_valid(s->tag)) {
-        av_log(avctx, AV_LOG_ERROR,
-               "Set codec_tag to one of the six OVCM-M WAVE tags (0x674f..0x6771)\n");
+        av_log(avctx, AV_LOG_ERROR, "Invalid OVCM WAVE tag 0x%04x\\n", s->tag);
         return AVERROR(EINVAL);
     }
     if (avctx->sample_rate <= 0 || avctx->ch_layout.nb_channels <= 0 ||
@@ -356,6 +438,14 @@ static av_cold int ovcm_encode_close(AVCodecContext *avctx)
 static const AVOption ovcm_encoder_options[] = {
     { "profile_out", "write the selected Mode 3 profile sidecar",
       OFFSET(profile_out), AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
+    { "mode", "legacy OVCM mode: 1, 2, 3, 1p, 2p or 3p (default 2p)",
+      OFFSET(mode), AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
+    { "m", "alias for mode", OFFSET(mode),
+      AV_OPT_TYPE_STRING, { .str = NULL }, 0, 0, FLAGS },
+    { "quality", "legacy ACM quality index 0..10 (default 5 if bitrate is omitted)",
+      OFFSET(quality), AV_OPT_TYPE_INT, { .i64 = -1 }, -1, 10, FLAGS },
+    { "q", "alias for quality", OFFSET(quality),
+      AV_OPT_TYPE_INT, { .i64 = -1 }, -1, 10, FLAGS },
     { NULL },
 };
 
