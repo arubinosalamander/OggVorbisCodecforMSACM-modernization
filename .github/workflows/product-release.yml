@@ -534,6 +534,11 @@ jobs:
             --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
           ccache --show-stats
+      - name: Validate OVCM encoder presets and option precedence
+        run: |
+          export PATH="$PWD/bridge-build:$PWD/ffmpeg-src/libavcodec:$PWD/ffmpeg-src/libavformat:$PWD/ffmpeg-src/libavutil:$PWD/ffmpeg-src/libavdevice:$PWD/ffmpeg-src/libavfilter:$PWD/ffmpeg-src/libswscale:$PWD/ffmpeg-src/libswresample:$PATH"
+          FFMPEG="$PWD/ffmpeg-src/ffmpeg.exe" FFPROBE="$PWD/ffmpeg-src/ffprobe.exe" \\
+            bash -x ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav "$PWD/ovcm-encoder-presets"
       - name: Stage clean FFmpeg package and dependency notices
         run: |
           stage="$GITHUB_WORKSPACE/stage/ffmpeg"
