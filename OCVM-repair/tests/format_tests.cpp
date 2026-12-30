@@ -16,6 +16,14 @@ void put32(Bytes& b, std::uint32_t v) {
 void put_four(Bytes& b, const char* s) {
     for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(s[i]));
 }
+std::uint32_t read32(const Bytes& b, std::size_t p) {
+    return static_cast<std::uint32_t>(b[p]) |
+           (static_cast<std::uint32_t>(b[p + 1]) << 8U) |
+           (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
+           (static_cast<std::uint32_t>(b[p + 3]) << 24U);
+}
+Bytes make_ogg_page(const Bytes& packet, std::uint8_t flags, std::uint32_t seq);
+Bytes header_packet(std::uint8_t type);
 void append_chunk(Bytes& b, const char* id, const Bytes& payload) {
     put_four(b, id); put32(b, static_cast<std::uint32_t>(payload.size()));
     b.insert(b.end(), payload.begin(), payload.end());
@@ -103,16 +111,17 @@ void test_mode1_wave_to_mode2() {
           data_index != static_cast<std::size_t>(-1), "Mode 2 WAVE chunks");
     const auto& fmt = riff.chunks[fmt_index];
     const auto fp = static_cast<std::size_t>(fmt.payload_offset);
-    check(static_cast<unsigned>(output[fp]) |
-          (static_cast<unsigned>(output[fp + 1]) << 8U) == 0x6750U,
+    check((static_cast<unsigned>(output[fp]) |
+          (static_cast<unsigned>(output[fp + 1]) << 8U)) == 0x6750U,
           "Mode 2 output tag");
-    check(read_u32(output, fp + 4) == 44100, "Mode 2 sample rate");
+    check(read32(output, fp + 4) == 44100, "Mode 2 sample rate");
     const auto cb = static_cast<unsigned>(output[fp + 16]) |
                     (static_cast<unsigned>(output[fp + 17]) << 8U);
     check(cb >= 8U + source.profile_bundle.size(), "Mode 2 extension contains header bundle");
     const auto& data = riff.chunks[data_index];
     const Bytes expected_audio = source.audio_pages;
-    check(std::equal(expected_audio.begin(), expected_audio.end(),
+    check(data.payload_size == expected_audio.size() &&
+          std::equal(expected_audio.begin(), expected_audio.end(),
           output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
           "Mode 2 audio pages are preserved");
 }

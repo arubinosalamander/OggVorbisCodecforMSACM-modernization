@@ -6,6 +6,11 @@
 namespace ovcm::repair {
 namespace {
 
+std::uint16_t read_u16(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 2) throw FormatError("truncated 16-bit field");
+    return static_cast<std::uint16_t>(b[p]) |
+           static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U);
+}
 std::uint32_t read_u32(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 4) throw FormatError("truncated 32-bit field");
     return static_cast<std::uint32_t>(b[p]) |
@@ -294,11 +299,16 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
     const std::uint16_t cb_size = read_u16(bytes, fp + 16);
     if ((result.tag != 0x674fU && result.tag != 0x676fU) ||
         result.channels == 0 || result.channels > 2 ||
-        result.sample_rate == 0 || result.average_bytes_per_second == 0 ||
-        result.block_align != 1 || result.bits_per_sample != 16 || cb_size != 8)
+        (result.sample_rate != 11025U && result.sample_rate != 22050U &&
+         result.sample_rate != 44100U && result.sample_rate != 48000U) ||
+        result.average_bytes_per_second == 0 || result.block_align != 1 ||
+        result.bits_per_sample != 16 || cb_size != 8)
         throw FormatError("unsupported or malformed Mode 1 WAVEFORMATEX");
     result.version_prefix.assign(bytes.begin() + static_cast<std::ptrdiff_t>(fp + 18),
                                  bytes.begin() + static_cast<std::ptrdiff_t>(fp + 26));
+    if (read_u32(result.version_prefix, 0) != 0x20020201U ||
+        read_u32(result.version_prefix, 4) != 0x20011231U)
+        throw FormatError("unsupported legacy WAVEFORMATEX version prefix");
 
     Bytes ogg;
     for (const std::size_t index : data_indices) {
