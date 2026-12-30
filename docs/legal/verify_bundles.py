@@ -26,11 +26,33 @@ BUNDLES = {
 }
 
 EXPECTED_COMPONENT_FILES = {"COPYING", "AUTHORS"}
+EXPECTED_BUNDLE_ENTRIES = {
+    "current-product": {
+        "README.md",
+        "LICENSE",
+        "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
+        "libogg",
+        "libvorbis",
+    },
+    "upstream": {"README.md", "libogg", "libvorbis"},
+}
 
 
 def main() -> int:
     failed = False
     for bundle, files in BUNDLES.items():
+        bundle_root = ROOT / "docs/legal" / bundle
+        actual_entries = {p.name for p in bundle_root.iterdir()} if bundle_root.is_dir() else set()
+        expected_entries = EXPECTED_BUNDLE_ENTRIES[bundle]
+        if actual_entries != expected_entries:
+            print(
+                f"FAIL {bundle}: expected top-level entries {sorted(expected_entries)}, "
+                f"found {sorted(actual_entries)}"
+            )
+            failed = True
+        else:
+            print(f"PASS {bundle}: exact top-level layout")
+
         for canonical, source in files.items():
             canonical_path = ROOT / canonical
             source_path = ROOT / source
