@@ -75,3 +75,15 @@ No listed workflow remains pending.
 - Perfect detection of a different but well-formed same-format Mode 3 profile is impossible without independent stream identity evidence.
 - Cross-libvorbis-version sidecar compatibility and filesystem fault-injection testing are not yet qualified.
 - The Mode 3 repair utility is design-only; implementation, tests, and fourth-product qualification remain to do.
+
+## Experimental Mode converter design decision
+
+Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental module under `OCVM-repair/experimental/mode-converter/`; it is not part of the normative Mode 1 or Mode 3 Repair paths.
+
+- The converter covers six directed pairs and is opt-in through `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`, default OFF.
+- Repair commands never call the converter, and the Repair core must build and pass its tests with the converter disabled or absent.
+- Only stable low-level common facilities may be shared. Repair workflow logic is not a converter dependency.
+- Lossless packet-preserving transformation is preferred. Re-encoding, if ever added, requires a distinct explicit operation.
+- Initial converter output is WAVE only; AVI output is deferred.
+- This is a design decision only. No converter implementation or CMake option has been added yet.
+
