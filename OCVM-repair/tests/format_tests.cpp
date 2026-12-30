@@ -212,6 +212,7 @@ void test_atomic_file_repair() {
     const auto parsed_source = parse_mode1_wave(source);
     std::ifstream profile_file(profile_path, std::ios::binary);
     const Bytes sidecar(std::istreambuf_iterator<char>(profile_file), {});
+    profile_file.close();
     check(sidecar == parsed_source.profile_bundle,
           "profile sidecar is byte-identical to canonical three-header bundle");
     bool same_output_path_rejected = false;
