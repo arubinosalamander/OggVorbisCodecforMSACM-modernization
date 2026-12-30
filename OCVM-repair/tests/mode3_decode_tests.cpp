@@ -1,4 +1,5 @@
 #include "mode3_profile_decode.hpp"
+#include "mode3_candidate_assessment.hpp"
 #include "encoder.h"
 
 #include <cmath>
