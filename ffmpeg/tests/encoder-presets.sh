@@ -37,6 +37,12 @@ grep -qi 'codec_tag=0x6770' <<<"$explicit_quality_info"
 grep -q 'bit_rate=240000' <<<"$explicit_quality_info"
 grep -q 'mode omitted; using preset Mode 2+' "$OUT/explicit-quality.log"
 
+encode explicit-private-quality -quality 6
+private_quality_info=$(probe explicit-private-quality)
+grep -qi 'codec_tag=0x6770' <<<"$private_quality_info"
+grep -q 'bit_rate=192000' <<<"$private_quality_info"
+grep -q 'quality preset q=6' "$OUT/explicit-private-quality.log"
+
 encode explicit-bitrate -b:a 160k
 explicit_bitrate_info=$(probe explicit-bitrate)
 grep -qi 'codec_tag=0x6770' <<<"$explicit_bitrate_info"
@@ -45,5 +51,21 @@ if grep -q 'using preset q=5' "$OUT/explicit-bitrate.log"; then
   echo "q=5 preset unexpectedly overrode explicit -b:a" >&2
   exit 1
 fi
+
+encode quality-over-bitrate -q:a 7 -b:a 96k
+quality_wins_info=$(probe quality-over-bitrate)
+grep -q 'bit_rate=240000' <<<"$quality_wins_info"
+
+encode explicit-tag -tag:a 0x674f
+explicit_tag_info=$(probe explicit-tag)
+grep -qi 'codec_tag=0x674f' <<<"$explicit_tag_info"
+
+if "$FFMPEG" -hide_banner -y -loglevel error -i "$INPUT" -map 0:a:0 \
+  -c:a ovcm -m 1 -tag:a 0x6770 "$OUT/conflicting-mode-tag.wav" \
+  >"$OUT/conflicting-mode-tag.log" 2>&1; then
+  echo "conflicting -m and -tag:a unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -q 'conflicts with the explicitly selected codec tag' "$OUT/conflicting-mode-tag.log"
 
 echo "OVCM encoder preset tests passed."
