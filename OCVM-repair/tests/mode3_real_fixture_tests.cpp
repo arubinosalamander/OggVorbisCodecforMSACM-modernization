@@ -55,8 +55,8 @@ void verify_fixture(const std::filesystem::path& path,
             ": no candidate passes full decode/granule checks");
     const auto selected = assessment.best_candidate_indices.front();
     const auto& candidate = candidates[selected];
-    if (!assessment.results[selected].decode.success ||
-        !assessment.results[selected].decode.matches_terminal_granule)
+    if (!assessment.candidates[selected].decode.success ||
+        !assessment.candidates[selected].decode.matches_terminal_granule)
         throw std::runtime_error(path.filename().string() + ": selected profile lacks full decode evidence");
 
     const Bytes mode2 = build_mode2_wave_from_mode3(input, candidate);
@@ -79,7 +79,7 @@ void verify_fixture(const std::filesystem::path& path,
               << candidates.size() << " candidate(s), best set "
               << assessment.best_candidate_indices.size() << ", selected average "
               << candidate.nearest_average_bytes_per_second << ", "
-              << assessment.results[selected].decode.decoded_sample_count
+              << assessment.candidates[selected].decode.decoded_sample_count
               << " decoded sample frames.\n";
 }
 }
@@ -87,10 +87,8 @@ void verify_fixture(const std::filesystem::path& path,
 int main() {
     try {
         Mode3ProfileCatalog catalog;
-        for (auto& profile : load_product_rc3_mode3_profiles())
-            catalog.add(std::move(profile));
-        for (auto& profile : load_upstream_mode3_profiles())
-            catalog.add(std::move(profile));
+        load_product_rc3_mode3_profiles(catalog);
+        load_upstream_mode3_profiles(catalog);
         const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
         verify_fixture(root / "test-data" / "wav" / "ovcm-6751.wav", catalog);
         verify_fixture(root / "test-data" / "wav" / "ovcm-6771.wav", catalog);
