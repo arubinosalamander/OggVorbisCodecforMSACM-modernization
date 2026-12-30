@@ -87,3 +87,16 @@ Mode1/Mode2/Mode3 mutual conversion is assigned to a separate experimental modul
 - Initial converter output is WAVE only; AVI output is deferred.
 - This is a design decision only. No converter implementation or CMake option has been added yet.
 
+
+
+## Repair implementation progress
+
+The independent `OCVM-repair/` C++17 project has moved from architecture-only to initial source implementation on `development`.
+
+- Added standalone `OCVM-repair/CMakeLists.txt`, defaulting the experimental converter option OFF.
+- Added a bounded RIFF chunk parser with nested LIST traversal, parent bounds, odd-byte padding, and 64-bit checked arithmetic.
+- Added an Ogg parser with CRC, little-endian field decoding, serial/sequence/continuation checks, exact header-page capture, and Vorbis Identification Header format extraction.
+- Added an in-memory Mode 1 WAVE → Mode 2 WAVE path. It preserves the 8-byte legacy prefix, exact profile header pages, audio page bytes, and ancillary chunks; it does not re-encode.
+- Added focused C++ tests for RIFF bounds, Ogg CRC/header parsing, WAVE reconstruction, byte preservation, and stale `fact` rejection.
+
+**Verification status:** source and test files have been reviewed statically only. The CMake build and CTest suite have not been executed in this session, so compilation and runtime correctness are not yet established. No executable, file I/O/atomic output, Mode 1 AVI recovery, Mode 3 profile search, or experimental converter implementation exists yet. Do not describe Repair as usable or release-ready.

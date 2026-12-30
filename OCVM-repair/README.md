@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/README.md` | Updated: 2026-12-30
 
-**Status: architecture baseline.** This directory groups the planned Mode 1 and Mode 3 recovery tools into one independent repair product. The shared parser and validation layers are designed here; implementation and qualification are not yet complete. No repair executable is included in current product packages.
+**Status: initial implementation in progress; not yet compiled or qualified.** The independent C++17 common library now contains bounded RIFF chunk traversal, Ogg page/CRC and Vorbis-header parsing, plus an in-memory Mode 1 WAVE to Mode 2 WAVE reconstruction path. A standalone CMake project and focused tests have been added. The executable, file I/O/atomic output, Mode 1 AVI, and Mode 3 workflows remain unimplemented. No repair executable is included in current product packages.
 
 ## Product boundary
 
@@ -10,19 +10,22 @@ The repair utility is separate from the MFT/CLI, DirectShow, and FFmpeg products
 
 ```text
 OCVM-repair/
-├── README.md
+├── CMakeLists.txt
 ├── common/
-│   ├── riff-reader
-│   ├── ogg-parser
-│   ├── atomic-output
-│   └── validation
+│   ├── repair_format.hpp
+│   └── repair_format.cpp
+├── tests/
+│   └── format_tests.cpp
 ├── mode1-repair/
 │   └── README.md
-└── mode3-repair/
-    └── README.md
+├── mode3-repair/
+│   └── README.md
+└── experimental/
+    └── mode-converter/
+        └── README.md
 ```
 
-The eventual executable is provisionally named `ovcm-repair.exe`, with subcommands for Mode 1 and Mode 3 operations. Exact CLI spelling is deferred until the first usable implementation.
+The eventual executable is provisionally named `ovcm-repair.exe`, with subcommands for Mode 1 and Mode 3 operations. The current common library exposes in-memory APIs only; the CLI and filesystem safety layer are next. Exact CLI spelling remains provisional.
 
 ## Supported input containers
 
@@ -44,6 +47,19 @@ The canonical reusable profile artifact is the exact byte sequence already emitt
 - The common layer converts between the raw bundle and container-specific storage; the canonical in-memory object is the validated three-header Ogg-page bundle.
 
 This provides interoperability between CLI, FFmpeg, Mode 1 Repair, and Mode 3 Repair without duplicating serializers or inventing another profile format. Interoperability still requires matching sample rate/channel count and successful decoder validation; sharing the same file format does not prove that a profile belongs to a particular audio stream.
+
+## Current implementation boundary
+
+The initial implementation lives in `common/repair_format.*`:
+
+- RIFF parser: validates RIFF/WAVE form, declared file size, chunk bounds, odd-byte padding, nested LIST boundaries, and checked 64-bit offsets.
+- Ogg parser: validates capture/version/flags, CRC, serial, sequence, continuation, page boundaries, and the ordered Identification/Comment/Setup packet signatures. It preserves exact header pages and identifies the first non-header page.
+- Mode 1 WAVE path: accepts the two Mode 1 tags, the exact 8-byte legacy version prefix, one fmt chunk, one or more data chunks, and supported PCM metadata. It checks sample rate/channel identity against the in-band Identification Header, requires a terminal EOS page, validates an optional fact count against the EOS granule, and constructs a Mode 2 WAVE in memory.
+- Mode 2 writer: embeds the exact raw profile bundle after the 8-byte version prefix, adds only the WAVEFORMATEX alignment byte when needed, and preserves compressed audio page bytes without re-encoding.
+
+The CMake project is standalone and C++17. Configure with `cmake -S OCVM-repair -B build-repair`, build with `cmake --build build-repair`, and run focused tests with `ctest --test-dir build-repair --output-on-failure`. These commands are documented but have not yet been executed in a qualified environment. The experimental converter option defaults OFF; enabling it currently fails configuration because that module is not implemented.
+
+The current parser is deliberately strict. Mode 1 WAVE inputs with header/audio packets sharing an Ogg page, unsupported fmt layouts, invalid/stale fact data, incomplete streams, or malformed framing are rejected rather than rewritten speculatively.
 
 ## Shared architecture
 

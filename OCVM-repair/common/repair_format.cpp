@@ -8,8 +8,9 @@ namespace {
 
 std::uint16_t read_u16(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 2) throw FormatError("truncated 16-bit field");
-    return static_cast<std::uint16_t>(b[p]) |
-           static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U);
+    return static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(b[p]) |
+        static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U));
 }
 std::uint32_t read_u32(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 4) throw FormatError("truncated 32-bit field");

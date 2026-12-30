@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 2026-12-30
 
-**Status: design only; no executable implementation yet.**
+**Status: initial in-memory WAVE path implemented in source; not yet compiled, executed, or qualified. No CLI or filesystem writer exists yet.**
 
 ## Purpose
 
@@ -24,9 +24,17 @@ For Mode 2 WAVE output, the writer stores the same bundle after the required 8-b
 
 ## WAVE recovery
 
-Mode 1 WAVE stores the header packets at the beginning of the Ogg stream in `data`. The parser must validate the initial page(s), assemble packets across page boundaries, and extract exactly the three Vorbis headers. The output's Mode 2 extension carries these header pages; the output data starts with the first audio page.
+The first in-memory implementation is in `OCVM-repair/common/repair_format.cpp`:
 
-The source may contain additional RIFF chunks and odd-sized chunks. The writer must use checked RIFF sizes and preserve supported ancillary metadata. If the source's `fact` sample count is present, carry it forward only after validating it against the recovered stream's terminal granule/sample count. If it is stale or inconsistent, report the discrepancy and do not silently rewrite it.
+- Parses the bounded RIFF/WAVE chunk tree and requires one 26-byte Mode 1 `fmt ` chunk with the two known legacy version DWORDs.
+- Concatenates top-level `data` chunks in file order, validates the Ogg logical stream and exact three ordered Vorbis header packets, and matches Identification Header sample rate/channels against WAVEFORMATEX.
+- Requires a terminal Ogg EOS page. If `fact` exists, it must be a single 4-byte sample count equal to the terminal granule; stale or unverifiable `fact` data is rejected.
+- Separates complete header pages from the first non-header page onward. Header/audio cohabitation on one Ogg page is rejected.
+- Builds a Mode 2 WAVE in memory, preserving the version prefix, profile bundle, audio-page bytes, and top-level ancillary RIFF chunks. No compressed packet is re-encoded.
+
+Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, and stale `fact` rejection. These tests are authored but have not yet been compiled or run.
+
+The in-memory writer currently preserves top-level ancillary chunks byte-for-byte, including a validated `fact` chunk, and uses checked RIFF size construction. Filesystem output, temporary sibling files, flush/reopen validation, and atomic replacement are still pending.
 
 ## AVI recovery
 
