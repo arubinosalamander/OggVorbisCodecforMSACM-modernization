@@ -1,6 +1,6 @@
 # Vorbis.acm specification and behavior reproduction experiments
 
-**Primary objective:** faithfully reproduce, characterize, and regression-test the original `Vorbis.acm` format specification and observable codec behavior. This is the repository's specification-reproduction track. It is not primarily a second product implementation, a replacement for the root products, or a candidate release tree.
+**Primary objective:** faithfully reproduce, characterize, and regression-test the original `Vorbis.acm` format specification and observable codec behavior. This is the repository's specification-reproduction development track. It is not itself the replacement product or a candidate release tree. This development-management separation does not determine the eventual release destination: the independently developed and validated upstream product is intended to replace the RC3-based root products after full qualification and explicit release promotion.
 
 The preserved original ACM source, `dump.inl`, and original distribution material are reference evidence. The isolated RC3-based copies under this directory provide controlled implementations against which hypotheses can be tested without changing the current product. Experiments should establish what the original codec actually does (including legacy profile selection, Mode 1/2/3 and plus-mode header handling, Ogg packet/page behavior, decoding, timing, and edge cases), not merely demonstrate that a copied component builds.
 
