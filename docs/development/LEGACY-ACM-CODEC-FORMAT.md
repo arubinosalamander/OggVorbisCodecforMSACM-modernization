@@ -27,6 +27,8 @@ The encoder initializes the Vorbis identification, comment, and setup headers. T
 | Mode 2 | @@0x6750@@, @@0x6770@@ | The same BOS/header pages remain at the beginning of the compressed stream. | Eight-byte version prefix plus two duplicate Ogg header pages for out-of-band initialization/seek. |
 | Mode 3 | @@0x6751@@, @@0x6771@@ | BOS page and all three Vorbis headers remain in the compressed stream. | Eight-byte version fields; the decoder reconstructs the matching Mode 2/2+ setup from the legacy profile for out-of-band initialization/seek. |
 
+The source-level reason for the duplicate Mode 2/3 headers is now known. The normal ACM encode direction is PCM `pwfxSrc` to Vorbis `pwfxDst`, but the preserved `COggVorbisEncode::Create()` tests `pwfxSrc->wFormatTag` when setting the Mode 1/2/3 flags. Those mode flags are consequently unset on the normal encode path, so the encoder's Mode 2/3 in-band-header suppression branch is not reached. The historical binary was exercised directly and matches this behavior. An opt-in destination-tag control did reach the suppression branch and decoded correctly, but it changes the historical output layout; it is not adopted for compatibility.
+
 The “plus” forms add pseudo-CBR padding; they do not change the audio encoder into ABR/CBR.
 
 ## Mode 3 header reconstruction and the fixed dump

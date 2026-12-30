@@ -66,6 +66,15 @@ This verifies the specific packet-queue/EOF defect for the tested 44.1 kHz stere
 
 The process-local probe exercised the checked-in historical @@legacy/vorbis.acm@@ binary directly in [run 52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990). For all six tags, the historical binary matched the source-built baseline's observed in-band BOS/header layout, Mode 2/2+ extra-page count, and EOS granule 529,200. Its small-chunk decoder results also matched: at 137/4,096, non-plus Mode 1/2/3 returned 526,912 frames and plus modes returned 529,200; at 4,096/4,096, Mode 1 non-plus returned 526,912 while the other five returned full duration. This validates the source-built baseline against the historical binary for these cases, not complete binary/source equivalence.
 
+### Encoder mode-tag dispatch control
+
+The source inspection explains why the historical encoder emits the same in-band header sequence for all six tags. In the normal encode direction, `dmStreamOpen` passes PCM as `pwfxSrc` and the selected Vorbis WAVE format as `pwfxDst`. The baseline `COggVorbisEncode::Create()` tests `pwfxSrc->wFormatTag` when setting `ENCODE_FLAGS_MODE1/2/3`. Since the source format is PCM, the Mode 2/3 flags are not set; the `ConvertCallback` branch that discards in-band headers is therefore not reached. The Mode 2/2+ header pages are still present in WAVEFORMATEX extra data, so the original binary emits both copies.
+
+The opt-in `OVCM_ACM_ENCODER_MODE_TAG_FROM_DST` control variant reads the mode tag from `pwfxDst`. This exercises the dormant intended branch: Mode 1/1+ retain in-band headers; Mode 2/2+ use the two extra-data header pages without in-band BOS/Identification; Mode 3/3+ use the profile-reconstructed setup without in-band BOS/Identification. Windows run [52736547762](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52736547762) verified all six layouts and decoded all six resulting streams across the same eight buffer pairs (48 exact-frame checks; 529,200 frames each).
+
+**Disposition: diagnostic only / not adopted.** The corrected-tag variant is internally consistent and decodes successfully, but it does not match the checked-in historical `legacy/vorbis.acm` binary, which was directly tested and emits in-band headers for all six tags. The root product must preserve the historical observable layout, not activate this counterfactual branch. The variant remains useful to distinguish the intended Mode 2/3 optimization from the actual legacy behavior.
+
+
 ## Important API constraint
 
 The original driver explicitly rejects `ACM_STREAMOPENF_ASYNC` in `dmStreamOpen`. It is therefore a synchronous-only codec.
