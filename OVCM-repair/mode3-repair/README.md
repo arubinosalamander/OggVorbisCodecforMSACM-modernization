@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile discovery, candidate decoding/assessment, packet-preserving Mode 2 WAVE output, and optional canonical sidecar export are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile discovery, candidate decoding/assessment, canonical profile-bundle output, and packet-preserving Mode 2 WAVE reconstruction are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
@@ -14,7 +14,7 @@ When Mode 3 Repair exports a selected profile, it writes this same byte represen
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.
 
-The utility must preserve the source file. Its primary operation is **profile discovery followed by lossless Mode 2 WAVE reconstruction**. Sidecar export is optional. The source CLI command is `ovcm-repair mode3 INPUT.wav OUTPUT-mode2.wav [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--profile-out FILE]`; it requires the upstream decoder build option. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are never selected automatically; they require both `--allow-neighbor` and `--candidate`. `--source` defaults to `rc3`; upstream is opt-in. Neighbor-rate search is not automatic and requires `--allow-neighbor` together with an explicit `--candidate`. `--candidate N` is an explicit zero-based selection. `--source upstream` requires explicit candidate selection. Neighbor-rate candidates require both `--allow-neighbor` and `--candidate N`. `OUTPUT-mode2.wav` is always the primary deliverable. After candidate decode/granule validation, the command writes a packet-preserving Mode 2 WAVE using the selected profile's canonical average-rate key and corrects a stale `fact` count to the terminal granule. `--profile-out FILE` additionally exports the same canonical three-header sidecar. `--overwrite` is required to replace existing outputs. The original Mode 3 source remains untouched.
+The utility must preserve the source file. Its operation is **profile discovery, canonical profile-information output, and lossless Mode 2 WAVE reconstruction**. The recovered profile information is the canonical three-header Ogg-page bundle defined in `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`; it is the profile artifact consumed by the profile-aware conversion path. Mode 2 WAVE reconstruction is also a Repair function: it embeds those same header bytes after the 8-byte legacy version prefix and preserves the original compressed Ogg data without re-encoding. These are two outputs of the Repair workflow, not separate products. The current CLI exposes the Mode 2 WAVE as its positional output and the profile bundle through `--profile-out FILE`; this CLI shape does not yet make the profile bundle the primary output and must be brought into alignment with this product contract. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are not selected automatically by Repair; they require both `--allow-neighbor` and an explicit `--candidate`. `--candidate N` is a zero-based selection. `--overwrite` is required to replace existing outputs. The original Mode 3 source remains untouched.
 
 ## Product boundary and layout
 
@@ -47,7 +47,7 @@ The utility must not claim certainty merely because libvorbis accepts the header
 
 ### Optional: export the profile sidecar
 
-Sidecar export is optional; Mode 2 WAVE reconstruction is the normal Repair result.
+The canonical profile bundle is a first-class Repair result, not merely diagnostic output. Mode 2 WAVE reconstruction is also part of Repair and embeds the same bundle in WAVEFORMATEX.
 
 - Preserve compressed audio packet bytes; do not decode/re-encode.
 - Write the output WAVE with the corresponding Mode 2 WAVEFORMATEX extension containing the selected header bundle.
@@ -125,7 +125,7 @@ No release/package integration should be added before phase 7 is complete and ap
 
 ## Boundary with experimental conversion
 
-Mode 3 Repair's normative operation is profile discovery and validation followed by packet-preserving Mode 2 WAVE reconstruction. The canonical external profile bundle is exported only when requested; it remains interoperable with the existing CLI and FFmpeg sidecar paths.
+Mode 3 Repair's normative operation is profile discovery and validation, canonical profile-bundle output, and packet-preserving Mode 2 WAVE reconstruction. The profile bundle and Mode 2 WAVE are both Repair outputs. The bundle remains interoperable with the existing CLI and FFmpeg external-profile paths.
 
 General Mode1/Mode2/Mode3 conversion in either direction belongs to the independent experimental converter under `OVCM-repair/experimental/mode-converter/`. Mode 3 Repair must not depend on that module. Disabling or deleting the experimental converter must leave Mode 3 Repair buildable and fully testable.
 
