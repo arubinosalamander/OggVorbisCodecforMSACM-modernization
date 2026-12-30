@@ -185,7 +185,7 @@ When encoding, omitted mode and quality options select **Mode 2+** (`0x6770`) an
 Override either preset explicitly:
 
 ```bat
-ffmpeg.exe -i input.wav -c:a ovcm -m 1 -q 7 encoded-mode1.wav
+ffmpeg.exe -i input.wav -c:a ovcm -m 1 -q:a 7 encoded-mode1.wav
 ffmpeg.exe -i input.wav -c:a ovcm -m 2p -q 5 encoded-mode2plus.wav
 ```
 
