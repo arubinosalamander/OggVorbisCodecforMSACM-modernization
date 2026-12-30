@@ -12,7 +12,8 @@ add_library(ovcm_repair_common
     mode3-repair/mode3_profile_catalog.cpp)
 target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_common PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/common")
+    "${CMAKE_CURRENT_SOURCE_DIR}/common"
+    "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
 
 if(MSVC)
     target_compile_options(ovcm_repair_common PRIVATE /W4 /permissive-)
