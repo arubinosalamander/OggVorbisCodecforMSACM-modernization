@@ -145,3 +145,36 @@ The test suite must separate parser correctness, stream reconstruction, output c
 8. Windows x64 qualification and only then fourth-product packaging/release integration.
 
 Do not integrate this product into existing release workflows before implementation and qualification are complete.
+
+## Experimental Mode converter (separate from Repair)
+
+Mode conversion is a separate experimental capability, not part of either repair path. Its implementation, command dispatch, tests, and build target must remain isolated so that disabling or removing the converter cannot change the build, behavior, dependencies, or test results of the Repair core.
+
+The converter may reuse only stable low-level facilities from `common/` (bounded RIFF access, Ogg/Vorbis packet validation, canonical profile-bundle serialization, and atomic output). It must not call Mode 1 Repair or Mode 3 Repair as an internal shortcut, and repair commands must never invoke conversion implicitly.
+
+### Scope and policy
+
+- Experimental conversion covers all six directed pairs: Mode 1 to Mode 2/3, Mode 2 to Mode 1/3, and Mode 3 to Mode 1/2.
+- Conversion is opt-in through a dedicated command namespace and a build option that defaults OFF: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`.
+- The normal Repair build and test suite must pass with the converter disabled. The converter has its own tests and may be omitted from packages.
+- Prefer lossless container/header transformation with compressed audio packet bytes preserved exactly. If a requested target profile cannot represent the existing packets, report that conversion is unsupported; do not silently re-encode.
+- Any future re-encoding path must be a separately named, explicitly requested operation, with lossy behavior and validation documented.
+- Mode 1 AVI is an input-recovery concern for the Repair core. Experimental conversion initially writes WAVE only; AVI output is deferred.
+- Experimental conversion must use the canonical raw three-header profile bundle already shared with CLI and FFmpeg. Mode 2 WAVEFORMATEX continues to add its 8-byte legacy prefix; external sidecars do not.
+
+### Command shape
+
+The following spelling is provisional:
+
+```text
+ovcm-repair mode1 INPUT OUTPUT
+ovcm-repair mode3 inspect INPUT
+ovcm-repair experimental-convert INPUT OUTPUT --to mode1|mode2|mode3
+```
+
+The dedicated command is unavailable when the experimental build option is OFF. It must not alter the semantics of `mode1` or `mode3` repair commands.
+
+### Qualification gate
+
+The converter is not part of the initial Repair implementation milestone and must not delay Mode 1/Mode 3 repair. It receives independent parser/packet-preservation tests, round-trip tests for each supported directed pair, malformed-input and fault-injection tests, and separate Windows x64 qualification. It is not included in release packaging until explicitly approved after those tests pass.
+
