@@ -14,11 +14,19 @@ using namespace vorbis_mf;
 Bytes make_pcm(unsigned frames, unsigned rate) {
     Bytes pcm;
     pcm.reserve(size_t(frames) * 2);
+    uint32_t noise_state = 0x91e10da5u ^ (rate * 33u);
     for (unsigned i = 0; i < frames; ++i) {
         const double t = double(i) / rate;
-        const int value = int(12000.0 * std::sin(2.0 * 3.14159265358979323846 * 440.0 * t) +
-                              3000.0 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * t));
-        const uint16_t sample = uint16_t(int16_t(std::max(-32768, std::min(32767, value))));
+        noise_state = noise_state * 1664525u + 1013904223u;
+        const int noise = int((noise_state >> 16) & 0x7fffu) - 16384;
+        int value = int(7000.0 * std::sin(2.0 * 3.14159265358979323846 * 440.0 * t) +
+                        3000.0 * std::sin(2.0 * 3.14159265358979323846 * 997.0 * t) +
+                        1600.0 * std::sin(2.0 * 3.14159265358979323846 * 6131.0 * t) +
+                        noise / 5);
+        if (i % 997u == 0u)
+            value += 15000;
+        value = std::max(-30000, std::min(30000, value));
+        const uint16_t sample = uint16_t(int16_t(value));
         pcm.push_back(uint8_t(sample));
         pcm.push_back(uint8_t(sample >> 8));
     }
