@@ -85,8 +85,12 @@ void test_bad_index(){
  bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(true));}catch(const FormatError&){rejected=true;}
  check(rejected,"idx1 offset mismatch rejected");
 }
+void test_invalid_stream_index(){
+ bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(),-2);}catch(const FormatError&){rejected=true;}
+ check(rejected,"negative non-sentinel stream index rejected");
+}
 }
 int main(){
- try{test_recover();test_bad_index();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
+ try{test_recover();test_bad_index();test_invalid_stream_index();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
  catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\n';return EXIT_FAILURE;}
 }
