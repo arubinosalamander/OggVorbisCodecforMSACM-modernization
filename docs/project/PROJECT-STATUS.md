@@ -196,3 +196,11 @@ The previous 41 KB status document is preserved verbatim as [PROJECT-STATUS-ARCH
 - Repair workflow [52809602381](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52809602381) passed all four Windows 2022/Ubuntu Core and Mode 3 provider jobs, including the new AVI regression cases. Documentation validation [52809602315](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52809602315) also passed.
 - These CI results establish the checked-in test matrix only; real-world AVI index-layout coverage, broader legacy Mode 3 profiles, filesystem fault-injection, and Windows package qualification remain outstanding.
 - Continue Repair development in parallel with the main product work. Immediate qualification priorities remain broader real-world classic AVI/index-layout corpus coverage, independent decoded-PCM comparison for selected real AVI streams, broader legacy Mode 3 profile coverage, filesystem fault-injection, and Windows package qualification. OpenDML/AVIX support remains a deliberate compatibility expansion, not a claim of current support.
+
+
+## Mode 3 original automatic-selection behavior restored — 2026-12-31
+
+- Reverted the later --accept-table-prior gate to the pre-existing behavior: a sole exact-rate RC3 candidate that passes structural-consistency assessment may be selected automatically and its canonical sidecar exported. Optional Mode 2 output remains explicitly requested through --mode2-output.
+- Preserved safeguards: upstream and neighboring-rate candidates still require explicit selection; ambiguous or structurally inconsistent candidate sets do not auto-select. The warning that table-prior selection does not prove exact profile identity remains.
+- Removed the regression assertion that treated the original automatic export as an error. Updated the Mode 3 and Repair overview documentation. No unrelated Mode 1/AVI behavior was reverted.
+- CI has not yet run for this restoration; provider-enabled Windows/Ubuntu Repair tests must pass before considering it verified.
