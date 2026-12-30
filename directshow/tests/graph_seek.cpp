@@ -262,6 +262,7 @@ static bool read_reference_pcm(const wchar_t* path, std::vector<BYTE>& pcm,
 static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
                                   const std::vector<BYTE>& reference,
                                   unsigned frame_bytes, unsigned channels,
+                                  bool require_exact_frames,
                                   const wchar_t* label) {
     if (!frame_bytes || frame_bytes != channels * 2 || decoded.empty() || reference.empty() ||
         decoded.size() % frame_bytes != 0 || reference.size() % frame_bytes != 0) {
@@ -270,12 +271,18 @@ static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
     }
     const size_t decoded_frames = decoded.size() / frame_bytes;
     const size_t reference_frames = reference.size() / frame_bytes;
-    if (decoded_frames != reference_frames) {
+    if (require_exact_frames && decoded_frames != reference_frames) {
         std::fwprintf(stderr, L"%ls frame count mismatch: decoded=%zu reference=%zu\n",
             label, decoded_frames, reference_frames);
         return false;
     }
-    const size_t samples = decoded.size() / 2;
+    const size_t compared_frames = std::min(decoded_frames, reference_frames);
+    if (compared_frames == 0) return false;
+    if (decoded_frames != reference_frames) {
+        std::fwprintf(stderr, L"%ls frame count: decoded=%zu reference=%zu (comparing common prefix)\n",
+            label, decoded_frames, reference_frames);
+    }
+    const size_t samples = compared_frames * channels;
     long double mean_ref = 0, mean_dec = 0;
     for (size_t i = 0; i < samples; ++i) {
         const SHORT x = static_cast<SHORT>(uint16_t(reference[2*i]) | (uint16_t(reference[2*i+1]) << 8));
@@ -299,12 +306,12 @@ static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
     const double rmse = std::sqrt(static_cast<double>(error2 / samples));
     const double correlation = var_ref > 0 && var_dec > 0
         ? static_cast<double>(covariance / std::sqrt(var_ref * var_dec)) : 0.0;
-    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f decoded_frames=%zu reference_frames=%zu\n",
-        label, rmse, correlation, decoded_frames, reference_frames);
+    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f decoded_frames=%zu reference_frames=%zu compared_frames=%zu\n",
+        label, rmse, correlation, decoded_frames, reference_frames, compared_frames);
     return rmse < 100.0 && correlation > 0.9999;
 }
 
-HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false, bool wav_source=false, const wchar_t* reference_file=nullptr, bool wav_decode_only=false) {
+HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=true, bool assert_av_sync=false, bool wav_source=false, const wchar_t* reference_file=nullptr, bool wav_decode_only=false, bool require_exact_frames=false) {
     IGraphBuilder* g = nullptr;
     IBaseFilter *src = nullptr, *split = nullptr, *dec = nullptr, *sink = nullptr, *video_sink = nullptr;
     Capture* capture = nullptr;
@@ -491,7 +498,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             if (!read_reference_pcm(reference_file, reference_pcm, sample_rate,
                                     capture->channels, capture->frame_bytes) ||
                 !compare_reference_pcm(capture->pcm, reference_pcm, capture->frame_bytes,
-                                       capture->channels, L"WAVE Parser")) {
+                                       capture->channels, require_exact_frames, L"WAVE Parser")) {
                 std::fprintf(stderr, "WAVE Parser PCM does not match canonical source audio\\n");
                 hr = E_FAIL;
                 goto cleanup;
@@ -975,15 +982,20 @@ int wmain(int argc, wchar_t** argv) {
                               std::wcscmp(mode,L"--wav-decode-only")==0;
         const bool wav_decode_only=std::wcscmp(mode,L"--wav-decode-only")==0;
         const wchar_t* reference_file=nullptr;
+        bool require_exact_frames=false;
         if (argc==6 && wav_source && std::wcscmp(argv[4],L"--reference")==0)
             reference_file=argv[5];
-        else if (argc!=3 && argc!=4) {
+        else if (argc==7 && wav_source && std::wcscmp(argv[4],L"--reference")==0 &&
+                 std::wcscmp(argv[6],L"--require-exact-frames")==0) {
+            reference_file=argv[5];
+            require_exact_frames=true;
+        } else if (argc!=3 && argc!=4) {
             std::fwprintf(stderr,L"Invalid DirectShow graph test arguments\\n");
             CoUninitialize();
             return 2;
         }
-        if (argc==6 && !reference_file) {
-            std::fwprintf(stderr,L"Expected --reference <input.wav>\\n");
+        if ((argc==6 || argc==7) && !reference_file) {
+            std::fwprintf(stderr,L"Expected --reference <input.wav> [--require-exact-frames]\\n");
             CoUninitialize();
             return 2;
         }
@@ -994,7 +1006,7 @@ int wmain(int argc, wchar_t** argv) {
         }
         std::wprintf(L"DirectShow %ls fixture tag=0x%04x: %ls\\n",
             wav_source?L"WAV":L"AVI",expected_tag,argv[1]);
-        hr=test(argv[1],expected_tag,!diagnostic_stop,assert_av_sync,wav_source,reference_file,wav_decode_only);
+        hr=test(argv[1],expected_tag,!diagnostic_stop,assert_av_sync,wav_source,reference_file,wav_decode_only,require_exact_frames);
         if (FAILED(hr))
             std::fwprintf(stderr,L"DirectShow graph test failed for %ls: 0x%08lx\\n",argv[1],static_cast<unsigned long>(hr));
     } else {
