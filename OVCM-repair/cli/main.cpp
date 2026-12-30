@@ -72,6 +72,7 @@ void run_mode3(int argc, CharT** argv) {
     std::uint32_t maximum_distance = 10000U;
     bool maximum_distance_explicit = false;
     bool allow_neighbor = false;
+    bool accept_table_prior = false;
     bool overwrite = false;
     std::string source_family = "rc3";
     std::optional<std::size_t> explicit_candidate;
@@ -80,6 +81,10 @@ void run_mode3(int argc, CharT** argv) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
         if (option == "--allow-neighbor") {
             allow_neighbor = true;
+            continue;
+        }
+        if (option == "--accept-table-prior") {
+            accept_table_prior = true;
             continue;
         }
         if (option == "--overwrite") {
@@ -110,6 +115,8 @@ void run_mode3(int argc, CharT** argv) {
         throw ovcm::repair::FormatError("--allow-neighbor requires an explicit --candidate selection");
     if (source_family == "upstream" && !explicit_candidate)
         throw ovcm::repair::FormatError("upstream profiles require explicit --candidate selection");
+    if (accept_table_prior && explicit_candidate)
+        throw ovcm::repair::FormatError("--accept-table-prior cannot be combined with --candidate");
 
     ensure_distinct_cli_paths(input_path, output_path, overwrite);
     if (mode2_output_path.has_value()) {
@@ -186,8 +193,13 @@ void run_mode3(int argc, CharT** argv) {
             throw ovcm::repair::FormatError(
                 "automatic selection is restricted to one exact-rate, structurally consistent RC3 candidate; "
                 "select a candidate explicitly");
+        if (!accept_table_prior)
+            throw ovcm::repair::FormatError(
+                "a sole exact-rate RC3 match is only a table-prior inference and may reflect damaged metadata; "
+                "review the candidate evidence, then pass --accept-table-prior to confirm or use --candidate N");
         selected = assessment.structurally_consistent_indices.front();
-        std::cout << "Using the sole exact-rate RC3 candidate; exact profile identity is not proven.\n";
+        std::cout << "Using the sole exact-rate RC3 candidate by explicit table-prior confirmation; "
+                     "exact profile identity is not proven.\n";
     }
 
     std::optional<ovcm::repair::Bytes> mode2_bytes;
@@ -213,7 +225,7 @@ int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
         L"Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
         L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
-        L"       ovcm-repair mode3 <input.wav> <output.vorbis> [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N] [--mode2-output FILE] [--overwrite]\n";
+        L"       ovcm-repair mode3 <input.wav> <output.vorbis> [--source rc3|upstream] [--candidate N] [--accept-table-prior] [--allow-neighbor] [--max-delta N] [--mode2-output FILE] [--overwrite]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
         return 0;
