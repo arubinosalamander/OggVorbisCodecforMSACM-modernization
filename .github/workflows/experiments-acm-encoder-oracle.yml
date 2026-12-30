@@ -169,7 +169,7 @@ jobs:
 
           'PASS: 88 profiles x six tags at 137/4096 plus profile 32 x six tags at 4096/4096 = 534 partial decodes.' |
             Tee-Object -FilePath $results -Append
-      - name: Verify recovery after a corrupted Ogg audio-page CRC
+      - name: Compare valid controls and recovery after a corrupted Ogg audio-page CRC
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -180,11 +180,11 @@ jobs:
           $historical = Join-Path $root 'legacy/vorbis.acm'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
           $corruptor = Join-Path $root 'experiments/src/vorbisacm/experiments/corrupt_ovcm_wave_crc.py'
-          $pcmInput = Join-Path $env:RUNNER_TEMP 'acm-profile-oracle/pcm-profile-32.wav'
+          $classifier = Join-Path $root 'experiments/src/vorbisacm/experiments/compare_acm_crc_recovery.py'
           $temp = Join-Path $env:RUNNER_TEMP 'acm-crc-oracle'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
           $results = Join-Path $artifacts 'corrupt-page-crc-oracle.txt'
-          'Corrupt Ogg page CRC recovery: profile 32, six tags, three decoder binaries, two buffer pairs.' |
+          'CRC oracle: profile 32, six tags, three decoder binaries, two buffer pairs; valid controls and exact historical/source parity.' |
             Set-Content $results
           $tags = @('674f','6750','6751','676f','6770','6771')
           $bufferPairs = @(@(137,4096), @(4096,4096))
@@ -206,25 +206,32 @@ jobs:
               $destinationBytes = $pair[1]
               foreach ($variant in @('historical','baseline','eof_drain')) {
                 $driver = $drivers[$variant]
-                $pcm = Join-Path $temp "decoded-$variant-$tag-$chunk-$destinationBytes.pcm"
-                $replay = Join-Path $temp "replay-$variant-$tag-$chunk-$destinationBytes.pcm"
-                $decoded = Join-Path $temp "decoded-$variant-$tag-$chunk-$destinationBytes.wav"
-                & $manager $driver $corrupted $pcm $replay 'expect-no-restart' $chunk $destinationBytes 'allow-partial' 2>&1 |
+                $validPcm = Join-Path $temp "valid-$variant-$tag-$chunk-$destinationBytes.pcm"
+                $validReplay = Join-Path $temp "valid-replay-$variant-$tag-$chunk-$destinationBytes.pcm"
+                & $manager $driver $encoded $validPcm $validReplay 'expect-no-restart' $chunk $destinationBytes 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Valid control decode failed for $variant tag $tag buffers $chunk/$destinationBytes"
+                }
+
+                $corruptPcm = Join-Path $temp "corrupt-$variant-$tag-$chunk-$destinationBytes.pcm"
+                $corruptReplay = Join-Path $temp "corrupt-replay-$variant-$tag-$chunk-$destinationBytes.pcm"
+                & $manager $driver $corrupted $corruptPcm $corruptReplay 'expect-no-restart' $chunk $destinationBytes 'allow-partial' 2>&1 |
                   Tee-Object -FilePath $results -Append
                 if ($LASTEXITCODE -ne 0) {
                   throw "CRC-corrupted decode failed for $variant tag $tag buffers $chunk/$destinationBytes"
                 }
-                py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate 44100 --channels 2 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Could not wrap CRC-corrupted PCM for $variant tag $tag" }
-                py -3 test-data/tools/compare_pcm_fidelity.py $pcmInput $decoded 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "CRC-corrupted PCM diagnostic failed for $variant tag $tag" }
+              }
+
+              py -3 $classifier --tag $tag --source-chunk $chunk --destination-bytes $destinationBytes --valid-historical (Join-Path $temp "valid-historical-$tag-$chunk-$destinationBytes.pcm") --valid-baseline (Join-Path $temp "valid-baseline-$tag-$chunk-$destinationBytes.pcm") --valid-eof-drain (Join-Path $temp "valid-eof_drain-$tag-$chunk-$destinationBytes.pcm") --corrupt-historical (Join-Path $temp "corrupt-historical-$tag-$chunk-$destinationBytes.pcm") --corrupt-baseline (Join-Path $temp "corrupt-baseline-$tag-$chunk-$destinationBytes.pcm") --corrupt-eof-drain (Join-Path $temp "corrupt-eof_drain-$tag-$chunk-$destinationBytes.pcm") 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) {
+                throw "CRC oracle classification failed for tag $tag buffers $chunk/$destinationBytes"
               }
             }
           }
 
-          'PASS: six tags x three decoder binaries x two buffer pairs = 36 CRC-corrupted decode checks.' |
+          'PASS: six tags x two buffer pairs; valid/corrupt controls, exact historical/source parity, and EOF-drain comparison = 36 decodes per condition.' |
             Tee-Object -FilePath $results -Append
 
       - name: Preserve original ACM encoded WAVE and oracle report
