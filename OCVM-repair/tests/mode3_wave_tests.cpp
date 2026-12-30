@@ -86,6 +86,7 @@ Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_
     Bytes out;
     four(out, "RIFF"); u32(out, 0); four(out, "WAVE");
     append_chunk(out, "fmt ", fmt);
+    append_chunk(out, "JUNK", Bytes{0x31, 0x32, 0x33});
     Bytes fact; u32(fact, matching_fact ? 1024U : 999U);
     append_chunk(out, "fact", fact);
     // Split a physical Ogg page over two RIFF data chunks; concatenation
@@ -107,6 +108,8 @@ void test_parse_and_fact_clue() {
           "audio logical stream and terminal granule extracted");
     check(parsed.fact_sample_count && parsed.fact_matches_terminal_granule,
           "matching fact sample count recorded");
+    check(parsed.ancillary_chunks.size() == 1U,
+          "unknown top-level ancillary chunks are retained for conversion");
     const auto mismatch = parse_mode3_wave(mode3_wave(false));
     check(mismatch.fact_sample_count && !mismatch.fact_matches_terminal_granule,
           "stale fact is retained as a candidate clue rather than silently trusted");
@@ -157,6 +160,12 @@ void test_mode3_to_mode2_conversion_preserves_packets() {
     const auto& fact = riff.chunks[fact_index];
     check(get_u32(output, static_cast<std::size_t>(fact.payload_offset)) == 1024U,
           "stale Mode 3 fact is corrected from the terminal granule");
+    bool junk_preserved = false;
+    for (const auto index : riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = riff.chunks[index];
+        if (chunk.id_string() == "JUNK") junk_preserved = true;
+    }
+    check(junk_preserved, "Mode 3 to Mode 2 conversion preserves ancillary RIFF chunks");
 }
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
