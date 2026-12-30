@@ -2,7 +2,7 @@
 
 Tags: DES, STS, SCP, EXP | Owner: `docs/development/LEGACY-ACM-CODEC-FORMAT.md` | Updated: 2026-12-30
 
-This document records the behavior found in the preserved RC3-era implementation under `src/vorbisacm/`. It is a compatibility and design reference, not a proposal to restore the original ACM driver as a product. The source and `legacy/vorbis.acm` remain historical/reference material.
+This document records the behavior found in the preserved RC3-era implementation under `src/vorbisacm/`. It is a compatibility and design reference, not a proposal to restore the original ACM driver as a product. The source and `legacy/vorbis.acm` remain historical/reference material. For the consolidated user and developer explanations, see the [OVCM codec reference](../OVCM-CODEC-REFERENCE.md) and [OVCM codec design](OVCM-CODEC-DESIGN.md).
 
 ## Encoder profile selection
 
@@ -29,7 +29,7 @@ The encoder initializes the Vorbis identification, comment, and setup headers. T
 
 The source-level reason for the duplicate Mode 2/3 headers is now known. The normal ACM encode direction is PCM `pwfxSrc` to Vorbis `pwfxDst`, but the preserved `COggVorbisEncode::Create()` tests `pwfxSrc->wFormatTag` when setting the Mode 1/2/3 flags. Those mode flags are consequently unset on the normal encode path, so the encoder's Mode 2/3 in-band-header suppression branch is not reached. The historical binary was exercised directly and matches this behavior. An opt-in destination-tag control did reach the suppression branch and decoded correctly, but it changes the historical output layout; it is not adopted for compatibility.
 
-The “plus” forms add pseudo-CBR padding; they do not change the audio encoder into ABR/CBR.
+The “plus” forms add pseudo-CBR padding; they do not change the audio encoder into ABR/CBR. For new WAVE output, the project recommends Mode 2+ (`0x6770`) as the default: it retains the in-band headers, carries the duplicate header pages in WAVEFORMATEX extra data, and its padding improves nominal byte-clock alignment in the tested legacy WAVE fixtures. Mode 2 (`0x6750`) is the non-PLUS alternative. This is a project recommendation, not a historical claim that the original codec declared Mode 2+ the only normative tag.
 
 ## Mode 3 header reconstruction and the fixed dump
 
