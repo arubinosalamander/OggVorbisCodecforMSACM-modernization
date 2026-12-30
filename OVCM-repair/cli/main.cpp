@@ -280,7 +280,7 @@ int main(int argc, char** argv) {
     const std::string usage =
         "Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
         "       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
-        "       ovcm-repair mode3 <input.wav> <output.vorbis> [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N] [--mode2-output FILE] [--overwrite]\n";
+        "       ovcm-repair mode3 <input.wav> <output.vorbis> [--source rc3|upstream] [--candidate N] [--accept-table-prior] [--allow-neighbor] [--max-delta N] [--mode2-output FILE] [--overwrite]\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
         return 0;
