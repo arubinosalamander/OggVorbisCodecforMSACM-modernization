@@ -25,11 +25,11 @@
 	Ogg Vorbis for MSACM
 *****************************************************************/
 /*****************************************************************
-	Ogg Vorbis ƒGƒ“ƒR[ƒh•”
+	Ogg Vorbis ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰éƒ¨
 *****************************************************************/
 void COggVorbisEncode::init()
 {
-	// ˆ«‚¢‰Šú‰»‚ÌŒ©–{I(‚æ‚¢q‚Í^—‚µ‚È‚¢‚Å‚Ë)
+	// æ‚ªã„åˆæœŸåŒ–ã®è¦‹æœ¬ï¼(ã‚ˆã„å­ã¯çœŸä¼¼ã—ãªã„ã§ã­)
 	size_t n = offsetof(TYPE,pDriver) + sizeof(pDriver);
 	memset((LPBYTE)this+n,0,sizeof(*this)-n);
 }
@@ -53,19 +53,26 @@ LRESULT COggVorbisEncode::Create(CONST WAVEFORMATEX *pwfxSrc, CONST WAVEFORMATEX
 		   pwfxDst->wFormatTag==WAVE_FORMAT_VORBIS3P) {
 			dwFlags |= ENCODE_FLAGS_PSEUDOCBR;
 		}
-		if(pwfxSrc->wFormatTag==WAVE_FORMAT_VORBIS1 ||
-		   pwfxSrc->wFormatTag==WAVE_FORMAT_VORBIS1P) {
+		// ACM encode direction is PCM (pwfxSrc) -> Vorbis (pwfxDst).
+		// Keep historical source-tag behavior by default; test destination-tag correction separately.
+#ifdef OVCM_ACM_ENCODER_MODE_TAG_FROM_DST
+		const WAVEFORMATEX *pwfxMode = pwfxDst;
+#else
+		const WAVEFORMATEX *pwfxMode = pwfxSrc;
+#endif
+		if(pwfxMode->wFormatTag==WAVE_FORMAT_VORBIS1 ||
+		   pwfxMode->wFormatTag==WAVE_FORMAT_VORBIS1P) {
 			dwFlags |= ENCODE_FLAGS_MODE1;
 		}
-		if(pwfxSrc->wFormatTag==WAVE_FORMAT_VORBIS2 ||
-		   pwfxSrc->wFormatTag==WAVE_FORMAT_VORBIS2P) {
+		if(pwfxMode->wFormatTag==WAVE_FORMAT_VORBIS2 ||
+		   pwfxMode->wFormatTag==WAVE_FORMAT_VORBIS2P) {
 			dwFlags |= ENCODE_FLAGS_MODE2;
 		}
-		if(pwfxSrc->wFormatTag==WAVE_FORMAT_VORBIS3 ||
-		   pwfxSrc->wFormatTag==WAVE_FORMAT_VORBIS3P) {
+		if(pwfxMode->wFormatTag==WAVE_FORMAT_VORBIS3 ||
+		   pwfxMode->wFormatTag==WAVE_FORMAT_VORBIS3P) {
 			dwFlags |= ENCODE_FLAGS_MODE3;
 		}
-		// ƒGƒ“ƒR[ƒhƒ‚[ƒh‰Šú‰»
+		// ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰ãƒ¢ãƒ¼ãƒ‰åˆæœŸåŒ–
 		vorbis_info_init(&vi);
 		WORD  c = pwfxDst->nChannels;
 		DWORD s = pwfxDst->nSamplesPerSec;
@@ -73,8 +80,8 @@ LRESULT COggVorbisEncode::Create(CONST WAVEFORMATEX *pwfxSrc, CONST WAVEFORMATEX
 		DWORD r = aOggFormatIndexToDetail[i].nAvgBytesPerSec * 8;
 		float q = aOggFormatIndexToDetail[i].flQuality;
 		if(dwFlags & ENCODE_FLAGS_PSEUDOCBR) {
-#if 0	// –â‘è‚ª‘½‚¢‚Ì‚Å“––ÊABR‚Íg—p‚µ‚È‚¢‚±‚Æ‚Écc
-			if(s>42000 && s<46000) {	// ¦libVorbis I 20011231‚Ìê‡44KHzˆÈŠO‚Å‚ÌƒrƒbƒgƒŒ[ƒgŠÇ—‚ÍƒTƒ|[ƒg‚µ‚È‚¢‚Ì‚¾
+#if 0	// å•é¡ŒãŒå¤šã„ã®ã§å½“é¢ABRã¯ä½¿ç”¨ã—ãªã„ã“ã¨ã«â€¦â€¦
+			if(s>42000 && s<46000) {	// â€»libVorbis I 20011231ã®å ´åˆ44KHzä»¥å¤–ã§ã®ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆç®¡ç†ã¯ã‚µãƒãƒ¼ãƒˆã—ãªã„ã®ã 
 				if(vorbis_encode_init(&vi,c,s,r,r,r)!=0) {
 					lRes = ACMERR_NOTPOSSIBLE;
 					break;
@@ -98,22 +105,22 @@ LRESULT COggVorbisEncode::Create(CONST WAVEFORMATEX *pwfxSrc, CONST WAVEFORMATEX
 				break;
 			}
 		}
-		// ƒRƒƒ“ƒg‰Šú‰»
+		// ã‚³ãƒ¡ãƒ³ãƒˆåˆæœŸåŒ–
 		vorbis_comment_init(&vc);
 		vorbis_comment_add_tag(&vc,"ENCODER","vorbis.acm");
-		// ƒGƒ“ƒR[ƒ_ó‘Ôƒf[ƒ^AƒXƒgƒŒ[ƒW‰Šú‰»
+		// ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€çŠ¶æ…‹ãƒ‡ãƒ¼ã‚¿ã€ã‚¹ãƒˆãƒ¬ãƒ¼ã‚¸åˆæœŸåŒ–
 		vorbis_analysis_init(&vd,&vi);
 		vorbis_block_init(&vd,&vb);
-		// ƒVƒŠƒAƒ‹ƒiƒ“ƒo[‰Šú‰»
-		ogg_stream_init(&os,STREAMSERIALNO_AUDIO);			// ƒI[ƒfƒBƒI
-		ogg_stream_init(&os_pad,STREAMSERIALNO_PADDING);	// ƒpƒfƒBƒ“ƒO
-		// ƒwƒbƒ_ì¬(•K{‚Ì‚R€–Ú)
-		ogg_packet header_main;			// Vorbisƒwƒbƒ_
-		ogg_packet header_comments;		// ƒRƒƒ“ƒgƒwƒbƒ_
-		ogg_packet header_codebooks;	// ƒR[ƒhƒuƒbƒNƒwƒbƒ_
-		// ƒwƒbƒ_ƒpƒPƒbƒgì¬
+		// ã‚·ãƒªã‚¢ãƒ«ãƒŠãƒ³ãƒãƒ¼åˆæœŸåŒ–
+		ogg_stream_init(&os,STREAMSERIALNO_AUDIO);			// ã‚ªãƒ¼ãƒ‡ã‚£ã‚ª
+		ogg_stream_init(&os_pad,STREAMSERIALNO_PADDING);	// ãƒ‘ãƒ‡ã‚£ãƒ³ã‚°
+		// ãƒ˜ãƒƒãƒ€ä½œæˆ(å¿…é ˆã®ï¼“é …ç›®)
+		ogg_packet header_main;			// Vorbisãƒ˜ãƒƒãƒ€
+		ogg_packet header_comments;		// ã‚³ãƒ¡ãƒ³ãƒˆãƒ˜ãƒƒãƒ€
+		ogg_packet header_codebooks;	// ã‚³ãƒ¼ãƒ‰ãƒ–ãƒƒã‚¯ãƒ˜ãƒƒãƒ€
+		// ãƒ˜ãƒƒãƒ€ãƒ‘ã‚±ãƒƒãƒˆä½œæˆ
 		vorbis_analysis_headerout(&vd,&vc,&header_main,&header_comments,&header_codebooks);
-		// ƒwƒbƒ_ƒpƒPƒbƒgo—Í
+		// ãƒ˜ãƒƒãƒ€ãƒ‘ã‚±ãƒƒãƒˆå‡ºåŠ›
 		ogg_stream_packetin(&os,&header_main);
 		ogg_stream_packetin(&os,&header_comments);
 		ogg_stream_packetin(&os,&header_codebooks);
@@ -124,15 +131,15 @@ LRESULT COggVorbisEncode::Create(CONST WAVEFORMATEX *pwfxSrc, CONST WAVEFORMATEX
 	return lRes;
 }
 /*****************************************************************
-	•ÏŠ·ƒR[ƒ‹ƒoƒbƒN
+	å¤‰æ›ã‚³ãƒ¼ãƒ«ãƒãƒƒã‚¯
 *****************************************************************/
 LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHEADER padsh)
 {
 	LRESULT lRes = MMSYSERR_NOERROR;
 
-	// ƒwƒbƒ_‘‚«o‚µˆ—
+	// ãƒ˜ãƒƒãƒ€æ›¸ãå‡ºã—å‡¦ç†
 	if(!(dwFlags & ENCODE_FLAGS_HEADERPREPARED)) {
-		// mode2,mode3‚Ìê‡‚Íƒwƒbƒ_o—Í‚ğÌ‚Ä‚é
+		// mode2,mode3ã®å ´åˆã¯ãƒ˜ãƒƒãƒ€å‡ºåŠ›ã‚’æ¨ã¦ã‚‹
 		if(dwFlags & (ENCODE_FLAGS_MODE2|ENCODE_FLAGS_MODE3)) {
 			while(1) {
 				if(ogg_stream_flush(&os,&og)==0) {
@@ -155,14 +162,14 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 			continue_write_header:
 				DWORD cbWrote = WritePage(padsi,padsh);
 				if(cbWrote<(DWORD)og.header_len+og.body_len) {
-					goto carry_header;	// ƒwƒbƒ_‘‚«o‚µ‚¿‰z‚µ
+					goto carry_header;	// ãƒ˜ãƒƒãƒ€æ›¸ãå‡ºã—æŒã¡è¶Šã—
 				}
 			}
-			cbDstPrepared = 0;	// ¦ƒwƒbƒ_ƒTƒCƒY‚ÍPADZo‚ÉŠÜ‚ß‚È‚¢
+			cbDstPrepared = 0;	// â€»ãƒ˜ãƒƒãƒ€ã‚µã‚¤ã‚ºã¯PADç®—å‡ºã«å«ã‚ãªã„
 		}
 	}
 
-	// “Ç‚İ‚İA‰ğÍA‘‚«o‚µƒ‹[ƒv
+	// èª­ã¿è¾¼ã¿ã€è§£æã€æ›¸ãå‡ºã—ãƒ«ãƒ¼ãƒ—
 	while(!(dwFlags&ENCODE_FLAGS_EOS)) {
 		DWORD cbSamples = 0;
 		if(0<cbDstLengthUsed) {
@@ -175,13 +182,13 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 		if(0<padsh->cbSrcLength) {
 			cbSamples = ReadData(padsi,padsh);
 			if(0<cbSrcLengthUsed) {
-				goto carry_read;	// ƒf[ƒ^“Ç‚İ‚İ‚¿‰z‚µ
+				goto carry_read;	// ãƒ‡ãƒ¼ã‚¿èª­ã¿è¾¼ã¿æŒã¡è¶Šã—
 			}
 			if(cbSamples==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
 				if(padsh->fdwConvert & ACM_STREAMCONVERTF_END) {
 					dwFlags |= ENCODE_FLAGS_EOF;
 				} else {
-					goto carry_read;	// ƒf[ƒ^“Ç‚İ‚İ‚¿‰z‚µ(‚»‚Ì‚Q)
+					goto carry_read;	// ãƒ‡ãƒ¼ã‚¿èª­ã¿è¾¼ã¿æŒã¡è¶Šã—(ãã®ï¼’)
 				}
 			}
 		}
@@ -204,7 +211,7 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 				continue_write:
 					DWORD cbWrote = WritePage(padsi,padsh);
 					if(cbWrote<(DWORD)og.header_len+og.body_len) {
-						goto carry_write;	// ƒy[ƒW‘‚«o‚µ‚¿‰z‚µ
+						goto carry_write;	// ãƒšãƒ¼ã‚¸æ›¸ãå‡ºã—æŒã¡è¶Šã—
 					}
 					if(ogg_page_eos(&og)) {
 						dwFlags |= ENCODE_FLAGS_EOS;
@@ -215,15 +222,15 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 		}
 	}
  carry_read:
-	// o—Í‚ª‚OƒoƒCƒg‚Ìê‡ƒXƒgƒŠ[ƒ€‚ÌI—¹‚Æ‚İ‚È‚³‚ê‚éê‡‚ª‚ ‚é
-	// ƒXƒgƒŠ[ƒ€ŒëI—¹–h~‚Ì‚½‚ß‹­§“I‚ÉƒI[ƒfƒBƒI‚Ü‚½‚ÍƒpƒfƒBƒ“ƒOƒy[ƒW‚ğo—Í
-	// ¦‹Í‚©‚ÉBitrate‚ª‘‰Á‚·‚é‚ªƒfƒR[ƒhŒ‹‰Ê‚É‰e‹¿‚Í‚È‚¢
+	// å‡ºåŠ›ãŒï¼ãƒã‚¤ãƒˆã®å ´åˆã‚¹ãƒˆãƒªãƒ¼ãƒ ã®çµ‚äº†ã¨ã¿ãªã•ã‚Œã‚‹å ´åˆãŒã‚ã‚‹
+	// ã‚¹ãƒˆãƒªãƒ¼ãƒ èª¤çµ‚äº†é˜²æ­¢ã®ãŸã‚å¼·åˆ¶çš„ã«ã‚ªãƒ¼ãƒ‡ã‚£ã‚ªã¾ãŸã¯ãƒ‘ãƒ‡ã‚£ãƒ³ã‚°ãƒšãƒ¼ã‚¸ã‚’å‡ºåŠ›
+	// â€»åƒ…ã‹ã«BitrateãŒå¢—åŠ ã™ã‚‹ãŒãƒ‡ã‚³ãƒ¼ãƒ‰çµæœã«å½±éŸ¿ã¯ãªã„
 	if(0<padsh->cbSrcLengthUsed && padsh->cbDstLengthUsed==0) {
 	insert_padding:
 		if(ogg_stream_flush(&os,&og)!=0) {
 			DWORD cbWrote = WritePage(padsi,padsh);
 			if(cbWrote<(DWORD)og.header_len+og.body_len) {
-				goto carry_write;		// ƒy[ƒW‘‚«o‚µ‚¿‰z‚µ
+				goto carry_write;		// ãƒšãƒ¼ã‚¸æ›¸ãå‡ºã—æŒã¡è¶Šã—
 			}
 		} else {
 			op_pad.packet = NULL;
@@ -235,35 +242,35 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 					DWORD cbWrote = WritePage(padsi,padsh);
 					ASSERT((DWORD)og.header_len+og.body_len<=cbWrote);
 				} else {
-					goto carry_write;	// ƒpƒfƒBƒ“ƒO‚ª‘‚«‚İŒÀŠE‚É“’B‚µ‚½ê‡‚Í”²‚¯‚é
+					goto carry_write;	// ãƒ‘ãƒ‡ã‚£ãƒ³ã‚°ãŒæ›¸ãè¾¼ã¿é™ç•Œã«åˆ°é”ã—ãŸå ´åˆã¯æŠœã‘ã‚‹
 				}
 			}
 		}
 	}
-	// ‹[—CBR—pƒpƒfƒBƒ“ƒO‘}“ü
+	// æ“¬ä¼¼CBRç”¨ãƒ‘ãƒ‡ã‚£ãƒ³ã‚°æŒ¿å…¥
 	if(dwFlags & ENCODE_FLAGS_PSEUDOCBR) {
 		DWORD cbSrcPerSec = HMC::GetAvgBytesPerSec(padsi->pwfxSrc);
 		DWORD cbDstPerSec = HMC::GetAvgBytesPerSec(padsi->pwfxDst);
 		DWORD dwEstimate = (DWORD)((QWORD)cbSrcPrepared * cbDstPerSec / cbSrcPerSec);
 		DWORD cbMergin = (dwFlags & ENCODE_FLAGS_EOS) ? 0 : min(cbDstPerSec/16, padsh->cbDstLength/16);
 		if(cbMergin<cbDstPrepared-cbPadPrepared && cbDstPrepared+cbMergin<dwEstimate) {
-			goto insert_padding;	// –³—‚â‚è—¬—pcc
+			goto insert_padding;	// ç„¡ç†ã‚„ã‚Šæµç”¨â€¦â€¦
 		}
 	}
  carry_write:
-	// ‹­§“I‚É“ü—Í‚ğŠ®‘SÁ”ï
-	// ¦ŒëI—¹–h~—pc‚µ‚©‚µ—]•ª‚Éƒƒ‚ƒŠ‚ğÁ”ï‚·‚é
-	// ê‡‚É‚æ‚Á‚Ä‚ÍAÏZ“I‚Éƒƒ‚ƒŠÁ”ï—Ê‚ª‘‰Á‚·‚é‚±‚Æ‚ª‚ ‚écc
+	// å¼·åˆ¶çš„ã«å…¥åŠ›ã‚’å®Œå…¨æ¶ˆè²»
+	// â€»èª¤çµ‚äº†é˜²æ­¢ç”¨â€¦ã—ã‹ã—ä½™åˆ†ã«ãƒ¡ãƒ¢ãƒªã‚’æ¶ˆè²»ã™ã‚‹
+	// å ´åˆã«ã‚ˆã£ã¦ã¯ã€ç©ç®—çš„ã«ãƒ¡ãƒ¢ãƒªæ¶ˆè²»é‡ãŒå¢—åŠ ã™ã‚‹ã“ã¨ãŒã‚ã‚‹â€¦â€¦
 	while(padsh->cbSrcLengthUsed < padsh->cbSrcLength) {
 		DWORD cbSamples = 0;
 		if(0<padsh->cbSrcLength) {
 			cbSamples = ReadData(padsi,padsh);
 			if(0<cbSrcLengthUsed) {
-				//goto carry_write;	// ƒf[ƒ^“Ç‚İ‚İ‚¿‰z‚µ
+				//goto carry_write;	// ãƒ‡ãƒ¼ã‚¿èª­ã¿è¾¼ã¿æŒã¡è¶Šã—
 				goto carry_write_carry;
 			}
 			if(cbSamples==0 && padsh->cbSrcLength==padsh->cbSrcLengthUsed) {
-				//goto carry_write;	// ƒf[ƒ^“Ç‚İ‚İ‚¿‰z‚µ(‚»‚Ì‚Q)
+				//goto carry_write;	// ãƒ‡ãƒ¼ã‚¿èª­ã¿è¾¼ã¿æŒã¡è¶Šã—(ãã®ï¼’)
 				goto carry_write_carry;
 			}
 		}
@@ -271,19 +278,19 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 	}
  carry_write_carry:
  carry_header:
-	// ŠeíƒI[ƒo[ƒ‰ƒ“AƒAƒ“ƒ_[ƒ‰ƒ“ƒ`ƒFƒbƒN
+	// å„ç¨®ã‚ªãƒ¼ãƒãƒ¼ãƒ©ãƒ³ã€ã‚¢ãƒ³ãƒ€ãƒ¼ãƒ©ãƒ³ãƒã‚§ãƒƒã‚¯
 	ASSERT(padsh->cbSrcLengthUsed <= padsh->cbSrcLength);
 	ASSERT(padsh->cbDstLengthUsed <= padsh->cbDstLength);
-	// “ü—Í‚ªŠ®‘S‚ÉÁ”ï‚³‚ê‚È‚¢‚Æcƒf[ƒ^‚ªƒhƒƒbƒv‚³‚ê‚éê‡‚ª‚ ‚é
+	// å…¥åŠ›ãŒå®Œå…¨ã«æ¶ˆè²»ã•ã‚Œãªã„ã¨æ®‹ãƒ‡ãƒ¼ã‚¿ãŒãƒ‰ãƒ­ãƒƒãƒ—ã•ã‚Œã‚‹å ´åˆãŒã‚ã‚‹
 	if(padsh->cbSrcLengthUsed < padsh->cbSrcLength) {
 		TRACE("Input data may be dropped %u[bytes] (frame %ld)\n",padsh->cbSrcLength-padsh->cbSrcLengthUsed,(long)(vd.sequence));
 	}
-	// o—Í‚ª‚OƒoƒCƒg‚Ìê‡ƒXƒgƒŠ[ƒ€‚ÌI—¹‚Æ‚İ‚È‚³‚ê‚éê‡‚ª‚ ‚é
+	// å‡ºåŠ›ãŒï¼ãƒã‚¤ãƒˆã®å ´åˆã‚¹ãƒˆãƒªãƒ¼ãƒ ã®çµ‚äº†ã¨ã¿ãªã•ã‚Œã‚‹å ´åˆãŒã‚ã‚‹
 	if(0<padsh->cbSrcLength && 0==padsh->cbDstLengthUsed) {
 		TRACE("Output data may be dropped (frame %ld)\n",(long)(vd.sequence));
 	}
 
-	// ƒrƒbƒgƒŒ[ƒg‘ª’è—pƒf[ƒ^XV
+	// ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆæ¸¬å®šç”¨ãƒ‡ãƒ¼ã‚¿æ›´æ–°
 #if defined(_DEBUG) || defined(RELEASEDEBUG)
 	float flLastBitrate = flCurBitrate;
 	flEstBitrate = (float)((LONG64)cbDstPrepared*HMC::GetAvgBytesPerSec(padsi->pwfxSrc)*8) / max(1,cbSrcPrepared) / 1000;
@@ -297,7 +304,7 @@ LRESULT COggVorbisEncode::ConvertCallback(LPACMDRVSTREAMINSTANCE padsi, LPACMDRV
 	return lRes;
 }
 /*****************************************************************
-	PCMƒf[ƒ^“Ç‚İ‚İ
+	PCMãƒ‡ãƒ¼ã‚¿èª­ã¿è¾¼ã¿
 *****************************************************************/
 DWORD COggVorbisEncode::ReadData(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHEADER padsh)
 {
@@ -306,11 +313,11 @@ DWORD COggVorbisEncode::ReadData(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHEA
 	DWORD cbSrcLengthRemain = padsh->cbSrcLength - padsh->cbSrcLengthUsed;
 	cbSamples = min(cbSamples,(cbSrcLengthUsed+cbSrcLengthRemain)/cbUnit);
 
-	// RAWPCM(16Bits)‚ğ‰ğÍ—pfloatƒoƒbƒtƒ@‚É“WŠJ
-	float **ppfDst = vorbis_analysis_buffer(&vd,READSIZE);	// ‰ğÍ—pfloatƒoƒbƒtƒ@
-	DWORD cbOffset = cbSrcLengthUsed / cbUnit;				// ‰ğÍ—pfloatƒoƒbƒtƒ@‚ÌƒIƒtƒZƒbƒg
-	LPBYTE pbSrc = padsh->pbSrc + padsh->cbSrcLengthUsed;	// acm‘¤PCM“ü—Íƒoƒbƒtƒ@
-	DWORD cbRead = min(cbSamples-cbOffset,cbSrcLengthRemain/cbUnit);	// ¡‰ñ“Ç‚İ‚İ•ª‚ÌƒTƒ“ƒvƒ‹”
+	// RAWPCM(16Bits)ã‚’è§£æç”¨floatãƒãƒƒãƒ•ã‚¡ã«å±•é–‹
+	float **ppfDst = vorbis_analysis_buffer(&vd,READSIZE);	// è§£æç”¨floatãƒãƒƒãƒ•ã‚¡
+	DWORD cbOffset = cbSrcLengthUsed / cbUnit;				// è§£æç”¨floatãƒãƒƒãƒ•ã‚¡ã®ã‚ªãƒ•ã‚»ãƒƒãƒˆ
+	LPBYTE pbSrc = padsh->pbSrc + padsh->cbSrcLengthUsed;	// acmå´PCMå…¥åŠ›ãƒãƒƒãƒ•ã‚¡
+	DWORD cbRead = min(cbSamples-cbOffset,cbSrcLengthRemain/cbUnit);	// ä»Šå›èª­ã¿è¾¼ã¿åˆ†ã®ã‚µãƒ³ãƒ—ãƒ«æ•°
 	if(vi.channels==1) {
 		for(DWORD n=0; n<cbRead; n++) {
 			ppfDst[0][cbOffset+n] = (SHORT)(((CHAR*)pbSrc)[n*2+1]<<8|pbSrc[n*2+0]) / 32768.0f;
@@ -325,32 +332,32 @@ DWORD COggVorbisEncode::ReadData(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHEA
 		}
 	}
 
-	// ŠeíƒJ[ƒ\ƒ‹XV
-	padsh->cbSrcLengthUsed += cbRead * cbUnit;	// acm‘¤PCM“ü—ÍƒIƒtƒZƒbƒg
-	cbSrcLengthUsed        += cbRead * cbUnit;	// ‰ğÍ—pfloatƒIƒtƒZƒbƒg
-	cbSrcPrepared          += cbRead * cbUnit;	// ƒpƒfƒBƒ“ƒOZo—p‘S’·
+	// å„ç¨®ã‚«ãƒ¼ã‚½ãƒ«æ›´æ–°
+	padsh->cbSrcLengthUsed += cbRead * cbUnit;	// acmå´PCMå…¥åŠ›ã‚ªãƒ•ã‚»ãƒƒãƒˆ
+	cbSrcLengthUsed        += cbRead * cbUnit;	// è§£æç”¨floatã‚ªãƒ•ã‚»ãƒƒãƒˆ
+	cbSrcPrepared          += cbRead * cbUnit;	// ãƒ‘ãƒ‡ã‚£ãƒ³ã‚°ç®—å‡ºç”¨å…¨é•·
 
 	if(cbRead==0 && !(padsh->fdwConvert & ACM_STREAMCONVERTF_END)) {
 		return 0;
 	} else if(cbOffset+cbRead<cbSamples) {
 		TRACE("Carried(R): %u/%u\n",cbRead,cbSamples);
-		return cbRead;			// “Ç‚İ‚İƒTƒ“ƒvƒ‹”‚ğ•Ô‚·(•”•ª)
+		return cbRead;			// èª­ã¿è¾¼ã¿ã‚µãƒ³ãƒ—ãƒ«æ•°ã‚’è¿”ã™(éƒ¨åˆ†)
 	} else {
 		ASSERT(cbOffset+cbRead==cbSamples);
-		cbSrcLengthUsed = 0;	// ˆ—ÏƒoƒCƒg”‚ğƒNƒŠƒA
+		cbSrcLengthUsed = 0;	// å‡¦ç†æ¸ˆãƒã‚¤ãƒˆæ•°ã‚’ã‚¯ãƒªã‚¢
 		//vorbis_analysis_wrote(&vd,cbSamples);
-		return cbSamples;		// “Ç‚İ‚İƒTƒ“ƒvƒ‹”‚ğ•Ô‚·(‘S’·)
+		return cbSamples;		// èª­ã¿è¾¼ã¿ã‚µãƒ³ãƒ—ãƒ«æ•°ã‚’è¿”ã™(å…¨é•·)
 	}
 }
 /*****************************************************************
-	ƒy[ƒW‘‚«o‚µ
+	ãƒšãƒ¼ã‚¸æ›¸ãå‡ºã—
 *****************************************************************/
 DWORD COggVorbisEncode::WritePage(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHEADER padsh)
 {
-	DWORD len1 = og.header_len;	// ƒwƒbƒ_’·
-	DWORD len2 = og.body_len;	// ƒ{ƒfƒB’·
+	DWORD len1 = og.header_len;	// ãƒ˜ãƒƒãƒ€é•·
+	DWORD len2 = og.body_len;	// ãƒœãƒ‡ã‚£é•·
 
-	// ƒwƒbƒ_•”‘‚«o‚µ
+	// ãƒ˜ãƒƒãƒ€éƒ¨æ›¸ãå‡ºã—
 	if(cbDstLengthUsed < len1) {
 		DWORD len = padsh->cbDstLength - padsh->cbDstLengthUsed;
 		len = min(len, len1-cbDstLengthUsed);
@@ -361,7 +368,7 @@ DWORD COggVorbisEncode::WritePage(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHE
 		cbDstLengthUsed += len;
 		cbDstPrepared += len;
 	}
-	// ƒ{ƒfƒB•”‘‚«o‚µ
+	// ãƒœãƒ‡ã‚£éƒ¨æ›¸ãå‡ºã—
 	if(cbDstLengthUsed < len1+len2) {
 		DWORD len = padsh->cbDstLength - padsh->cbDstLengthUsed;
 		len = min(len, len2-(cbDstLengthUsed-len1));
@@ -375,10 +382,10 @@ DWORD COggVorbisEncode::WritePage(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVSTREAMHE
 
 	if(cbDstLengthUsed < len1+len2) {
 		TRACE("Carried(W): %u/%u\n",len1+len2-cbDstLengthUsed,len1+len2);
-		return cbDstLengthUsed;	// ‘‚«‚İƒoƒCƒg”‚ğ•Ô‚·(•”•ª)
+		return cbDstLengthUsed;	// æ›¸ãè¾¼ã¿ãƒã‚¤ãƒˆæ•°ã‚’è¿”ã™(éƒ¨åˆ†)
 	} else {
-		cbDstLengthUsed = 0;	// ˆ—Ï‚İƒoƒCƒg”‚ğƒNƒŠƒA
-		return len1+len2;		// ‘‚«‚İƒoƒCƒg”‚ğ•Ô‚·(‘S’·)
+		cbDstLengthUsed = 0;	// å‡¦ç†æ¸ˆã¿ãƒã‚¤ãƒˆæ•°ã‚’ã‚¯ãƒªã‚¢
+		return len1+len2;		// æ›¸ãè¾¼ã¿ãƒã‚¤ãƒˆæ•°ã‚’è¿”ã™(å…¨é•·)
 	}
 }
 /*****************************************************************

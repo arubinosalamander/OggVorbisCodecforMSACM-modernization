@@ -35,6 +35,14 @@ $eofDrain = Join-Path $projectRoot "ReleaseEofDrain\vorbis.acm"
 if (-not (Test-Path $eofDrain)) { throw "EOF-PCM-drain output not found: $eofDrain" }
 Copy-Item $eofDrain (Join-Path $artifacts "baseline\vorbis-eof-drain.acm") -Force
 
+Write-Host "Building opt-in encoder mode-tag correction plus EOF-drain decoder..."
+$correctedArgs = $common + "/p:OVCM_ACM_EOF_DRAIN=true" + "/p:OVCM_ACM_ENCODER_MODE_TAG_FROM_DST=true"
+& msbuild $solution @correctedArgs
+if ($LASTEXITCODE -ne 0) { throw "Mode-tag-corrected ACM build failed with exit code $LASTEXITCODE" }
+$modeCorrected = Join-Path $projectRoot "ReleaseModeCorrected\vorbis.acm"
+if (-not (Test-Path $modeCorrected)) { throw "Mode-tag-corrected output not found: $modeCorrected" }
+Copy-Item $modeCorrected (Join-Path $artifacts "baseline\vorbis-mode-corrected.acm") -Force
+
 $probeArgs = @(
     "/m",
     "/p:Configuration=Release",

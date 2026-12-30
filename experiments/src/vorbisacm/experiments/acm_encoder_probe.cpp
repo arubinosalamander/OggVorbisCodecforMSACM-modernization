@@ -327,8 +327,8 @@ int main(int argc, char** argv) {
     HACMDRIVERID driver_id = nullptr;
     HACMDRIVER driver = nullptr;
     try {
-        if (argc != 5) {
-            std::cerr << "Usage: acm_encoder_probe.exe <driver.acm> <input-pcm.wav> <tag-hex> <output.wav>\n";
+        if (argc != 5 && argc != 6) {
+            std::cerr << "Usage: acm_encoder_probe.exe <driver.acm> <input-pcm.wav> <tag-hex> <output.wav> [mode1|mode2|mode3]\\n";
             return 2;
         }
         const std::string driver_path = argv[1];
@@ -388,8 +388,20 @@ int main(int argc, char** argv) {
         const size_t expected_extra_pages =
             (tag == 0x6750 || tag == 0x6770) ? 2u : 0u;
         const size_t expected_frames = input.data.size() / source.nBlockAlign;
-        if (!ogg.first_audio_page_bos || !ogg.first_packet_is_vorbis_id)
-            throw std::runtime_error("original ACM encoder did not emit in-band Vorbis BOS/header pages");
+        const bool inband_headers = ogg.first_audio_page_bos && ogg.first_packet_is_vorbis_id;
+        if (argc == 6) {
+            const std::string expected = argv[5];
+            if (expected == "mode1" && (!inband_headers || extra_pages != 0))
+                throw std::runtime_error("Mode 1 must carry headers in-band only");
+            if (expected == "mode2" && (inband_headers || extra_pages != 2))
+                throw std::runtime_error("Mode 2 must carry two header pages in WAVE extra data only");
+            if (expected == "mode3" && (inband_headers || extra_pages != 0))
+                throw std::runtime_error("Mode 3 must reconstruct headers and omit in-band headers");
+            if (expected != "mode1" && expected != "mode2" && expected != "mode3")
+                throw std::runtime_error("unknown expected header layout");
+        } else if (!inband_headers) {
+            throw std::runtime_error("historical baseline encoder did not emit in-band Vorbis BOS/header pages");
+        }
         if (extra_pages != expected_extra_pages)
             throw std::runtime_error("unexpected number of Ogg pages in WAVEFORMATEX extra data");
         if (!ogg.eos || ogg.final_granule != expected_frames)
@@ -401,8 +413,8 @@ int main(int argc, char** argv) {
                   << " nAvgBytesPerSec=" << output_wfx->nAvgBytesPerSec
                   << " cbSize=" << output_wfx->cbSize
                   << " extra_ogg_pages=" << extra_pages
-                  << " inband_BOS=true"
-                  << " inband_VorbisID=true"
+                  << " inband_BOS=" << (ogg.first_audio_page_bos ? "true" : "false")
+                  << " inband_VorbisID=" << (ogg.first_packet_is_vorbis_id ? "true" : "false")
                   << " audio_pages=" << ogg.audio_pages
                   << " audio_EOS=true"
                   << " final_granule=" << ogg.final_granule

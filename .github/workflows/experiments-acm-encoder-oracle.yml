@@ -43,6 +43,7 @@ jobs:
           $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
           $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
           $historical = Join-Path $root 'legacy/vorbis.acm'
+          $modeCorrected = Join-Path $artifacts 'baseline/vorbis-mode-corrected.acm'
           $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
           $input = Join-Path $root 'test-data/wav/input.wav'
@@ -74,6 +75,31 @@ jobs:
               py -3 test-data/tools/compare_pcm_fidelity.py $input $historicalWave 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Historical ACM PCM diagnostics failed for $tag" }
+            }
+
+            # Corrected mode-tag path: Mode 1 stays in-band; Mode 2/3 use WAVE metadata.
+            $expectedLayout = if ($tag -in @('674f','676f')) { 'mode1' } elseif ($tag -in @('6750','6770')) { 'mode2' } else { 'mode3' }
+            $correctedEncoded = Join-Path $artifacts "mode-corrected-acm-$tag.wav"
+            & $encoder $modeCorrected $input $tag $correctedEncoded $expectedLayout 2>&1 |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Corrected mode-tag encoder layout failed for $tag" }
+            foreach ($pair in @(
+              @(137,4096), @(1024,4096), @(4096,4096), @(16384,4096),
+              @(4096,8192), @(4096,16384), @(4096,65536), @(8192,8192)
+            )) {
+              $sourceChunk = $pair[0]
+              $destinationBytes = $pair[1]
+              $correctedPcm = Join-Path $temp "mode-corrected-$tag-$sourceChunk-$destinationBytes.pcm"
+              $correctedReplay = Join-Path $temp "mode-corrected-$tag-$sourceChunk-$destinationBytes-replay.pcm"
+              $correctedWave = Join-Path $artifacts "mode-corrected-$tag-$sourceChunk-$destinationBytes.wav"
+              & $manager $modeCorrected $correctedEncoded $correctedPcm $correctedReplay 'expect-no-restart' $sourceChunk $destinationBytes 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Corrected mode-tag decoder failed for $tag at $sourceChunk/$destinationBytes" }
+              py -3 test-data/tools/raw_pcm16_to_wav.py $correctedPcm $correctedWave
+              if ($LASTEXITCODE -ne 0) { throw "Could not wrap corrected mode-tag PCM for $tag" }
+              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $correctedWave 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Corrected mode-tag PCM frame/fidelity failed for $tag at $sourceChunk/$destinationBytes" }
             }
 
             $basePcm = Join-Path $temp "baseline-$tag.pcm"

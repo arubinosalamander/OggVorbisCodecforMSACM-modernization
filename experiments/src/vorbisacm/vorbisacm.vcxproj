@@ -49,10 +49,12 @@
     <TargetName>vorbis</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir Condition="'$(OVCM_ACM_EOF_DRAIN)'!='true'">Release\</OutDir>
-    <OutDir Condition="'$(OVCM_ACM_EOF_DRAIN)'=='true'">ReleaseEofDrain\</OutDir>
-    <IntDir Condition="'$(OVCM_ACM_EOF_DRAIN)'!='true'">Release\</IntDir>
-    <IntDir Condition="'$(OVCM_ACM_EOF_DRAIN)'=='true'">ReleaseEofDrain\</IntDir>
+    <OutDir Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'=='true'">ReleaseModeCorrected\</OutDir>
+    <OutDir Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'!='true' and '$(OVCM_ACM_EOF_DRAIN)'=='true'">ReleaseEofDrain\</OutDir>
+    <OutDir Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'!='true' and '$(OVCM_ACM_EOF_DRAIN)'!='true'">Release\</OutDir>
+    <IntDir Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'=='true'">ReleaseModeCorrected\</IntDir>
+    <IntDir Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'!='true' and '$(OVCM_ACM_EOF_DRAIN)'=='true'">ReleaseEofDrain\</IntDir>
+    <IntDir Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'!='true' and '$(OVCM_ACM_EOF_DRAIN)'!='true'">Release\</IntDir>
     <ExtensionsToDeleteOnClean>*.obj%3b*.ilk%3b*.pdb%3b*.tlb%3b*.tli%3b*.tlh%3b*.tmp%3b*.rsp%3b*.bat%3b*.sbr%3b*.*%3b$(TargetPath)</ExtensionsToDeleteOnClean>
     <LinkIncremental>false</LinkIncremental>
     <TargetExt>.acm</TargetExt>
@@ -101,6 +103,9 @@ rundll32.exe setupapi,InstallHinfSection DefaultInstall 132 %25InstallInf%25
   <PropertyGroup Condition="'$(OVCM_ACM_EOF_DRAIN)'=='true'">
     <OVCM_ACM_EOF_DRAIN_DEFINE>OVCM_ACM_EOF_DRAIN;</OVCM_ACM_EOF_DRAIN_DEFINE>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST)'=='true'">
+    <OVCM_ACM_ENCODER_MODE_TAG_FROM_DST_DEFINE>OVCM_ACM_ENCODER_MODE_TAG_FROM_DST;</OVCM_ACM_ENCODER_MODE_TAG_FROM_DST_DEFINE>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
       <AdditionalOptions>/U "RELEASEDEBUG" %(AdditionalOptions)</AdditionalOptions>
@@ -110,7 +115,7 @@ rundll32.exe setupapi,InstallHinfSection DefaultInstall 132 %25InstallInf%25
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>true</OmitFramePointers>
       <AdditionalIncludeDirectories>./../;./../libogg/include/;./../libvorbis/include/;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;_HAVE_DUMPEDFORMATDETAILS;RELEASEDEBUG;$(OVCM_ACM_EOF_DRAIN_DEFINE)%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;_HAVE_DUMPEDFORMATDETAILS;RELEASEDEBUG;$(OVCM_ACM_EOF_DRAIN_DEFINE)$(OVCM_ACM_ENCODER_MODE_TAG_FROM_DST_DEFINE)%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
