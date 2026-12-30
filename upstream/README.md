@@ -24,6 +24,10 @@ and Git blob SHA. After that verification, `upstream/libvorbis/lib/psy.c` was
 intentionally modified for Issue #46; the remaining imported source files are
 unchanged. Recheck upstream `main` before refreshing these snapshots.
 
+## Copyright and distribution notices
+
+The imported libogg and libvorbis trees retain their own upstream `COPYING`, `AUTHORS`, README copyright summaries, and per-file headers. Do not replace these with the RC3-era notices used by the root product, and do not normalize upstream copyright years. The exact imported revisions, notice texts, and future package requirements are recorded in [the upstream codec notice inventory](../docs/legal/UPSTREAM-CODEC-NOTICES.md). No upstream distribution or root-product migration is authorized by this documentation.
+
 ## Local Vorbis changes
 
 Issue #46 fixes were applied only inside `upstream/libvorbis`:
