@@ -136,3 +136,12 @@ compiler/toolchain before claiming broader coverage.
 
 The source is on `development` only. Keep `os.h` unchanged. No merge, release tag, or
 release publication is authorized by this work.
+
+
+## Latest user-run Repair observations — 2026-12-30
+
+The user reports that both table families enabled passed 10/10 tests; Mode 1 0x674f and 0x676f WAVE/AVI repair passed all four combinations; and Mode 3 0x6751 and 0x6771 selected RC3 candidates automatically. These observations supplement, but are distinct from, repository CI evidence.
+
+A user-run Mode 3 test also changed `nAvgBytesPerSec` to 8000 and still observed automatic confirmation with a warning and output writing. This demonstrates that automatic selection must not be described as reliable validation of that header field. The Mode 3 README now documents the limitation and recommends independent verification. Do not claim exact profile identity from the automatic selection or decoder success.
+
+Next technical priorities: broaden real AVI coverage (multi-audio streams and alternate classic index conventions), validate repaired AVI playback independently where possible, and keep Mode 2 conversion as a separately validated fallback rather than treating it as proof that Mode 1 AVI handling is complete. Continue upstream refresh and experiments work in their isolated workspaces; do not replace the production RC3 baseline without a separately approved migration decision.

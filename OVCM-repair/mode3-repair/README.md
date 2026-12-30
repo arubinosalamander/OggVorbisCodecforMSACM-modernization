@@ -140,3 +140,10 @@ The provider-enabled Repair matrix in [workflow 52678532770](https://github.com/
 ## Review follow-up verification
 
 The updated candidate policy passed Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): core CTest 4/4 and provider-enabled CTest 10/10 on both Windows 2022 and Ubuntu. The real-fixture CLI test verifies default RC3 operation and rejects upstream selection without an explicit candidate. Structural consistency remains distinct from exact profile identity; the sole-exact-RC3 auto-selection rule is a conservative table prior, not a guarantee. Broader profile/corpus qualification remains outstanding.
+
+
+## Automatic-selection limitation: header integrity is not established
+
+Mode 3 automatic selection is a table-prior inference, not a validation of every WAVE header field or proof that the original setup profile has been recovered. In particular, a damaged or modified `nAvgBytesPerSec` value is not reliably detected as a reason to reject automatic selection. In a user-run test, changing `nAvgBytesPerSec` to 8000 still resulted in an automatically selected RC3 candidate, a warning, and output being written. This is an observed case, not a claim that every arbitrary value will be accepted.
+
+Treat the warning and selected candidate as provisional evidence only. For important files, verify the file's provenance and independently check the repaired file's decode/playback and expected duration/content. If the candidate identity matters, do not rely on automatic selection alone; require an independently justified explicit candidate or other reference evidence. A successful decode and matching terminal granule still do not prove exact setup-profile identity.

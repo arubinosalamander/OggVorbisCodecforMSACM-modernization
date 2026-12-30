@@ -234,3 +234,12 @@ The non-Windows path retains the existing double-precision `hypot` behavior.
 - Product MFT build/test and CLI encode/decode matrix [52698739623](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739623), isolated experiments codec CI [52698739714](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739714), and libvorbis AddressSanitizer security regression [52698739847](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739847) all passed.
 
 The result supports retaining the helper: no packet or decoded-PCM differences were found in the tested corpus, while the MSVC numerical probe confirms the double fallback behaves as intended outside the normal float range. The validation harness is under `fast-hypot-validation/`; it applies or verifies the candidate only in temporary copies. The implementation is on `development` only. No merge, tag, or release publication was performed.
+
+
+## User-reported Repair verification and Mode 3 header limitation — 2026-12-30
+
+The user reports a further local validation pass: both tables enabled, 10/10 tests passed; Mode 1 fixtures 0x674f and 0x676f repaired successfully in both WAVE and AVI (four cases); Mode 3 fixtures 0x6751 and 0x6771 automatically selected RC3 candidates. These are user-run results, not a new CI run performed by this assistant.
+
+The same user test found a Mode 3 limitation: changing `nAvgBytesPerSec` to 8000 still resulted in automatic confirmation with a warning and output writing. Automatic selection is therefore a table-prior inference, not a reliable integrity check for this header field or proof of original profile identity. The Mode 3 user documentation now states this limitation and recommends independent verification for important files.
+
+Mode 1 AVI still needs broader real-world coverage, especially multi-audio-stream inputs and alternate classic AVI index conventions. The existing canonical 0x676f AVI CI path verifies parsing, Mode 2 construction, byte retention, and upstream decode/granule agreement; it does not replace broad AVI/player playback qualification.

@@ -240,3 +240,8 @@ Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCode
 ## Real Mode 1+ AVI fixture verification
 
 Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154701), source commit `5861d7e2889967e80c6f78c705370371e7ca956e`, passed Core 4/4 and provider-enabled 10/10 CTest on Windows 2022 and Ubuntu. The provider-enabled Mode 1 decode test now parses the real `test-data/avi/ovcm-676f.avi`, constructs and validates its Mode 2 WAVE output with byte-identical `data` pages, and decodes the complete recovered page sequence with upstream libvorbis, matching the terminal granule. This supplements the real `0x676f` WAVE test and the canonical `0x674f` AVI/WAVE comparison.
+
+
+## Mode 3 automatic-selection warning
+
+A sole exact-rate RC3 candidate may be auto-selected as a table-prior inference. This is not a check that all header values are intact and does not prove recovery of the original profile. A user test found that changing `nAvgBytesPerSec` to 8000 still allowed automatic confirmation with a warning and output writing. Therefore, automatic selection must not be treated as reliable detection of this header-corruption case. Verify important outputs independently and consult the Mode 3 Repair documentation for the limitation.
