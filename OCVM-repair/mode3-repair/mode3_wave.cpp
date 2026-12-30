@@ -156,7 +156,7 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
         (result.tag != 0x6751U && result.tag != 0x6771U) ||
         (result.channels != 1U && result.channels != 2U) ||
         !is_supported_mode1_sample_rate(result.sample_rate) ||
-        result.average_bytes_per_second == 0U || block_align != 1U ||
+        block_align != 1U ||
         bits_per_sample != 16U)
         throw FormatError("unsupported or malformed Mode 3 WAVEFORMATEX");
     result.version_prefix.assign(bytes.begin() + static_cast<std::ptrdiff_t>(offset + 18U),
