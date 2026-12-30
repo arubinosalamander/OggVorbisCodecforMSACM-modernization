@@ -16,10 +16,41 @@ void put32(Bytes& b, std::uint32_t v) {
 void put_four(Bytes& b, const char* s) {
     for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(s[i]));
 }
+void append_chunk(Bytes& b, const char* id, const Bytes& payload) {
+    put_four(b, id); put32(b, static_cast<std::uint32_t>(payload.size()));
+    b.insert(b.end(), payload.begin(), payload.end());
+    if (payload.size() & 1U) b.push_back(0);
+}
 Bytes make_riff() {
     Bytes b;
     put_four(b, "RIFF"); put32(b, 14); put_four(b, "WAVE");
     put_four(b, "JUNK"); put32(b, 1); b.push_back(0x42); b.push_back(0);
+    return b;
+}
+Bytes make_mode1_wave() {
+    Bytes stream;
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto page = make_ogg_page(header_packet(i == 0 ? 1U : i == 1 ? 3U : 5U),
+                                        i == 0 ? 0x02U : 0U, i);
+        stream.insert(stream.end(), page.begin(), page.end());
+    }
+    const auto audio = make_ogg_page(Bytes{0,1,2}, 0U, 3U);
+    stream.insert(stream.end(), audio.begin(), audio.end());
+    Bytes fmt;
+    put32(fmt, 0x674fU); // lower 16 bits are the format tag
+    fmt.resize(2);
+    fmt.push_back(2); fmt.push_back(0);
+    put32(fmt, 44100); put32(fmt, 16000);
+    fmt.push_back(1); fmt.push_back(0); // block align
+    fmt.push_back(16); fmt.push_back(0); // bits
+    fmt.push_back(8); fmt.push_back(0); // cbSize
+    put32(fmt, 0x20020201U); put32(fmt, 0x20011231U);
+    Bytes b;
+    put_four(b, "RIFF"); put32(b, 0); put_four(b, "WAVE");
+    append_chunk(b, "fmt ", fmt);
+    append_chunk(b, "data", stream);
+    const auto size = static_cast<std::uint32_t>(b.size() - 8U);
+    for (unsigned i = 0; i < 4; ++i) b[4 + i] = static_cast<std::uint8_t>(size >> (8U * i));
     return b;
 }
 Bytes make_ogg_page(const Bytes& packet, std::uint8_t flags, std::uint32_t seq) {
@@ -54,6 +85,37 @@ void test_riff() {
     try { (void)RiffDocument::parse(b, "WAVE"); } catch (const FormatError&) { rejected = true; }
     check(rejected, "RIFF overflow/declared-size rejection");
 }
+void test_mode1_wave_to_mode2() {
+    const Bytes source_bytes = make_mode1_wave();
+    const Mode1Wave source = parse_mode1_wave(source_bytes);
+    check(source.tag == 0x674f && source.profile_bundle.size() != 0,
+          "Mode 1 WAVE profile extraction");
+    const Bytes output = build_mode2_wave(source);
+    const auto riff = RiffDocument::parse(output, "WAVE");
+    std::size_t fmt_index = static_cast<std::size_t>(-1);
+    std::size_t data_index = static_cast<std::size_t>(-1);
+    for (std::size_t i = 0; i < riff.chunks.size(); ++i) {
+        if (riff.chunks[i].parent != static_cast<std::size_t>(-1)) continue;
+        if (riff.chunks[i].id_string() == "fmt ") fmt_index = i;
+        if (riff.chunks[i].id_string() == "data") data_index = i;
+    }
+    check(fmt_index != static_cast<std::size_t>(-1) &&
+          data_index != static_cast<std::size_t>(-1), "Mode 2 WAVE chunks");
+    const auto& fmt = riff.chunks[fmt_index];
+    const auto fp = static_cast<std::size_t>(fmt.payload_offset);
+    check(static_cast<unsigned>(output[fp]) |
+          (static_cast<unsigned>(output[fp + 1]) << 8U) == 0x6750U,
+          "Mode 2 output tag");
+    check(read_u32(output, fp + 4) == 44100, "Mode 2 sample rate");
+    const auto cb = static_cast<unsigned>(output[fp + 16]) |
+                    (static_cast<unsigned>(output[fp + 17]) << 8U);
+    check(cb >= 8U + source.profile_bundle.size(), "Mode 2 extension contains header bundle");
+    const auto& data = riff.chunks[data_index];
+    const Bytes expected_audio = source.audio_pages;
+    check(std::equal(expected_audio.begin(), expected_audio.end(),
+          output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
+          "Mode 2 audio pages are preserved");
+}
 void test_ogg_headers() {
     Bytes stream;
     for (unsigned i = 0; i < 3; ++i) {
@@ -83,6 +145,7 @@ int main() {
     try {
         test_riff();
         test_ogg_headers();
+        test_mode1_wave_to_mode2();
         std::cout << "Repair format tests passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& e) {

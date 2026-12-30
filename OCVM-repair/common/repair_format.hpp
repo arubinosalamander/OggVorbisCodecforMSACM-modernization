@@ -48,7 +48,27 @@ struct VorbisHeaders {
     std::uint8_t channels = 0;
     bool has_audio_page = false;
     std::size_t audio_offset = 0;
+    bool has_terminal_granule = false;
+    std::uint64_t terminal_granule = 0;
 };
+
+struct Mode1Wave {
+    std::uint16_t tag = 0;
+    std::uint16_t channels = 0;
+    std::uint32_t sample_rate = 0;
+    std::uint32_t average_bytes_per_second = 0;
+    std::uint16_t block_align = 0;
+    std::uint16_t bits_per_sample = 0;
+    Bytes version_prefix;
+    Bytes profile_bundle;
+    Bytes audio_pages;
+    std::vector<Bytes> ancillary_chunks;
+};
+
+// Strict first-stage Mode 1 WAVE recovery. It accepts only the legacy
+// 8-byte version prefix and emits a Mode 2 WAVE without re-encoding packets.
+Mode1Wave parse_mode1_wave(const Bytes& bytes);
+Bytes build_mode2_wave(const Mode1Wave& source);
 
 // Parses a single, non-multiplexed Ogg logical stream. The returned bundle
 // contains exact complete Ogg pages carrying the three ordered Vorbis

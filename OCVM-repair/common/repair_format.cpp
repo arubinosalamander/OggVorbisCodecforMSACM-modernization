@@ -13,6 +13,32 @@ std::uint32_t read_u32(const Bytes& b, std::size_t p) {
            (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
            (static_cast<std::uint32_t>(b[p + 3]) << 24U);
 }
+std::uint64_t read_u64(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 8) throw FormatError("truncated 64-bit field");
+    std::uint64_t value = 0;
+    for (unsigned i = 0; i < 8; ++i)
+        value |= static_cast<std::uint64_t>(b[p + i]) << (8U * i);
+    return value;
+}
+void put_u16(Bytes& b, std::uint16_t v) {
+    b.push_back(static_cast<std::uint8_t>(v));
+    b.push_back(static_cast<std::uint8_t>(v >> 8U));
+}
+void put_u32(Bytes& b, std::uint32_t v) {
+    for (unsigned i = 0; i < 4; ++i)
+        b.push_back(static_cast<std::uint8_t>(v >> (8U * i)));
+}
+void append_four(Bytes& b, const char* s) {
+    for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(s[i]));
+}
+void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
+    if (payload.size() > std::numeric_limits<std::uint32_t>::max())
+        throw FormatError("WAVE chunk exceeds RIFF 32-bit size");
+    append_four(out, id);
+    put_u32(out, static_cast<std::uint32_t>(payload.size()));
+    out.insert(out.end(), payload.begin(), payload.end());
+    if ((payload.size() & 1U) != 0) out.push_back(0);
+}
 std::uint64_t checked_add(std::uint64_t a, std::uint64_t b, const char* what) {
     if (b > std::numeric_limits<std::uint64_t>::max() - a)
         throw FormatError(std::string("integer overflow in ") + what);
@@ -149,7 +175,13 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         }
         if (sequence != expected_sequence) throw FormatError("unexpected initial Ogg page sequence");
         expected_sequence = sequence + 1U;
-        if ((flags & 0x04U) != 0) saw_eos = true;
+        if ((flags & 0x04U) != 0) {
+            saw_eos = true;
+            result.terminal_granule = read_u64(bytes, pos + 6);
+            if (result.terminal_granule == std::numeric_limits<std::uint64_t>::max())
+                throw FormatError("Ogg EOS page has an undefined terminal granule position");
+            result.has_terminal_granule = true;
+        }
         if (saw_eos && pos + page_size != bytes.size())
             throw FormatError("bytes follow Ogg EOS page");
 
@@ -221,6 +253,127 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         throw FormatError("Ogg stream has no audio page after Vorbis headers");
     if (result.bundle.empty()) throw FormatError("Vorbis header pages were not captured");
     return result;
+}
+
+
+
+Mode1Wave parse_mode1_wave(const Bytes& bytes) {
+    const RiffDocument riff = RiffDocument::parse(bytes, "WAVE");
+    const std::size_t no_parent = static_cast<std::size_t>(-1);
+    std::size_t fmt_index = static_cast<std::size_t>(-1);
+    std::vector<std::size_t> data_indices;
+    std::vector<std::size_t> fact_indices;
+    std::vector<std::size_t> top_indices;
+    for (std::size_t i = 0; i < riff.chunks.size(); ++i) {
+        const auto& chunk = riff.chunks[i];
+        if (chunk.parent != no_parent) continue;
+        top_indices.push_back(i);
+        if (chunk.id_string() == "fmt ") {
+            if (fmt_index != static_cast<std::size_t>(-1))
+                throw FormatError("WAVE contains multiple fmt chunks");
+            fmt_index = i;
+        } else if (chunk.id_string() == "data") {
+            data_indices.push_back(i);
+        } else if (chunk.id_string() == "fact") {
+            fact_indices.push_back(i);
+        }
+    }
+    if (fmt_index == static_cast<std::size_t>(-1) || data_indices.empty())
+        throw FormatError("WAVE is missing fmt or data chunk");
+    const auto& fmt = riff.chunks[fmt_index];
+    if (fmt.payload_size != 26U)
+        throw FormatError("Mode 1 WAVE fmt chunk must contain WAVEFORMATEX and the 8-byte version prefix");
+    const auto fp = static_cast<std::size_t>(fmt.payload_offset);
+    Mode1Wave result;
+    result.tag = read_u16(bytes, fp);
+    result.channels = read_u16(bytes, fp + 2);
+    result.sample_rate = read_u32(bytes, fp + 4);
+    result.average_bytes_per_second = read_u32(bytes, fp + 8);
+    result.block_align = read_u16(bytes, fp + 12);
+    result.bits_per_sample = read_u16(bytes, fp + 14);
+    const std::uint16_t cb_size = read_u16(bytes, fp + 16);
+    if ((result.tag != 0x674fU && result.tag != 0x676fU) ||
+        result.channels == 0 || result.channels > 2 ||
+        result.sample_rate == 0 || result.average_bytes_per_second == 0 ||
+        result.block_align != 1 || result.bits_per_sample != 16 || cb_size != 8)
+        throw FormatError("unsupported or malformed Mode 1 WAVEFORMATEX");
+    result.version_prefix.assign(bytes.begin() + static_cast<std::ptrdiff_t>(fp + 18),
+                                 bytes.begin() + static_cast<std::ptrdiff_t>(fp + 26));
+
+    Bytes ogg;
+    for (const std::size_t index : data_indices) {
+        const auto& data = riff.chunks[index];
+        const auto begin = static_cast<std::size_t>(data.payload_offset);
+        const auto end = static_cast<std::size_t>(data.payload_offset + data.payload_size);
+        ogg.insert(ogg.end(), bytes.begin() + static_cast<std::ptrdiff_t>(begin),
+                   bytes.begin() + static_cast<std::ptrdiff_t>(end));
+    }
+    const VorbisHeaders headers = parse_vorbis_headers(ogg, true);
+    if (headers.sample_rate != result.sample_rate || headers.channels != result.channels)
+        throw FormatError("Mode 1 WAVEFORMATEX does not match in-band Vorbis Identification Header");
+    result.profile_bundle = headers.bundle;
+    result.audio_pages.assign(ogg.begin() + static_cast<std::ptrdiff_t>(headers.audio_offset),
+                              ogg.end());
+
+    if (fact_indices.size() > 1U) throw FormatError("WAVE contains multiple fact chunks");
+    if (!fact_indices.empty()) {
+        const auto& fact = riff.chunks[fact_indices.front()];
+        if (fact.payload_size != 4U || !headers.has_terminal_granule ||
+            headers.terminal_granule > std::numeric_limits<std::uint32_t>::max() ||
+            read_u32(bytes, static_cast<std::size_t>(fact.payload_offset)) !=
+                static_cast<std::uint32_t>(headers.terminal_granule))
+            throw FormatError("WAVE fact sample count cannot be validated against Ogg EOS granule");
+    }
+    for (const std::size_t index : top_indices) {
+        if (index == fmt_index ||
+            std::find(data_indices.begin(), data_indices.end(), index) != data_indices.end())
+            continue;
+        const auto& chunk = riff.chunks[index];
+        const auto begin = static_cast<std::size_t>(chunk.header_offset);
+        const auto end = static_cast<std::size_t>(chunk.padded_end);
+        result.ancillary_chunks.emplace_back(
+            bytes.begin() + static_cast<std::ptrdiff_t>(begin),
+            bytes.begin() + static_cast<std::ptrdiff_t>(end));
+    }
+    return result;
+}
+
+Bytes build_mode2_wave(const Mode1Wave& source) {
+    if (source.tag != 0x674fU && source.tag != 0x676fU)
+        throw FormatError("Mode 2 writer received a non-Mode 1 source");
+    if (source.version_prefix.size() != 8U || source.profile_bundle.empty() ||
+        source.profile_bundle.size() > 65527U || source.audio_pages.empty())
+        throw FormatError("Mode 1 source is incomplete or exceeds Mode 2 WAVEFORMATEX limits");
+    Bytes extra = source.version_prefix;
+    extra.insert(extra.end(), source.profile_bundle.begin(), source.profile_bundle.end());
+    if ((extra.size() & 1U) != 0) extra.push_back(0);
+    if (extra.size() > std::numeric_limits<std::uint16_t>::max())
+        throw FormatError("Mode 2 WAVEFORMATEX extension exceeds 65535 bytes");
+
+    Bytes fmt;
+    put_u16(fmt, source.tag == 0x674fU ? 0x6750U : 0x6770U);
+    put_u16(fmt, source.channels);
+    put_u32(fmt, source.sample_rate);
+    put_u32(fmt, source.average_bytes_per_second);
+    put_u16(fmt, source.block_align);
+    put_u16(fmt, source.bits_per_sample);
+    put_u16(fmt, static_cast<std::uint16_t>(extra.size()));
+    fmt.insert(fmt.end(), extra.begin(), extra.end());
+
+    Bytes out;
+    append_four(out, "RIFF");
+    put_u32(out, 0);
+    append_four(out, "WAVE");
+    append_chunk(out, "fmt ", fmt);
+    for (const auto& raw : source.ancillary_chunks)
+        out.insert(out.end(), raw.begin(), raw.end());
+    append_chunk(out, "data", source.audio_pages);
+    if (out.size() < 8U || out.size() - 8U > std::numeric_limits<std::uint32_t>::max())
+        throw FormatError("Mode 2 WAVE output exceeds RIFF 32-bit size");
+    const auto riff_size = static_cast<std::uint32_t>(out.size() - 8U);
+    for (unsigned i = 0; i < 4; ++i)
+        out[4 + i] = static_cast<std::uint8_t>(riff_size >> (8U * i));
+    return out;
 }
 
 } // namespace ovcm::repair
