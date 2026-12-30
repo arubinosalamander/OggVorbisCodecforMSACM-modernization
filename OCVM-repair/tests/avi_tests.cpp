@@ -37,7 +37,7 @@ Bytes page(const std::vector<Bytes>&packets,std::uint8_t flags,std::uint32_t seq
  const auto crc=ogg_crc(b.data(),b.size());for(unsigned i=0;i<4;++i)b[22+i]=static_cast<std::uint8_t>(crc>>(8U*i));
  return b;
 }
-Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false){
+Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_header_audio=false,bool open_dml=false,bool nested_rec=false,bool second_audio_stream=false,bool duplicate_header_carrier=false){
  Bytes p0=page({packet(1)},0x02,0);
  if(bad_header_crc)p0[22]^=0x01;
  const Bytes p1=mixed_header_audio
@@ -61,6 +61,7 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  // unrelated JUNK, then indexed audio pages.
  moviPayload.resize(4);
  chunk(moviPayload,"JUNK",headerBundle);
+ if(duplicate_header_carrier)chunk(moviPayload,"JUNK",headerBundle);
  if(second_audio_stream){
      const Bytes p0_second=page({packet(1)},0x02,0,0x88776655U);
      const Bytes p1_second=page({packet(3),packet(5)},0,1,0x88776655U);
@@ -134,11 +135,20 @@ void test_multiple_audio_stream_selection(){
  const auto second=parse_mode1_avi(avi,1);
  const Bytes expected_first=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
  const Bytes expected_second=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);
- check(first.audio_pages==expected_first&&second.audio_pages==expected_second,
+ const auto first_profile=parse_vorbis_headers(first.profile_bundle,false);
+ const auto second_profile=parse_vorbis_headers(second.profile_bundle,false);
+ check(first.audio_pages==expected_first&&second.audio_pages==expected_second&&
+       first_profile.serial==0x44332211U&&second_profile.serial==0x88776655U,
        "explicit selection resolves the matching Ogg serial and JUNK header carrier");
+}
+void test_duplicate_selected_header_carrier_rejected(){
+ bool rejected=false;
+ try{(void)parse_mode1_avi(avi_fixture(false,false,false,false,false,false,true));}
+ catch(const FormatError&){rejected=true;}
+ check(rejected,"duplicate JUNK header carriers for the selected Ogg serial are rejected");
 }
 }
 int main(){
- try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
+ try{test_recover();test_bad_index();test_invalid_stream_index();test_nested_rec_list();test_open_dml_rejected();test_bad_header_crc();test_header_audio_same_page_rejected();test_multiple_audio_stream_selection();test_duplicate_selected_header_carrier_rejected();std::cout<<"Repair AVI tests passed\n";return EXIT_SUCCESS;}
  catch(const std::exception&e){std::cerr<<"Repair AVI tests failed: "<<e.what()<<'\n';return EXIT_FAILURE;}
 }
