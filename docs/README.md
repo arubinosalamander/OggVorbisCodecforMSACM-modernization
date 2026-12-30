@@ -11,6 +11,7 @@ This directory is the canonical index for project-wide documentation. Component-
 | C/C++ formatting | `.clang-format` | Microsoft-based formatting defaults for new and edited code | Do not apply repository-wide; historical ACM and vendored sources retain their original formatting. |
 | Pull request template | `.github/PULL_REQUEST_TEMPLATE.md` | Change summary, component impact, validation, compatibility, and reviewer notes | Keep aligned with component ownership and the six supported WAVE tags. |
 | Release operator checklist | `RELEASING.md` | Human release procedure | Must agree with release design and workflow gates. After publication or replacement, verify release-state references and update the changelog and hand-off. |
+| Legal bundle validation | `.github/workflows/legal-bundle-validation.yml` | Runs Python syntax validation and byte-identity/structure checks for current-product and upstream legal bundles | Keep path filters aligned with canonical legal files and source notices. |
 | Project license notice | `LICENSE` | License terms for the project-owned code identified in the file | Keep scope explicit; do not treat it as replacing third-party or legacy notices. |
 | Security policy | `SECURITY.md` | Vulnerability reporting and handling | Keep reporting route and supported versions current. |
 | Project status / hand-off | `docs/project/PROJECT-STATUS.md` | One concise current state, blockers, verified evidence, next actions | Update after material validation or scope changes; never append a diary. |
