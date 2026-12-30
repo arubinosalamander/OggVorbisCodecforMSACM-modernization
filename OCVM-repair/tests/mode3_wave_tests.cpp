@@ -185,6 +185,23 @@ void test_ogg_continued_packet_validation() {
     try { (void)validate_ogg_audio_pages(bad); }
     catch (const FormatError&) { rejected = true; }
     check(rejected, "missing continued-packet flag is rejected");
+
+    const Bytes page_a = page(serial, 3, 0, 0, Bytes{1});
+    const Bytes page_gap = page(serial, 5, 0x04U, 1024U, Bytes{2});
+    Bytes gap = page_a;
+    gap.insert(gap.end(), page_gap.begin(), page_gap.end());
+    rejected = false;
+    try { (void)validate_ogg_audio_pages(gap); }
+    catch (const FormatError&) { rejected = true; }
+    check(rejected, "discontinuous Ogg page sequence is rejected");
+
+    const Bytes other_stream = page(0x50607080U, 4, 0x04U, 1024U, Bytes{2});
+    Bytes multiplexed = page_a;
+    multiplexed.insert(multiplexed.end(), other_stream.begin(), other_stream.end());
+    rejected = false;
+    try { (void)validate_ogg_audio_pages(multiplexed); }
+    catch (const FormatError&) { rejected = true; }
+    check(rejected, "unexpected second non-padding logical stream is rejected");
 }
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
