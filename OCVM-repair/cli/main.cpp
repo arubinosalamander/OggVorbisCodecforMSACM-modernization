@@ -116,7 +116,7 @@ void run_mode3(int argc, CharT** argv) {
         candidates = catalog.find(input.sample_rate, input.channels,
                                   input.average_bytes_per_second, fallback_distance);
         if (!candidates.empty())
-            std::cout << "OVM3 profile key had no table match; falling back to nAvgBytesPerSec.\\n";
+            std::cout << "OVM3 profile key had no table match; falling back to nAvgBytesPerSec.\n";
     }
     if (candidates.empty())
         throw ovcm::repair::FormatError("no Mode 3 profile candidates match the WAVE metadata and search bound");
