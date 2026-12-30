@@ -37,7 +37,7 @@ This file is a development scratchpad, not a release changelog and not user-faci
 - Mode 1+ parser filters and validates the serial-`0xffffffff` empty-packet stream, including pages after primary EOS. The stale plus-mode `fact` count is advisory and output normalization targets the primary EOS granule.
 - Mode 3 now uses RC3 as the default family, requires explicit `--source upstream --candidate N` for upstream, and requires explicit candidate selection plus `--allow-neighbor` for neighbor rates. The assessor reports structural consistency, not profile identity; automatic selection is restricted to a sole exact-rate RC3 candidate.
 - Existing output paths are protected by default; explicit `--overwrite` is required.
-- Review implementation commit `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test-fix commit `505c88bfe597d68c31a684acc85bd459a0571ed5`. CI follow-up is pending.
+- Review implementation commit `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test-fix commit `505c88bfe597d68c31a684acc85bd459a0571ed5`; the auxiliary-page preservation follow-up in `3daaacb0cc92999b4d672d96ac4a35c8551bb79c` passed workflow 52692086706.
 - `OVCM-repair/` is the corrected directory name. `experiments/` remains a distinct isolated product experiment tree with separate tag-gated release workflow.
 - FAST_HYPOT/CodeQL numerical behavior remains unmodified pending additional verification.
 
@@ -47,6 +47,6 @@ This file is a development scratchpad, not a release changelog and not user-faci
 Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073) passed Core 4/4 and RC3 + upstream provider-enabled 10/10 on Windows 2022 and Ubuntu after the review test fixes. The source tested was `505c88bfe597d68c31a684acc85bd459a0571ed5`. FAST_HYPOT/CodeQL behavior remains unchanged pending further investigation.
 
 
-## Follow-up: preserve Mode 1+ auxiliary pages — pending CI
+## Verified Mode 1+ auxiliary-page preservation — 2026-12-30
 
-A further review pass changes Mode 1+ handling so the auxiliary serial-`0xffffffff` pages are not discarded. They remain excluded from the primary decoder-facing audio view, but all post-header pages (primary audio plus auxiliary padding) are retained byte-for-byte and in original order in Mode 2 `data`. Mode 2 validation reparses the combined page sequence, and the upstream decoder regression now consumes the complete data sequence to verify it ignores the auxiliary serial. This follow-up is not yet CI-verified; the last verified Repair matrix remains workflow 52690313073 on source commit 505c88bfe597d68c31a684acc85bd459a0571ed5.
+Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52692086706), testing source commit `3daaacb0cc92999b4d672d96ac4a35c8551bb79c`, passed all four Windows 2022/Ubuntu matrix jobs: core 4/4 and RC3 + upstream provider-enabled 10/10 on each platform. The real `0x676f` WAVE test verifies that all post-header Ogg pages (primary audio and auxiliary serial-`0xffffffff` padding) are retained byte-for-byte and in original order in Mode 2 `data`; the provider-enabled decode test feeds the complete data sequence and confirms upstream libvorbis ignores the auxiliary serial while decoding the primary stream. Mode 1+ `fact` is advisory and output is normalized to the primary EOS granule. This does not qualify the experimental converter or the Repair product for release.
