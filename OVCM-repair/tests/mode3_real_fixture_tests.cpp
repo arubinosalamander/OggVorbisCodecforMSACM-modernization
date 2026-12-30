@@ -136,7 +136,12 @@ bool run_mode3_cli(const std::filesystem::path& input,
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
-        executable.wstring(), L"mode3", input.wstring(), mode2.wstring()};
+        executable.wstring(), L"mode3", input.wstring(),
+        sidecar.has_value() ? sidecar->wstring() : mode2.wstring()};
+    if (sidecar.has_value()) {
+        arguments.push_back(L"--mode2");
+        arguments.push_back(mode2.wstring());
+    }
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, L"--candidate");
         arguments.insert(arguments.begin() + 5, std::to_wstring(*candidate));
@@ -177,7 +182,12 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    bool upstream_without_candidate = false) {
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
-        executable.string(), "mode3", input.string(), mode2.string()};
+        executable.string(), "mode3", input.string(),
+        sidecar.has_value() ? sidecar->string() : mode2.string()};
+    if (sidecar.has_value()) {
+        arguments.push_back("--mode2");
+        arguments.push_back(mode2.string());
+    }
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, "--candidate");
         arguments.insert(arguments.begin() + 5, std::to_string(*candidate));
@@ -266,11 +276,13 @@ void verify_fixture(const std::filesystem::path& path,
     validate_mode2_wave(cli_mode2);
     if (cli_mode2 != mode2)
         throw std::runtime_error(path.filename().string() + ": CLI Mode 2 output differs from validated in-memory output");
-    const auto default_mode2_path = temp_dir / "default-converted.wav";
-    if (!run_mode3_cli(path, default_mode2_path, cli_candidate))
-        throw std::runtime_error(path.filename().string() + ": default Mode 3-to-Mode 2 conversion failed");
-    if (read_fixture(default_mode2_path) != mode2)
-        throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the validated Mode 2 WAVE");
+    const auto default_profile_path = temp_dir / "default-profile.vorbis";
+    if (!run_mode3_cli(path, default_profile_path, cli_candidate))
+        throw std::runtime_error(path.filename().string() + ": default Mode 3 profile recovery failed");
+    if (read_fixture(default_profile_path) != candidate.bundle)
+        throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the canonical profile bundle");
+    if (std::filesystem::exists(temp_dir / "default-converted.wav"))
+        throw std::runtime_error(path.filename().string() + ": Mode 2 output was created without --mode2");
     if (read_fixture(path) != source)
         throw std::runtime_error(path.filename().string() + ": CLI modified the Mode 3 source");
     std::filesystem::remove_all(temp_dir);
@@ -281,7 +293,7 @@ void verify_fixture(const std::filesystem::path& path,
               << assessment.structurally_consistent_indices.size() << ", selected average "
               << candidate.nearest_average_bytes_per_second << ", "
               << assessment.candidates[selected].decode.decoded_sample_count
-              << " decoded sample frames; CLI sidecar and Mode 2 output passed.\n";
+              << " decoded sample frames; CLI profile output and opt-in Mode 2 output passed.\n";
 }
 }
 
