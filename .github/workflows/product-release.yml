@@ -940,7 +940,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "No test-data changes were generated" }
           git commit -m "Refresh shared AVI and WAV test data"
           git push origin HEAD:development
-          gh workflow run release.yml --ref development -f refresh_test_data=false
+          gh workflow run product-release.yml --ref development -f refresh_test_data=false
 
   release-assembly-check:
     needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
