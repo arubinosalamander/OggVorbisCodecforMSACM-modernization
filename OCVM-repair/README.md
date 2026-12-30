@@ -17,9 +17,12 @@ OCVM-repair/
 │   ├── repair_format.hpp
 │   ├── repair_format.cpp
 │   ├── repair_io.hpp
-│   └── repair_io.cpp
+│   ├── repair_io.cpp
+│   ├── avi_repair.hpp
+│   └── avi_repair.cpp
 ├── tests/
-│   └── format_tests.cpp
+│   ├── format_tests.cpp
+│   └── avi_tests.cpp
 ├── mode1-repair/
 │   └── README.md
 ├── mode3-repair/
