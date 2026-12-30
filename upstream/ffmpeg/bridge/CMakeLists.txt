@@ -23,8 +23,8 @@ else()
   set(VORBISENC_LIBRARY vorbisenc_rc3)
 endif()
 
-# The bridge is shared; its bundled static RC3 objects must be position-independent.
-set_target_properties(ogg_rc3 vorbis_rc3 vorbisenc_rc3 PROPERTIES
+# The bridge is shared; whichever codec libraries back it must be position-independent.
+set_target_properties(${OGG_LIBRARY} ${VORBIS_LIBRARY} ${VORBISENC_LIBRARY} PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
 add_library(ovcm_ffmpeg_bridge SHARED ovcm_ffmpeg_bridge.cpp)
