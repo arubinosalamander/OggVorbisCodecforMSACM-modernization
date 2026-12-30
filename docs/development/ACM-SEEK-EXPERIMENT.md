@@ -186,3 +186,7 @@ Therefore compare three distinct things: source parser positioning, decoder-stat
 - The user's nonzero WAV seek failure is not yet reproduced through a controlled ACM Manager/player trace. The WAVE Parser's short duration estimate for canonical non-plus files is an independent upstream cause that must be kept separate from decoder restart behavior.
 - Next validation: reproduce nonzero seeks in the affected players using the unchanged canonical WAV/AVI fixtures and capture source-parser byte offsets plus the ACM START/END and buffer sequence. Keep parser-duration diagnosis separate from decoder restart and Vorbis preroll. Do not install or register the driver as part of CI experiments.
 - Keep this work outside release qualification and do not change the preserved original binary.
+
+## Truncated-stream EOF regression
+
+The EOF-drain decoder was also tested against valid RIFF/WAVE files whose Ogg payload is cut at the first audio page reaching 80% of the complete stream's granule position. For profile index 32 (44.1 kHz stereo / quality 1.0), all six tags returned non-empty partial PCM of 0.77932 seconds at both 137/4,096 and 4,096/4,096 source/destination buffer sizes. The decoder completed without an error, and a subsequent no-restart conversion returned no additional PCM. Windows run [52742215001](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215001) passed the six-tag/two-buffer matrix. This does not test corrupt Ogg CRC recovery or truncated streams across all 88 profiles.
