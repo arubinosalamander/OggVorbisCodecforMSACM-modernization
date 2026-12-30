@@ -78,7 +78,7 @@ Bytes build_mode2_wave(const Mode1Wave& source);
 void validate_mode2_wave(const Bytes& bytes);
 
 // Parses one primary Vorbis logical stream and recognizes the legacy
-// auxiliary padding stream only as a single empty BOS page (serial 0xffffffff).
+// auxiliary padding stream only as a single BOS page with one zero-length packet (serial 0xffffffff).
 // The returned bundle contains exact primary-stream pages carrying the three
 // ordered Vorbis headers. A page mixing header and audio packets is rejected.
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
