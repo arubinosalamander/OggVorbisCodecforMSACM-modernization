@@ -1,5 +1,7 @@
 # OVCM codec reference
 
+[日本語版はこちら](OVCM-CODEC-REFERENCE.ja.md)。
+
 This document explains the OVCM-compatible Vorbis WAVE formats for users and integrators. It describes the six legacy format tags and the behavior reproduced by this project. It is not a declaration that the proprietary WAVE tags are an IETF or Xiph standard.
 
 ## What OVCM is
