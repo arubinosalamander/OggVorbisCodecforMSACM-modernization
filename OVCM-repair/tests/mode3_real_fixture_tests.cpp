@@ -136,10 +136,10 @@ bool run_mode3_cli(const std::filesystem::path& input,
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
-        executable.wstring(), L"mode3", input.wstring(),
-        sidecar.has_value() ? sidecar->wstring() : mode2.wstring()};
+        executable.wstring(), L"-m", L"mode3", L"-i", input.wstring(),
+        L"--output_profile", mode2.parent_path().wstring()};
     if (sidecar.has_value()) {
-        arguments.push_back(L"--mode2");
+        arguments.push_back(L"-o");
         arguments.push_back(mode2.wstring());
     }
     if (candidate.has_value()) {
@@ -178,10 +178,10 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    bool upstream_without_candidate = false) {
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
-        executable.string(), "mode3", input.string(),
-        sidecar.has_value() ? sidecar->string() : mode2.string()};
+        executable.string(), "-m", "mode3", "-i", input.string(),
+        "--output_profile", mode2.parent_path().string()};
     if (sidecar.has_value()) {
-        arguments.push_back("--mode2");
+        arguments.push_back("-o");
         arguments.push_back(mode2.string());
     }
     if (candidate.has_value()) {
@@ -261,14 +261,14 @@ void verify_fixture(const std::filesystem::path& path,
                       std::nullopt, true))
         throw std::runtime_error(path.filename().string() +
             ": upstream profile family was automatically selected without --candidate");
-    const Bytes sidecar = read_fixture(sidecar_path);
+    const Bytes sidecar = read_fixture(temp_dir / "output_profile.vorbis");
     if (sidecar != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": CLI sidecar differs from selected profile");
     const Bytes cli_mode2 = read_fixture(mode2_path);
     validate_mode2_wave(cli_mode2);
     if (cli_mode2 != mode2)
         throw std::runtime_error(path.filename().string() + ": CLI Mode 2 output differs from validated in-memory output");
-    const auto default_profile_path = temp_dir / "default-profile.vorbis";
+    const auto default_profile_path = temp_dir / "output_profile.vorbis";
     if (!run_mode3_cli(path, default_profile_path, cli_candidate))
         throw std::runtime_error(path.filename().string() + ": default Mode 3 profile recovery failed");
     if (read_fixture(default_profile_path) != candidate.bundle)
