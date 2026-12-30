@@ -9,6 +9,7 @@ on:
       - "experiments-v*"
     paths:
       - ".github/workflows/experiments-release.yml"
+      - ".gitattributes"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
@@ -40,6 +41,7 @@ on:
       - development
     paths:
       - ".github/workflows/experiments-release.yml"
+      - ".gitattributes"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
