@@ -1,8 +1,9 @@
 # Legacy Vorbis ACM / Media Foundation Transform
 
 [![GitHub release](https://img.shields.io/github/v/release/arubinosalamander/OggVorbisCodecforMSACM-modernization?include_prereleases&style=for-the-badge&logo=github)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases)
-[![CodeQL Advanced (master)](https://img.shields.io/github/actions/workflow/status/arubinosalamander/OggVorbisCodecforMSACM-modernization/codeql.yml?branch=master&label=CodeQL%20Advanced%20(master)&logo=github)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/codeql.yml?query=branch%3Amaster)
-[![CodeQL Advanced (development)](https://img.shields.io/github/actions/workflow/status/arubinosalamander/OggVorbisCodecforMSACM-modernization/codeql.yml?branch=development&label=CodeQL%20Advanced%20(development)&logo=github)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/codeql.yml?query=branch%3Adevelopment)
+[![CodeQL Advanced (master)](https://img.shields.io/github/actions/workflow/status/arubinosalamander/OggVorbisCodecforMSACM-modernization/security-codeql.yml?branch=master&label=CodeQL%20Advanced%20(master)&logo=github)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/security-codeql.yml?query=branch%3Amaster)
+[![CodeQL Advanced (development)](https://img.shields.io/github/actions/workflow/status/arubinosalamander/OggVorbisCodecforMSACM-modernization/security-codeql.yml?branch=development&label=CodeQL%20Advanced%20(development)&logo=github)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/security-codeql.yml?query=branch%3Adevelopment)
+
 
 This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three separate Windows x64 modernization deliverables: Media Foundation Transform/CLI, DirectShow, and an FFmpeg 9.1 integration.
 
