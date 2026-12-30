@@ -272,11 +272,13 @@ void test_recover(){
  const auto wave=build_mode2_wave(mode1);validate_mode2_wave(wave);
 }
 void test_alternate_classic_idx1_offset_base(){
- const auto avi=avi_fixture(false,false,false,false,false,false,false,false,true);
- const auto recovered=parse_mode1_avi(avi);
+ // Exercise the alternate base against every idx1 entry, not just the
+ // selected stream. The second audio stream has its own indexed chunk.
+ const auto avi=avi_fixture(false,false,false,false,false,true,false,false,true);
+ const auto recovered=parse_mode1_avi(avi,0);
  const Bytes expected_audio=page({Bytes{0,1,2,3}},0x04,2,0x44332211U,4);
  check(recovered.audio_pages==expected_audio,
-       "idx1 offsets relative to the first chunk after the movi fourcc are recovered");
+       "alternate idx1 base validates all entries and recovers the selected stream");
 }
 void test_bad_index(){
  bool rejected=false;try{(void)parse_mode1_avi(avi_fixture(true));}catch(const FormatError&){rejected=true;}
