@@ -22,6 +22,26 @@ Use these tags in document metadata or headings when useful. A document may have
 | REL | Release | Define release lifecycle and publication gates | Versioning, release process, promotion and publication |
 | USR | User documentation | Help users install and operate products | Installation, configuration, supported use, known limitations |
 
+## Project objective and development tracks
+
+The repository's highest-level engineering objective is to **reproduce the original Vorbis.acm specification and observable behavior faithfully, then use that verified understanding to maintain and improve compatible playback implementations**. This objective governs the investigation and the interpretation of evidence; it does not mean that the historical ACM binary or driver is to be replaced, installed, or shipped.
+
+The work is separated into three related but non-interchangeable tracks:
+
+| Track | Primary objective | Authoritative location | Output and hand-off |
+|---|---|---|---|
+| **Specification reproduction (experiments)** | Reproduce and test the original Vorbis.acm behavior/specification: format/profile selection, Mode 1/2/3 and plus-mode header behavior, packet/page handling, decoding, timing, and edge cases. Use isolated RC3-based source copies and preserved ACM source/data as reference material. | `experiments/` and its experiment-specific tests; detailed findings live in the owning `docs/development/*` design/experiment documents. | Reproducible observations, test oracles, compatibility boundaries, and explicit conclusions. Experiments are not a successor product and do not automatically replace root product code. |
+| **Current product** | Deliver usable playback-compatible modern components based on the RC3 codec baseline, incorporating reviewed fixes and improvements where evidence supports them. | Root `mf-transform/`, `directshow/`, `ffmpeg/`, and shared `src/libogg/`, `src/libvorbis/` sources. | Shipped MFT/CLI, DirectShow, and FFmpeg 9.1 integrations. Product adoption requires a deliberate implementation change and relevant product-level regression evidence. |
+| **Upstream migration** | Upgrade the codec dependency to current upstream libogg/libvorbis while resolving RC3 compatibility gaps, especially Mode 3/3+ setup/header compatibility. This is more than importing source snapshots. | Repository-level `upstream/` workspace and its adapters/tests. | A separately validated upstream-based compatibility implementation. It does not silently replace the RC3 current-product baseline. |
+
+The hand-off is evidence-driven:
+
+1. Record each hypothesis, baseline/control, changed variable, procedure, result, and conclusion in the owning experiment/design document. Keep raw observations and limitations; a passing test proves only its stated fixture and scope.
+2. Classify each finding for the current product as **adopted**, **not applicable**, **deferred**, or **rejected**, with a reason and links to the relevant code/tests. Do not copy experimental code into the product merely because an experiment passes.
+3. Evaluate upstream findings separately. An upstream result is not an RC3 product change; migration requires its own compatibility and product validation.
+4. Update `PROJECT-STATUS.md` with only the current state and next actions. Keep detailed experiment logs in their owning documents; archive superseded status snapshots under `history/`.
+5. `OVCM-repair/` is a separate, unshipped repair utility, not a fourth modernization track. The pinned FFmpeg 9.1 source checkout is also distinct from the repository-level `upstream/` tree.
+
 ## Canonical document map
 
 | Document | Tags | Canonical responsibility |
