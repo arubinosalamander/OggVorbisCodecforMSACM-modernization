@@ -10,6 +10,7 @@ on:
       - "v*"
     paths:
       - ".github/workflows/product-release.yml"
+      - ".gitattributes"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
@@ -43,6 +44,7 @@ on:
       - development
     paths:
       - ".github/workflows/product-release.yml"
+      - ".gitattributes"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
