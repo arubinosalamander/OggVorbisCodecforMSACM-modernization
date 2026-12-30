@@ -56,7 +56,7 @@ This layout is documented in [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../../docs/deve
 
 ### Index support
 
-The source implementation supports only one classic AVI `movi` with a valid `idx1` using the `movi_type_pos` offset base. OpenDML/AVI 2.0 (`indx`, `ix##`, `odml`), AVIX/multiple `movi` segments, nonstandard index-offset bases, and indexless files are rejected. Other `idx1` conventions are not inferred.
+The source implementation supports one classic AVI `movi` and one `idx1`. It resolves two common classic offset bases by validating every index entry against the actual `movi` chunks: offsets relative to the `movi` fourcc and offsets relative to the first chunk after that fourcc. If neither base validates all entries, or if valid bases produce different mappings, the file is rejected rather than guessed. OpenDML/AVI 2.0 (`indx`, `ix##`, `odml`), AVIX/multiple `movi` segments, indexless files, and other offset conventions remain unsupported.
 
 ## Test and qualification status
 
@@ -94,7 +94,7 @@ When an AVI contains multiple audio streams, `--stream N` is mandatory. The pars
 
 The synthetic regression fixture contains two audio streams with distinct serials (`0x44332211` and `0x88776655`) and separate JUNK header carriers. It verifies automatic-selection rejection, explicit recovery of each stream's own profile/audio pages, and duplicate-carrier rejection. The Windows and Ubuntu core CTest configurations passed 4/4 tests each in [Repair workflow 52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770).
 
-This is a synthetic multi-stream regression, not evidence that every real-world AVI index convention is supported. The parser remains limited to one classic `movi`, one `idx1`, and the `movi_type_pos` offset convention. OpenDML/AVIX and alternate index bases remain rejected.
+This is a synthetic multi-stream regression, not evidence that every real-world AVI index convention is supported. The parser remains limited to one classic `movi` and one `idx1`. It supports the `movi`-fourcc and first-chunk-after-`movi` offset bases, but OpenDML/AVIX and other index bases remain rejected.
 
 
 ## Review follow-up verification

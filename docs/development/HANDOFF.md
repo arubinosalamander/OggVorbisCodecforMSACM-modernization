@@ -145,3 +145,8 @@ The user reports that both table families enabled passed 10/10 tests; Mode 1 0x6
 A user-run Mode 3 test also changed `nAvgBytesPerSec` to 8000 and still observed automatic confirmation with a warning and output writing. This demonstrates that automatic selection must not be described as reliable validation of that header field. The Mode 3 README now documents the limitation and recommends independent verification. Do not claim exact profile identity from the automatic selection or decoder success.
 
 Next technical priorities: broaden real AVI coverage (multi-audio streams and alternate classic index conventions), validate repaired AVI playback independently where possible, and keep Mode 2 conversion as a separately validated fallback rather than treating it as proof that Mode 1 AVI handling is complete. Continue upstream refresh and experiments work in their isolated workspaces; do not replace the production RC3 baseline without a separately approved migration decision.
+
+
+## Current implementation step — classic AVI idx1 offset bases
+
+A scoped parser improvement was added after reviewing the documented AVI limitation. The parser resolves both offsets relative to the `movi` fourcc and offsets relative to the first chunk following it. Resolution is all-entry and structural: each candidate base must identify every indexed chunk with matching ID/size and no duplicate references; conflicting valid mappings are rejected. A synthetic test covers the alternate base. This is not a claim of full AVI index compatibility; OpenDML/AVIX, multiple movi segments, and other conventions remain unsupported. Record CI status before treating this change as verified.

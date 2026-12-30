@@ -245,3 +245,8 @@ Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCode
 ## Mode 3 automatic-selection warning
 
 A sole exact-rate RC3 candidate may be auto-selected as a table-prior inference. This is not a check that all header values are intact and does not prove recovery of the original profile. A user test found that changing `nAvgBytesPerSec` to 8000 still allowed automatic confirmation with a warning and output writing. Therefore, automatic selection must not be treated as reliable detection of this header-corruption case. Verify important outputs independently and consult the Mode 3 Repair documentation for the limitation.
+
+
+## Classic AVI idx1 offset compatibility update
+
+The Mode 1 AVI parser now resolves two classic idx1 offset bases: relative to the `movi` fourcc, and relative to the first chunk after that fourcc. It tests each base against every index entry, including chunk ID, size, and duplicate-reference checks. It rejects files when neither base is consistent or when two valid bases imply different chunk mappings. OpenDML/AVIX and other index layouts remain unsupported. A synthetic regression covers the alternate first-chunk base; real-world corpus qualification is still required.

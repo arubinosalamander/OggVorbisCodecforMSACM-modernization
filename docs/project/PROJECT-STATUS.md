@@ -243,3 +243,8 @@ The user reports a further local validation pass: both tables enabled, 10/10 tes
 The same user test found a Mode 3 limitation: changing `nAvgBytesPerSec` to 8000 still resulted in automatic confirmation with a warning and output writing. Automatic selection is therefore a table-prior inference, not a reliable integrity check for this header field or proof of original profile identity. The Mode 3 user documentation now states this limitation and recommends independent verification for important files.
 
 Mode 1 AVI still needs broader real-world coverage, especially multi-audio-stream inputs and alternate classic AVI index conventions. The existing canonical 0x676f AVI CI path verifies parsing, Mode 2 construction, byte retention, and upstream decode/granule agreement; it does not replace broad AVI/player playback qualification.
+
+
+## Repair AVI parser design update — 2026-12-30
+
+Implemented on `development`: classic AVI `idx1` resolution now tests two common offset bases (the `movi` fourcc and the first chunk after it) against all entries, validating exact chunk IDs/sizes and rejecting duplicates or ambiguous mappings. A synthetic regression covers the second base. This expands the supported classic AVI subset; it does not add OpenDML/AVIX support or establish broad real-world compatibility. Windows/Ubuntu CI must pass before this change is treated as verified.

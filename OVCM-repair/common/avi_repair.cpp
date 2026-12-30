@@ -172,20 +172,43 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     const auto movi_type_pos=doc.chunks[movi].payload_offset;
     std::map<std::uint64_t,std::size_t> by_offset;
     for(auto i:all_movi)by_offset.emplace(doc.chunks[i].header_offset,i);
-    std::vector<std::size_t> indexed_audio;
-    std::set<std::size_t> indexed_chunks;
-    for(const auto&e:entries){
-        const std::uint64_t absolute=movi_type_pos+e.offset;
-        auto found=by_offset.find(absolute);
-        if(found==by_offset.end())throw FormatError("idx1 offset does not identify a chunk in movi (unsupported offset convention)");
-        const auto& actual=doc.chunks[found->second];
-        if(actual.id!=e.id||actual.payload_size!=e.size)
-            throw FormatError("idx1 chunk ID or size does not match the referenced movi chunk");
-        if(actual.is_list())throw FormatError("idx1 list entries are unsupported in this recovery path");
-        if(!indexed_chunks.insert(found->second).second)
-            throw FormatError("idx1 contains a duplicate chunk reference");
-        if(std::string(e.id.begin(),e.id.end())==audio_id)indexed_audio.push_back(found->second);
+    // Classic AVI writers disagree about whether idx1 offsets are relative
+    // to the 'movi' fourcc or to the first chunk immediately after it. Resolve
+    // each convention against every index entry; never guess from one entry.
+    const std::array<std::uint64_t,2> index_bases{
+        movi_type_pos, movi_type_pos + 4U
+    };
+    std::vector<std::vector<std::size_t>> valid_index_mappings;
+    for(const auto base:index_bases){
+        std::vector<std::size_t> mapping;
+        std::set<std::size_t> seen;
+        bool valid=true;
+        for(const auto&e:entries){
+            const std::uint64_t absolute=base+e.offset;
+            const auto found=by_offset.find(absolute);
+            if(found==by_offset.end()){
+                valid=false;
+                break;
+            }
+            const auto& actual=doc.chunks[found->second];
+            if(actual.id!=e.id||actual.payload_size!=e.size||actual.is_list()||
+               !seen.insert(found->second).second){
+                valid=false;
+                break;
+            }
+            mapping.push_back(found->second);
+        }
+        if(valid)valid_index_mappings.push_back(std::move(mapping));
     }
+    if(valid_index_mappings.empty())
+        throw FormatError("idx1 entries do not consistently identify movi chunks using a supported classic offset base");
+    if(valid_index_mappings.size()>1U&&valid_index_mappings[0]!=valid_index_mappings[1])
+        throw FormatError("idx1 offset base is ambiguous across supported classic conventions");
+    const auto& indexed_chunks=valid_index_mappings.front();
+    std::vector<std::size_t> indexed_audio;
+    for(std::size_t n=0;n<entries.size();++n)
+        if(std::string(entries[n].id.begin(),entries[n].id.end())==audio_id)
+            indexed_audio.push_back(indexed_chunks[n]);
     if(indexed_audio.empty())throw FormatError("idx1 contains no chunks for the selected audio stream");
     for(std::size_t i=1;i<indexed_audio.size();++i)
         if(doc.chunks[indexed_audio[i]].header_offset<=doc.chunks[indexed_audio[i-1]].header_offset)
