@@ -168,6 +168,20 @@ void test_mode1_wave_to_mode2() {
           std::equal(expected_audio.begin(), expected_audio.end(),
           output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
           "Mode 2 audio pages are preserved");
+    Bytes different_serial = output;
+    const auto audio_offset = static_cast<std::size_t>(data.payload_offset);
+    different_serial[audio_offset + 14U] = 0x55;
+    different_serial[audio_offset + 15U] = 0x66;
+    different_serial[audio_offset + 16U] = 0x77;
+    different_serial[audio_offset + 17U] = 0x88;
+    std::fill(different_serial.begin() + static_cast<std::ptrdiff_t>(audio_offset + 22U),
+              different_serial.begin() + static_cast<std::ptrdiff_t>(audio_offset + 26U), 0);
+    const auto page_crc = ogg_crc(different_serial.data() + audio_offset,
+                                  static_cast<std::size_t>(data.payload_size));
+    for (unsigned i = 0; i < 4; ++i)
+        different_serial[audio_offset + 22U + i] =
+            static_cast<std::uint8_t>(page_crc >> (8U * i));
+    validate_mode2_wave(different_serial);
 }
 void test_atomic_file_repair() {
     const auto unique = std::to_string(
