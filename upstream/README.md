@@ -92,6 +92,35 @@ for old files. The root-level product still defaults to the fixed RC3 table;
 the upstream table does not replace it.
 
 
+## Final compatibility validation recorded for Issue #38
+
+The selected vendored snapshots were built and exercised on Windows x64 with
+the OVCM adapters. The final recorded gates are:
+
+- Upstream compatibility workflow
+  [52451598138](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598138):
+  core CTest 8/8, DirectShow graph regression 49/49, and DirectShow A/V
+  synchronization 12/12; workflow succeeded.
+- Coordinated product workflow
+  [52451598141](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52451598141):
+  MFT/CLI CTest 8/8, DirectShow CTest 63/63, FFmpeg bridge CTest 3/3,
+  release assembly passed, and the independent PCM-fidelity gate passed for
+  all six legacy WAVE tags in packaged MFT and FFmpeg decoders.
+- Each fidelity case produced 529,200 frames. MFT RMSE was 0.816117
+  (max absolute error 1; correlation 0.999999996527); FFmpeg RMSE was
+  0.816134 (max absolute error 1; correlation 0.999999996528).
+
+These results validate the tested adapter and fixture paths. They do not mean
+that unmodified standalone players can directly demux the proprietary OVCM
+WAVE container. That separately reported player-matrix discrepancy remains
+a distinct investigation.
+
+The original imported-file equivalence check is Git blob/path identity
+(125/125 libogg and 421/421 libvorbis). No archive checksum was retained.
+The local Issue #46 safety patch in `upstream/libvorbis/lib/psy.c` is an
+intentional post-import modification and must be considered separately when
+re-verifying the original upstream snapshot.
+
 ## Experimental external Mode 3 profile sidecar
 
 The approved external-profile experiment is documented in
