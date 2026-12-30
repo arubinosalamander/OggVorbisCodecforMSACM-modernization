@@ -11,7 +11,6 @@ def parse_chunks(data: bytes) -> tuple[int, int, int]:
     if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise ValueError("input must be a RIFF/WAVE file")
     pos = 12
-    fact_frames = 0
     data_start = data_size_offset = data_size = -1
     riff_end = min(len(data), struct.unpack_from("<I", data, 4)[0] + 8)
     while pos + 8 <= riff_end:
@@ -21,17 +20,13 @@ def parse_chunks(data: bytes) -> tuple[int, int, int]:
         end = body + size
         if end > riff_end:
             raise ValueError(f"truncated WAVE chunk {chunk_id!r}")
-        if chunk_id == b"fact" and size >= 4:
-            fact_frames = struct.unpack_from("<I", data, body)[0]
-        elif chunk_id == b"data":
+        if chunk_id == b"data":
             data_start, data_size_offset, data_size = body, pos + 4, size
             break
         pos = end + (size & 1)
     if data_start < 0 or data_size <= 0:
         raise ValueError("WAVE data chunk not found")
-    if fact_frames <= 0:
-        raise ValueError("WAVE fact sample count not found")
-    return data_start, data_size_offset, fact_frames
+    return data_start, data_size_offset, data_size
 
 
 def page_size(data: bytes, pos: int, end: int) -> int:
@@ -58,33 +53,41 @@ def main() -> int:
         raise ValueError("target fraction must be in the range 0.2..0.95")
 
     source = args.input.read_bytes()
-    data_start, data_size_offset, frames = parse_chunks(source)
-    data_end = data_start + struct.unpack_from("<I", source, data_size_offset)[0]
-    target_granule = int(frames * args.target_fraction)
+    data_start, data_size_offset, data_size = parse_chunks(source)
+    data_end = data_start + data_size
 
+    audio_pages: list[tuple[int, int, int]] = []
+    frames = 0
     pos = data_start
-    audio_pages = 0
-    retained_audio_pages = 0
-    cut_at = -1
-    cut_sequence = -1
     while pos < data_end:
         size = page_size(source, pos, data_end)
         serial = struct.unpack_from("<I", source, pos + 14)[0]
         granule = struct.unpack_from("<Q", source, pos + 6)[0]
         sequence = struct.unpack_from("<I", source, pos + 18)[0]
+        flags = source[pos + 5]
         if serial == 0:
-            audio_pages += 1
-            if granule != 0xFFFFFFFFFFFFFFFF and granule >= target_granule:
-                cut_at = pos
-                cut_sequence = sequence
-                break
-            retained_audio_pages += 1
+            audio_pages.append((pos, granule, sequence))
+            if flags & 0x04:
+                frames = granule
         pos += size
+
+    if frames <= 0:
+        raise ValueError("audio EOS granule not found in Ogg data")
+    target_granule = int(frames * args.target_fraction)
+    cut_at = -1
+    cut_sequence = -1
+    retained_audio_pages = 0
+    for page_offset, granule, sequence in audio_pages:
+        if granule != 0xFFFFFFFFFFFFFFFF and granule >= target_granule:
+            cut_at = page_offset
+            cut_sequence = sequence
+            break
+        retained_audio_pages += 1
 
     if cut_at < 0 or retained_audio_pages < 3:
         raise ValueError(
             f"could not find an audio page at target granule {target_granule}; "
-            f"retained_audio_pages={retained_audio_pages}, total_audio_pages={audio_pages}"
+            f"retained_audio_pages={retained_audio_pages}, total_audio_pages={len(audio_pages)}"
         )
 
     new_payload_size = cut_at - data_start
