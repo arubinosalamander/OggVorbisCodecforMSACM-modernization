@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+FFMPEG=${FFMPEG:-ffmpeg}
+FFPROBE=${FFPROBE:-ffprobe}
+INPUT=${1:?usage: encoder-presets.sh [input.wav]}
+OUT=${2:-ovcm-preset-test}
+mkdir -p "$OUT"
+
+encode() {
+  local name=$1; shift
+  "$FFMPEG" -hide_banner -y -loglevel info -i "$INPUT" -map 0:a:0 \
+    -c:a ovcm "$@" "$OUT/$name.wav" 2>"$OUT/$name.log"
+}
+
+probe() {
+  "$FFPROBE" -v error -select_streams a:0 \
+    -show_entries stream=codec_tag,bit_rate,sample_rate,channels \
+    -of default=noprint_wrappers=1 "$OUT/$1.wav"
+}
+
+encode omitted
+default_info=$(probe omitted)
+grep -qi 'codec_tag=0x6770' <<<"$default_info"
+grep -q 'mode omitted; using preset Mode 2+' "$OUT/omitted.log"
+grep -q 'using preset q=5' "$OUT/omitted.log"
+grep -q 'bit_rate=128000' <<<"$default_info"
+
+encode explicit-mode -m 1
+explicit_mode_info=$(probe explicit-mode)
+grep -qi 'codec_tag=0x674f' <<<"$explicit_mode_info"
+grep -q 'using preset q=5' "$OUT/explicit-mode.log"
+
+encode explicit-quality -q 7
+explicit_quality_info=$(probe explicit-quality)
+grep -qi 'codec_tag=0x6770' <<<"$explicit_quality_info"
+grep -q 'bit_rate=192000' <<<"$explicit_quality_info"
+grep -q 'mode omitted; using preset Mode 2+' "$OUT/explicit-quality.log"
+
+encode explicit-bitrate -b:a 160k
+explicit_bitrate_info=$(probe explicit-bitrate)
+grep -qi 'codec_tag=0x6770' <<<"$explicit_bitrate_info"
+grep -q 'bit_rate=160000' <<<"$explicit_bitrate_info"
+if grep -q 'using preset q=5' "$OUT/explicit-bitrate.log"; then
+  echo "q=5 preset unexpectedly overrode explicit -b:a" >&2
+  exit 1
+fi
+
+echo "OVCM encoder preset tests passed."
