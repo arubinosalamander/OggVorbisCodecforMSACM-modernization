@@ -122,7 +122,7 @@ Rationale:
 3. PLUS padding improves the nominal byte-rate/duration relationship in the canonical legacy WAVE fixtures. This matters to WAVE consumers that estimate duration or seek offsets from `nAvgBytesPerSec`.
 4. Mode 2+ avoids Mode 3's dependence on a correctly identified profile and regenerated/fixed setup table for out-of-band initialization.
 
-This recommendation is a project policy proposal, not a claim that the original author declared Mode 2+ the sole normative standard. It must not be used to remove Mode 1/2/3 decode support or to rewrite historical files. A future encoder default change requires explicit product-scope review and product-level compatibility tests.
+This recommendation is a project policy, not a claim that the original author declared Mode 2+ the sole normative standard. The `vorbis.exe` CLI implements it: omitted `-m` selects Mode 2+; explicit mode arguments take precedence. This default does not remove Mode 1/2/3 decode support, rewrite historical files, or alter decoder tag detection. The CLI's default and explicit-override behavior are covered by dedicated CTest cases; product CI must pass before this change is considered validated.
 
 ## Known runtime defect and experimental correction
 
