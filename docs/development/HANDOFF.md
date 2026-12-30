@@ -2,8 +2,8 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Current documentation commit: `3629a34744ffdda7de5562138ffdcb429d00a2f3`  
-Parent: `4efcef7660cf1a47874150f6a9f74de39d720535`  
+Current repository HEAD at hand-off refresh: `304cbf292ddf8289689ca9ddd2545d76c44fee23`  
+Parent: `1e65a044c5f6a1a4559bae09b56b696ebdf7af1a`  
 Verified Repair source/test commit: `bbf2d47caa4285b9b0af00820fee91222ba8bc76`  
 `master`: `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
@@ -71,7 +71,7 @@ Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-moderniz
 
 ## Documentation updated
 
-- `docs/project/PROJECT-STATUS.md`: authoritative Repair CI status, AVI serial-selection behavior, Issue #38 completion evidence, remaining limits.
+- `docs/project/PROJECT-STATUS.md`: authoritative Repair CI status, AVI serial-selection behavior, Issue #38 completion evidence, remaining limits; stale pre-CI verification statements were corrected.
 - `docs/development/CHMEMO.md`: provisional Mode 3 sidecar, unshipped Repair utility, and unbuilt converter prototype.
 - `upstream/README.md`: final Issue #38 build/regression evidence.
 - `OCVM-repair/README.md` and `mode1-repair/README.md`: multi-stream behavior and Repair CI evidence.
