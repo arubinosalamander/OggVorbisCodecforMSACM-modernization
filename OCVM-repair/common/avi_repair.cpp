@@ -1,0 +1,239 @@
+#include "avi_repair.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <limits>
+#include <map>
+#include <set>
+
+namespace ovcm::repair {
+namespace {
+constexpr std::size_t none = static_cast<std::size_t>(-1);
+
+std::uint16_t u16(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 2) throw FormatError("truncated AVI 16-bit field");
+    return static_cast<std::uint16_t>(b[p] | (static_cast<std::uint16_t>(b[p + 1]) << 8U));
+}
+std::uint32_t u32(const Bytes& b, std::size_t p) {
+    if (p > b.size() || b.size() - p < 4) throw FormatError("truncated AVI 32-bit field");
+    return static_cast<std::uint32_t>(b[p]) |
+        (static_cast<std::uint32_t>(b[p + 1]) << 8U) |
+        (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
+        (static_cast<std::uint32_t>(b[p + 3]) << 24U);
+}
+bool four(const Bytes& b, std::size_t p, const char* s) {
+    return p <= b.size() && b.size() - p >= 4 &&
+        b[p] == static_cast<std::uint8_t>(s[0]) &&
+        b[p + 1] == static_cast<std::uint8_t>(s[1]) &&
+        b[p + 2] == static_cast<std::uint8_t>(s[2]) &&
+        b[p + 3] == static_cast<std::uint8_t>(s[3]);
+}
+bool is_descendant(const RiffDocument& doc, std::size_t child, std::size_t ancestor) {
+    std::size_t p = doc.chunks[child].parent;
+    while (p != none) {
+        if (p == ancestor) return true;
+        p = doc.chunks[p].parent;
+    }
+    return false;
+}
+struct AviStream {
+    std::size_t ordinal = 0;
+    std::size_t strh = none;
+    std::size_t strf = none;
+};
+struct IndexEntry {
+    std::array<char,4> id{};
+    std::uint32_t flags = 0;
+    std::uint32_t offset = 0;
+    std::uint32_t size = 0;
+};
+std::string stream_chunk_id(std::size_t ordinal) {
+    if (ordinal > 99U) throw FormatError("AVI stream ordinal exceeds classic ##wb chunk naming");
+    char id[5]{};
+    std::snprintf(id, sizeof(id), "%02uwb", static_cast<unsigned>(ordinal));
+    return std::string(id, 4);
+}
+Mode1Wave read_stream_format(const Bytes& bytes, const RiffChunk& strf) {
+    if (strf.payload_size != 26U) throw FormatError("AVI Mode 1 strf must be a 26-byte WAVEFORMATEX");
+    const auto p = static_cast<std::size_t>(strf.payload_offset);
+    Mode1Wave f;
+    f.tag = u16(bytes,p); f.channels = u16(bytes,p+2);
+    f.sample_rate = u32(bytes,p+4); f.average_bytes_per_second = u32(bytes,p+8);
+    f.block_align = u16(bytes,p+12); f.bits_per_sample = u16(bytes,p+14);
+    if ((f.tag != 0x674fU && f.tag != 0x676fU) || f.channels == 0 ||
+        f.channels > 2 || f.sample_rate == 0 || f.average_bytes_per_second == 0 ||
+        f.block_align != 1 || f.bits_per_sample != 16 || u16(bytes,p+16) != 8U)
+        throw FormatError("AVI strf is not a supported Mode 1 WAVEFORMATEX");
+    f.version_prefix.assign(bytes.begin()+static_cast<std::ptrdiff_t>(p+18),
+                             bytes.begin()+static_cast<std::ptrdiff_t>(p+26));
+    if (u32(f.version_prefix,0) != 0x20020201U ||
+        u32(f.version_prefix,4) != 0x20011231U)
+        throw FormatError("AVI strf has an unsupported legacy version prefix");
+    return f;
+}
+std::vector<IndexEntry> read_idx1(const Bytes& bytes, const RiffChunk& idx) {
+    if (idx.payload_size == 0 || idx.payload_size % 16U != 0)
+        throw FormatError("classic AVI idx1 size is empty or not a multiple of 16");
+    std::vector<IndexEntry> out;
+    const auto p = static_cast<std::size_t>(idx.payload_offset);
+    for (std::size_t off=0; off<idx.payload_size; off+=16U) {
+        IndexEntry e;
+        for(unsigned j=0;j<4;++j)e.id[j]=static_cast<char>(bytes[p+off+j]);
+        e.flags=u32(bytes,p+off+4);e.offset=u32(bytes,p+off+8);e.size=u32(bytes,p+off+12);
+        out.push_back(e);
+    }
+    return out;
+}
+std::vector<std::size_t> movi_chunks(const RiffDocument& doc, std::size_t movi) {
+    std::vector<std::size_t> out;
+    for(std::size_t i=0;i<doc.chunks.size();++i)
+        if(i!=movi && is_descendant(doc,i,movi)) out.push_back(i);
+    std::sort(out.begin(),out.end(),[&](auto a,auto b){
+        return doc.chunks[a].header_offset<doc.chunks[b].header_offset;
+    });
+    return out;
+}
+Bytes payload(const Bytes& bytes, const RiffChunk& c) {
+    const auto b=static_cast<std::size_t>(c.payload_offset);
+    const auto e=static_cast<std::size_t>(c.payload_offset+c.payload_size);
+    return Bytes(bytes.begin()+static_cast<std::ptrdiff_t>(b),
+                 bytes.begin()+static_cast<std::ptrdiff_t>(e));
+}
+}
+
+Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
+    const auto doc=RiffDocument::parse(bytes,"AVI ");
+    for(const auto& c:doc.chunks){
+        const auto id=c.id_string();
+        if(id=="indx"||id=="ix00"||id=="ix01"||id=="ix02"||id=="ix03"||
+           id=="ix04"||id=="ix05"||id=="ix06"||id=="ix07"||id=="ix08"||id=="ix09"||
+           id=="ix10"||id=="ix11"||id=="ix12"||id=="ix13"||id=="ix14"||id=="ix15"||
+           (c.is_list()&&c.list_type_string()=="odml"))
+            throw FormatError("OpenDML AVI indexes are not supported by the classic idx1 reader");
+    }
+    std::size_t hdrl=none,movi=none,idx1=none;
+    for(std::size_t i=0;i<doc.chunks.size();++i){
+        const auto& c=doc.chunks[i];
+        if(c.parent!=none)continue;
+        if(c.is_list()&&c.list_type_string()=="hdrl"){if(hdrl!=none)throw FormatError("AVI has multiple hdrl lists");hdrl=i;}
+        if(c.is_list()&&c.list_type_string()=="movi"){if(movi!=none)throw FormatError("OpenDML/multiple movi segments are unsupported");movi=i;}
+        if(c.id_string()=="idx1"){if(idx1!=none)throw FormatError("AVI has multiple idx1 chunks");idx1=i;}
+    }
+    if(hdrl==none||movi==none||idx1==none)throw FormatError("AVI requires hdrl, one movi list, and classic idx1");
+    if(doc.chunks[idx1].header_offset<doc.chunks[movi].padded_end)
+        throw FormatError("idx1 must follow movi in the supported classic AVI layout");
+
+    std::vector<AviStream> audio_streams;
+    std::size_t ordinal=0;
+    for(std::size_t i=0;i<doc.chunks.size();++i){
+        const auto& list=doc.chunks[i];
+        if(!list.is_list()||list.list_type_string()!="strl"||!is_descendant(doc,i,hdrl))continue;
+        AviStream s;s.ordinal=ordinal++;
+        for(auto child:doc.children_of(i)){
+            const auto& c=doc.chunks[child];
+            if(c.id_string()=="strh"){if(s.strh!=none)throw FormatError("AVI strl has duplicate strh");s.strh=child;}
+            if(c.id_string()=="strf"){if(s.strf!=none)throw FormatError("AVI strl has duplicate strf");s.strf=child;}
+        }
+        if(s.strh!=none){
+            const auto p=static_cast<std::size_t>(doc.chunks[s.strh].payload_offset);
+            if(doc.chunks[s.strh].payload_size<4U)throw FormatError("AVI strh is truncated");
+            if(four(bytes,p,"auds")){
+                if(s.strf==none)throw FormatError("AVI audio stream has no strf");
+                audio_streams.push_back(s);
+            }
+        }
+    }
+    if(audio_streams.empty())throw FormatError("AVI contains no audio stream");
+    std::vector<AviStream> supported;
+    for(const auto& s:audio_streams){
+        try{(void)read_stream_format(bytes,doc.chunks[s.strf]);supported.push_back(s);}
+        catch(const FormatError&){/* unsupported audio streams are not candidates */}
+    }
+    if(requested_stream>=0){
+        auto it=std::find_if(supported.begin(),supported.end(),[&](const auto&s){return s.ordinal==static_cast<std::size_t>(requested_stream);});
+        if(it==supported.end())throw FormatError("selected AVI stream is not a supported Mode 1 audio stream");
+        audio_streams={*it};
+    }else{
+        if(supported.size()!=1U)throw FormatError("AVI must contain exactly one supported Mode 1 audio stream; select a stream explicitly");
+        audio_streams={supported.front()};
+    }
+    const AviStream selected=audio_streams.front();
+    Mode1Wave format=read_stream_format(bytes,doc.chunks[selected.strf]);
+    const std::string audio_id=stream_chunk_id(selected.ordinal);
+    const auto entries=read_idx1(bytes,doc.chunks[idx1]);
+    const auto all_movi=movi_chunks(doc,movi);
+    const auto movi_type_pos=doc.chunks[movi].payload_offset;
+    std::map<std::uint64_t,std::size_t> by_offset;
+    for(auto i:all_movi)by_offset.emplace(doc.chunks[i].header_offset,i);
+    std::vector<std::size_t> indexed_audio;
+    std::set<std::size_t> indexed_chunks;
+    for(const auto&e:entries){
+        const std::uint64_t absolute=movi_type_pos+e.offset;
+        auto found=by_offset.find(absolute);
+        if(found==by_offset.end())throw FormatError("idx1 offset does not identify a chunk in movi (unsupported offset convention)");
+        const auto& actual=doc.chunks[found->second];
+        if(actual.id!=e.id||actual.payload_size!=e.size)
+            throw FormatError("idx1 chunk ID or size does not match the referenced movi chunk");
+        if(actual.is_list())throw FormatError("idx1 list entries are unsupported in this recovery path");
+        indexed_chunks.insert(found->second);
+        if(std::string(e.id.begin(),e.id.end())==audio_id)indexed_audio.push_back(found->second);
+    }
+    if(indexed_audio.empty())throw FormatError("idx1 contains no chunks for the selected audio stream");
+    std::sort(indexed_audio.begin(),indexed_audio.end(),[&](auto a,auto b){
+        return doc.chunks[a].header_offset<doc.chunks[b].header_offset;
+    });
+    Bytes audio_bytes;
+    for(auto i:indexed_audio){
+        const Bytes p=payload(bytes,doc.chunks[i]);
+        audio_bytes.insert(audio_bytes.end(),p.begin(),p.end());
+    }
+
+    std::vector<std::size_t> candidates;
+    for(auto i:all_movi){
+        const auto& c=doc.chunks[i];
+        if(c.id_string()!="JUNK"||c.is_list())continue;
+        const Bytes p=payload(bytes,c);
+        if(p.size()<27U||!four(p,0,"OggS"))continue;
+        // Only a two-page sequence-0/1 BOS/header carrier can qualify.
+        try{
+            if(p.size()<54U)continue;
+            const auto first_segments=static_cast<std::size_t>(p[26]);
+            if(27U+first_segments>p.size())continue;
+            std::size_t first_body=0;
+            for(std::size_t n=0;n<first_segments;++n)first_body+=p[27U+n];
+            const auto first_size=27U+first_segments+first_body;
+            if(first_size>p.size()||p.size()-first_size<27U||!four(p,first_size,"OggS"))continue;
+            const auto second_segments=static_cast<std::size_t>(p[first_size+26U]);
+            if(p.size()-first_size<27U+second_segments)continue;
+            std::size_t second_body=0;
+            for(std::size_t n=0;n<second_segments;++n)second_body+=p[first_size+27U+n];
+            const auto second_size=27U+second_segments+second_body;
+            if(first_size+second_size!=p.size())continue;
+            const auto serial0=u32(p,14),seq0=u32(p,18);
+            const auto serial1=u32(p,first_size+14U),seq1=u32(p,first_size+18U);
+            if(serial0==0xffffffffU||serial0!=serial1||seq0!=0U||seq1!=1U||
+               (p[5]&0x02U)==0||(p[first_size+5U]&0x02U)!=0)continue;
+            candidates.push_back(i);
+        }catch(const FormatError&){continue;}
+    }
+    Bytes reconstructed;
+    if(candidates.size()>1U)throw FormatError("multiple JUNK chunks resemble Mode 1 header carriers");
+    if(candidates.size()==1U){
+        const Bytes header=payload(bytes,doc.chunks[candidates.front()]);
+        reconstructed=header;
+        reconstructed.insert(reconstructed.end(),audio_bytes.begin(),audio_bytes.end());
+    }else{
+        reconstructed=audio_bytes; // also supports headers already indexed as audio chunks
+    }
+    const auto parsed=parse_vorbis_headers(reconstructed,true);
+    if(parsed.sample_rate!=format.sample_rate||parsed.channels!=format.channels)
+        throw FormatError("AVI strf format does not match recovered Vorbis Identification Header");
+    if(!parsed.has_terminal_granule)throw FormatError("AVI audio stream has no terminal Ogg EOS page");
+    if(candidates.size()==1U&&parsed.bundle!=payload(bytes,doc.chunks[candidates.front()]))
+        throw FormatError("JUNK carrier does not contain exactly the complete leading Vorbis header pages");
+    format.profile_bundle=parsed.bundle;
+    format.audio_pages.assign(reconstructed.begin()+static_cast<std::ptrdiff_t>(parsed.audio_offset),reconstructed.end());
+    if(format.audio_pages.empty())throw FormatError("AVI has no audio pages after recovered headers");
+    return format;
+}
+} // namespace ovcm::repair
