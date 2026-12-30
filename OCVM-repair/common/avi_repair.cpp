@@ -105,10 +105,9 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     const auto doc=RiffDocument::parse(bytes,"AVI ");
     for(const auto& c:doc.chunks){
         const auto id=c.id_string();
-        if(id=="indx"||id=="ix00"||id=="ix01"||id=="ix02"||id=="ix03"||
-           id=="ix04"||id=="ix05"||id=="ix06"||id=="ix07"||id=="ix08"||id=="ix09"||
-           id=="ix10"||id=="ix11"||id=="ix12"||id=="ix13"||id=="ix14"||id=="ix15"||
-           (c.is_list()&&c.list_type_string()=="odml"))
+        const bool standard_index = id.size()==4U && id[0]=='i' && id[1]=='x' &&
+            id[2]>='0' && id[2]<='9' && id[3]>='0' && id[3]<='9';
+        if(id=="indx"||standard_index||(c.is_list()&&c.list_type_string()=="odml"))
             throw FormatError("OpenDML AVI indexes are not supported by the classic idx1 reader");
     }
     std::size_t hdrl=none,movi=none,idx1=none;
@@ -138,6 +137,7 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
             const auto p=static_cast<std::size_t>(doc.chunks[s.strh].payload_offset);
             if(doc.chunks[s.strh].payload_size<4U)throw FormatError("AVI strh is truncated");
             if(four(bytes,p,"auds")){
+                if(doc.chunks[s.strh].payload_size<56U)throw FormatError("AVI audio strh is shorter than AVISTREAMHEADER");
                 if(s.strf==none)throw FormatError("AVI audio stream has no strf");
                 audio_streams.push_back(s);
             }
@@ -175,13 +175,14 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
         if(actual.id!=e.id||actual.payload_size!=e.size)
             throw FormatError("idx1 chunk ID or size does not match the referenced movi chunk");
         if(actual.is_list())throw FormatError("idx1 list entries are unsupported in this recovery path");
-        indexed_chunks.insert(found->second);
+        if(!indexed_chunks.insert(found->second).second)
+            throw FormatError("idx1 contains a duplicate chunk reference");
         if(std::string(e.id.begin(),e.id.end())==audio_id)indexed_audio.push_back(found->second);
     }
     if(indexed_audio.empty())throw FormatError("idx1 contains no chunks for the selected audio stream");
-    std::sort(indexed_audio.begin(),indexed_audio.end(),[&](auto a,auto b){
-        return doc.chunks[a].header_offset<doc.chunks[b].header_offset;
-    });
+    for(std::size_t i=1;i<indexed_audio.size();++i)
+        if(doc.chunks[indexed_audio[i]].header_offset<=doc.chunks[indexed_audio[i-1]].header_offset)
+            throw FormatError("idx1 audio entries are not in physical stream order");
     Bytes audio_bytes;
     for(auto i:indexed_audio){
         const Bytes p=payload(bytes,doc.chunks[i]);
