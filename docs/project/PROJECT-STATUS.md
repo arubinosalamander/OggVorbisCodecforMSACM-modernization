@@ -257,3 +257,12 @@ Repair workflow [52704571667](https://github.com/arubinosalamander/OggVorbisCode
 A further test was added in commit `75a98b530f3649431eb61f157006421a43e3641d`: it builds a two-audio-stream AVI using the alternate offset base, keeps the selected stream's index entry valid, corrupts only the unselected stream's index entry, and expects parsing to reject the file. This verifies that the parser validates the complete `idx1` table rather than silently ignoring malformed entries for an unselected stream. Repair workflow [52705176737](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52705176737) was still running at this documentation update; do not mark the new test verified until all four jobs pass. CodeQL for the test commit was also queued.
 
 The supported scope remains one classic `movi` and one `idx1`, with the two documented offset bases. OpenDML/AVIX, multiple `movi` segments, and other index conventions remain unsupported. Synthetic regression success is not broad real-world AVI/player qualification.
+
+
+## Deferred AVI container output — 2026-12-30
+
+AVI container output is recorded as a low-priority future enhancement in `OVCM-repair/README.md`. Current Repair behavior remains Mode 1 AVI input to Mode 2 WAVE output; no AVI remuxing or source-AVI rewriting is implemented.
+
+Any future AVI output should be a separate remuxing feature that copies compressed video chunks without decoding/re-encoding, reconstructs the repaired audio stream, and consistently updates AVI stream headers, RIFF/LIST sizes, interleaving, and indexes. It must write a new file and receive independent compatibility qualification.
+
+Real-world AVI layout variation is an explicit risk: AVI 1.0 versus OpenDML/AVI 2.0, index offset conventions, chunk ordering, nested record lists, padding, and inconsistent legacy headers. Support should be declared per validated layout and muxer corpus; ambiguous or unsupported inputs must be rejected rather than guessed. This documentation change does not expand the current parser's supported formats or claim broad AVI compatibility.
