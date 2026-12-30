@@ -142,7 +142,9 @@ Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
         candidate.sample_rate != input.sample_rate ||
         candidate.channels != input.channels ||
         candidate.nearest_average_bytes_per_second == 0U ||
-        input.version_prefix.size() != 8U)
+        input.version_prefix.size() != 8U ||
+        u32(input.version_prefix, 0) != 0x20020201U ||
+        u32(input.version_prefix, 4) != 0x20011231U)
         throw FormatError("Mode 3 conversion metadata is inconsistent");
     const auto profile = parse_vorbis_headers(candidate.bundle, false);
     if (profile.bundle != candidate.bundle || profile.has_audio_page ||
