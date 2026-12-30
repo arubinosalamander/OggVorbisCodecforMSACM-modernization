@@ -261,6 +261,9 @@ void validate_mode2_wave(const Bytes& bytes) {
     }
 }
 
+Bytes read_wave_file(const std::filesystem::path& input) {
+    return read_file(input);
+}
 void write_mode1_wave_file(const std::filesystem::path& output,
                            const Bytes& mode1_wave) {
     (void)parse_mode1_wave(mode1_wave);
