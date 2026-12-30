@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report non-gating PCM fidelity metrics against the canonical source WAV.
+"""Report non-gating PCM fidelity metrics against a mono or stereo PCM16 source WAV.
 
 This compares complete sequential decodes, not seek output. Metrics are
 diagnostic only: Vorbis is lossy, so decoded samples are not expected to match
