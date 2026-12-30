@@ -98,12 +98,12 @@ Review implementation commit: `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test f
 - Output: refuse existing destinations unless `--overwrite` is explicitly passed.
 - Repair directory typo corrected to `OVCM-repair/`.
 - Root `experiments/` remains a separate product experiment tree. Its release workflow can write to the repository only in the explicit corpus-refresh job and tag-gated draft-release job; this is not a Repair release path.
-- CodeQL/FAST_HYPOT concern remains intentionally untouched pending separate numerical and bitstream-equivalence evidence.
+- FAST_HYPOT was later implemented and verified on development; see the final follow-up section below.
 
 
 ## Verified review-batch result
 
-The Mode 1+ padding/fact changes and Mode 3 selection-policy changes passed [Repair workflow 52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): Windows 2022 and Ubuntu each passed Core 4/4 and provider-enabled 10/10 CTest. The candidate-policy source was tested in `505c88bfe597d68c31a684acc85bd459a0571ed5`; the subsequent Mode 1+ auxiliary-page preservation source was tested in `3daaacb0cc92999b4d672d96ac4a35c8551bb79c` by workflow 52692086706. FAST_HYPOT remains unchanged and unresolved.
+The Mode 1+ padding/fact changes and Mode 3 selection-policy changes passed [Repair workflow 52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): Windows 2022 and Ubuntu each passed Core 4/4 and provider-enabled 10/10 CTest. The candidate-policy source was tested in `505c88bfe597d68c31a684acc85bd459a0571ed5`; the subsequent Mode 1+ auxiliary-page preservation source was tested in `3daaacb0cc92999b4d672d96ac4a35c8551bb79c` by workflow 52692086706. FAST_HYPOT was subsequently implemented and verified; see the final follow-up section below.
 
 
 ## Verified Mode 1+ auxiliary-page preservation — 2026-12-30
@@ -114,3 +114,25 @@ Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCode
 ## Real Mode 1+ AVI regression
 
 The real `test-data/avi/ovcm-676f.avi` fixture now passes parse, Mode 2 output construction/validation, exact `data`-page retention, and upstream decode/granule comparison in [Repair workflow 52693154701](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154701). All four Windows 2022/Ubuntu matrix jobs passed: core 4/4 and provider-enabled 10/10. Remaining AVI work is real multi-audio corpus coverage and alternate index conventions, not this canonical plus fixture.
+
+
+## FAST_HYPOT follow-up — implementation and verification
+
+The float-preserving `couple_hypot()` helper is implemented in both the product and
+experiments RC3 `psy.c` copies. Their contents are identical. The change is limited to
+the two coupling calls in `couple_point()`; `os.h` was deliberately left unchanged.
+
+Verification:
+- Windows 2022 / MSVC 19.44 numerical probe: 83,521 boundary pairs plus 500,000 deterministic random pairs passed.
+- A/B/C encode/decode matrix: [52698898991](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698898991) passed 120/120 cases for exact Ogg packet payload equality and 120/120 for exact decoded PCM equality across all pairs.
+- CodeQL: [52698739738](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739738) succeeded on the source containing the helper. No open CodeQL issue group was found for the product `psy.c`.
+- Product MFT CI [52698739623](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739623), experiments codec CI [52698739714](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739714), and libvorbis ASan security regression [52698739847](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739847) passed.
+
+The test corpus is four stereo inputs (including three deterministic 44.1 kHz stress fixtures)
+across six modes and five quality indices. It establishes cross-build packet and
+decoded-PCM parity for that matrix; it does not cover every sample rate, compiler, or
+platform. If extending validation, add 22.05/48 kHz fixtures and a second Windows
+compiler/toolchain before claiming broader coverage.
+
+The source is on `development` only. Keep `os.h` unchanged. No merge, release tag, or
+release publication is authorized by this work.

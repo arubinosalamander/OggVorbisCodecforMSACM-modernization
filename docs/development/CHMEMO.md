@@ -39,12 +39,12 @@ This file is a development scratchpad, not a release changelog and not user-faci
 - Existing output paths are protected by default; explicit `--overwrite` is required.
 - Review implementation commit `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test-fix commit `505c88bfe597d68c31a684acc85bd459a0571ed5`; the auxiliary-page preservation follow-up in `3daaacb0cc92999b4d672d96ac4a35c8551bb79c` passed workflow 52692086706.
 - `OVCM-repair/` is the corrected directory name. `experiments/` remains a distinct isolated product experiment tree with separate tag-gated release workflow.
-- FAST_HYPOT/CodeQL numerical behavior remains unmodified pending additional verification.
+- FAST_HYPOT/CodeQL follow-up is now implemented and verified on development; see the final section below.
 
 
 ## Verification update
 
-Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073) passed Core 4/4 and RC3 + upstream provider-enabled 10/10 on Windows 2022 and Ubuntu after the review test fixes. The source tested was `505c88bfe597d68c31a684acc85bd459a0571ed5`. FAST_HYPOT/CodeQL behavior remains unchanged pending further investigation.
+Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073) passed Core 4/4 and RC3 + upstream provider-enabled 10/10 on Windows 2022 and Ubuntu after the review test fixes. The source tested was `505c88bfe597d68c31a684acc85bd459a0571ed5`. FAST_HYPOT/CodeQL behavior was subsequently addressed and verified; see the final section below.
 
 
 ## Verified Mode 1+ auxiliary-page preservation — 2026-12-30
@@ -55,3 +55,11 @@ Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCode
 ## Real Mode 1+ AVI regression
 
 The `0x676f` AVI fixture now passes Mode 1 parsing, Mode 2 WAVE construction/validation with exact data-page retention, and upstream libvorbis decode/granule comparison in workflow 52693154701. The plus-mode auxiliary stream is preserved in Mode 1+ WAVE-derived Mode 2 data; the AVI fixture's recovered indexed Ogg stream is likewise retained byte-for-byte. The Repair utility remains unshipped and not release-qualified.
+
+
+## FAST_HYPOT float-preserving coupling fix — provisional / not shipped
+
+- The Windows coupling calculation in both RC3 `psy.c` copies now preserves the legacy float arithmetic for normal finite sums and uses double recomputation only for zero, subnormal, or overflowing float sums. The two call sites are updated; `os.h` is unchanged.
+- The MSVC A/B/C encode/decode matrix passed 120/120 exact packet-payload comparisons and 120/120 decoded-PCM comparisons for each pair. The numerical probe passed 83,521 boundary pairs and 500,000 deterministic random pairs.
+- CodeQL, Product MFT CI, experiments codec CI, and the libvorbis ASan security regression passed. See `docs/project/PROJECT-STATUS.md` for exact run IDs.
+- This is a development-branch source change only. It has not been merged to master or published in a release.

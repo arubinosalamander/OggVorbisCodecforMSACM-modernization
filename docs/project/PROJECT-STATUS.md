@@ -188,7 +188,7 @@ The review implementation was committed as `1ad42a0e60f89ed74529fe2b8c74e0313342
 
 Follow-up test commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. It changes the Mode 1+ test to require successful Mode 2 conversion and normalized `fact`, and updates the Mode 3 decoder test to assert structural consistency. Repair workflow 52690313073 subsequently passed on Windows 2022 and Ubuntu, confirming both test corrections.
 
-The directory rename, RC3/upstream candidate policy, no-clobber output default, and experiment/release-workflow documentation are present on `development` and the post-fix Repair matrix is green. Claude's FAST_HYPOT/CodeQL numerical concern remains intentionally unchanged pending separate investigation.
+The directory rename, RC3/upstream candidate policy, no-clobber output default, and experiment/release-workflow documentation are present on `development` and the post-fix Repair matrix is green. The FAST_HYPOT concern was subsequently investigated and resolved on development; see the verification section below.
 
 
 ## Verified Claude review follow-up — 2026-12-30
@@ -202,7 +202,7 @@ Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCode
 
 This verifies the reviewed Mode 1+ padding/fact changes, Mode 3 candidate-policy changes, output no-clobber tests, and the existing real-fixture regression set on the listed platforms. It does not establish release qualification or broad corpus compatibility. The auxiliary-page preservation follow-up was added in source commit `3daaacb0cc92999b4d672d96ac4a35c8551bb79c` and passed Repair workflow 52692086706.
 
-FAST_HYPOT/CodeQL numerical behavior remains untouched pending a separate precision/bitstream-equivalence investigation.
+At this review checkpoint FAST_HYPOT was still under investigation; the later implementation and verification are recorded below.
 
 
 ## Verified Mode 1+ auxiliary-page preservation — 2026-12-30
@@ -212,4 +212,25 @@ Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCode
 
 ## Real Mode 1+ AVI verification — 2026-12-30
 
-Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154701), testing source commit `5861d7e2889967e80c6f78c705370371e7ca956e`, passed all four Windows 2022/Ubuntu matrix jobs: core 4/4 and RC3 + upstream provider-enabled 10/10 on each platform. The provider-enabled Mode 1 test now exercises the real `0x676f` AVI: AVI parsing, Mode 2 WAVE construction and structural validation, byte-identical `data` page retention, and upstream libvorbis decode with terminal-granule agreement. The real `0x676f` WAVE path also verifies auxiliary padding-page preservation and `fact` normalization. CodeQL scan [52693154702](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154702) succeeded. FAST_HYPOT numerical behavior remains unchanged; CodeQL success does not settle the reported floating-point/bitstream-equivalence question.
+Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154701), testing source commit `5861d7e2889967e80c6f78c705370371e7ca956e`, passed all four Windows 2022/Ubuntu matrix jobs: core 4/4 and RC3 + upstream provider-enabled 10/10 on each platform. The provider-enabled Mode 1 test now exercises the real `0x676f` AVI: AVI parsing, Mode 2 WAVE construction and structural validation, byte-identical `data` page retention, and upstream libvorbis decode with terminal-granule agreement. The real `0x676f` WAVE path also verifies auxiliary padding-page preservation and `fact` normalization. CodeQL scan [52693154702](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154702) succeeded. The subsequent FAST_HYPOT numerical and bitstream verification is recorded below.
+
+
+## FAST_HYPOT numerical and bitstream validation — 2026-12-30
+
+The proposed float-preserving coupling helper has now been applied on development to both
+`src/libvorbis/lib/psy.c` and `experiments/src/libvorbis/lib/psy.c`. The two files remain
+identical. Only the two `couple_point()` call sites were changed; neither `os.h` file
+was modified. The helper retains the legacy Windows float sum and square-root path for
+normal finite sums, and recomputes in double for zero, subnormal, or overflowing sums.
+The non-Windows path retains the existing double-precision `hypot` behavior.
+
+- Source implementation commit: `deff4b52218854a0ef14a35372ff5f422973087d`.
+- Idempotent validation-harness follow-up: `7a30039df8e5b7af9d74348ea0b65356dd5a079e`.
+- Pre-adoption A/B/C run [52698342781](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698342781) passed on Windows 2022 / MSVC 19.44. The v0.1.2 baseline (A), development source (B), and temporary candidate (C) produced identical Ogg packet payloads and decoded PCM bytes in all 120 cases.
+- Post-adoption A/B/C run [52698898991](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698898991) also passed. All 120 cases were identical for packet payloads and decoded PCM across A/B/C.
+- Each matrix covered four stereo PCM inputs (the repository input plus deterministic 44.1 kHz transient-heavy, high-level, and low-level fixtures), six modes (1, 2, 3, 1+, 2+, 3+), and five quality indices (0, 1, 5, 8, 10). This is exact cross-build parity, not a claim that lossy decoded PCM equals source PCM.
+- The MSVC numerical probe passed 83,521 exponent-boundary pairs and 500,000 deterministic random pairs. It checked 289,846 normal-float-path and 293,675 double-fallback cases.
+- CodeQL scan [52698739738](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739738) passed against the source commit containing the helper. No open CodeQL issue group was found for `src/libvorbis/lib/psy.c`.
+- Product MFT build/test and CLI encode/decode matrix [52698739623](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739623), isolated experiments codec CI [52698739714](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739714), and libvorbis AddressSanitizer security regression [52698739847](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52698739847) all passed.
+
+The result supports retaining the helper: no packet or decoded-PCM differences were found in the tested corpus, while the MSVC numerical probe confirms the double fallback behaves as intended outside the normal float range. The validation harness is under `fast-hypot-validation/`; it applies or verifies the candidate only in temporary copies. The implementation is on `development` only. No merge, tag, or release publication was performed.
