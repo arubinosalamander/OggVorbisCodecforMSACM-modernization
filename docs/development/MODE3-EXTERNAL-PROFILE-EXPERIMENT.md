@@ -2,7 +2,7 @@
 
 Tags: DES, EXP, TST | Owner: `docs/development/MODE3-EXTERNAL-PROFILE-EXPERIMENT.md` | Updated: 2026-12-30
 
-**Status: implemented in the shared bridge, `vorbis.exe`, and the FFmpeg 9.1 codec adapter.** The default fixed-table behavior is unchanged. Linux FFmpeg runtime, Windows MFT/CLI, and DirectShow regression workflows have passed. The full Windows x64 release/package workflow is still running.
+**Status: implemented in the shared bridge, `vorbis.exe`, and the FFmpeg 9.1 codec adapter.** The default fixed-table behavior is unchanged. Linux FFmpeg runtime, Windows MFT/CLI, and DirectShow regression workflows have passed. The Windows x64 release/package workflow has passed, including MFT/CLI, DirectShow, FFmpeg package, and release assembly checks.
 
 This supersedes the identifier/provenance/assignment direction in [MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md](MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md) for the experimental file-I/O path.
 
@@ -98,7 +98,7 @@ Only file workflows in `vorbis.exe` and FFmpeg are in scope.
 3. **Malformed and incompatible input:** bridge and front-end tests cover truncated bundles, invalid Ogg framing/signature, oversized sidecars, invalid setup, wrong header count/order, format mismatch, and use with unsupported modes.
 4. **Same-format alternate profile:** the bridge test pairs a stream with a different valid same-rate/channel profile and records whether libvorbis rejects it. This is intentionally not treated as a guarantee of perfect mismatch detection.
 5. **Default behavior and regression:** RC3 176-profile and upstream 88-profile tests remain green; DirectShow regression passes; fixed-table defaults remain unchanged.
-6. **Runtime:** FFmpeg Linux runtime run [52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed sidecar, Mode 1/3 seek, 22050 Hz mono/high-bitrate, and pipe tests. Windows MFT/CLI and DirectShow workflows passed. Full Windows x64 release/package run [52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) remains in progress.
+6. **Runtime:** FFmpeg Linux runtime run [52596686298](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686298) passed sidecar, Mode 1/3 seek, 22050 Hz mono/high-bitrate, and pipe tests. Windows MFT/CLI and DirectShow workflows passed. Windows x64 release/package run [52596686304](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52596686304) passed MFT/CLI, DirectShow, FFmpeg package, and release assembly checks; release publication was correctly skipped because this was not a release-tag event.
 
 Cross-libvorbis-version encode/decode runs and filesystem fault-injection tests for interrupted writes remain future validation. They are not prerequisites for the current same-build experimental path.
 
