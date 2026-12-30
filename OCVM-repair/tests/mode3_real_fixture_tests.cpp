@@ -38,19 +38,19 @@ std::wstring quote_windows_argument(const std::wstring& value) {
     std::wstring result(1, L'"');
     std::size_t backslashes = 0;
     for (const wchar_t ch : value) {
-        if (ch == L'\\\\') {
+        if (ch == L'\\') {
             ++backslashes;
         } else if (ch == L'"') {
-            result.append(backslashes * 2U + 1U, L'\\\\');
+            result.append(backslashes * 2U + 1U, L'\\');
             result.push_back(L'"');
             backslashes = 0;
         } else {
-            result.append(backslashes, L'\\\\');
+            result.append(backslashes, L'\\');
             backslashes = 0;
             result.push_back(ch);
         }
     }
-    result.append(backslashes * 2U, L'\\\\');
+    result.append(backslashes * 2U, L'\\');
     result.push_back(L'"');
     return result;
 }
@@ -69,7 +69,7 @@ bool run_mode3_cli(const std::filesystem::path& input,
         command_line += quote_windows_argument(argument);
     }
     std::vector<wchar_t> mutable_command(command_line.begin(), command_line.end());
-    mutable_command.push_back(L'\\0');
+    mutable_command.push_back(L'\0');
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
