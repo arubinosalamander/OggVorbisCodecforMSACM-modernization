@@ -38,6 +38,7 @@ Use these tags in document metadata or headings when useful. A document may have
 | `../../OCVM-repair/README.md` | DES / SCP / TST | Shared architecture for independent Mode 1 and Mode 3 repair, including RIFF/WAVE and RIFF/AVI boundaries |
 | `../../OCVM-repair/mode1-repair/README.md` | DES / SCP / TST | Mode 1 WAVE/AVI header recovery and lossless Mode 2 WAVE reconstruction |
 | `../../OCVM-repair/mode3-repair/README.md` | DES / SCP / TST | Mode 3/3+ WAVE profile discovery, sidecar export, and optional Mode 2 conversion |
+| `../../OCVM-repair/experimental/mode-converter/README.md` | DES / SCP / TST | Opt-in Mode 1/2/3 mutual conversion, isolated from the normative Repair core |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
 | `PLAYER-SEEK-TRACE-MANIFEST.md` | TST / EXP | Blank evidence template for a future player/ACM API and file-I/O trace; not a completed test record |
