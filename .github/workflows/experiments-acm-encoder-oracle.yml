@@ -93,7 +93,7 @@ jobs:
           }
           'PASS: 88 profiles x six tags x two decode buffer pairs = 1,056 exact-frame decodes.' |
             Tee-Object -FilePath $results -Append
-      - name: Verify truncated Ogg/WAVE EOF handling for all six tags
+      - name: Verify truncated Ogg/WAVE EOF handling across all 88 profiles
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -102,40 +102,72 @@ jobs:
           $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
           $truncator = Join-Path $root 'experiments/src/vorbisacm/experiments/truncate_ovcm_wave.py'
-          $input = Join-Path $env:RUNNER_TEMP 'acm-profile-oracle/pcm-profile-32.wav'
           $temp = Join-Path $env:RUNNER_TEMP 'acm-truncated-oracle'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
           $results = Join-Path $artifacts 'truncated-stream-oracle.txt'
-          'Truncated Ogg/WAVE EOF behavior: profile 32, all six tags, two buffer pairs.' |
+          'Truncated Ogg/WAVE EOF behavior: all 88 profiles x six tags at 137/4096; profile 32 also at 4096/4096.' |
             Set-Content $results
           $tags = @('674f','6750','6751','676f','6770','6771')
-          $bufferPairs = @(@(137,4096), @(4096,4096))
-          foreach ($tag in $tags) {
-            $encoded = Join-Path $artifacts "historical-profile-32-$tag.wav"
-            $truncated = Join-Path $artifacts "truncated-profile-32-$tag.wav"
-            py -3 $truncator $encoded $truncated --target-fraction 0.8 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Could not truncate profile 32 tag $tag" }
-            foreach ($pair in $bufferPairs) {
-              $chunk = $pair[0]
-              $destinationBytes = $pair[1]
-              $pcm = Join-Path $temp "decoded-$tag-$chunk-$destinationBytes.pcm"
-              $replay = Join-Path $temp "replay-$tag-$chunk-$destinationBytes.pcm"
-              $decoded = Join-Path $temp "decoded-$tag-$chunk-$destinationBytes.wav"
-              & $manager $eofDrain $truncated $pcm $replay 'expect-no-restart' $chunk $destinationBytes 'allow-truncated' 2>&1 |
+          $rates = @(48000,44100,22050,11025)
+          $bufferPairs = @(@(137,4096))
+
+          for ($profile = 0; $profile -lt 88; $profile++) {
+            $group = [math]::Floor($profile / 11)
+            $rate = $rates[[math]::Floor($group / 2)]
+            $channels = if (($group % 2) -eq 0) { 2 } else { 1 }
+            $pcmInput = Join-Path $env:RUNNER_TEMP "acm-profile-oracle/pcm-profile-$profile.wav"
+            if (-not (Test-Path $pcmInput)) { throw "Missing PCM fixture for profile $profile" }
+
+            foreach ($tag in $tags) {
+              $encoded = Join-Path $artifacts "historical-profile-$profile-$tag.wav"
+              $truncated = Join-Path $artifacts "truncated-profile-$profile-$tag.wav"
+              py -3 $truncator $encoded $truncated --target-fraction 0.8 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) {
-                throw "Truncated decode failed for tag $tag buffers $chunk/$destinationBytes"
+              if ($LASTEXITCODE -ne 0) { throw "Could not truncate profile $profile tag $tag" }
+
+              foreach ($pair in $bufferPairs) {
+                $chunk = $pair[0]
+                $destinationBytes = $pair[1]
+                $pcm = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
+                $replay = Join-Path $temp "replay-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
+                $decoded = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.wav"
+                & $manager $eofDrain $truncated $pcm $replay 'expect-no-restart' $chunk $destinationBytes 'allow-truncated' 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Truncated decode failed for profile $profile tag $tag buffers $chunk/$destinationBytes"
+                }
+                py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate $rate --channels $channels 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap truncated PCM for profile $profile tag $tag" }
+                py -3 test-data/tools/compare_pcm_fidelity.py $pcmInput $decoded 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "Truncated PCM diagnostic failed for profile $profile tag $tag" }
               }
-              py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate 44100 --channels 2 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Could not wrap truncated PCM for tag $tag" }
-              py -3 test-data/tools/compare_pcm_fidelity.py $input $decoded 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Truncated PCM diagnostic failed for tag $tag" }
             }
           }
-          'PASS: six tags x two buffer pairs returned non-empty partial PCM without decoder failure.' |
+
+          # Retain the second destination-buffer control for the original representative profile.
+          $profile = 32
+          $pcmInput = Join-Path $env:RUNNER_TEMP 'acm-profile-oracle/pcm-profile-32.wav'
+          foreach ($tag in $tags) {
+            $truncated = Join-Path $artifacts "truncated-profile-32-$tag.wav"
+            $chunk = 4096
+            $destinationBytes = 4096
+            $pcm = Join-Path $temp "decoded-profile-32-$tag-$chunk-$destinationBytes.pcm"
+            $replay = Join-Path $temp "replay-profile-32-$tag-$chunk-$destinationBytes.pcm"
+            $decoded = Join-Path $temp "decoded-profile-32-$tag-$chunk-$destinationBytes.wav"
+            & $manager $eofDrain $truncated $pcm $replay 'expect-no-restart' $chunk $destinationBytes 'allow-truncated' 2>&1 |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Truncated decode failed for profile 32 tag $tag buffers $chunk/$destinationBytes" }
+            py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate 44100 --channels 2 2>&1 |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Could not wrap truncated PCM for profile 32 tag $tag" }
+            py -3 test-data/tools/compare_pcm_fidelity.py $pcmInput $decoded 2>&1 |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Truncated PCM diagnostic failed for profile 32 tag $tag" }
+          }
+
+          'PASS: 88 profiles x six tags at 137/4096 plus profile 32 x six tags at 4096/4096 = 534 partial decodes.' |
             Tee-Object -FilePath $results -Append
       - name: Preserve original ACM encoded WAVE and oracle report
         if: always()
