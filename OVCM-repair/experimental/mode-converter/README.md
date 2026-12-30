@@ -93,3 +93,8 @@ The converter is excluded from normal product packaging until implementation, in
 ## Current source qualification boundary
 
 `converter.cpp` currently contains an initial in-memory/file conversion path for Mode 2 → Mode 1, including profile/audio serial rebinding and Ogg CRC regeneration. It is deliberately not listed in the CMake target: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON` still fails configuration as a guard. No claim is made that the prototype compiles, preserves every plus-mode auxiliary stream, or produces a decoder-qualified result. Before wiring it into the build, review the handling of padding logical streams, sequence-number overflow, ancillary chunks, `fact`, and the complete six-tag Mode 1/2 profile matrix; add packet-level and full decode/PCM tests.
+
+
+## Known loss in the unintegrated prototype
+
+The current Mode 2 → Mode 1 prototype does not preserve the Mode 1+ auxiliary padding logical stream (serial `0xffffffff`); it drops those pages while rebuilding the single target stream. Therefore it is not lossless for plus-mode files and must not be integrated or described as a complete Mode 2 → Mode 1 converter until auxiliary-page preservation, ordering, and decode behavior have dedicated tests. The normative Mode 1 Repair path now preserves those pages in Mode 2 output; this prototype has not yet been updated to match that behavior.

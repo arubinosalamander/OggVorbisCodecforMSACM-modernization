@@ -180,7 +180,8 @@ void test_mode1_wave_to_mode2() {
           output.begin() + static_cast<std::ptrdiff_t>(fp + 26U)),
           "Mode 2 embedded profile bundle is byte-identical");
     const auto& data = riff.chunks[data_index];
-    const Bytes expected_audio = source.audio_pages;
+    const Bytes expected_audio = source.data_pages.empty()
+        ? source.audio_pages : source.data_pages;
     check(data.payload_size == expected_audio.size() &&
           std::equal(expected_audio.begin(), expected_audio.end(),
           output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
