@@ -68,4 +68,12 @@ if "$FFMPEG" -hide_banner -y -loglevel error -i "$INPUT" -map 0:a:0 \
 fi
 grep -q 'conflicts with the explicitly selected codec tag' "$OUT/conflicting-mode-tag.log"
 
+if "$FFMPEG" -hide_banner -y -loglevel error -i "$INPUT" -map 0:a:0 \
+  -c:a ovcm -q:a 7.5 "$OUT/fractional-quality.wav" \
+  >"$OUT/fractional-quality.log" 2>&1; then
+  echo "fractional legacy quality unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -q 'quality must be an integer from 0 through 10' "$OUT/fractional-quality.log"
+
 echo "OVCM encoder preset tests passed."
