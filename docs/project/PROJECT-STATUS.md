@@ -4,7 +4,7 @@ Updated: 2026-12-31
 Active branch: `development`  
 Next coordinated release target: **v0.2.0** (selected by operator; not a tag or publication authorization)  
 Release title convention: `OVCM-M — vX.Y.Z — Release subtitle`; the product workflow validates the title format on package runs and checks tag/version equality before release. The provisional v0.2.0 title is in `.github/RELEASE_TITLE.txt` and remains subject to release-preparation approval.  
-Product implementation baseline represented by this hand-off: `7e93a5b828ee3034df79cc258a13d7bb87a1d624` (FFmpeg preset defaults and regression matrix; subsequent commits through this hand-off are documentation/release-metadata updates, not product-source changes)  
+Compatibility-test implementation baseline represented by this hand-off: `d3e0bd7a5c5cf101e13c616653d330d9e5aa7e0f` (expanded root and isolated-experiment PCM regression corpus; CI pending)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -34,6 +34,12 @@ The work is divided into three distinct tracks. Their canonical definitions and 
 The root RC3 product source has a separate Mode 3 profile test, `mode3_product_profile_compare`, that checks fixed-table entries against the preserved original ACM dump and compares fixed versus dynamic RC3 headers and decoded PCM for all 176 Mode 3/3+ profiles (88 profiles for each tag). A companion test builds the dynamic-selection variant. The normal product default is the fixed RC3 table; `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` is opt-in. Mode 3/3+ fixture decode probes exercise the configured default. This supports the legacy RC3 profile mapping, including the preserved Vorbis.acm 0.0.3.6 setup data, but does not prove every arbitrary payload or seek path.
 
 The current Mode 3 format still has no end-to-end table-generation identifier/classifier. It assumes the RC3 generation for legacy Mode 3/3+ files. The eight-byte version prefix is not sufficient to distinguish RC3, current-upstream, and future table generations. The agreed identifier-plus-file-data validation contract remains a design/implementation gap for the upstream successor and any future mixed-generation file support. See [Mode 3 setup generation and compatibility](../development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md) and [Mode 3 profile identity lifecycle](../development/MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md).
+
+### Expanded PCM compatibility corpus (2026-12-31)
+
+- Expanded `mf-transform/tests/roundtrip.cpp` and the isolated `experiments/mf-transform/tests/roundtrip.cpp` across the existing six-tag × 88-profile × supported rate/channel matrix. Inputs now combine multiple tones, deterministic broadband noise, channel-dependent phase, and sparse transients instead of a single stationary 440 Hz sine. Existing fragmented Ogg input, EOS/granule continuity, seek/restart, and truncation assertions remain in place.
+- Expanded root `mode3_product_profile_compare` and isolated `mode3_header_table_compare` PCM generators with the same deterministic mixed-content characteristics. Their existing 176-profile fixed/dynamic/header-table comparisons now run against less trivial audio content.
+- These are regression-test coverage changes, not codec algorithm changes. They do not themselves establish an encoder quality threshold or arbitrary-time seek correctness. Windows x64 experiment CI [52792080535](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52792080535), Linux FFmpeg runtime [52792080062](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52792080062), and Windows MFT/product validation [52791990339](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52791990339) were running at this hand-off; the experiment codec CI [52792079935](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52792079935) was cancelled by a subsequent push and is not a passing result. Re-check replacement runs before claiming success.
 
 ## Specification-reproduction evidence
 
