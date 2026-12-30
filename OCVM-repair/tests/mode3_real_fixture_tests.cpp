@@ -59,7 +59,8 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& sidecar,
                    const std::optional<std::size_t>& candidate,
                    const std::filesystem::path& mode2) {
-    const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
+    std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
+    executable.make_preferred();
     const std::vector<std::wstring> arguments{
         executable.wstring(), L"mode3", input.wstring(), sidecar.wstring(),
         L"--mode2-output", mode2.wstring()};
