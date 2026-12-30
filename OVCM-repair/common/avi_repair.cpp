@@ -1,5 +1,7 @@
 #include "avi_repair.hpp"
 
+#include <array>
+
 #include <algorithm>
 #include <cstdio>
 #include <limits>
