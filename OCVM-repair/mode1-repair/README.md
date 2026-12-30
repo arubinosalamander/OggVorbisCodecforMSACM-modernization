@@ -60,11 +60,13 @@ The source implementation supports only one classic AVI `movi` with a valid `idx
 
 ## Test and qualification status
 
-The AVI test executable now runs the synthetic classic AVI cases, the canonical real 0x674f AVI/WAVE byte-comparison case, the real-file repair/sidecar/source-immutability case, and supported/unsupported sample-rate checks. It also prints the test name when a case fails.
+The AVI test executable runs the synthetic classic AVI cases, the canonical real 0x674f AVI/WAVE byte-comparison case, the real-file repair/sidecar/source-immutability case, the unsupported-sample-rate case, and a real Mode 1+ Ogg padding-stream parser case. It prints the test name when a case fails.
 
-Repair workflow [52686441890](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52686441890) passed on Windows 2022 and Ubuntu: Core CTest 4/4 and RC3 + upstream Mode 3 provider-enabled CTest 10/10 on each platform. The canonical real AVI and WAVE fixtures are now compared byte-for-byte for the recovered profile bundle and primary audio pages; the real-file output path and source immutability checks also pass.
+Repair workflow [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066) passed on Windows 2022 and Ubuntu: Core CTest 4/4 and RC3 + upstream Mode 3 provider-enabled CTest 10/10 on each platform. The canonical real AVI and WAVE fixtures are compared byte-for-byte for the recovered profile bundle and primary audio pages; real-file output, sidecar, and source-immutability checks pass.
 
-The canonical Mode 1 WAVE fixture contains one auxiliary padding BOS page (serial `0xffffffff`, sequence 0, one zero-length packet). The parser recognizes this exact page, validates it, and excludes it from the extracted primary audio data. Other auxiliary padding stream layouts are not yet supported.
+Mode 1+ uses an auxiliary Ogg logical stream with serial `0xffffffff`. The real `0x676f` fixture contains a BOS page followed by 18,188 sequential pages, each carrying one zero-length packet. The parser validates this stream's page sequence and CRCs and filters its pages from primary audio output. The provider-enabled test decodes the extracted primary stream with upstream libvorbis and confirms its decoded sample count matches the primary EOS granule.
+
+That particular `0x676f` WAVE fixture has a stale `fact` value (9,792 versus primary EOS granule 529,200), so strict WAVE repair intentionally rejects it. The test validates its Ogg stream independently; it does not claim that this stale-fact file is repaired. A Mode 1+ WAVE with absent or matching `fact` metadata remains eligible for the normal repair path.
 
 The multiple-audio-stream AVI test remains synthetic. Real-world multi-stream AVI fixtures, independent decode/PCM comparison for each selected real stream, broader AVI index conventions, and full product qualification remain outstanding. Repair is not included in product packages.
 
