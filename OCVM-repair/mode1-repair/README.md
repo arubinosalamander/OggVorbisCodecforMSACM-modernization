@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 2026-12-30
 
-**Status: initial Mode 1 WAVE CLI and atomic output path implemented in source; not yet compiled, executed, or qualified.**
+**Status: Mode 1 WAVE and classic AVI recovery paths implemented in source; not yet compiled, executed, or qualified.**
 
 ## Purpose
 
@@ -44,7 +44,7 @@ The canonical `0x674f` AVI stores two primary-stream Ogg header pages (sequence 
 
 This layout is documented in [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../../docs/development/MODE1-AVI-MISSING-BOS-ANALYSIS.md). The existing `test-data/tools/restore_mode1_avi_headers.py` is a fixture-preparation utility, not the product implementation; it creates a derived AVI for decoder regression tests and does not create Mode 2 WAVE output.
 
-### Required algorithm
+### Implemented first-stage parser and current limits
 
 1. Parse RIFF/AVI top-level chunks and the `LIST 'hdrl'` stream list.
 2. Identify the audio stream using `strh.fccType == 'auds'` and its matching `strf`. Require explicit selection when multiple supported audio streams exist.
@@ -56,9 +56,9 @@ This layout is documented in [MODE1-AVI-MISSING-BOS-ANALYSIS.md](../../docs/deve
 
 ### Index support
 
-The first implementation supports classic AVI with a valid `idx1`. OpenDML/AVI 2.0 (`indx`, `ix##`, AVIX segments), nonstandard index-offset bases, and indexless files are not supported until their exact ordering and boundary rules are implemented and tested. Such inputs must fail explicitly; never guess packet order.
+The source implementation supports only one classic AVI `movi` with a valid `idx1` using the `movi_type_pos` offset base. OpenDML/AVI 2.0 (`indx`, `ix##`, `odml`), AVIX/multiple `movi` segments, nonstandard index-offset bases, and indexless files are rejected. Other `idx1` conventions are not inferred.
 
-## Acceptance tests
+## Test and qualification status\n\n`tests/avi_tests.cpp` contains a synthetic classic AVI fixture with two unindexed header pages, an unrelated JUNK chunk, one indexed audio page, and an index-offset corruption case. It checks recovery, preservation of the `strf` codec average-byte-rate, and Mode 2 structural reconstruction. The test source has only been reviewed statically; CMake build, CTest, real-corpus AVI conversion, libvorbis decode, and PCM comparison have not been run.\n\n## Acceptance tests
 
 - Canonical 674f AVI: recover the two header pages from the correct JUNK chunk and ignore the padding-stream JUNK page.
 - Derived Mode 2 WAVE: correct tag, sample rate, channels, version prefix, complete header bundle, and data pages beginning at sequence 2.
