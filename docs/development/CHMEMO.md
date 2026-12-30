@@ -18,7 +18,9 @@ This file is a development scratchpad, not a release changelog and not user-faci
 
 ## Pending user-visible changes since the previous release
 
-- **MFT/CLI and FFmpeg bridge — provisional:** Mode 3/3+ decoding now has an explicit CMake compatibility switch for embedded legacy fixed-header data. The default is OFF, so normal product decoding reconstructs headers through the active encoder/profile path; opt-in behavior remains available for controlled compatibility checks. Validation is pending.
+- **MFT/CLI and FFmpeg bridge — provisional:** The CLI and FFmpeg adapter support explicit Mode 3/3+ profile sidecar export/import. The sidecar contains the exact complete three-header Ogg-page bundle; importing it bypasses profile-table lookup. Default fixed-table behavior is unchanged. The same behavior is not exposed by DirectShow/MFT. The cross-product adapter validation completed successfully in workflow 52451598141; retain this entry for the next release review.
+- **Standalone Repair utility — provisional / not shipped:** A separate `ovcm-repair` C++17 utility now has Mode 1 WAVE/classic AVI recovery and Mode 3 WAVE profile recovery source paths. It writes separate outputs and can export canonical profile sidecars; optional Mode 2 output preserves compressed audio data. The standalone Windows/Ubuntu CI matrix passed on 2026-12-30 (core 4/4 and provider-enabled 10/10 on each platform). The utility is not included in product packages and is not release-qualified; classic AVI index-layout limitations remain.
+- **Experimental Mode converter — prototype only / not shipped:** A separate experimental source prototype exists for Mode 2 → Mode 1. It is not wired into CMake, the build option remains guarded, and no compilation or runtime validation has been completed. Do not describe this conversion as available.
 
 ## Existing compatibility limitations (context only; not new changes)
 
