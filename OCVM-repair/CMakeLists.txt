@@ -54,16 +54,22 @@ if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
         "${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis/configure.ac"
         "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/tools/generate_mode3_upstream_header_table.cpp")
-    set(_ovcm_saved_build_testing "${BUILD_TESTING}")
+    get_property(_ovcm_had_build_testing CACHE BUILD_TESTING PROPERTY TYPE SET)
+    if(_ovcm_had_build_testing)
+        get_property(_ovcm_saved_build_testing CACHE BUILD_TESTING PROPERTY VALUE)
+    endif()
     set(BUILD_TESTING OFF)
+    set(BUILD_TESTING OFF CACHE BOOL "Disable vendored dependency test targets" FORCE)
     add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libogg"
                      "${CMAKE_CURRENT_BINARY_DIR}/upstream-libogg" EXCLUDE_FROM_ALL)
     add_subdirectory("${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis"
                      "${CMAKE_CURRENT_BINARY_DIR}/upstream-libvorbis" EXCLUDE_FROM_ALL)
-    if(_ovcm_saved_build_testing STREQUAL "")
-        unset(BUILD_TESTING)
-    else()
+    if(_ovcm_had_build_testing)
+        set(BUILD_TESTING "${_ovcm_saved_build_testing}" CACHE BOOL "Restore BUILD_TESTING" FORCE)
         set(BUILD_TESTING "${_ovcm_saved_build_testing}")
+    else()
+        unset(BUILD_TESTING CACHE)
+        unset(BUILD_TESTING)
     endif()
 
     file(STRINGS "${OVCM_REPAIR_REPO_ROOT}/upstream/libvorbis/configure.ac"
