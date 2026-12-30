@@ -80,18 +80,9 @@ def main():
         compared_samples = ((count + decimate - 1) // decimate) * channels
         return error / compared_samples
 
-    # Decimated coarse scan avoids aliasing a narrow PCM correlation peak;
-    # refine the best candidate sample-by-sample for an exact alignment.
-    # Check every candidate shift in the bounded window. A 10-sample stride
-    # can alias periodic fixtures (for example, a 440 Hz tone at 22.05 kHz).
-    coarse_step = 1
-    coarse_shifts = list(range(-max_shift, max_shift + 1, coarse_step))
-    if coarse_shifts[-1] != max_shift:
-        coarse_shifts.append(max_shift)
-    best_shift = min(coarse_shifts, key=lambda shift: mean_error_for(shift, 10))
-    refine_start = max(-max_shift, best_shift - coarse_step)
-    refine_end = min(max_shift, best_shift + coarse_step)
-    best_shift = min(range(refine_start, refine_end + 1), key=mean_error_for)
+    # Evaluate every candidate shift using every PCM sample. Decimated
+    # correlation can alias periodic audio and select the wrong alignment.
+    best_shift = min(range(-max_shift, max_shift + 1), key=mean_error_for)
     best_mean = mean_error_for(best_shift)
 
     print(f"{full_path} vs {seek_path}: mean_abs_error={best_mean:.2f}, shift={best_shift} frames")
@@ -111,7 +102,7 @@ def main():
         print(f"diagnostic alignment: shift={diagnostic_best} frames, "
               f"mean_abs_error={mean_error_for(diagnostic_best):.2f}")
         raise SystemExit(f"{full_path} vs {seek_path}: seek content mismatch, mean absolute error {best_mean:.2f} (limit {max_mean_error:.2f})")
-    if max_shift_seconds > 0 and abs(best_shift) >= max_shift:
+    if max_shift > 0 and abs(best_shift) == max_shift:
         raise SystemExit(
             f"{full_path} vs {seek_path}: best alignment is at the search boundary "
             f"({best_shift} frames; tolerance {max_shift_seconds:.3f}s); "
