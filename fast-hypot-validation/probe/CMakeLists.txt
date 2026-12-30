@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(couple_hypot_probe LANGUAGES C)
+add_executable(couple_hypot_probe probe.c)
+if(MSVC)
+  target_compile_options(couple_hypot_probe PRIVATE /W4)
+endif()
