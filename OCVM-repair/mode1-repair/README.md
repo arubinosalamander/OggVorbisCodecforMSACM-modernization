@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 2026-12-30
 
-**Status: initial in-memory WAVE path implemented in source; not yet compiled, executed, or qualified. No CLI or filesystem writer exists yet.**
+**Status: initial Mode 1 WAVE CLI and atomic output path implemented in source; not yet compiled, executed, or qualified.**
 
 ## Purpose
 
@@ -32,9 +32,9 @@ The first in-memory implementation is in `OCVM-repair/common/repair_format.cpp`:
 - Separates complete header pages from the first non-header page onward. Header/audio cohabitation on one Ogg page is rejected.
 - Builds a Mode 2 WAVE in memory, preserving the version prefix, profile bundle, audio-page bytes, and top-level ancillary RIFF chunks. No compressed packet is re-encoded.
 
-Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, and stale `fact` rejection. These tests are authored but have not yet been compiled or run.
+The `ovcm-repair mode1 INPUT.wav OUTPUT.wav` command now reads the source without modification, writes a unique temporary sibling, flushes and reopens it, validates the complete Mode 2 WAVE, and atomically replaces the destination. It rejects identical input/output paths. Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, stale `fact` rejection, source immutability, destination replacement, and same-path rejection. These tests are authored but have not yet been compiled or run.
 
-The in-memory writer currently preserves top-level ancillary chunks byte-for-byte, including a validated `fact` chunk, and uses checked RIFF size construction. Filesystem output, temporary sibling files, flush/reopen validation, and atomic replacement are still pending.
+The in-memory writer currently preserves top-level ancillary chunks byte-for-byte, including a validated `fact` chunk, and uses checked RIFF size construction. The initial filesystem path now uses exclusive temporary-file creation, flush-to-disk, reopen/byte comparison, Mode 2 structural/stream validation, and atomic replacement. Platform-specific Windows and POSIX paths are present but remain untested.
 
 ## AVI recovery
 

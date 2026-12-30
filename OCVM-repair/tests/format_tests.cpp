@@ -1,7 +1,10 @@
 #include "repair_format.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -164,6 +167,37 @@ void test_mode1_wave_to_mode2() {
           output.begin() + static_cast<std::ptrdiff_t>(data.payload_offset)),
           "Mode 2 audio pages are preserved");
 }
+void test_atomic_file_repair() {
+    const auto unique = std::to_string(
+        std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto dir = std::filesystem::temp_directory_path() / ("ovcm-repair-" + unique);
+    std::filesystem::create_directories(dir);
+    const auto input = dir / "source.wav";
+    const auto output = dir / "repaired.wav";
+    const Bytes source = make_mode1_wave();
+    {
+        std::ofstream file(input, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(source.data()),
+                   static_cast<std::streamsize>(source.size()));
+        check(static_cast<bool>(file), "write temporary Mode 1 source");
+    }
+    {
+        std::ofstream file(output, std::ios::binary);
+        file << "replace-me";
+    }
+    repair_mode1_wave_file(input, output);
+    std::ifstream input_file(input, std::ios::binary);
+    const Bytes unchanged(std::istreambuf_iterator<char>(input_file), {});
+    check(unchanged == source, "source file remains unchanged");
+    std::ifstream output_file(output, std::ios::binary);
+    const Bytes repaired(std::istreambuf_iterator<char>(output_file), {});
+    validate_mode2_wave(repaired);
+    bool same_path_rejected = false;
+    try { repair_mode1_wave_file(input, input); }
+    catch (const FormatError&) { same_path_rejected = true; }
+    check(same_path_rejected, "same input/output path rejection");
+    std::filesystem::remove_all(dir);
+}
 void test_ogg_headers() {
     Bytes stream;
     for (unsigned i = 0; i < 3; ++i) {
@@ -194,6 +228,7 @@ int main() {
         test_riff();
         test_ogg_headers();
         test_mode1_wave_to_mode2();
+        test_atomic_file_repair();
         std::cout << "Repair format tests passed\n";
         return EXIT_SUCCESS;
     } catch (const std::exception& e) {

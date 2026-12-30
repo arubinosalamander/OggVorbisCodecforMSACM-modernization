@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/README.md` | Updated: 2026-12-30
 
-**Status: initial implementation in progress; not yet compiled or qualified.** The independent C++17 common library now contains bounded RIFF chunk traversal, Ogg page/CRC and Vorbis-header parsing, plus an in-memory Mode 1 WAVE to Mode 2 WAVE reconstruction path. A standalone CMake project and focused tests have been added. The executable, file I/O/atomic output, Mode 1 AVI, and Mode 3 workflows remain unimplemented. No repair executable is included in current product packages.
+**Status: initial implementation in progress; not yet compiled or qualified.** The independent C++17 common library now contains bounded RIFF chunk traversal, Ogg page/CRC and Vorbis-header parsing, plus an in-memory Mode 1 WAVE to Mode 2 WAVE reconstruction path. A standalone CMake project and focused tests have been added. The Mode 1 WAVE CLI and atomic file-output path now exist in source; Mode 1 AVI and Mode 3 workflows remain unimplemented. No repair executable is included in current product packages.
 
 ## Product boundary
 
@@ -25,7 +25,7 @@ OCVM-repair/
         └── README.md
 ```
 
-The eventual executable is provisionally named `ovcm-repair.exe`, with subcommands for Mode 1 and Mode 3 operations. The current common library exposes in-memory APIs only; the CLI and filesystem safety layer are next. Exact CLI spelling remains provisional.
+The initial executable target is `ovcm-repair` (Windows output name `ovcm-repair.exe`). Its first command is `mode1 INPUT.wav OUTPUT.wav`; Mode 3 and AVI commands are not implemented yet.
 
 ## Supported input containers
 
@@ -57,7 +57,7 @@ The initial implementation lives in `common/repair_format.*`:
 - Mode 1 WAVE path: accepts the two Mode 1 tags, the exact 8-byte legacy version prefix, one fmt chunk, one or more data chunks, and supported PCM metadata. It checks sample rate/channel identity against the in-band Identification Header, requires a terminal EOS page, validates an optional fact count against the EOS granule, and constructs a Mode 2 WAVE in memory.
 - Mode 2 writer: embeds the exact raw profile bundle after the 8-byte version prefix, adds only the WAVEFORMATEX alignment byte when needed, and preserves compressed audio page bytes without re-encoding.
 
-The CMake project is standalone and C++17. Configure with `cmake -S OCVM-repair -B build-repair`, build with `cmake --build build-repair`, and run focused tests with `ctest --test-dir build-repair --output-on-failure`. These commands are documented but have not yet been executed in a qualified environment. The experimental converter option defaults OFF; enabling it currently fails configuration because that module is not implemented.
+The CMake project is standalone and C++17. Configure with `cmake -S OCVM-repair -B build-repair`, build with `cmake --build build-repair`, and run focused tests with `ctest --test-dir build-repair --output-on-failure`. The initial CLI reads the input read-only, writes a unique temporary sibling, flushes it, reopens and validates the complete Mode 2 WAVE, then atomically replaces the destination. Same-file input/output is rejected. These commands are documented but have not yet been executed in a qualified environment. The experimental converter option defaults OFF; enabling it currently fails configuration because that module is not implemented.
 
 The current parser is deliberately strict. Mode 1 WAVE inputs with header/audio packets sharing an Ogg page, unsupported fmt layouts, invalid/stale fact data, incomplete streams, or malformed framing are rejected rather than rewritten speculatively.
 
