@@ -243,6 +243,38 @@ void validate_mode2_wave(const Bytes& bytes) {
     }
 }
 
+void write_profile_sidecar_file(const std::filesystem::path& output,
+                                const Bytes& profile_bundle) {
+    if (profile_bundle.empty() || profile_bundle.size() > 1024U * 1024U)
+        throw FormatError("profile sidecar is empty or exceeds 1 MiB");
+    const auto parsed = parse_vorbis_headers(profile_bundle, false);
+    if (parsed.bundle != profile_bundle || parsed.has_audio_page ||
+        parsed.has_terminal_granule)
+        throw FormatError("profile sidecar must contain only the complete three-header bundle");
+
+    const auto temporary = temporary_sibling(output);
+    bool exists = false;
+    try {
+        write_temp_exclusive(temporary, profile_bundle);
+        exists = true;
+        const Bytes reopened = read_file(temporary);
+        if (reopened != profile_bundle)
+            throw FormatError("temporary profile sidecar differs from source bundle");
+        const auto verified = parse_vorbis_headers(reopened, false);
+        if (verified.bundle != reopened || verified.has_audio_page ||
+            verified.has_terminal_granule)
+            throw FormatError("temporary profile sidecar failed validation");
+        atomic_replace(temporary, output);
+        exists = false;
+    } catch (...) {
+        if (exists) {
+            std::error_code ignored;
+            std::filesystem::remove(temporary, ignored);
+        }
+        throw;
+    }
+}
+
 void repair_mode1_wave_file(const std::filesystem::path& input,
                             const std::filesystem::path& output) {
     ensure_distinct_paths(input, output);
