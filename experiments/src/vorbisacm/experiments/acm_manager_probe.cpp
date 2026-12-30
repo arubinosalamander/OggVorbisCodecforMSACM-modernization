@@ -164,10 +164,10 @@ static void write_file(const std::string& path, const std::vector<uint8_t>& byte
 
 int main(int argc, char** argv)
 {
-    if (argc != 6 && argc != 7 && argc != 8)
+    if (argc != 6 && argc != 7 && argc != 8 && argc != 9)
     {
         std::cerr << "Usage: acm_manager_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> "
-                     "<expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes]\n";
+                     "<expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes] [allow-truncated]\n";
         return 2;
     }
 
@@ -191,7 +191,10 @@ int main(int argc, char** argv)
             throw std::runtime_error("invalid restart expectation");
 
         const size_t source_chunk_bytes = argc >= 7 ? static_cast<size_t>(std::stoul(argv[6])) : 4096u;
-        const size_t requested_destination_bytes = argc == 8 ? static_cast<size_t>(std::stoul(argv[7])) : 4096u;
+        const size_t requested_destination_bytes = argc >= 8 ? static_cast<size_t>(std::stoul(argv[7])) : 4096u;
+        const bool allow_truncated = argc == 9 && std::string(argv[8]) == "allow-truncated";
+        if (argc == 9 && !allow_truncated)
+            throw std::runtime_error("ninth argument must be allow-truncated");
         if (source_chunk_bytes == 0 || source_chunk_bytes > 65536u)
             throw std::runtime_error("chunk-bytes must be in the range 1..65536");
         if (requested_destination_bytes == 0 || requested_destination_bytes > 65536u)
@@ -262,8 +265,12 @@ int main(int argc, char** argv)
             stream, header, source_buffer, destination_buffer, wave, source_chunk_bytes);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
-        if (duration < 0.95 || duration > 1.05)
+        if (allow_truncated) {
+            if (duration < 0.1 || duration >= 0.95)
+                throw std::runtime_error("expected a partial truncated-stream decode, duration: " + std::to_string(duration));
+        } else if (duration < 0.95 || duration > 1.05) {
             throw std::runtime_error("expected a one-second profile fixture, decoded duration: " + std::to_string(duration));
+        }
 
         std::vector<uint8_t> replay = convert_pass(
             stream, header, source_buffer, destination_buffer, wave, source_chunk_bytes);
