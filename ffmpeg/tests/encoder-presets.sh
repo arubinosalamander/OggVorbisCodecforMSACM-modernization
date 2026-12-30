@@ -46,7 +46,7 @@ import wave
 out = sys.argv[1]
 for rate in (48000, 44100, 22050, 11025):
     for channels in (2, 1):
-        path = os.path.join(out, f"profile-{rate}-{channels}.wav")
+        path = os.path.join(out, f"source-{rate}-{channels}.wav")
         frames = bytearray()
         for n in range(rate // 10):
             sample = int(12000 * math.sin(2.0 * math.pi * 997.0 * n / rate))
@@ -60,7 +60,7 @@ PY
 
 # q=5 must select the matching legacy row for all four rates and both layouts.
 while read -r rate channels expected_bitrate; do
-  profile_input="$OUT/profile-$rate-$channels.wav"
+  profile_input="$OUT/source-$rate-$channels.wav"
   name="profile-$rate-$channels"
   encode_from "$profile_input" "$name"
   profile_info=$(probe "$name")
@@ -80,12 +80,12 @@ done <<'PROFILES'
 PROFILES
 
 # Exercise the two ends of the legacy quality index range as well.
-encode_from "$OUT/profile-48000-2.wav" quality-min -quality 0
+encode_from "$OUT/source-48000-2.wav" quality-min -quality 0
 quality_min_info=$(probe quality-min)
 grep -q 'bit_rate=64000' <<<"$quality_min_info"
 grep -q 'quality preset q=0' "$OUT/quality-min.log"
 
-encode_from "$OUT/profile-22050-1.wav" quality-max -q:a 10
+encode_from "$OUT/source-22050-1.wav" quality-max -q:a 10
 quality_max_info=$(probe quality-max)
 grep -q 'bit_rate=168000' <<<"$quality_max_info"
 grep -q 'quality preset q=10' "$OUT/quality-max.log"
