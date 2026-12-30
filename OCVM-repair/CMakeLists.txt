@@ -175,6 +175,15 @@ if(OVCM_REPAIR_BUILD_TESTS)
         target_link_libraries(ovcm_repair_mode3_assessment_tests PRIVATE ovcm_repair_common)
         add_test(NAME ovcm_repair_mode3_assessment_tests COMMAND ovcm_repair_mode3_assessment_tests)
     endif()
+
+    if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
+        add_executable(ovcm_repair_mode3_real_fixture_tests tests/mode3_real_fixture_tests.cpp)
+        target_compile_definitions(ovcm_repair_mode3_real_fixture_tests PRIVATE
+            OVCM_REPAIR_REPO_ROOT="${OVCM_REPAIR_REPO_ROOT}")
+        target_link_libraries(ovcm_repair_mode3_real_fixture_tests PRIVATE
+            ovcm_repair_common Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+        add_test(NAME ovcm_repair_mode3_real_fixture_tests COMMAND ovcm_repair_mode3_real_fixture_tests)
+    endif()
 endif()
 
 # The experimental converter is intentionally not added to the build graph
