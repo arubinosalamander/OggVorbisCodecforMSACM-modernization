@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Code head represented by this hand-off: `2da5011187acaf7bb242008a04b4352634913201` (FFmpeg encoder presets and regression script)  
+Code head represented by this hand-off: `8fa29cc624f5532005a2bdb99800a3d7d66dab06` (FFmpeg encoder presets, qscale mapping, and regression script)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
