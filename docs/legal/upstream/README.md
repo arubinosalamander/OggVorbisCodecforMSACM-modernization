@@ -15,12 +15,22 @@ upstream/
     └── AUTHORS
 ```
 
-## Product inclusion inventory
+## Common files in both upstream ZIPs
 
-| Product package | Files staged from this directory | Additional package-specific legal files |
-|---|---|---|
-| Upstream MFT / CLI | All four files under `libogg/` and `libvorbis/` | None currently staged beyond the codec notices. |
-| Upstream DirectShow | Same four files | Pinned Microsoft DirectShow BaseClasses `LICENSE`, staged as `licenses/LICENSE-DirectShow-BaseClasses-MIT.txt`. |
+| ZIP path | Canonical source |
+|---|---|
+| `licenses/libogg/COPYING` | `docs/legal/upstream/libogg/COPYING` |
+| `licenses/libogg/AUTHORS` | `docs/legal/upstream/libogg/AUTHORS` |
+| `licenses/libvorbis/COPYING` | `docs/legal/upstream/libvorbis/COPYING` |
+| `licenses/libvorbis/AUTHORS` | `docs/legal/upstream/libvorbis/AUTHORS` |
+
+## Package-specific additions
+
+**Upstream MFT / CLI**
+- No additional license text is currently staged beyond the four codec files above.
+
+**Upstream DirectShow**
+- `licenses/LICENSE-DirectShow-BaseClasses-MIT.txt` — copied from the pinned Microsoft Windows-classic-samples BaseClasses `LICENSE`.
 
 Each COPYING and AUTHORS file is retained separately and byte-identically from its corresponding imported source tree. The libogg and libvorbis notices are not interchangeable with the RC3-era current-product notices. Do not concatenate, rename, rewrite, or omit the AUTHORS files.
 
