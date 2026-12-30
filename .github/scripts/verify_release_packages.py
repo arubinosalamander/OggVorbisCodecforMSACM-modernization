@@ -45,6 +45,13 @@ FORBIDDEN_SUFFIXES = {
     ".avi", ".wav", ".ogg", ".obj", ".pdb", ".mp4", ".mkv",
     ".flac", ".mp3", ".yuv", ".h264", ".ivf", ".nut", ".m4a", ".raw",
 }
+ROOT = Path(__file__).resolve().parents[2]
+CURRENT_PRODUCT_LEGAL = {
+    "LICENSE-project.txt": "legal/current-product/LICENSE-project.txt",
+    "LICENSE-libogg.txt": "legal/current-product/LICENSE-libogg.txt",
+    "LICENSE-libvorbis.txt": "legal/current-product/LICENSE-libvorbis.txt",
+    "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt": "legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+}
 FORBIDDEN_PARTS = {
     "test", "tests", "test-data", "fixtures", "diagnostics", "logs",
     "ffmpeg-src", "build", "build-mf", "build-dshow",
@@ -76,6 +83,11 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail(f"{path.name} contains unsafe path: {name}")
             if pure.suffix.lower() in FORBIDDEN_SUFFIXES or FORBIDDEN_PARTS.intersection(pure.parts):
                 fail(f"{path.name} contains test/build payload: {name}")
+
+        for package_name, source_relative in CURRENT_PRODUCT_LEGAL.items():
+            expected = (ROOT / source_relative).read_bytes()
+            if archive.read(package_name) != expected:
+                fail(f"{path.name} {package_name} does not match the current-product legal bundle")
 
         missing = spec["required"] - names
         if missing:
