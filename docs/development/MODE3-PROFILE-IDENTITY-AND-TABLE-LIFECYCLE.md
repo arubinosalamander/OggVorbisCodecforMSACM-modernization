@@ -1,4 +1,4 @@
-# Mode 3 profile identity and fixed-table lifecycle proposal
+# Mode 3 profile identity and fixed-table lifecycle
 
 Tags: DES, SCP, EXP | Owner: `docs/development/MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | Updated: 2026-12-30
 
@@ -14,7 +14,7 @@ The legacy implementation achieves this by selecting a profile from the ACM form
 
 Unrestricted dynamic setup generation is more flexible, but encoder and decoder must independently arrive at a compatible setup. Small changes to profile-selection or setup-generation behavior can change the generated setup, even without a major Vorbis release. Assigning a new permanent identifier and maintaining a fixed table for every minor variation would create unnecessary table and identifier proliferation.
 
-## Proposed policy
+## Agreed policy
 
 Use **versioned profile identifiers plus immutable fixed tables**, while retaining a dynamic-generation path for experiments and future profile discovery.
 
