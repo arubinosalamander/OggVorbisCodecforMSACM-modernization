@@ -19,14 +19,6 @@ std::uint32_t u32(const Bytes& bytes, std::size_t offset) {
         (static_cast<std::uint32_t>(bytes[offset + 2]) << 16U) |
         (static_cast<std::uint32_t>(bytes[offset + 3]) << 24U);
 }
-std::uint64_t u64(const Bytes& bytes, std::size_t offset) {
-    if (offset > bytes.size() || bytes.size() - offset < 8U)
-        throw FormatError("truncated Mode 3 Ogg granule position");
-    std::uint64_t value = 0;
-    for (unsigned i = 0; i < 8; ++i)
-        value |= static_cast<std::uint64_t>(bytes[offset + i]) << (8U * i);
-    return value;
-}
 bool four(const Bytes& bytes, std::size_t offset, const char* value) {
     return offset <= bytes.size() && bytes.size() - offset >= 4U &&
         bytes[offset] == static_cast<std::uint8_t>(value[0]) &&
