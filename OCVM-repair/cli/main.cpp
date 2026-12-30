@@ -248,7 +248,7 @@ int main(int argc, char** argv) {
     const std::string usage =
         "Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE]\n"
         "       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE]\n"
-        "       ovcm-repair mode3 <input.wav> <output.vorbis> [--max-delta N] [--candidate N]\n";
+        "       ovcm-repair mode3 <input.wav> <output.vorbis> [--max-delta N] [--candidate N] [--mode2-output FILE]\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
         return 0;
