@@ -176,7 +176,7 @@ The review batch based on `dee6032e430026e991a00504eca128ae29372e66` addresses t
 - Output writers now refuse existing destinations by default. CLI replacement requires explicit `--overwrite`; the no-overwrite install is atomic/no-clobber.
 - The Repair directory is renamed from the typo `OCVM-repair/` to `OVCM-repair/`.
 
-These changes are not yet covered by a post-change Repair CI run. The last verified Repair run remains 52687911066 on source commit 809dbc37403886f215820105743f41196243e79b.
+Follow-up test commit `505c88bfe597d68c31a684acc85bd459a0571ed5` corrected both findings. Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073) then passed core 4/4 and provider-enabled 10/10 on Windows 2022 and Ubuntu.
 
 
 ## Review-batch CI follow-up — 2026-12-30
@@ -188,4 +188,18 @@ The review implementation was committed as `1ad42a0e60f89ed74529fe2b8c74e0313342
 
 Follow-up test commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. It changes the Mode 1+ test to require successful Mode 2 conversion and normalized `fact`, and updates the Mode 3 decoder test to assert structural consistency. A new CI run for this follow-up is not yet recorded. Do not treat either issue as verified until that run passes on Windows and Ubuntu.
 
-The directory rename, RC3/upstream candidate policy, no-clobber output default, and experiment/release-workflow documentation are present on `development`. Claude's FAST_HYPOT/CodeQL numerical concern remains intentionally unchanged pending separate investigation.
+The directory rename, RC3/upstream candidate policy, no-clobber output default, and experiment/release-workflow documentation are present on `development` and the post-fix Repair matrix is green. Claude's FAST_HYPOT/CodeQL numerical concern remains intentionally unchanged pending separate investigation.
+
+
+## Verified Claude review follow-up — 2026-12-30
+
+Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073), testing source commit `505c88bfe597d68c31a684acc85bd459a0571ed5`, passed all four matrix jobs:
+
+| Configuration | Windows 2022 | Ubuntu |
+|---|---:|---:|
+| Core | 4/4 | 4/4 |
+| RC3 + upstream providers | 10/10 | 10/10 |
+
+This verifies the reviewed Mode 1+ padding/fact changes, Mode 3 candidate-policy changes, output no-clobber tests, and the existing real-fixture regression set on the listed platforms. It does not establish release qualification or broad corpus compatibility. `development` has subsequent documentation-only commit `cfe647a709c3845290f8be99aecdcf7fe55e4c79`; source files are unchanged since the tested commit.
+
+FAST_HYPOT/CodeQL numerical behavior remains untouched pending a separate precision/bitstream-equivalence investigation.

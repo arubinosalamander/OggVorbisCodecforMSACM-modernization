@@ -95,3 +95,8 @@ When an AVI contains multiple audio streams, `--stream N` is mandatory. The pars
 The synthetic regression fixture contains two audio streams with distinct serials (`0x44332211` and `0x88776655`) and separate JUNK header carriers. It verifies automatic-selection rejection, explicit recovery of each stream's own profile/audio pages, and duplicate-carrier rejection. The Windows and Ubuntu core CTest configurations passed 4/4 tests each in [Repair workflow 52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770).
 
 This is a synthetic multi-stream regression, not evidence that every real-world AVI index convention is supported. The parser remains limited to one classic `movi`, one `idx1`, and the `movi_type_pos` offset convention. OpenDML/AVIX and alternate index bases remain rejected.
+
+
+## Review follow-up verification
+
+The updated Mode 1+ fact policy and real fixture conversion assertion passed in Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): core CTest 4/4 and provider-enabled CTest 10/10 on both Windows 2022 and Ubuntu. The 0x676f input's legacy fact value is advisory; Mode 2 output is validated with fact normalized to the primary EOS granule. This is parser/conversion/decode regression evidence, not full Repair product qualification.

@@ -46,7 +46,7 @@ The previous global-candidate rejection was corrected. The parser now associates
 Remaining AVI scope:
 - One classic `movi`, one `idx1`, and `movi_type_pos` offset convention only.
 - OpenDML/AVI 2.0, AVIX, indexless AVI, and alternate index bases are rejected.
-- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are filtered; the checked-in 0x676f WAVE is now accepted with advisory `fact` metadata and its Mode 2 output normalizes `fact` to the primary EOS granule. The new test assertion is pending CI.
+- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are filtered; the checked-in 0x676f WAVE is now accepted with advisory `fact` metadata and its Mode 2 output normalizes `fact` to the primary EOS granule. The follow-up assertion passed in Repair workflow 52690313073 on Windows 2022 and Ubuntu.
 - Run independent decode/PCM comparison for each recovered selected stream.
 
 ### Experimental Mode converter
@@ -99,3 +99,8 @@ Review implementation commit: `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test f
 - Repair directory typo corrected to `OVCM-repair/`.
 - Root `experiments/` remains a separate product experiment tree. Its release workflow can write to the repository only in the explicit corpus-refresh job and tag-gated draft-release job; this is not a Repair release path.
 - CodeQL/FAST_HYPOT concern remains intentionally untouched pending separate numerical and bitstream-equivalence evidence.
+
+
+## Verified review-batch result
+
+The Mode 1+ padding/fact changes and Mode 3 selection-policy changes passed [Repair workflow 52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): Windows 2022 and Ubuntu each passed Core 4/4 and provider-enabled 10/10 CTest. The CI-tested source is `505c88bfe597d68c31a684acc85bd459a0571ed5`; current development HEAD is documentation-only after that source commit. FAST_HYPOT remains unchanged and unresolved.

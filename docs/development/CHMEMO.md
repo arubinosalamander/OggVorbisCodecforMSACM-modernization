@@ -40,3 +40,8 @@ This file is a development scratchpad, not a release changelog and not user-faci
 - Review implementation commit `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test-fix commit `505c88bfe597d68c31a684acc85bd459a0571ed5`. CI follow-up is pending.
 - `OVCM-repair/` is the corrected directory name. `experiments/` remains a distinct isolated product experiment tree with separate tag-gated release workflow.
 - FAST_HYPOT/CodeQL numerical behavior remains unmodified pending additional verification.
+
+
+## Verification update
+
+Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073) passed Core 4/4 and RC3 + upstream provider-enabled 10/10 on Windows 2022 and Ubuntu after the review test fixes. The source tested was `505c88bfe597d68c31a684acc85bd459a0571ed5`. FAST_HYPOT/CodeQL behavior remains unchanged pending further investigation.

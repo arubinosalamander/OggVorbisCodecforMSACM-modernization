@@ -135,3 +135,8 @@ General Mode1/Mode2/Mode3 conversion in either direction belongs to the independ
 ## Current verification
 
 The provider-enabled Repair matrix in [workflow 52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770) passed 10/10 CTest cases on both Windows 2022 and Ubuntu. The real-fixture test runs candidate assessment and upstream libvorbis decoding for the checked-in Mode 3/3+ WAVE fixtures, then invokes the `ovcm-repair mode3` CLI and verifies the exported sidecar and optional Mode 2 output against the in-memory validated artifacts. This is not yet a sweep of every legacy Mode 3 profile or every external sidecar compatibility combination.
+
+
+## Review follow-up verification
+
+The updated candidate policy passed Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52690313073): core CTest 4/4 and provider-enabled CTest 10/10 on both Windows 2022 and Ubuntu. The real-fixture CLI test verifies default RC3 operation and rejects upstream selection without an explicit candidate. Structural consistency remains distinct from exact profile identity; the sole-exact-RC3 auto-selection rule is a conservative table prior, not a guarantee. Broader profile/corpus qualification remains outstanding.
