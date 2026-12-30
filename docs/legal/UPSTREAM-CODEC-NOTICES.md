@@ -17,7 +17,7 @@ The versions are confirmed by each snapshot's `configure.ac`. The upstream impor
 
 ## Notices to preserve
 
-Keep each component's upstream notice with that component in the source tree. The canonical distribution copies are maintained under `docs/legal/upstream/` in the same structure as the current-product legal folder:
+Keep each component's upstream notice with that component in the source tree. The canonical distribution copies are maintained under `docs/legal/upstream/`, using the same component-directory structure as `docs/legal/current-product/`:
 
 - `libogg/COPYING` and `libogg/AUTHORS`
 - `libvorbis/COPYING` and `libvorbis/AUTHORS`
@@ -48,6 +48,6 @@ Before distributing an upstream-based package:
 5. Review any additional third-party code or generated data independently; these two COPYING files do not automatically cover unrelated project code, FFmpeg, DirectShow BaseClasses, original ACM-derived material, or other dependencies.
 6. Do not ship the upstream workspace merely because it builds or passes tests. Product migration and distribution remain separate approval decisions.
 
-The upstream release workflow stages `licenses/libogg/{COPYING, AUTHORS}` and `licenses/libvorbis/{COPYING, AUTHORS}` in both upstream ZIPs. The DirectShow ZIP additionally carries the pinned Microsoft DirectShow BaseClasses MIT notice. The archive check requires all four files in both ZIPs and the BaseClasses notice in the DirectShow ZIP. Both upstream CI and release packaging run `docs/legal/verify_bundles.py`.
+The upstream legal bundle README is the package inclusion inventory. The upstream release workflow stages `licenses/libogg/{COPYING, AUTHORS}` and `licenses/libvorbis/{COPYING, AUTHORS}` in both upstream ZIPs. The DirectShow ZIP additionally carries the pinned Microsoft DirectShow BaseClasses MIT notice. The archive check requires all four codec files in both ZIPs and the BaseClasses notice in the DirectShow ZIP. Both upstream CI and both upstream package jobs run `docs/legal/verify_bundles.py`.
 
 This is a source-provenance and packaging checklist, not a legal opinion or a grant of rights beyond the upstream licenses.
