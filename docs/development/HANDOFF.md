@@ -2,9 +2,9 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Current repository HEAD at hand-off refresh: `8c0749e9da87957bb9f9109d80f8e3eb0eb19b0a`  
-Parent: `8b640c01fc29058a4f76fbabab71e3f44685cc70`  
-Verified Repair source/test commit: `3a2b59f24d62cf5efaf3d330d4250c449a967397`  
+Current repository HEAD at hand-off refresh: `3a75d1524d6ec1648889ed28960893529bd451f0`  
+Parent: `7a8d1b050d75589a7a61b5b6617a0a2ef05c6c4e`  
+Verified Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`  
 `master`: `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Working constraints
@@ -28,14 +28,14 @@ Source is under `OCVM-repair/`. The independent C++17 Repair project now include
 - Mode 3 WAVE candidate catalog, RC3/upstream profile providers, candidate assessment, upstream libvorbis decode qualification, sidecar export, optional Mode 2 output, and real-fixture CLI tests.
 - Atomic output writers and source immutability checks.
 
-Latest completed Repair CI run: [52686441890](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52686441890), attached to source commit `3a2b59f24d62cf5efaf3d330d4250c449a967397`. Windows 2022 and Ubuntu both passed Core CTest 4/4 and RC3 + upstream Mode 3 provider-enabled CTest 10/10.
+Latest completed Repair CI run: [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066), attached to source commit `809dbc37403886f215820105743f41196243e79b`. Windows 2022 and Ubuntu both passed Core CTest 4/4 and RC3 + upstream Mode 3 provider-enabled CTest 10/10.
 
 | CI configuration | Windows 2022 | Ubuntu |
 |---|---:|---:|
 | Core | 4/4 CTest passed | 4/4 CTest passed |
 | RC3 + upstream Mode 3 providers | 10/10 CTest passed | 10/10 CTest passed |
 
-The core AVI tests include a synthetic two-audio-stream AVI with distinct Ogg serial numbers and separate JUNK header carriers. Explicit selection recovers the corresponding stream; automatic selection rejects multiple audio streams; duplicate matching carriers are rejected. Static audit found three existing AVI test functions were not called by `main()`; the canonical real AVI/WAVE byte comparison, real-file repair/sidecar/source-immutability test, and unsupported sample-rate test are now invoked. All passed in run 52686441890. The real WAVE fixture also exposed one auxiliary padding BOS page (serial `0xffffffff`, sequence 0, one zero-length packet); the parser now validates this exact page and excludes it from extracted primary audio pages. The provider-enabled tests include real Mode 3 WAVE fixtures and CLI sidecar/Mode 2 output integration.
+The core AVI tests include a synthetic two-audio-stream AVI with distinct Ogg serial numbers and separate JUNK header carriers. Explicit selection recovers the corresponding stream; automatic selection rejects multiple audio streams; duplicate matching carriers are rejected. Static audit found three existing AVI test functions were not called by `main()`; the canonical real AVI/WAVE byte comparison, real-file repair/sidecar/source-immutability test, and unsupported sample-rate test are now invoked. All pass in run 52687911066. The real Mode 1+ WAVE fixture exposed an auxiliary padding logical stream (serial `0xffffffff`) containing a BOS page followed by 18,188 sequential empty-packet pages. The parser validates and filters these pages from the primary audio-page output, including pages after primary EOS. The provider-enabled test decodes the extracted primary Mode 1+ audio and confirms terminal-granule sample-count agreement. That fixture's WAVE `fact` count (9,792) conflicts with its EOS granule (529,200), so strict Mode 1 WAVE repair correctly rejects that specific file; raw Ogg parsing/decoding is tested separately. The provider-enabled tests also include real Mode 3 WAVE fixtures and CLI sidecar/Mode 2 output integration.
 
 This CI result validates the tested configurations only. It does not establish release readiness or complete real-world AVI compatibility.
 
@@ -46,7 +46,7 @@ The previous global-candidate rejection was corrected. The parser now associates
 Remaining AVI scope:
 - One classic `movi`, one `idx1`, and `movi_type_pos` offset convention only.
 - OpenDML/AVI 2.0, AVIX, indexless AVI, and alternate index bases are rejected.
-- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests now pass in run 52686441890. The canonical single-stream real AVI fixture now runs in the core AVI test executable; the newly activated test cases await run 52685132300.
+- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are now filtered; the checked-in 0x676f WAVE remains rejected by strict repair because its fact count is stale.
 - Run independent decode/PCM comparison for each recovered selected stream.
 
 ### Experimental Mode converter
