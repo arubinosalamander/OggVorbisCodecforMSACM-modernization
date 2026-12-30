@@ -56,18 +56,21 @@ std::wstring quote_windows_argument(const std::wstring& value) {
     return result;
 }
 bool run_mode3_cli(const std::filesystem::path& input,
-                   const std::filesystem::path& sidecar,
-                   const std::optional<std::size_t>& candidate,
                    const std::filesystem::path& mode2,
+                   const std::optional<std::size_t>& candidate,
+                   const std::optional<std::filesystem::path>& sidecar = std::nullopt,
                    bool upstream_without_candidate = false) {
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
-        executable.wstring(), L"mode3", input.wstring(), sidecar.wstring(),
-        L"--mode2-output", mode2.wstring()};
+        executable.wstring(), L"mode3", input.wstring(), mode2.wstring()};
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, L"--candidate");
         arguments.insert(arguments.begin() + 5, std::to_wstring(*candidate));
+    }
+    if (sidecar.has_value()) {
+        arguments.insert(arguments.begin() + 4, L"--profile-out");
+        arguments.insert(arguments.begin() + 5, sidecar->wstring());
     }
     if (upstream_without_candidate) {
         arguments.insert(arguments.begin() + 4, L"--source");
@@ -95,17 +98,20 @@ bool run_mode3_cli(const std::filesystem::path& input,
 }
 #else
 bool run_mode3_cli(const std::filesystem::path& input,
-                   const std::filesystem::path& sidecar,
-                   const std::optional<std::size_t>& candidate,
                    const std::filesystem::path& mode2,
+                   const std::optional<std::size_t>& candidate,
+                   const std::optional<std::filesystem::path>& sidecar = std::nullopt,
                    bool upstream_without_candidate = false) {
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
-        executable.string(), "mode3", input.string(), sidecar.string(),
-        "--mode2-output", mode2.string()};
+        executable.string(), "mode3", input.string(), mode2.string()};
     if (candidate.has_value()) {
         arguments.insert(arguments.begin() + 4, "--candidate");
         arguments.insert(arguments.begin() + 5, std::to_string(*candidate));
+    }
+    if (sidecar.has_value()) {
+        arguments.insert(arguments.begin() + 4, "--profile-out");
+        arguments.insert(arguments.begin() + 5, sidecar->string());
     }
     if (upstream_without_candidate) {
         arguments.insert(arguments.begin() + 4, "--source");
@@ -173,10 +179,10 @@ void verify_fixture(const std::filesystem::path& path,
     const auto mode2_path = temp_dir / "converted.wav";
     const auto cli_candidate = assessment.structurally_consistent_indices.size() > 1U
         ? std::optional<std::size_t>(selected) : std::nullopt;
-    if (!run_mode3_cli(path, sidecar_path, cli_candidate, mode2_path))
+    if (!run_mode3_cli(path, mode2_path, cli_candidate, sidecar_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
-    if (run_mode3_cli(path, temp_dir / "upstream-auto.vorbis", std::nullopt,
-                      temp_dir / "upstream-auto.wav", true))
+    if (run_mode3_cli(path, temp_dir / "upstream-auto.wav", std::nullopt,
+                      std::nullopt, true))
         throw std::runtime_error(path.filename().string() +
             ": upstream profile family was automatically selected without --candidate");
     const Bytes sidecar = read_fixture(sidecar_path);
