@@ -50,22 +50,40 @@ jobs:
           "Original ACM encoder oracle (process-local ACM_DRIVERADDF_FUNCTION | LOCAL; no system install)" | Set-Content $results
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
             $encoded = Join-Path $artifacts "original-acm-$tag.wav"
-            $pcm = Join-Path $temp "original-acm-$tag.pcm"
-            $replay = Join-Path $temp "original-acm-$tag-replay.pcm"
-            $pcmWave = Join-Path $artifacts "original-acm-$tag-decoded.wav"
-
             & $encoder $driver $input $tag $encoded 2>&1 | Tee-Object -FilePath $results -Append
             if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder failed for $tag" }
 
-            & $manager $driver $encoded $pcm $replay 'expect-no-restart' 4096 4096 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Original ACM decoder could not decode its own $tag output" }
-
-            py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $pcmWave
-            if ($LASTEXITCODE -ne 0) { throw "Could not wrap original ACM decoded PCM for $tag" }
-            py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $pcmWave 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder/decoder PCM fidelity failed for $tag" }
+            if ($tag -eq '674f') {
+              # Probe the known Mode 1 non-plus decode path across source/destination buffer sizes.
+              $matrix = @(@(137,4096), @(4096,4096), @(8192,8192), @(16384,16384), @(4096,65536))
+              foreach ($pair in $matrix) {
+                $sourceChunk = $pair[0]
+                $destinationBytes = $pair[1]
+                $pcm = Join-Path $temp "original-acm-$tag-$sourceChunk-$destinationBytes.pcm"
+                $replay = Join-Path $temp "original-acm-$tag-$sourceChunk-$destinationBytes-replay.pcm"
+                $pcmWave = Join-Path $artifacts "original-acm-$tag-$sourceChunk-$destinationBytes-decoded.wav"
+                & $manager $driver $encoded $pcm $replay 'expect-no-restart' $sourceChunk $destinationBytes 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "Original ACM decoder failed for $tag at buffers $sourceChunk/$destinationBytes" }
+                py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $pcmWave
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap original ACM decoded PCM for $tag" }
+                py -3 test-data/tools/compare_pcm_fidelity.py $input $pcmWave 2>&1 |
+                  Tee-Object -FilePath $results -Append
+                if ($LASTEXITCODE -ne 0) { throw "Original ACM PCM diagnostics failed for $tag" }
+              }
+            } else {
+              $pcm = Join-Path $temp "original-acm-$tag.pcm"
+              $replay = Join-Path $temp "original-acm-$tag-replay.pcm"
+              $pcmWave = Join-Path $artifacts "original-acm-$tag-decoded.wav"
+              & $manager $driver $encoded $pcm $replay 'expect-no-restart' 4096 4096 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Original ACM decoder could not decode its own $tag output" }
+              py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $pcmWave
+              if ($LASTEXITCODE -ne 0) { throw "Could not wrap original ACM decoded PCM for $tag" }
+              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $pcmWave 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder/decoder PCM fidelity failed for $tag" }
+            }
           }
       - name: Preserve original ACM encoded WAVE and oracle report
         if: always()
