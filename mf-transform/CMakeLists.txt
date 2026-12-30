@@ -132,6 +132,23 @@ target_include_directories(vorbis_cli PRIVATE include "${OGG_INCLUDE_DIR}" "${VO
 target_link_libraries(vorbis_cli PRIVATE "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}")
 add_test(NAME vorbis_cli_help COMMAND vorbis_cli --help)
 
+# Omitted -m must select Mode 2+; an explicit -m must remain authoritative.
+add_test(NAME vorbis_cli_default_mode
+  COMMAND ${CMAKE_COMMAND}
+    -DCLI=$<TARGET_FILE:vorbis_cli>
+    -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/input.wav
+    -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/cli-default-mode.wav
+    -DEXPECTED_TAG=7067
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_mode_test.cmake)
+add_test(NAME vorbis_cli_explicit_mode
+  COMMAND ${CMAKE_COMMAND}
+    -DCLI=$<TARGET_FILE:vorbis_cli>
+    -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/input.wav
+    -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/cli-explicit-mode.wav
+    -DMODE=1
+    -DEXPECTED_TAG=4f67
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_mode_test.cmake)
+
 # Keep the historical utility filename as an identical compatibility build.
 add_executable(interop_wav tests/interop_wav.cpp)
 target_compile_features(interop_wav PRIVATE cxx_std_17)
