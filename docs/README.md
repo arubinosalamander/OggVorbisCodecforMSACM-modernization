@@ -32,14 +32,17 @@ This directory is the canonical index for project-wide documentation. Component-
 | License scope and notice map | `docs/legal/LICENSE-SCOPE.md` | Maps repository license texts to their known source/component scope; not a legal opinion. | Update when dependencies, source ownership, or package notices change. |
 | Original ACM attribution | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Historical copyright and distribution terms for original vorbis.acm | Keep package NOTICE and all three package staging paths aligned. |
 | OVCM-M and Repair development credit | `docs/legal/OVCM-M-AND-REPAIR-AUTHORSHIP.md` | Separates ChatGPT AI-assisted implementation / NARO project-developer credit from copyright ownership, source provenance, and distribution permission | Keep development credit distinct from legal copyright and license statements; unresolved derivative-work permissions remain explicit. |
-| Upstream codec notices | `docs/legal/UPSTREAM-CODEC-NOTICES.md` | Records the separate upstream libogg 1.3.6 / libvorbis 1.3.7 copyright and BSD-style notices, imported revisions, and future distribution requirements | Keep separate from the RC3 original ACM and root product notices; update when upstream snapshots or local patches change. Package-ready upstream files live under `legal/upstream/`. |
+| Upstream codec notices | `docs/legal/UPSTREAM-CODEC-NOTICES.md` | Records the separate upstream libogg 1.3.6 / libvorbis 1.3.7 copyright and BSD-style notices, imported revisions, and future distribution requirements | Keep separate from the RC3 original ACM and root product notices; update when upstream snapshots or local patches change. Package-ready upstream files live under `docs/legal/upstream/`. |
 
-## Distribution legal bundles
+## Canonical legal files
 
-- `legal/README.md` — canonical index and separation rules for the two distribution legal bundles.
-- `legal/current-product/` — RC3-era legal files used by the current MFT/CLI, DirectShow, and FFmpeg packages.
-- `legal/upstream/` — current upstream libogg/libvorbis notices and AUTHORS files used only by upstream-based packages.
-- `legal/verify_bundles.py` — byte-identity check for both track-specific bundles.
+All legal records and package-input files are managed under `docs/legal/`.
+
+- `docs/legal/current-product/` — project/ACM records plus `libogg/` and `libvorbis/` folders, each containing COPYING and AUTHORS.
+- `docs/legal/upstream/` — the same `libogg/` and `libvorbis/` component-folder structure for upstream COPYING and AUTHORS.
+- `docs/legal/verify_bundles.py` — byte-identity check against source/provenance files.
+
+Both tracks use the same component layout. Release workflows stage from these canonical directories; there is no separate root-level `legal/` tree.
 
 The package workflows stage only the bundle matching their product track.
 

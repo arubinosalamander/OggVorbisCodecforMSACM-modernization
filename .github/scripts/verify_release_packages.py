@@ -16,7 +16,7 @@ PACKAGES = {
         "required": {
             "vorbis_mf.dll", "vorbis.exe", "interop_wav.exe", "README.txt",
             "install.ps1", "uninstall.ps1", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
         },
         "product": "OVCM Media Foundation Transform and CLI",
     },
@@ -24,14 +24,14 @@ PACKAGES = {
         "required": {
             "vorbis_dshow.dll", "vorbis_dshow_asc_s.dll", "README.txt", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
-            "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
+            "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
         "product": "OVCM DirectShow filter",
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "LICENSE-libogg.txt", "LICENSE-libvorbis.txt", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
             "FFmpeg-FEATURES.txt",
@@ -47,10 +47,12 @@ FORBIDDEN_SUFFIXES = {
 }
 ROOT = Path(__file__).resolve().parents[2]
 CURRENT_PRODUCT_LEGAL = {
-    "LICENSE-project.txt": "legal/current-product/LICENSE-project.txt",
-    "LICENSE-libogg.txt": "legal/current-product/LICENSE-libogg.txt",
-    "LICENSE-libvorbis.txt": "legal/current-product/LICENSE-libvorbis.txt",
-    "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt": "legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+    "LICENSE-project.txt": "docs/legal/current-product/LICENSE-project.txt",
+    "licenses/libogg/COPYING": "docs/legal/current-product/libogg/COPYING",
+    "licenses/libogg/AUTHORS": "docs/legal/current-product/libogg/AUTHORS",
+    "licenses/libvorbis/COPYING": "docs/legal/current-product/libvorbis/COPYING",
+    "licenses/libvorbis/AUTHORS": "docs/legal/current-product/libvorbis/AUTHORS",
+    "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt": "docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
 }
 FORBIDDEN_PARTS = {
     "test", "tests", "test-data", "fixtures", "diagnostics", "logs",
