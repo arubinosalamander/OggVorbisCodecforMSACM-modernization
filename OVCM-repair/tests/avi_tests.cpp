@@ -115,7 +115,11 @@ Bytes avi_fixture(bool corrupt_index=false,bool bad_header_crc=false,bool mixed_
  if(second_audio_stream){four(index,"01wb");u32(index,0x10);const auto second_offset=static_cast<std::uint32_t>(audioChunkStart+8U+indexed_audio.size()+(indexed_audio.size()&1U)-indexBase)+(corrupt_second_index?4U:0U);u32(index,second_offset);const Bytes second_audio=page({Bytes{9,8,7,6}},0x04,2,0x88776655U,4);u32(index,static_cast<std::uint32_t>(second_audio.size()));}
  if(empty_idx1)chunk(out,"idx1",Bytes{});else chunk(out,"idx1",index);
  if(duplicate_idx1)chunk(out,"idx1",index);
- if(trailing_chunk)chunk(out,"JUNK",Bytes{0x12,0x34});
+ if(trailing_chunk){
+  chunk(out,"JUNK",Bytes{0x12,0x34});
+  Bytes info;four(info,"INFO");chunk(info,"ISFT",Bytes{'R','e','p','a','i','r'});chunk(out,"LIST",info);
+ }
+ if(trailing_unknown)chunk(out,"XTRA",Bytes{0x56,0x78});
  const auto riffSize=static_cast<std::uint32_t>(out.size()-8U);
  for(unsigned i=0;i<4;++i)out[4+i]=static_cast<std::uint8_t>(riffSize>>(8U*i));
  return out;
