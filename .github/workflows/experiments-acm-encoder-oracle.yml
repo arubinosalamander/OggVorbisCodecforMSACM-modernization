@@ -1,0 +1,77 @@
+name: EXPERIMENTS - Original ACM encoder oracle
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - 'experiments/src/vorbisacm/codec.cpp'
+      - 'experiments/src/vorbisacm/encode.cpp'
+      - 'experiments/src/vorbisacm/decode.cpp'
+      - 'experiments/src/vorbisacm/experiments/**'
+      - '.github/workflows/experiments-acm-encoder-oracle.yml'
+      - 'test-data/wav/input.wav'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiments-acm-encoder-oracle-development
+  cancel-in-progress: false
+
+jobs:
+  original-acm-encoder:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
+      - name: Build preserved ACM driver and process-local probes without installation
+        shell: pwsh
+        run: |
+          $compat = Join-Path $env:RUNNER_TEMP 'msvc-legacy-headers'
+          New-Item -ItemType Directory -Force -Path $compat | Out-Null
+          '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
+          $env:CL = "/I`"$compat`""
+          .\experiments\src\vorbisacm\experiments\build_seek_variants.ps1
+      - name: Encode all six legacy modes with the preserved ACM DriverProc
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Resolve-Path .).Path
+          $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
+          $driver = Join-Path $artifacts 'baseline/vorbis.acm'
+          $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
+          $manager = Join-Path $artifacts 'acm_manager_probe.exe'
+          $input = Join-Path $root 'test-data/wav/input.wav'
+          $results = Join-Path $artifacts 'encoder-oracle-results.txt'
+          $temp = Join-Path $env:RUNNER_TEMP 'acm-encoder-oracle'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          "Original ACM encoder oracle (process-local ACM_DRIVERADDF_FUNCTION | LOCAL; no system install)" | Set-Content $results
+          foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
+            $encoded = Join-Path $artifacts "original-acm-$tag.wav"
+            $pcm = Join-Path $temp "original-acm-$tag.pcm"
+            $replay = Join-Path $temp "original-acm-$tag-replay.pcm"
+            $pcmWave = Join-Path $artifacts "original-acm-$tag-decoded.wav"
+
+            & $encoder $driver $input $tag $encoded 2>&1 | Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder failed for $tag" }
+
+            & $manager $driver $encoded $pcm $replay 'expect-no-restart' 4096 4096 2>&1 |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Original ACM decoder could not decode its own $tag output" }
+
+            py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $pcmWave
+            if ($LASTEXITCODE -ne 0) { throw "Could not wrap original ACM decoded PCM for $tag" }
+            py -3 test-data/tools/compare_pcm_fidelity.py $input $pcmWave 2>&1 |
+              Tee-Object -FilePath $results -Append
+            if ($LASTEXITCODE -ne 0) { throw "Original ACM encoder/decoder PCM fidelity failed for $tag" }
+          }
+      - name: Preserve original ACM encoded WAVE and oracle report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: original-acm-encoder-oracle
+          path: experiments/src/vorbisacm/experiments/artifacts/
+          if-no-files-found: error
+          retention-days: 7

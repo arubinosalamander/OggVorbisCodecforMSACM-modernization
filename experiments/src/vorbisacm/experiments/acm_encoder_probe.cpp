@@ -1,0 +1,378 @@
+#define NOMINMAX
+#include <windows.h>
+#include <mmsystem.h>
+#include <mmreg.h>
+#include <msacm.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+struct WaveInput {
+    std::vector<uint8_t> format;
+    std::vector<uint8_t> data;
+};
+
+static uint16_t read_u16(const uint8_t* p) {
+    return uint16_t(p[0]) | (uint16_t(p[1]) << 8);
+}
+
+static uint32_t read_u32(const uint8_t* p) {
+    return uint32_t(p[0]) | (uint32_t(p[1]) << 8) |
+           (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
+}
+
+static void append_u16(std::vector<uint8_t>& out, uint16_t value) {
+    out.push_back(uint8_t(value));
+    out.push_back(uint8_t(value >> 8));
+}
+
+static void append_u32(std::vector<uint8_t>& out, uint32_t value) {
+    for (unsigned i = 0; i < 4; ++i)
+        out.push_back(uint8_t(value >> (8 * i)));
+}
+
+static void append_bytes(std::vector<uint8_t>& out, const uint8_t* data, size_t size) {
+    if (size)
+        out.insert(out.end(), data, data + size);
+}
+
+static WaveInput read_wave(const std::string& path) {
+    std::ifstream file(path.c_str(), std::ios::binary);
+    if (!file)
+        throw std::runtime_error("cannot open WAV: " + path);
+    std::vector<uint8_t> bytes(
+        (std::istreambuf_iterator<char>(file)),
+        std::istreambuf_iterator<char>());
+    if (bytes.size() < 12 ||
+        std::memcmp(bytes.data(), "RIFF", 4) != 0 ||
+        std::memcmp(bytes.data() + 8, "WAVE", 4) != 0)
+        throw std::runtime_error("not a RIFF/WAVE file: " + path);
+
+    const size_t riff_end = std::min<size_t>(
+        bytes.size(), size_t(read_u32(bytes.data() + 4)) + 8);
+    WaveInput wave;
+    size_t pos = 12;
+    while (pos + 8 <= riff_end) {
+        const uint32_t size = read_u32(bytes.data() + pos + 4);
+        const size_t payload = pos + 8;
+        if (size > riff_end - payload)
+            throw std::runtime_error("truncated RIFF chunk in " + path);
+        if (std::memcmp(bytes.data() + pos, "fmt ", 4) == 0)
+            wave.format.assign(bytes.begin() + payload, bytes.begin() + payload + size);
+        else if (std::memcmp(bytes.data() + pos, "data", 4) == 0)
+            wave.data.assign(bytes.begin() + payload, bytes.begin() + payload + size);
+        pos = payload + size + (size & 1);
+    }
+    if (wave.format.size() < 16 || wave.data.empty())
+        throw std::runtime_error("missing fmt/data chunk in " + path);
+    return wave;
+}
+
+static void write_file(const std::string& path, const std::vector<uint8_t>& bytes) {
+    std::ofstream file(path.c_str(), std::ios::binary | std::ios::trunc);
+    if (!file)
+        throw std::runtime_error("cannot create output: " + path);
+    if (!bytes.empty())
+        file.write(reinterpret_cast<const char*>(bytes.data()),
+                   static_cast<std::streamsize>(bytes.size()));
+    if (!file)
+        throw std::runtime_error("failed writing output: " + path);
+}
+
+static void write_ovcm_wave(
+    const std::string& path,
+    const std::vector<uint8_t>& format,
+    const std::vector<uint8_t>& data) {
+    if (format.size() < sizeof(WAVEFORMATEX) || data.size() > UINT32_MAX - 128)
+        throw std::runtime_error("invalid output WAVE sizes");
+
+    std::vector<uint8_t> out;
+    append_bytes(out, reinterpret_cast<const uint8_t*>("RIFF"), 4);
+    append_u32(out, 0);
+    append_bytes(out, reinterpret_cast<const uint8_t*>("WAVEfmt "), 8);
+    append_u32(out, static_cast<uint32_t>(format.size()));
+    append_bytes(out, format.data(), format.size());
+    if (format.size() & 1)
+        out.push_back(0);
+    append_bytes(out, reinterpret_cast<const uint8_t*>("data"), 4);
+    append_u32(out, static_cast<uint32_t>(data.size()));
+    append_bytes(out, data.data(), data.size());
+    if (data.size() & 1)
+        out.push_back(0);
+    const uint32_t riff_size = static_cast<uint32_t>(out.size() - 8);
+    for (unsigned i = 0; i < 4; ++i)
+        out[4 + i] = uint8_t(riff_size >> (8 * i));
+    write_file(path, out);
+}
+
+static size_t count_extra_ogg_pages(const std::vector<uint8_t>& format) {
+    if (format.size() < sizeof(WAVEFORMATEX) + 8)
+        return 0;
+    const auto* wfx = reinterpret_cast<const WAVEFORMATEX*>(format.data());
+    size_t pos = sizeof(WAVEFORMATEX) + 8;
+    const size_t end = sizeof(WAVEFORMATEX) + wfx->cbSize;
+    size_t pages = 0;
+    while (pos + 27 <= end && pos + 27 <= format.size() &&
+           std::memcmp(format.data() + pos, "OggS", 4) == 0) {
+        const size_t segments = format[pos + 26];
+        if (pos + 27 + segments > end || pos + 27 + segments > format.size())
+            break;
+        size_t body = 0;
+        for (size_t i = 0; i < segments; ++i)
+            body += format[pos + 27 + i];
+        const size_t page_size = 27 + segments + body;
+        if (page_size > end - pos || page_size > format.size() - pos)
+            break;
+        ++pages;
+        pos += page_size;
+    }
+    return pages;
+}
+
+static std::vector<uint8_t> get_destination_format(HACMDRIVER driver, DWORD tag) {
+    std::vector<uint8_t> storage(65536, 0);
+    auto* wfx = reinterpret_cast<WAVEFORMATEX*>(storage.data());
+
+    ACMFORMATDETAILS details{};
+    details.cbStruct = sizeof(details);
+    details.dwFormatIndex = 32; // 44.1 kHz stereo, quality 1.0 in the 88-entry table.
+    details.dwFormatTag = tag;
+    details.pwfx = wfx;
+    details.cbFormat = static_cast<DWORD>(storage.size());
+
+    const MMRESULT result = acmFormatDetails(driver, &details, ACM_FORMATDETAILSF_INDEX);
+    if (result != MMSYSERR_NOERROR)
+        throw std::runtime_error("acmFormatDetails failed for tag " +
+                                 std::to_string(tag) + ": " + std::to_string(result));
+    if (wfx->wFormatTag != tag || wfx->nSamplesPerSec != 44100 ||
+        wfx->nChannels != 2 || wfx->wBitsPerSample != 16 ||
+        wfx->cbSize > storage.size() - sizeof(WAVEFORMATEX))
+        throw std::runtime_error("ACM returned an unexpected destination profile");
+    storage.resize(sizeof(WAVEFORMATEX) + wfx->cbSize);
+    return storage;
+}
+
+static std::vector<uint8_t> encode(
+    HACMDRIVER driver,
+    const WAVEFORMATEX& source_format,
+    const std::vector<uint8_t>& source_data,
+    const std::vector<uint8_t>& destination_format) {
+    auto* destination_wfx =
+        reinterpret_cast<const WAVEFORMATEX*>(destination_format.data());
+    HACMSTREAM stream = nullptr;
+    MMRESULT result = acmStreamOpen(
+        &stream, driver, &source_format, destination_wfx,
+        nullptr, 0, 0, ACM_STREAMOPENF_NONREALTIME);
+    if (result != MMSYSERR_NOERROR)
+        throw std::runtime_error("acmStreamOpen encode failed: " + std::to_string(result));
+
+    std::vector<uint8_t> source_buffer(4096);
+    std::vector<uint8_t> destination_buffer(65536);
+    ACMSTREAMHEADER header{};
+    header.cbStruct = sizeof(header);
+    header.pbSrc = source_buffer.data();
+    header.cbSrcLength = static_cast<DWORD>(source_buffer.size());
+    header.pbDst = destination_buffer.data();
+    header.cbDstLength = static_cast<DWORD>(destination_buffer.size());
+
+    result = acmStreamPrepareHeader(stream, &header, 0);
+    if (result != MMSYSERR_NOERROR) {
+        acmStreamClose(stream, 0);
+        throw std::runtime_error("acmStreamPrepareHeader failed: " + std::to_string(result));
+    }
+
+    std::vector<uint8_t> encoded;
+    size_t source_offset = 0;
+    size_t buffered_source = 0;
+    bool first_call = true;
+    size_t calls = 0;
+    try {
+        for (;;) {
+            if (buffered_source == 0 && source_offset < source_data.size()) {
+                buffered_source = std::min(source_buffer.size(),
+                                           source_data.size() - source_offset);
+                std::memcpy(source_buffer.data(),
+                            source_data.data() + source_offset, buffered_source);
+                source_offset += buffered_source;
+            }
+
+            const bool final_input_loaded = source_offset == source_data.size();
+            header.cbSrcLength = static_cast<DWORD>(buffered_source);
+            header.cbSrcLengthUsed = 0;
+            header.cbDstLength = static_cast<DWORD>(destination_buffer.size());
+            header.cbDstLengthUsed = 0;
+
+            DWORD flags = first_call ? ACM_STREAMCONVERTF_START : 0;
+            if (final_input_loaded)
+                flags |= ACM_STREAMCONVERTF_END;
+
+            result = acmStreamConvert(stream, &header, flags);
+            ++calls;
+            if (result != MMSYSERR_NOERROR)
+                throw std::runtime_error("acmStreamConvert encode failed: " +
+                                         std::to_string(result));
+            if (header.cbSrcLengthUsed > buffered_source ||
+                header.cbDstLengthUsed > destination_buffer.size())
+                throw std::runtime_error("ACM Manager reported an invalid buffer length");
+
+            const size_t consumed = header.cbSrcLengthUsed;
+            if (consumed != 0) {
+                buffered_source -= consumed;
+                if (buffered_source != 0)
+                    std::memmove(source_buffer.data(),
+                                 source_buffer.data() + consumed, buffered_source);
+            }
+            if (header.cbDstLengthUsed != 0) {
+                encoded.insert(encoded.end(), destination_buffer.begin(),
+                    destination_buffer.begin() + header.cbDstLengthUsed);
+            }
+
+            first_call = false;
+            const bool destination_full =
+                header.cbDstLengthUsed == destination_buffer.size();
+            if (buffered_source == 0 &&
+                source_offset == source_data.size() &&
+                !destination_full)
+                break;
+            if (consumed == 0 && header.cbDstLengthUsed == 0) {
+                if (buffered_source == 0 && source_offset == source_data.size())
+                    break;
+                throw std::runtime_error("ACM Manager encoder made no progress");
+            }
+        }
+    } catch (...) {
+        header.cbSrcLength = static_cast<DWORD>(source_buffer.size());
+        header.cbDstLength = static_cast<DWORD>(destination_buffer.size());
+        acmStreamUnprepareHeader(stream, &header, 0);
+        acmStreamClose(stream, 0);
+        throw;
+    }
+
+    header.cbSrcLength = static_cast<DWORD>(source_buffer.size());
+    header.cbDstLength = static_cast<DWORD>(destination_buffer.size());
+    result = acmStreamUnprepareHeader(stream, &header, 0);
+    if (result != MMSYSERR_NOERROR) {
+        acmStreamClose(stream, 0);
+        throw std::runtime_error("acmStreamUnprepareHeader failed: " +
+                                 std::to_string(result));
+    }
+    result = acmStreamClose(stream, 0);
+    if (result != MMSYSERR_NOERROR)
+        throw std::runtime_error("acmStreamClose failed: " + std::to_string(result));
+
+    if (encoded.empty())
+        throw std::runtime_error("ACM encoder produced no output");
+    std::cout << "ACM encoder calls=" << calls
+              << " source_bytes=" << source_data.size()
+              << " compressed_bytes=" << encoded.size() << "\n";
+    return encoded;
+}
+
+int main(int argc, char** argv) {
+    HMODULE module = nullptr;
+    HACMDRIVERID driver_id = nullptr;
+    HACMDRIVER driver = nullptr;
+    try {
+        if (argc != 5) {
+            std::cerr << "Usage: acm_encoder_probe.exe <driver.acm> <input-pcm.wav> <tag-hex> <output.wav>\n";
+            return 2;
+        }
+        const std::string driver_path = argv[1];
+        const std::string input_path = argv[2];
+        const std::string tag_text = argv[3];
+        const std::string output_path = argv[4];
+        const DWORD tag = static_cast<DWORD>(std::stoul(tag_text, nullptr, 16));
+        const DWORD valid_tags[] = {0x674f, 0x6750, 0x6751, 0x676f, 0x6770, 0x6771};
+        if (std::find(std::begin(valid_tags), std::end(valid_tags), tag) == std::end(valid_tags))
+            throw std::runtime_error("unsupported Vorbis ACM tag");
+
+        const WaveInput input = read_wave(input_path);
+        WAVEFORMATEX source{};
+        source.wFormatTag = read_u16(input.format.data());
+        source.nChannels = read_u16(input.format.data() + 2);
+        source.nSamplesPerSec = read_u32(input.format.data() + 4);
+        source.nAvgBytesPerSec = read_u32(input.format.data() + 8);
+        source.nBlockAlign = read_u16(input.format.data() + 12);
+        source.wBitsPerSample = read_u16(input.format.data() + 14);
+        source.cbSize = input.format.size() >= sizeof(WAVEFORMATEX)
+            ? read_u16(input.format.data() + 16) : 0;
+        if (source.wFormatTag != WAVE_FORMAT_PCM || source.nChannels != 2 ||
+            source.nSamplesPerSec != 44100 || source.wBitsPerSample != 16 ||
+            input.data.size() % source.nBlockAlign != 0)
+            throw std::runtime_error("input must be stereo PCM16/44.1 kHz WAVE");
+
+        module = LoadLibraryA(driver_path.c_str());
+        if (!module)
+            throw std::runtime_error("LoadLibrary failed: " + std::to_string(GetLastError()));
+        auto driver_proc = reinterpret_cast<ACMDRIVERPROC>(GetProcAddress(module, "DriverProc"));
+        if (!driver_proc)
+            throw std::runtime_error("DriverProc export not found");
+
+        MMRESULT result = acmDriverAdd(
+            &driver_id, reinterpret_cast<HINSTANCE>(module),
+            reinterpret_cast<LPARAM>(driver_proc), 0,
+            ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL);
+        if (result != MMSYSERR_NOERROR)
+            throw std::runtime_error("acmDriverAdd failed: " + std::to_string(result));
+        result = acmDriverOpen(&driver, driver_id, 0);
+        if (result != MMSYSERR_NOERROR)
+            throw std::runtime_error("acmDriverOpen failed: " + std::to_string(result));
+
+        const std::vector<uint8_t> format = get_destination_format(driver, tag);
+        const std::vector<uint8_t> encoded =
+            encode(driver, source, input.data, format);
+        write_ovcm_wave(output_path, format, encoded);
+
+        const auto* output_wfx =
+            reinterpret_cast<const WAVEFORMATEX*>(format.data());
+        const bool first_page_is_ogg = encoded.size() >= 27 &&
+            std::memcmp(encoded.data(), "OggS", 4) == 0;
+        if (!first_page_is_ogg)
+            throw std::runtime_error("encoded payload does not begin with an Ogg page");
+        const bool first_page_bos = (encoded[5] & 0x02) != 0;
+        const size_t first_page_segments = encoded[26];
+        const size_t first_page_header_size = 27 + first_page_segments;
+        const bool first_packet_is_vorbis_id =
+            encoded.size() > first_page_header_size + 7 &&
+            encoded[first_page_header_size] == 0x01 &&
+            std::memcmp(encoded.data() + first_page_header_size + 1, "vorbis", 6) == 0;
+        const size_t extra_pages = count_extra_ogg_pages(format);
+
+        std::cout << "PASS tag=0x" << tag_text
+                  << " nAvgBytesPerSec=" << output_wfx->nAvgBytesPerSec
+                  << " cbSize=" << output_wfx->cbSize
+                  << " extra_ogg_pages=" << extra_pages
+                  << " first_page_BOS=" << (first_page_bos ? "true" : "false")
+                  << " first_packet_VorbisID=" << (first_packet_is_vorbis_id ? "true" : "false")
+                  << " output=" << output_path << "\n";
+
+        result = acmDriverClose(driver, 0);
+        if (result != MMSYSERR_NOERROR)
+            throw std::runtime_error("acmDriverClose failed: " + std::to_string(result));
+        driver = nullptr;
+        result = acmDriverRemove(driver_id, 0);
+        if (result != MMSYSERR_NOERROR)
+            throw std::runtime_error("acmDriverRemove failed: " + std::to_string(result));
+        driver_id = nullptr;
+        FreeLibrary(module);
+        module = nullptr;
+        return 0;
+    } catch (const std::exception& error) {
+        if (driver)
+            acmDriverClose(driver, 0);
+        if (driver_id)
+            acmDriverRemove(driver_id, 0);
+        if (module)
+            FreeLibrary(module);
+        std::cerr << "FAIL: " << error.what() << "\n";
+        return 1;
+    }
+}
