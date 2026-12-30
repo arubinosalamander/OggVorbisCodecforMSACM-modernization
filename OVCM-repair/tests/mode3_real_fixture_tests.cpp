@@ -268,6 +268,7 @@ void verify_fixture(const std::filesystem::path& path,
     validate_mode2_wave(cli_mode2);
     if (cli_mode2 != mode2)
         throw std::runtime_error(path.filename().string() + ": CLI Mode 2 output differs from validated in-memory output");
+    std::filesystem::remove(temp_dir / "output_profile.vorbis");
     const auto default_profile_path = temp_dir / "output_profile.vorbis";
     if (!run_mode3_cli(path, default_profile_path, cli_candidate))
         throw std::runtime_error(path.filename().string() + ": default Mode 3 profile recovery failed");
