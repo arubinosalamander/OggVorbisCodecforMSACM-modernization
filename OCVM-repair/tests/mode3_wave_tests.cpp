@@ -167,6 +167,25 @@ void test_mode3_to_mode2_conversion_preserves_packets() {
     }
     check(junk_preserved, "Mode 3 to Mode 2 conversion preserves ancillary RIFF chunks");
 }
+void test_ogg_continued_packet_validation() {
+    const std::uint32_t serial = 0x10203040U;
+    const Bytes first = page(serial, 3, 0, 0, Bytes(255U, 0x55U));
+    const Bytes second = page(serial, 4, 0x05U, 1024U, Bytes{1,2,3});
+    Bytes joined = first;
+    joined.insert(joined.end(), second.begin(), second.end());
+    const auto info = validate_ogg_audio_pages(joined);
+    check(info.serial == serial && info.terminal_granule == 1024U &&
+          info.page_count == 2U,
+          "continued packet is accepted only when the next page flag matches");
+
+    const Bytes bad_second = page(serial, 4, 0x04U, 1024U, Bytes{1,2,3});
+    Bytes bad = first;
+    bad.insert(bad.end(), bad_second.begin(), bad_second.end());
+    bool rejected = false;
+    try { (void)validate_ogg_audio_pages(bad); }
+    catch (const FormatError&) { rejected = true; }
+    check(rejected, "missing continued-packet flag is rejected");
+}
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
     bytes[bytes.size() - 1] ^= 1U;
@@ -179,6 +198,7 @@ int main() {
     try {
         test_parse_and_fact_clue();
         test_mode3_to_mode2_conversion_preserves_packets();
+        test_ogg_continued_packet_validation();
         test_bad_ogg_crc_rejected();
         std::cout << "Repair Mode 3 WAVE tests passed\n";
         return EXIT_SUCCESS;
