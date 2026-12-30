@@ -2,6 +2,16 @@
 
 This document records where the repository's existing license texts originate and how they are used in the source tree and release packages. It is an engineering inventory, not an independent legal opinion or a determination that every file has been fully reviewed.
 
+## Distribution legal bundles
+
+The package-ready legal source files are separated by product track:
+
+- `legal/current-product/` contains the unchanged RC3-era product bundle: the existing root Xiphophorus notice, RC3 libogg/libvorbis notices, and original vorbis.acm attribution. The root product release workflow stages these files; the package validator checks their bytes against this bundle.
+- `legal/upstream/` contains only the newer upstream libogg 1.3.6 and libvorbis 1.3.7 COPYING/AUTHORS files. The upstream release workflow stages these files instead of the RC3 codec notices. Its DirectShow package separately includes the pinned Microsoft BaseClasses MIT notice.
+- `legal/verify_bundles.py` verifies both sets against their respective authoritative source files. The two tracks must not be merged or substituted for one another.
+
+FFmpeg LGPL/source materials and dynamically discovered MSYS2 runtime licenses, and the external DirectShow BaseClasses notice, remain package-specific materials staged from their authoritative source during packaging.
+
 ## Repository license files
 
 | Path | Text / origin | Known role | Important limitation |
@@ -9,7 +19,7 @@ This document records where the repository's existing license texts originate an
 | `LICENSE` | Xiphophorus BSD-style license, copyright (c) 2001 | Root-level copy of the Xiphophorus notice used by the bundled Vorbis/Ogg source. | Do not describe this file as proving that every repository file is BSD-licensed. |
 | `src/libogg/COPYING` | Same Xiphophorus text | License notice retained with the libogg source. | Keep with the corresponding source. |
 | `src/libvorbis/COPYING` | Same Xiphophorus text | License notice retained with the libvorbis source. | Keep with the corresponding source. |
-| `upstream/libogg/COPYING` and `upstream/libvorbis/COPYING` | Separate upstream BSD-style notices for libogg 1.3.6 and libvorbis 1.3.7; their copyright statements differ from the RC3-era Xiphophorus text. | Notices for the independently vendored `upstream/` migration workspace only. | Preserve each complete COPYING file, AUTHORS file, and per-file header verbatim; do not copy these notices into the RC3 product or rewrite their copyright years. See [Upstream codec notices](UPSTREAM-CODEC-NOTICES.md). |
+| `upstream/libogg/COPYING` and `upstream/libvorbis/COPYING` | Separate upstream BSD-style notices for libogg 1.3.6 and libvorbis 1.3.7; their copyright statements differ from the RC3-era Xiphophorus text. | Notices for the independently vendored `upstream/` migration workspace only. | Preserve each complete COPYING file, AUTHORS file, and per-file header verbatim; package copies live under `legal/upstream/`, never in the RC3 bundle. See [Upstream codec notices](UPSTREAM-CODEC-NOTICES.md). |
 | `legacy/COPYING.txt` | Byte-identical Xiphophorus text | Historical copy referenced by the original ACM `readme.txt`. | Preserve the legacy filename and location so the original documentation's reference remains meaningful. |
 | `docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` | Summary of the original Japanese `legacy/readme.txt` declaration | Records H. Mutsuki's separate 2001 ACM copyright and original freeware/unmodified-content distribution condition. | The original declaration does not identify itself as BSD, MIT, or LGPL. Do not relabel it. |
 | `docs/legal/OVCM-M-AND-REPAIR-AUTHORSHIP.md` | Project development-credit and provenance record | Records ChatGPT as AI-assisted implementation and NARO as project developer/maintainer for OVCM-M and OVCM-Repair. | Development credit is not a copyright assignment, legal authorship determination, license grant, or proof of exclusive ownership. |
@@ -20,7 +30,7 @@ This document records where the repository's existing license texts originate an
 - **OVCM-M modernization:** use the project-level development credit recorded in [OVCM-M and Repair authorship](OVCM-M-AND-REPAIR-AUTHORSHIP.md). Keep it separate from legal copyright and license statements. Source-derived portions, profile data, and third-party components retain their respective provenance and terms.
 - **OVCM-Repair:** its own development credit is ChatGPT (AI-assisted implementation) / NARO (project developer and maintainer). Repair is currently unshipped and excluded from product packages. Any future distribution requires a separate source/data provenance and license review.
 - **Original ACM / RC3 current product:** retain the existing RC3-era Xiphophorus/libVorbis notices and original H. Mutsuki attribution in their current locations; do not replace them with the newer upstream notices.
-- **Upstream migration workspace:** retain the separate upstream libogg 1.3.6 and libvorbis 1.3.7 `COPYING` / `AUTHORS` files and each imported source file's own copyright header. The exact upstream notice texts and future distribution checklist are in [Upstream codec notices](UPSTREAM-CODEC-NOTICES.md). The root product package inventory is not changed by this upstream record.
+- **Upstream migration workspace:** retain the separate upstream libogg 1.3.6 and libvorbis 1.3.7 `COPYING` / `AUTHORS` files and each imported source file's own copyright header. The exact upstream notice texts and future distribution checklist are in [Upstream codec notices](UPSTREAM-CODEC-NOTICES.md); the package-ready files are maintained under `legal/upstream/`. The root product package inventory is not changed by this upstream record.
 - **FFmpeg:** its release package must retain the applicable LGPL notice, corresponding-source materials, and license inventory for bundled runtime dependencies. The package validator and release workflow define the actual staged files.
 - **DirectShow:** the release package includes the Microsoft DirectShow BaseClasses MIT notice because the filter statically incorporates BaseClasses code. Keep this notice in the package; do not infer that it applies to unrelated repository files.
 - **Media Foundation Transform / CLI:** retain the project, libogg, libvorbis, and original ACM attribution notices required by the package staging and validation rules.
