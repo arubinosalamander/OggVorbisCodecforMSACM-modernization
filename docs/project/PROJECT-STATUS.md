@@ -84,6 +84,13 @@ Latest product checks: MFT/CLI run [52740134078](https://github.com/arubinosalam
 
 `OVCM-repair/` remains unshipped, excluded from the three product packages, and not release-qualified. Its implementation includes Mode 1 WAVE/classic AVI recovery and Mode 3 profile assessment/sidecar/optional Mode 2 output. Latest observed standalone Repair workflow [52717186745](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52717186745) succeeded; CodeQL [52717186860](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52717186860) also succeeded for the same code head. Remaining real-world AVI coverage and other limitations stay in the archived detailed status and the Repair component documents.
 
+## Authorship and rights status
+
+- Project-level development credit for OVCM-M and the separate OVCM-Repair utility is recorded as **ChatGPT (AI-assisted implementation) / NARO (project developer and maintainer)**. This is a development-credit convention, not a statement that ChatGPT is a legal author or copyright owner, or that NARO exclusively owns every file.
+- H. Mutsuki's 2001 copyright in the original OVCM / vorbis.acm implementation remains separately attributed. The original Japanese README's unmodified-content distribution condition and the permission basis for modified ACM-derived material remain unresolved; this documentation does not grant permission or settle that question.
+- The codebase has mixed provenance: original ACM-derived source/data, new AI-assisted modernization and Repair code, and third-party libraries retain distinct origins and applicable terms. The root `LICENSE` is not a blanket license for all repository content.
+- Canonical record: [OVCM-M and Repair development credit and rights boundaries](../legal/OVCM-M-AND-REPAIR-AUTHORSHIP.md), with the existing [license scope and notice map](../legal/LICENSE-SCOPE.md). OVCM-Repair remains unshipped and excluded from product packages. No product license or package notice has been broadened by this documentation update.
+
 ## Live repository and CI hand-off
 
 - `development` is the only routine work branch. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5`.
