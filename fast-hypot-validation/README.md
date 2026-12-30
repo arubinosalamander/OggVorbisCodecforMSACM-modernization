@@ -37,17 +37,30 @@ The MSVC numerical probe checks the exact helper implementation against its
 expected float-path/double-fallback expression for an exponent boundary grid
 and 500,000 deterministic random pairs.
 
-## Interpretation
+## Interpretation and known confounders
+
+The v0.1.2-to-development libvorbis source delta includes other explicit
+numeric conversions outside the two FAST_HYPOT call sites. It touches
+analysis.c, floor0.c, floor1.c, lpc.c, lsp.c, additional expressions in psy.c,
+scales.h, and vorbisenc.c, as well as a codebook security guard. Therefore,
+A-vs-B and A-vs-C are historical comparisons, not isolated measurements of
+the FAST_HYPOT change.
+
+B-vs-C is the direct test of the proposed helper: the two builds share the
+same development source and differ only at the two couple_point() call sites.
+A-vs-C provides context on how close the candidate is to the v0.1.2 baseline.
 
 - **A = C** across the matrix supports that the candidate restores the
   v0.1.2 packet output for the tested corpus.
 - **A != B and A = C** indicates the candidate removes the observed
   development-vs-baseline difference for those cases.
-- **A != C** requires investigating other source changes between v0.1.2 and
-  development, as well as any candidate-specific effect.
+- **A != C** requires considering the other source changes listed above;
+  it does not by itself reject the helper.
 - **B = C** means the candidate did not alter packet payloads for those cases.
   This is not a failure; it is evidence that the tested inputs did not expose
   a bitstream difference.
+- **B != C** identifies a candidate-related packet difference for that case;
+  inspect its first differing packet and compare with A.
 
 A successful workflow run means the three builds, encoding matrix, numerical
 probe, and packet parser completed. It does not automatically approve the

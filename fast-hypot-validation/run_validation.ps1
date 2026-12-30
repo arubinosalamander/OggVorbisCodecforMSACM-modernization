@@ -76,6 +76,7 @@ try {
   foreach ($variant in $variants) {
     $variantOut = Join-Path $outputRoot $variant.Name
     New-Item -ItemType Directory -Force -Path $variantOut | Out-Null
+    $variantExe = $variant.Exe
     foreach ($input in $inputs) {
       $stem = [IO.Path]::GetFileNameWithoutExtension($input)
       foreach ($mode in $modes) {
@@ -83,7 +84,7 @@ try {
           $name = $stem + "__mode-" + $mode + "__q-" + $quality + ".wav"
           $dest = Join-Path $variantOut $name
           Write-Host "Encode $($variant.Name): $name"
-          & $variant.Exe -e -i $input -o $dest -m $mode -q $quality
+          & $variantExe -e -i $input -o $dest -m $mode -q $quality
           if ($LASTEXITCODE -ne 0) { throw "Encode failed: $($variant.Name) $name" }
         }
       }
@@ -120,10 +121,11 @@ try {
     "| A vs C | $($summary.pairs.A_vs_C.equal) | $($summary.pairs.A_vs_C.different) |",
     "| B vs C | $($summary.pairs.B_vs_C.equal) | $($summary.pairs.B_vs_C.different) |",
     "",
-    "The complete per-case packet comparison and first-difference details are attached as workflow artifacts. A mismatch is reported for review and does not itself fail the run."
+    "A mismatch is reported for review and does not itself fail the run. Inspect the per-case CSV and JSON artifacts before deciding policy."
   )
-  $lines -join "
-" | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+  if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_STEP_SUMMARY)) {
+    $lines -join [Environment]::NewLine | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+  }
   Write-Host "A/B/C validation completed. Reports: $csv ; $json"
 }
 finally {
