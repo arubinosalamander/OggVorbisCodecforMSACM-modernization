@@ -213,16 +213,24 @@ int wmain(int argc, wchar_t** argv) {
     try {
         const std::wstring command(argv[1]);
         if (command == L"mode1") {
-            if (argc != 4) { std::wcerr << usage; return 2; }
-            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3]);
-            std::wcout << L"Mode 1 input repaired to Mode 2 WAVE.\n";
+            std::optional<std::filesystem::path> profile_output;
+            if (argc == 6 && std::wstring(argv[4]) == L"--profile-out")
+                profile_output = std::filesystem::path(argv[5]);
+            else if (argc != 4) { std::wcerr << usage; return 2; }
+            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
+            std::wcout << L"Mode 1 input repaired to Mode 2 WAVE.\\n";
         } else if (command == L"mode1-avi") {
             int stream = -1;
-            if (argc == 6 && std::wstring(argv[4]) == L"--stream")
-                stream = parse_stream_index(std::wstring(argv[5]));
-            else if (argc != 4) { std::wcerr << usage; return 2; }
-            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream);
-            std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\n";
+            std::optional<std::filesystem::path> profile_output;
+            for (int i = 4; i < argc; ++i) {
+                const std::wstring option(argv[i]);
+                if (i + 1 >= argc) throw ovcm::repair::FormatError("AVI option requires a value");
+                if (option == L"--stream") stream = parse_stream_index(std::wstring(argv[++i]));
+                else if (option == L"--profile-out") profile_output = std::filesystem::path(argv[++i]);
+                else throw ovcm::repair::FormatError("unknown AVI option");
+            }
+            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
+            std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\\n";
         } else if (command == L"mode3") {
             run_mode3(argc, argv);
         } else {
@@ -252,16 +260,24 @@ int main(int argc, char** argv) {
     try {
         const std::string command(argv[1]);
         if (command == "mode1") {
-            if (argc != 4) { std::cerr << usage; return 2; }
-            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3]);
-            std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
+            std::optional<std::filesystem::path> profile_output;
+            if (argc == 6 && std::string(argv[4]) == "--profile-out")
+                profile_output = std::filesystem::path(argv[5]);
+            else if (argc != 4) { std::cerr << usage; return 2; }
+            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
+            std::cout << "Mode 1 input repaired to Mode 2 WAVE.\\n";
         } else if (command == "mode1-avi") {
             int stream = -1;
-            if (argc == 6 && std::string(argv[4]) == "--stream")
-                stream = parse_stream_index(std::string(argv[5]));
-            else if (argc != 4) { std::cerr << usage; return 2; }
-            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream);
-            std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
+            std::optional<std::filesystem::path> profile_output;
+            for (int i = 4; i < argc; ++i) {
+                const std::string option(argv[i]);
+                if (i + 1 >= argc) throw ovcm::repair::FormatError("AVI option requires a value");
+                if (option == "--stream") stream = parse_stream_index(std::string(argv[++i]));
+                else if (option == "--profile-out") profile_output = std::filesystem::path(argv[++i]);
+                else throw ovcm::repair::FormatError("unknown AVI option");
+            }
+            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
+            std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\\n";
         } else if (command == "mode3") {
             run_mode3(argc, argv);
         } else {
