@@ -1,4 +1,5 @@
 #include "repair_io.hpp"
+#include "avi_repair.hpp"
 #include "repair_format.hpp"
 
 #include <algorithm>
@@ -247,6 +248,17 @@ void repair_mode1_wave_file(const std::filesystem::path& input,
     ensure_distinct_paths(input, output);
     const Bytes source_bytes = read_file(input);
     const Mode1Wave source = parse_mode1_wave(source_bytes);
+    const Bytes output_bytes = build_mode2_wave(source);
+    validate_mode2_wave(output_bytes);
+    atomic_write_mode2(output, output_bytes);
+}
+
+void repair_mode1_avi_file(const std::filesystem::path& input,
+                           const std::filesystem::path& output,
+                           int stream_index) {
+    ensure_distinct_paths(input, output);
+    const Bytes source_bytes = read_file(input);
+    const Mode1Wave source = parse_mode1_avi(source_bytes, stream_index);
     const Bytes output_bytes = build_mode2_wave(source);
     validate_mode2_wave(output_bytes);
     atomic_write_mode2(output, output_bytes);
