@@ -18,6 +18,10 @@ BUNDLES = {
         "docs/legal/current-product/libvorbis/AUTHORS": "src/libvorbis/AUTHORS",
     },
     "upstream": {
+        "docs/legal/upstream/LICENSE": "LICENSE",
+        "docs/legal/upstream/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md": (
+            "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
+        ),
         "docs/legal/upstream/libogg/COPYING": "upstream/libogg/COPYING",
         "docs/legal/upstream/libogg/AUTHORS": "upstream/libogg/AUTHORS",
         "docs/legal/upstream/libvorbis/COPYING": "upstream/libvorbis/COPYING",
@@ -34,7 +38,7 @@ EXPECTED_BUNDLE_ENTRIES = {
         "libogg",
         "libvorbis",
     },
-    "upstream": {"README.md", "libogg", "libvorbis"},
+    "upstream": {"README.md", "LICENSE", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md", "libogg", "libvorbis"},
 }
 
 
