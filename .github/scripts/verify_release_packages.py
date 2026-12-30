@@ -16,7 +16,7 @@ PACKAGES = {
         "required": {
             "vorbis_mf.dll", "vorbis.exe", "interop_wav.exe", "README.txt",
             "install.ps1", "uninstall.ps1", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
         },
         "product": "OVCM Media Foundation Transform and CLI",
     },
@@ -24,14 +24,14 @@ PACKAGES = {
         "required": {
             "vorbis_dshow.dll", "vorbis_dshow_asc_s.dll", "README.txt", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
-            "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt", "LICENSE-DirectShow-BaseClasses-MIT.txt",
+            "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
         "product": "OVCM DirectShow filter",
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
             "FFmpeg-FEATURES.txt",
@@ -47,12 +47,12 @@ FORBIDDEN_SUFFIXES = {
 }
 ROOT = Path(__file__).resolve().parents[2]
 CURRENT_PRODUCT_LEGAL = {
-    "LICENSE-project.txt": "docs/legal/current-product/LICENSE-project.txt",
+    "LICENSE-project.txt": "docs/legal/current-product/LICENSE",
     "licenses/libogg/COPYING": "docs/legal/current-product/libogg/COPYING",
     "licenses/libogg/AUTHORS": "docs/legal/current-product/libogg/AUTHORS",
     "licenses/libvorbis/COPYING": "docs/legal/current-product/libvorbis/COPYING",
     "licenses/libvorbis/AUTHORS": "docs/legal/current-product/libvorbis/AUTHORS",
-    "ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt": "docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt",
+    "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md": "docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
 }
 FORBIDDEN_PARTS = {
     "test", "tests", "test-data", "fixtures", "diagnostics", "logs",
@@ -114,7 +114,7 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             fail(f"{path.name} is not marked Windows x64")
 
         notice_text = archive.read("NOTICE.txt").decode("utf-8")
-        attribution_text = archive.read("ORIGINAL-VORBIS-ACM-ATTRIBUTION.txt").decode("utf-8")
+        attribution_text = archive.read("ORIGINAL-VORBIS-ACM-ATTRIBUTION.md").decode("utf-8")
         for required_notice in (
             "modernization of Ogg Vorbis CODEC for MSACM",
             "Copyright (C)2001 H.Mutsuki",
