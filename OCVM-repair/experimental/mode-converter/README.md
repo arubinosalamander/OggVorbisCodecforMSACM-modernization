@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
 
-**Status: design only; implementation not started.** This module is deliberately independent of the normative Repair core.
+**Status: design plus an unintegrated Mode 2 → Mode 1 source prototype; not built or tested.** This module is deliberately independent of the normative Repair core.
 
 ## Purpose
 
@@ -12,7 +12,7 @@ This is an experimental convenience feature. It must not become a dependency of 
 
 ## Isolation requirements
 
-- Own source directory, command dispatch, tests, and build target.
+- Own source directory, command dispatch, tests, and build target. A first `converter.hpp/.cpp` source prototype exists for Mode 2 → Mode 1; CLI dispatch, converter target, and converter-specific tests are not yet present.
 - CMake option: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`, default `OFF`.
 - When disabled, no converter source, target, command, or converter-specific dependency is required.
 - Repair core CI must configure, build, and pass with the option OFF.
@@ -66,14 +66,14 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 
 ## Implementation order
 
-1. Implement the independent Mode 2 WAVE reader and Mode 2 → Mode 1 writer, including Ogg page rebinding and packet-byte identity tests.
+1. Review and qualify the existing Mode 2 WAVE reader and Mode 2 → Mode 1 source prototype; then add Ogg page-rebinding and packet-byte identity tests.
 2. Add Mode 1 → Mode 3 and Mode 2 → Mode 3 with mandatory profile sidecar output.
 3. Add Mode 3 → Mode 2 by reusing only the stable low-level WAVE/Ogg writer primitives, not the Mode 3 Repair command handler.
 4. Add Mode 3 → Mode 1 with explicit profile input/candidate selection and page rebinding.
 5. Add CLI dispatch, atomic file output, malformed-input/fault-injection tests, and Windows x64 qualification for each pair.
 6. Keep all converter targets and tests behind the OFF-by-default option; do not add package/release integration.
 
-The first implementation milestone is Mode 2 → Mode 1 only. The remaining five directions stay unavailable until their own tests pass.
+The first implementation milestone is Mode 2 → Mode 1 only. A source draft exists, but it is not in CMake's build graph and has not been compiled or tested. The remaining five directions stay unavailable until their own tests pass.
 
 ## Provisional command
 
@@ -88,3 +88,8 @@ The command is unavailable unless the experimental build option is explicitly en
 Test each directed pair independently, including packet-byte preservation, decode validation, round trips where mathematically valid, malformed RIFF/Ogg input, ambiguous profile identity, output fault injection, and source immutability. A successful conversion must not be inferred merely from successful parsing or decoder initialization.
 
 The converter is excluded from normal product packaging until implementation, independent Windows x64 qualification, and explicit approval are complete. Its work must not block delivery of Mode 1 and Mode 3 Repair.
+
+
+## Current source qualification boundary
+
+`converter.cpp` currently contains an initial in-memory/file conversion path for Mode 2 → Mode 1, including profile/audio serial rebinding and Ogg CRC regeneration. It is deliberately not listed in the CMake target: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON` still fails configuration as a guard. No claim is made that the prototype compiles, preserves every plus-mode auxiliary stream, or produces a decoder-qualified result. Before wiring it into the build, review the handling of padding logical streams, sequence-number overflow, ancillary chunks, `fact`, and the complete six-tag Mode 1/2 profile matrix; add packet-level and full decode/PCM tests.
