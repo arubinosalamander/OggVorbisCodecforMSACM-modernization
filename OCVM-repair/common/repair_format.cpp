@@ -302,8 +302,7 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
     const std::uint16_t cb_size = read_u16(bytes, fp + 16);
     if ((result.tag != 0x674fU && result.tag != 0x676fU) ||
         result.channels == 0 || result.channels > 2 ||
-        (result.sample_rate != 11025U && result.sample_rate != 22050U &&
-         result.sample_rate != 44100U && result.sample_rate != 48000U) ||
+        !is_supported_mode1_sample_rate(result.sample_rate) ||
         result.average_bytes_per_second == 0 || result.block_align != 1 ||
         result.bits_per_sample != 16 || cb_size != 8)
         throw FormatError("unsupported or malformed Mode 1 WAVEFORMATEX");
