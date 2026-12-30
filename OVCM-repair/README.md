@@ -250,3 +250,12 @@ A sole exact-rate RC3 candidate may be auto-selected as a table-prior inference.
 ## Classic AVI idx1 offset compatibility update
 
 The Mode 1 AVI parser now resolves two classic idx1 offset bases: relative to the `movi` fourcc, and relative to the first chunk after that fourcc. It tests each base against every index entry, including chunk ID, size, and duplicate-reference checks. It rejects files when neither base is consistent or when two valid bases imply different chunk mappings. OpenDML/AVIX and other index layouts remain unsupported. A synthetic regression covers the alternate first-chunk base; real-world corpus qualification is still required.
+
+
+## Deferred: AVI container output (low priority)
+
+AVI output is a possible future enhancement, not part of the current Repair scope. The current Mode 1 AVI path extracts and validates the selected audio stream and writes a Mode 2 WAVE; it does not rewrite or remux the source AVI.
+
+If implemented later, AVI output should be a separate remuxing responsibility: preserve compressed video chunks without decoding/re-encoding them, replace or reconstruct the repaired audio stream, and regenerate or consistently update stream headers, RIFF/LIST sizes, interleaving, and indexes. It must write a new file rather than modify the source in place.
+
+Compatibility must not assume that real-world AVI files follow one uniform layout. AVI 1.0 and OpenDML/AVI 2.0 differ, and legacy muxers may vary in index offset conventions, chunk ordering, nested record lists, padding, and header consistency. The implementation should define explicit supported layouts, validate them against real-world samples from multiple muxers, and reject ambiguous or unsupported structures rather than guessing. AVI output is low priority and must not delay current Mode 1/Mode 3 repair work or be included in release packaging without separate qualification.
