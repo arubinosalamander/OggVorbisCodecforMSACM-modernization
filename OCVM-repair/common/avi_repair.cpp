@@ -154,7 +154,10 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
         if(it==supported.end())throw FormatError("selected AVI stream is not a supported Mode 1 audio stream");
         audio_streams={*it};
     }else{
-        if(supported.size()!=1U)throw FormatError("AVI must contain exactly one supported Mode 1 audio stream; select a stream explicitly");
+        if(audio_streams.size()!=1U)
+            throw FormatError("AVI contains multiple audio streams; select one with --stream");
+        if(supported.size()!=1U)
+            throw FormatError("the sole AVI audio stream is not a supported Mode 1 stream");
         audio_streams={supported.front()};
     }
     const AviStream selected=audio_streams.front();
