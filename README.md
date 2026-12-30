@@ -5,6 +5,10 @@
 [![CodeQL Advanced (development)](https://img.shields.io/github/actions/workflow/status/arubinosalamander/OggVorbisCodecforMSACM-modernization/security-codeql.yml?branch=development&label=CodeQL%20Advanced%20(development)&logo=github)](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/workflows/security-codeql.yml?query=branch%3Adevelopment)
 
 
+The highest-level engineering objective is to **faithfully reproduce the original Vorbis.acm specification and observable codec behavior**, then use verified findings to maintain and improve compatible playback implementations. The preserved ACM driver and binary remain historical/reference material; this objective does not mean replacing, installing, or shipping a new ACM driver.
+
+Development is separated into three tracks: `experiments/` reproduces and tests the original behavior; the root MFT/CLI, DirectShow, and FFmpeg 9.1 trees are the RC3-based current products; and repository-level `upstream/` upgrades libogg/libvorbis while resolving RC3 compatibility gaps. The tracks are related but are not interchangeable. See the [canonical development-track definitions](docs/development/README.md#project-objective-and-development-tracks).
+
 This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three separate Windows x64 modernization deliverables: Media Foundation Transform/CLI, DirectShow, and an FFmpeg 9.1 integration.
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
