@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile discovery, candidate decoding/assessment, canonical profile-bundle output, and packet-preserving Mode 2 WAVE reconstruction are implemented. Provider-enabled CI passes on Windows and Ubuntu, including the checked-in 0x6751/0x6771 real fixtures and CLI integration; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile discovery, candidate decoding/assessment, and canonical profile-bundle output are implemented. Mode 2 WAVE conversion is an explicit opt-in operation. The updated CLI contract and integration test require CI verification; the complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
@@ -14,7 +14,7 @@ When Mode 3 Repair exports a selected profile, it writes this same byte represen
 
 Recover the external Vorbis header bundle needed to decode legacy Mode 3/3+ WAVE files whose `WAVEFORMATEX::nAvgBytesPerSec` no longer identifies the profile used when the file was encoded.
 
-The utility must preserve the source file. Its operation is **profile discovery, canonical profile-information output, and lossless Mode 2 WAVE reconstruction**. The recovered profile information is the canonical three-header Ogg-page bundle defined in `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`; it is the profile artifact consumed by the profile-aware conversion path. Mode 2 WAVE reconstruction is also a Repair function: it embeds those same header bytes after the 8-byte legacy version prefix and preserves the original compressed Ogg data without re-encoding. These are two outputs of the Repair workflow, not separate products. The current CLI exposes the Mode 2 WAVE as its positional output and the profile bundle through `--profile-out FILE`; this CLI shape does not yet make the profile bundle the primary output and must be brought into alignment with this product contract. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are not selected automatically by Repair; they require both `--allow-neighbor` and an explicit `--candidate`. `--candidate N` is a zero-based selection. `--overwrite` is required to replace existing outputs. The original Mode 3 source remains untouched.
+The utility must preserve the source file. Its default operation is **profile discovery and canonical profile-information output**. The recovered profile information is the canonical three-header Ogg-page bundle defined in `MODE3-EXTERNAL-PROFILE-EXPERIMENT.md`. Mode 2 WAVE reconstruction is an optional operation requested explicitly with `--mode2 OUTPUT.wav`; only then does Repair embed the selected bundle after the 8-byte legacy version prefix and preserve the original compressed Ogg data without re-encoding. Without `--mode2`, no Mode 2 WAVE is created. RC3 is the default candidate family. Upstream profiles are considered only when explicitly requested with `--source upstream`, and then require explicit `--candidate` selection. Neighbor-rate profiles are not selected automatically by Repair; they require both `--allow-neighbor` and an explicit `--candidate`. `--candidate N` is a zero-based selection. `--overwrite` is required to replace existing outputs. The original Mode 3 source remains untouched.
 
 ## Product boundary and layout
 
@@ -32,7 +32,7 @@ The utility must preserve the source file. Its operation is **profile discovery,
 
 ## Operating model
 
-### Primary operation: recover the profile and write Mode 2
+### Primary operation: recover and write the profile bundle
 
 1. Open the input read-only and parse the RIFF/WAVE structure with strict bounds checks.
 2. Confirm that the format is a supported legacy Mode 3/3+ WAVE variant. Reject other modes rather than guessing.
@@ -41,20 +41,19 @@ The utility must preserve the source file. Its operation is **profile discovery,
 5. Search exact sample-rate/channel/average-rate matches first. Neighbor-rate candidates are never selected automatically; they require both `--allow-neighbor` and an explicit `--candidate`.
 6. Decode candidates using the complete external header bundle and report decoder errors, decoded PCM sample count, terminal-granule agreement, and `fact` comparison. The latter is advisory and is not a profile-identity score.
 7. The assessor reports only `structurally-consistent` when decoding succeeds and the decoded sample count matches the terminal granule. It does not rank candidates by duration clues. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice; multiple candidates, upstream candidates, and neighboring-rate candidates require explicit selection.
-8. Write a new Mode 2 WAVE with the selected complete three-header bundle in WAVEFORMATEX and the original compressed Ogg data pages unchanged. Export the canonical sidecar only when `--profile-out` is requested. Print candidate source, rate distance, decode result, sample count, granule/fact observations, and the explicit warning that decoder acceptance does not prove exact profile identity.
+8. Write the selected complete three-header bundle as the primary output. Print candidate source, rate distance, decode result, sample count, granule/fact observations, and the explicit warning that decoder acceptance does not prove exact profile identity. Only when `--mode2 OUTPUT.wav` is supplied, additionally create a Mode 2 WAVE with the same bundle in WAVEFORMATEX and the original compressed Ogg data pages unchanged.
 
 The utility must not claim certainty merely because libvorbis accepts the headers or decodes packets. A sole RC3 exact-rate candidate is only a conservative table-prior selection, not proof of exact profile identity. Mode 3 audio does not carry an independent setup-header fingerprint; a wrong but well-formed same-rate/channel profile can sometimes decode without a definitive error. Therefore `structurally-consistent` is not synonymous with correct profile identity, and explicit user selection remains necessary whenever the table/source/rate choice is not uniquely constrained.
 
-### Optional: export the profile sidecar
+### Optional Mode 2 conversion (`--mode2 OUTPUT.wav`)
 
-The canonical profile bundle is a first-class Repair result, not merely diagnostic output. Mode 2 WAVE reconstruction is also part of Repair and embeds the same bundle in WAVEFORMATEX.
+Mode 2 conversion is not performed by default. When explicitly requested:
 
 - Preserve compressed audio packet bytes; do not decode/re-encode.
 - Write the output WAVE with the corresponding Mode 2 WAVEFORMATEX extension containing the selected header bundle.
-- Never overwrite the input. Require a distinct output path.
+- Never overwrite the input. Require a distinct output path from both input and profile output.
 - Validate the resulting RIFF sizes, WAVEFORMATEX extension, data chunk, and successful decode through the ordinary Mode 2 fixed/header path.
-- When requested, write the same canonical three-header bundle to `--profile-out FILE`.
-- If validation fails, retain the source and sidecar; do not leave a partially written destination. Use temporary output and atomic replacement where supported.
+- If validation fails, retain the source and do not leave a partially written destination. Use temporary output and atomic replacement where supported.
 
 The Mode 2 output is a new container/header representation around the original compressed audio, not a claim that the original file was Mode 2.
 
@@ -89,13 +88,13 @@ Do not silently infer a profile from compressed file length alone. Do not alter 
 Exact spelling is provisional; behavior and safety invariants are normative.
 
 ```text
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --profile-out OUTPUT.vorbis
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --candidate N --profile-out OUTPUT.vorbis
-ovcm-repair.exe mode3 INPUT.wav OUTPUT-mode2.wav --candidate N
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis --mode2 OUTPUT-mode2.wav
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis --candidate N
+ovcm-repair.exe mode3 INPUT.wav OUTPUT-profile.vorbis --candidate N --mode2 OUTPUT-mode2.wav
 ```
 
-The command writes Mode 2 output after candidate selection and full decode/granule validation. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Ambiguous, upstream, or neighboring-rate candidates require explicit `--candidate N` selection. Table-prior selection is not proof of exact profile identity. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite sidecars or converted outputs.
+The selected canonical profile bundle is always written to the positional output path. Mode 2 WAVE conversion occurs only when `--mode2 OUTPUT-mode2.wav` is explicitly supplied. A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Ambiguous, upstream, or neighboring-rate candidates require explicit `--candidate N` selection. Table-prior selection is not proof of exact profile identity. Candidate numbering must be stable within one report and include table provenance. Do not silently overwrite outputs.
 
 ## Initial test plan
 
@@ -117,8 +116,8 @@ The command writes Mode 2 output after candidate selection and full decode/granu
 2. Table-provider abstraction for RC3 and upstream profile families.
 3. Exact and neighboring candidate enumeration with provenance.
 4. External-profile candidate decode and evidence scoring.
-5. Default Mode 2 WAVE output and ambiguity handling.
-6. Optional canonical sidecar export with byte-preservation and decode verification.
+5. Canonical profile-bundle output and ambiguity handling.
+6. Optional `--mode2` WAVE conversion with byte-preservation and decode verification.
 7. Windows x64 packaging, security review, and release qualification as the fourth product.
 
 No release/package integration should be added before phase 7 is complete and approved.
