@@ -41,11 +41,12 @@ void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
     out.insert(out.end(), payload.begin(), payload.end());
     if ((payload.size() & 1U) != 0) out.push_back(0);
 }
-Bytes mode3_wave(bool matching_fact) {
+Bytes mode3_wave(bool matching_fact, bool embedded_profile = false) {
     Bytes fmt;
     u16(fmt, 0x6751); u16(fmt, 2); u32(fmt, 44100); u32(fmt, 56000);
-    u16(fmt, 1); u16(fmt, 16); u16(fmt, 8);
+    u16(fmt, 1); u16(fmt, 16); u16(fmt, embedded_profile ? 16U : 8U);
     u32(fmt, 0x20020201); u32(fmt, 0x20011231);
+    if (embedded_profile) { four(fmt, "OVM3"); u32(fmt, 58000U); }
     const Bytes audio = page(0x44332211, 3, 0x04, 1024, Bytes{0,1,2,3});
     Bytes out;
     four(out, "RIFF"); u32(out, 0); four(out, "WAVE");
@@ -74,6 +75,10 @@ void test_parse_and_fact_clue() {
     const auto mismatch = parse_mode3_wave(mode3_wave(false));
     check(mismatch.fact_sample_count && !mismatch.fact_matches_terminal_granule,
           "stale fact is retained as a candidate clue rather than silently trusted");
+    const auto embedded = parse_mode3_wave(mode3_wave(true, true));
+    check(embedded.embedded_profile_average_bytes_per_second &&
+          *embedded.embedded_profile_average_bytes_per_second == 58000U,
+          "OVM3 extension preserves the original profile average separately from the WAVE byte rate");
 }
 void test_bad_ogg_crc_rejected() {
     auto bytes = mode3_wave(true);
