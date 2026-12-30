@@ -3,6 +3,7 @@
 Updated: 2026-12-30  
 Active branch: `development`  
 Next coordinated release target: **v0.2.0** (selected by operator; not a tag or publication authorization)  
+Release title convention: `OVCM-M — vX.Y.Z — Release subtitle`; provisional v0.2.0 title is recorded in `.github/RELEASE_TITLE.txt` and remains subject to release-preparation approval.  
 Code head represented by this hand-off: `7e93a5b828ee3034df79cc258a13d7bb87a1d624` (FFmpeg preset defaults, all-eight-profile regression matrix, explicit-bitrate distinction, and Windows preset-test integration)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
