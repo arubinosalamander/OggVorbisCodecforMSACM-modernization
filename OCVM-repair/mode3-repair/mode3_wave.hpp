@@ -12,6 +12,7 @@ struct Mode3WaveInput {
     std::uint16_t channels = 0;
     std::uint32_t sample_rate = 0;
     std::uint32_t average_bytes_per_second = 0;
+    std::optional<std::uint32_t> embedded_profile_average_bytes_per_second;
     Bytes version_prefix;
     Bytes ogg_data;
     std::uint32_t audio_serial = 0;
