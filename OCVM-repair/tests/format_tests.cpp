@@ -39,7 +39,7 @@ Bytes make_ogg_page(const Bytes& packet, std::uint8_t flags, std::uint32_t seq) 
 Bytes header_packet(std::uint8_t type) {
     Bytes p{type, 'v','o','r','b','i','s'};
     p.resize(type == 1 ? 30U : 8U, 0);
-    if (type == 1) { p[11] = 2; p[12] = 0x44; p[13] = 0xac; }
+    if (type == 1) { p[11] = 2; p[12] = 0x44; p[13] = 0xac; p[29] = 1; }
     return p;
 }
 void test_riff() {

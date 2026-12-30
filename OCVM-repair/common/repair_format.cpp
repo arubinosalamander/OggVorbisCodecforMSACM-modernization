@@ -162,7 +162,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         current_page_start = pos;
         current_page_end = pos + page_size;
         current_page_header = false;
-        current_page_audio = false;
+        current_page_audio = header_packets >= 3U && (segment_count != 0U || packet_open);
         std::size_t body_pos = pos + 27U + segment_count;
         for (std::size_t i = 0; i < segment_count; ++i) {
             if (header_packets < 3U) current_page_header = true;
@@ -201,6 +201,8 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                 packet.clear();
             }
         }
+        if (header_packets < 3U && !current_page_header)
+            throw FormatError("Ogg page before the third Vorbis header carries no header packet");
         if (current_page_header && current_page_audio)
             throw FormatError("Ogg page mixes Vorbis headers and audio packets");
         if (current_page_header) {
