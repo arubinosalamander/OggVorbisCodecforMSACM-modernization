@@ -23,7 +23,7 @@ The six WAVE tags are:
 | Mode 2+ | `0x6770` | Mode 2 with pseudo-CBR padding |
 | Mode 3+ | `0x6771` | Mode 3 with pseudo-CBR padding |
 
-All six variants carry Vorbis audio in an Ogg logical stream. The PLUS variants add a separate Ogg logical stream used for padding; padding packets are not audio and must not be passed to Vorbis audio synthesis.
+All six variants carry Vorbis audio in an Ogg logical stream. The PLUS variants may add padding pages on a separate Ogg logical stream when needed; those pages are not audio and must not be passed to Vorbis audio synthesis.
 
 ## Profiles and audio settings
 
@@ -74,7 +74,7 @@ Consequences:
 
 - PLUS files are generally larger than their non-PLUS counterparts.
 - The padding stream is transport/timing filler, not audible content.
-- A demuxer must distinguish the audio and padding logical streams.
+- A demuxer must distinguish the audio and padding logical streams when padding pages are present.
 - PLUS does not make every audio packet a fixed size and does not guarantee a mathematically constant instantaneous bitrate.
 
 In the canonical 12-second fixtures, the non-PLUS WAVE byte-rate estimate can be much shorter than the actual VBR duration, while PLUS padding brings the nominal byte clock much closer to the full duration. This is a practical reason to prefer a PLUS profile for WAVE-wrapper interoperability where the nominal byte-rate field is used for duration or seek estimation.
