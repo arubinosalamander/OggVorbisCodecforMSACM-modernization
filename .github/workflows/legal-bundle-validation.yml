@@ -1,0 +1,49 @@
+name: LEGAL - Validate distribution bundles
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - "LICENSE"
+      - "docs/legal/**"
+      - "src/libogg/COPYING"
+      - "src/libogg/AUTHORS"
+      - "src/libvorbis/COPYING"
+      - "src/libvorbis/AUTHORS"
+      - "upstream/libogg/COPYING"
+      - "upstream/libogg/AUTHORS"
+      - "upstream/libvorbis/COPYING"
+      - "upstream/libvorbis/AUTHORS"
+      - ".github/workflows/legal-bundle-validation.yml"
+  pull_request:
+    branches: [development]
+    paths:
+      - "LICENSE"
+      - "docs/legal/**"
+      - "src/libogg/COPYING"
+      - "src/libogg/AUTHORS"
+      - "src/libvorbis/COPYING"
+      - "src/libvorbis/AUTHORS"
+      - "upstream/libogg/COPYING"
+      - "upstream/libogg/AUTHORS"
+      - "upstream/libvorbis/COPYING"
+      - "upstream/libvorbis/AUTHORS"
+      - ".github/workflows/legal-bundle-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legal-bundle-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify canonical legal files and bundle structure
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check verifier syntax
+        run: python3 -m py_compile docs/legal/verify_bundles.py
+      - name: Verify canonical current-product and upstream bundles
+        run: python3 docs/legal/verify_bundles.py
