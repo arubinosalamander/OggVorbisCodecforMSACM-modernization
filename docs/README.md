@@ -42,10 +42,10 @@ This directory is the canonical index for project-wide documentation. Component-
 All legal records and package-input files are managed under `docs/legal/`.
 
 - `docs/legal/current-product/` — canonical `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, and `libogg/{COPYING, AUTHORS}` plus `libvorbis/{COPYING, AUTHORS}`. Its README lists the exact files staged into each current-product ZIP and the package-specific DirectShow/FFmpeg additions.
-- `docs/legal/upstream/` — `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`, using the identical component-folder structure. Its README lists the exact files staged into upstream ZIPs and the DirectShow addition.
+- `docs/legal/upstream/` — the same complete root-level `LICENSE` and `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md` plus `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`. Only the component notices differ from current-product. Its README lists the exact files staged into upstream ZIPs and the DirectShow addition.
 - `docs/legal/verify_bundles.py` — byte-identity checks for every canonical file against its source/provenance file, plus exact component-folder checks.
 
-Both tracks use the same component layout and keep their original notices separate. `.github/workflows/product-release.yml` stages only the current-product bundle; `.github/workflows/upstream-release.yml` stages only the upstream bundle. The old root-level `legal/` management tree is retired.
+Both tracks use the same complete directory layout. The project-level license and original ACM attribution are carried into both product tracks; codec COPYING/AUTHORS remain product-specific and separate. `.github/workflows/product-release.yml` stages only the current-product bundle; `.github/workflows/upstream-release.yml` stages only the upstream bundle. The old root-level `legal/` management tree is retired.
 
 ## Component documentation
 
