@@ -22,6 +22,9 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
     set(OVCM_REPAIR_MODE3_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-mode3")
     file(MAKE_DIRECTORY "${OVCM_REPAIR_MODE3_GENERATED_DIR}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${OVCM_REPAIR_REPO_ROOT}/src/vorbisacm/dump.inl"
+        "${OVCM_REPAIR_REPO_ROOT}/experiments/mf-transform/tools/generate_mode3_header_table.py")
     execute_process(
         COMMAND "${Python3_EXECUTABLE}"
             "${OVCM_REPAIR_REPO_ROOT}/experiments/mf-transform/tools/generate_mode3_header_table.py"
