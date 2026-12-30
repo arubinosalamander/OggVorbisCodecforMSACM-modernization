@@ -332,8 +332,8 @@ int main(int argc, char** argv) {
     HACMDRIVERID driver_id = nullptr;
     HACMDRIVER driver = nullptr;
     try {
-        if (argc != 5 && argc != 6) {
-            std::cerr << "Usage: acm_encoder_probe.exe <driver.acm> <input-pcm.wav> <tag-hex> <output.wav> [mode1|mode2|mode3]\\n";
+        if (argc != 6 && argc != 7) {
+            std::cerr << "Usage: acm_encoder_probe.exe <driver.acm> <input-pcm.wav> <tag-hex> <output.wav> <profile-index> [mode1|mode2|mode3]\\n";
             return 2;
         }
         const std::string driver_path = argv[1];
