@@ -255,13 +255,13 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         if (ogg_crc(crc_page.data(), crc_page.size()) != stored_crc)
             throw FormatError("Ogg page CRC mismatch");
         if (serial == 0xffffffffU) {
-            // The legacy Mode 1 corpus uses one empty BOS page as an auxiliary
-            // padding logical stream. It carries no packets and is not part of
+            // The legacy Mode 1 corpus uses one BOS page with a zero-length packet
+            // as an auxiliary padding logical stream. It is not part of
             // the Vorbis profile. Preserve it with the post-header data pages,
             // but never merge it into the primary stream's packet sequence.
             if (first_page || saw_eos || header_packets != 3U || padding_page_seen ||
-                flags != 0x02U || sequence != 0U || segment_count != 0U ||
-                read_u64(bytes, pos + 6U) != 0U)
+                flags != 0x02U || sequence != 0U || segment_count != 1U ||
+                bytes[pos + 27U] != 0U || read_u64(bytes, pos + 6U) != 0U)
                 throw FormatError("unsupported auxiliary Ogg padding stream page");
             padding_page_seen = true;
             if (result.audio_offset == 0U) result.audio_offset = pos;
