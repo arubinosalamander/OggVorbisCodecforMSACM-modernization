@@ -155,7 +155,7 @@ Static review found that three existing AVI test functions were defined but not 
 
 The real Mode 1+ WAVE fixture (`0x676f`) contains an auxiliary Ogg logical stream with serial `0xffffffff`: one BOS page followed by 18,188 continuation pages in the fixture, each carrying exactly one zero-length packet. These pages may be interleaved with primary audio pages and may continue after the primary stream's EOS. The primary parser now validates the auxiliary stream's BOS/sequence/lacing/granule/CRC constraints, permits only the documented empty-packet page shape, filters all auxiliary pages from the extracted primary audio-page sequence, and rejects primary pages after primary EOS. A real-fixture CTest exercises this parser behavior; the provider-enabled decode test confirms the extracted primary audio decodes and its sample count matches the primary EOS granule.
 
-The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the primary Ogg EOS granule is 529,200. The review batch changes Mode 1+ handling so `fact` is advisory and the Mode 2 output normalizes it to the primary EOS granule. This source change is pending CI and must not be treated as validated until the new workflow passes.
+The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the primary Ogg EOS granule is 529,200. The review batch changes Mode 1+ handling so `fact` is advisory and the Mode 2 output normalizes it to the primary EOS granule. This source change was subsequently verified in Repair workflow 52690313073; the follow-up test requires successful Mode 2 construction and normalized fact output.
 
 - Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`.
 - Repair workflow [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066) succeeded.
@@ -166,7 +166,7 @@ The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the
 - Repair remains excluded from product packages and is not release-qualified.
 
 
-## Claude review follow-up — source changes pending CI
+## Claude review follow-up — implementation and test corrections
 
 The review batch based on `dee6032e430026e991a00504eca128ae29372e66` addresses the reported Mode 1 and Mode 3 defects:
 
@@ -186,7 +186,7 @@ The review implementation was committed as `1ad42a0e60f89ed74529fe2b8c74e0313342
 - Ubuntu core: 3/4 passed; the real Mode 1+ test still expected the old strict rejection of stale `fact` metadata.
 - Ubuntu provider-enabled: build failed because `mode3_decode_tests.cpp` still referenced the removed `best_candidate_indices` API.
 
-Follow-up test commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. It changes the Mode 1+ test to require successful Mode 2 conversion and normalized `fact`, and updates the Mode 3 decoder test to assert structural consistency. A new CI run for this follow-up is not yet recorded. Do not treat either issue as verified until that run passes on Windows and Ubuntu.
+Follow-up test commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. It changes the Mode 1+ test to require successful Mode 2 conversion and normalized `fact`, and updates the Mode 3 decoder test to assert structural consistency. Repair workflow 52690313073 subsequently passed on Windows 2022 and Ubuntu, confirming both test corrections.
 
 The directory rename, RC3/upstream candidate policy, no-clobber output default, and experiment/release-workflow documentation are present on `development` and the post-fix Repair matrix is green. Claude's FAST_HYPOT/CodeQL numerical concern remains intentionally unchanged pending separate investigation.
 
@@ -200,6 +200,6 @@ Repair workflow [52690313073](https://github.com/arubinosalamander/OggVorbisCode
 | Core | 4/4 | 4/4 |
 | RC3 + upstream providers | 10/10 | 10/10 |
 
-This verifies the reviewed Mode 1+ padding/fact changes, Mode 3 candidate-policy changes, output no-clobber tests, and the existing real-fixture regression set on the listed platforms. It does not establish release qualification or broad corpus compatibility. `development` has subsequent documentation-only commit `cfe647a709c3845290f8be99aecdcf7fe55e4c79`; source files are unchanged since the tested commit.
+This verifies the reviewed Mode 1+ padding/fact changes, Mode 3 candidate-policy changes, output no-clobber tests, and the existing real-fixture regression set on the listed platforms. It does not establish release qualification or broad corpus compatibility. `development` has subsequent documentation-only commits after the tested source commit; source files are unchanged since `505c88bfe597d68c31a684acc85bd459a0571ed5`.
 
 FAST_HYPOT/CodeQL numerical behavior remains untouched pending a separate precision/bitstream-equivalence investigation.
