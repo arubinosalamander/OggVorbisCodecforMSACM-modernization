@@ -140,10 +140,10 @@ Classic AVI with `idx1` is the first implementation target. OpenDML/AVI 2.0 supe
 
 Mode 3/3+ initially targets RIFF/WAVE. It uses the profile-recovery design formerly documented under the standalone `mode3-repair/` directory:
 
-- Inspect Mode 3/3+ metadata and search both product RC3 (176 combinations) and upstream libvorbis 1.3.7 (88 profiles) table families.
-- Filter by format tag, sample rate, and channel count; use exact and bounded neighboring average-byte-rate candidates.
-- Validate candidates by full external-profile decode, decoder errors, decoded PCM sample count, terminal granule behavior, and optional `fact` comparison.
-- Report ambiguity rather than treating decoder success as proof of the exact profile.
+- Inspect Mode 3/3+ metadata and use the product RC3 table (176 combinations) by default. The upstream libvorbis 1.3.7 table (88 profiles) is an explicit alternative selected with `--source upstream --candidate N`.
+- Filter by format tag, sample rate, and channel count. Neighboring average-byte-rate candidates are never selected automatically; require both `--allow-neighbor` and an explicit `--candidate N`.
+- Validate candidates by full external-profile decode and decoded PCM sample count against the terminal granule. Report `structurally-consistent` only; do not treat `fact`, file size, or decoder success as proof of exact profile identity.
+- A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Multiple candidates, upstream profiles, and neighboring-rate candidates require explicit selection.
 - Default to exporting a complete three-header external profile sidecar.
 - Make Mode 2 conversion explicit, preserve compressed packet bytes, and never overwrite the source.
 
