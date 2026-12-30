@@ -105,7 +105,7 @@ Bytes make_padding_bos_page() {
     put_four(b, "OggS"); b.push_back(0); b.push_back(0x02U);
     for (unsigned i = 0; i < 8; ++i) b.push_back(0);
     put32(b, 0xffffffffU); put32(b, 0U); put32(b, 0U);
-    b.push_back(0U); // Empty lacing table: this padding stream carries no packet.
+    b.push_back(1U); b.push_back(0U); // One zero-length padding packet.
     const auto crc = ogg_crc(b.data(), b.size());
     for (unsigned i = 0; i < 4; ++i)
         b[22U + i] = static_cast<std::uint8_t>(crc >> (8U * i));
