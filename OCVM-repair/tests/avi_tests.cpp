@@ -138,18 +138,32 @@ void test_real_canonical_674f_avi() {
 void test_real_mode1_plus_wave_padding_stream() {
  const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
  const Bytes source = read_fixture(root / "test-data" / "wav" / "ovcm-676f.wav");
- const auto repaired = parse_mode1_wave(source);
- check(repaired.tag == 0x676fU, "real Mode 1+ WAVE tag is retained");
- Bytes complete = repaired.profile_bundle;
- complete.insert(complete.end(), repaired.audio_pages.begin(), repaired.audio_pages.end());
- const auto stream = parse_vorbis_headers(complete, true);
- check(stream.has_terminal_granule && stream.terminal_granule != 0U,
+ const auto riff = RiffDocument::parse(source, "WAVE");
+ const auto no_parent = static_cast<std::size_t>(-1);
+ std::size_t data_index = no_parent;
+ for (std::size_t i = 0; i < riff.chunks.size(); ++i) {
+     if (riff.chunks[i].parent == no_parent && riff.chunks[i].id_string() == "data") {
+         check(data_index == no_parent, "real Mode 1+ WAVE has one data chunk");
+         data_index = i;
+     }
+ }
+ check(data_index != no_parent, "real Mode 1+ WAVE data chunk exists");
+ const auto& data = riff.chunks[data_index];
+ const auto begin = static_cast<std::size_t>(data.payload_offset);
+ const auto end = static_cast<std::size_t>(data.payload_offset + data.payload_size);
+ const Bytes ogg(source.begin() + static_cast<std::ptrdiff_t>(begin),
+                 source.begin() + static_cast<std::ptrdiff_t>(end));
+ const auto parsed = parse_vorbis_headers(ogg, true);
+ check(parsed.sample_rate != 0U && parsed.channels != 0U &&
+       parsed.has_terminal_granule && parsed.terminal_granule != 0U,
        "real Mode 1+ primary stream reaches its terminal granule");
+ check(parsed.audio_pages.size() < ogg.size(),
+       "Mode 1+ auxiliary padding pages are excluded from primary audio output");
 
  std::size_t pos = 0;
  std::size_t primary_pages = 0;
- while (pos < repaired.audio_pages.size()) {
-     const auto& pages = repaired.audio_pages;
+ while (pos < parsed.audio_pages.size()) {
+     const auto& pages = parsed.audio_pages;
      check(pages.size() - pos >= 27U &&
            pages[pos] == 'O' && pages[pos + 1U] == 'g' &&
            pages[pos + 2U] == 'g' && pages[pos + 3U] == 'S',
@@ -159,8 +173,8 @@ void test_real_mode1_plus_wave_padding_stream() {
          (static_cast<std::uint32_t>(pages[pos + 15U]) << 8U) |
          (static_cast<std::uint32_t>(pages[pos + 16U]) << 16U) |
          (static_cast<std::uint32_t>(pages[pos + 17U]) << 24U);
-     check(serial != 0xffffffffU,
-           "Mode 1+ extracted audio excludes auxiliary padding pages");
+     check(serial == parsed.serial && serial != 0xffffffffU,
+           "Mode 1+ extracted audio contains only the primary logical stream");
      const std::size_t segments = pages[pos + 26U];
      check(pages.size() - pos >= 27U + segments,
            "Mode 1+ extracted audio lacing table is bounded");
@@ -173,8 +187,11 @@ void test_real_mode1_plus_wave_padding_stream() {
      ++primary_pages;
  }
  check(primary_pages > 0U, "Mode 1+ primary audio pages are retained");
- const auto mode2 = build_mode2_wave(repaired);
- validate_mode2_wave(mode2);
+ bool stale_fact_rejected = false;
+ try { (void)parse_mode1_wave(source); }
+ catch (const FormatError&) { stale_fact_rejected = true; }
+ check(stale_fact_rejected,
+       "Mode 1+ fixture with fact 9792 inconsistent with terminal granule is rejected by strict WAVE repair");
 }
 void test_real_canonical_avi_file_repair() {
  const auto root = std::filesystem::path(OVCM_REPAIR_REPO_ROOT);
