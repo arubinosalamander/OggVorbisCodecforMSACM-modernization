@@ -2,6 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
+Next coordinated release target: **v0.2.0** (selected by operator; not a tag or publication authorization)  
 Code head represented by this hand-off: `7e93a5b828ee3034df79cc258a13d7bb87a1d624` (FFmpeg preset defaults, all-eight-profile regression matrix, explicit-bitrate distinction, and Windows preset-test integration)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
@@ -25,7 +26,7 @@ The work is divided into three distinct tracks. Their canonical definitions and 
 - FFmpeg 9.1's generic AVCodecContext default initializes audio bitrate to 128 kbps even when the user omits -b:a. The OVCM encoder now overrides that codec default to zero through FFCodecDefault; an explicitly supplied -b:a is still applied afterward and retained.
 - -q:a and -quality select integer legacy quality indices 0–10. Fractional qscale values are rejected rather than silently truncated. When both quality and bitrate are explicit, quality takes precedence.
 - Regression coverage includes omitted defaults, explicit Mode 1, standard qscale, private quality, explicit bitrate, quality-over-bitrate precedence, explicit tags, mode/tag conflicts, and fractional quality rejection.
-- Linux FFmpeg 9.1 run [52757042374](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52757042374) passed the expanded encoder preset regression and the full WAVE/Wave64/AVI/seek/pipe matrix. The preset regression checks all eight rate/channel combinations, q=0/q=10, explicit `-b:a 96k`, quality-over-bitrate precedence, explicit modes/tags, conflicting mode/tag rejection, and fractional-quality rejection. CodeQL [52757042237](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52757042237) passed. Documentation validation [52756801838](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52756801838) passed. Windows product validation [52757042201](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52757042201) is pending and includes the same preset regression; no Windows preset-runtime result is claimed yet.
+- Linux FFmpeg 9.1 run [52757042374](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52757042374) passed the expanded encoder preset regression and the full WAVE/Wave64/AVI/seek/pipe matrix. The preset regression checks all eight rate/channel combinations, q=0/q=10, explicit `-b:a 96k`, quality-over-bitrate precedence, explicit modes/tags, conflicting mode/tag rejection, and fractional-quality rejection. CodeQL [52757042237](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52757042237) passed. Documentation validation [52756801838](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52756801838) passed. Windows product validation [52757042201](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52757042201) is in progress in its `ffmpeg-package` job; the `Validate OVCM encoder presets and option precedence` step is still pending. No Windows preset-runtime result is claimed yet.
 
 ## Specification-reproduction evidence
 
