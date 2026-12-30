@@ -1,0 +1,84 @@
+name: UPSTREAM - FFmpeg 9.1 integration
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'upstream/ffmpeg/**'
+      - 'upstream/libogg/**'
+      - 'upstream/libvorbis/**'
+      - 'upstream/mf-transform/include/**'
+      - 'upstream/mf-transform/src/**'
+      - '.github/workflows/upstream-ffmpeg-ci.yml'
+  pull_request:
+    branches: [development]
+    paths:
+      - 'upstream/ffmpeg/**'
+      - 'upstream/libogg/**'
+      - 'upstream/libvorbis/**'
+      - 'upstream/mf-transform/include/**'
+      - 'upstream/mf-transform/src/**'
+      - '.github/workflows/upstream-ffmpeg-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-ffmpeg-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  linux-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LD_LIBRARY_PATH: ${{ github.workspace }}/upstream-bridge-build:${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install FFmpeg build prerequisites
+        run: sudo apt-get update && sudo apt-get install --yes nasm
+      - name: Build upstream-backed bridge and run its CTest suite
+        run: |
+          cmake -S upstream/ffmpeg/bridge -B upstream-bridge-build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build upstream-bridge-build --parallel 2
+          ctest --test-dir upstream-bridge-build --output-on-failure
+      - name: Fetch pinned FFmpeg 9.1 source
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+      - name: Apply upstream OVCM-M integration
+        run: python3 upstream/ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure FFmpeg 9.1 test runtime
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --disable-everything --disable-gpl --disable-nonfree --disable-x86asm --enable-shared --disable-static --enable-ffmpeg --enable-ffprobe \
+            --enable-decoder=ovcm --enable-encoder=ovcm --enable-decoder=vorbis \
+            --enable-decoder=pcm_s16le --enable-encoder=pcm_s16le \
+            --enable-demuxer=wav --enable-demuxer=w64 --enable-demuxer=avi --enable-demuxer=ogg \
+            --enable-muxer=wav --enable-muxer=w64 --enable-muxer=avi \
+            --enable-filter=aresample \
+            --enable-protocol=file --enable-protocol=pipe \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/upstream-bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build FFmpeg CLI and probe
+        run: make -C ffmpeg-src --jobs=2 ffmpeg ffprobe
+      - name: Verify OVCM codec registration
+        run: ffmpeg-src/ffmpeg -hide_banner -codecs 2>&1 | grep -i ovcm
+      - name: Decode all six canonical legacy WAVE fixtures
+        run: |
+          set -euo pipefail
+          for tag in 674f 6750 6751 676f 6770 6771; do
+            ffmpeg-src/ffmpeg -y -v error -i "test-data/wav/ovcm-$tag.wav" -c:a pcm_s16le "decoded-$tag.wav"
+            python3 test-data/tools/validate_pcm_output.py "decoded-$tag.wav"
+          done
+      - name: Encode and decode all six legacy WAVE tags
+        run: |
+          set -euo pipefail
+          for tag in 674f 6750 6751 676f 6770 6771; do
+            ffmpeg-src/ffmpeg -y -v error -i test-data/wav/input.wav -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$tag.wav" -c:a pcm_s16le "roundtrip-$tag.wav"
+            python3 test-data/tools/validate_pcm_output.py "roundtrip-$tag.wav"
+          done
