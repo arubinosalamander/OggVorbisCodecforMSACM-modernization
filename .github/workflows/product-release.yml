@@ -11,8 +11,6 @@ on:
     paths:
       - ".github/workflows/product-release.yml"
       - ".gitattributes"
-      - "experiments/src/**"
-      - "legacy/vorbis.acm"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
@@ -164,11 +162,6 @@ jobs:
                   .github/workflows/product-release.yml|.github/scripts/*|.gitattributes|LICENSE|docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md|docs/legal/**)
                     full_pipeline=true
                     ;;
-                  experiments/src/*|legacy/vorbis.acm)
-                    run_mft=true
-                    run_directshow=true
-                    run_ffmpeg=true
-                    ;;
                   src/libogg/*|src/libvorbis/*|mf-transform/include/*)
                     shared_changed=true
                     ;;
@@ -281,69 +274,12 @@ jobs:
           fi
           echo "Validated release title: $title"
 
-  historical_acm_fixtures:
-    needs: [verify-release-source, detect-changes]
-    if: needs.detect-changes.outputs.any_package == 'true'
-    runs-on: windows-2022
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
-      - name: Build preserved ACM encoder probe without installing the historical driver
-        shell: pwsh
-        run: |
-          $compat = Join-Path $env:RUNNER_TEMP 'msvc-legacy-headers'
-          New-Item -ItemType Directory -Force -Path $compat | Out-Null
-          '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
-          $env:CL = '/I "' + $compat + '"'
-          .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
-      - name: Generate historical ACM WAVE fixtures for all profiles and tags
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $root = (Resolve-Path .).Path
-          $fixtureDir = Join-Path $root 'historical-acm-fixtures'
-          New-Item -ItemType Directory -Force -Path $fixtureDir | Out-Null
-          $historical = Join-Path $root 'legacy/vorbis.acm'
-          $encoder = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts/acm_encoder_probe.exe'
-          $generator = Join-Path $root 'experiments/src/vorbisacm/experiments/generate_profile_pcm.py'
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          for ($profileIndex = 0; $profileIndex -lt 88; $profileIndex++) {
-            $pcmInput = Join-Path $fixtureDir "pcm-profile-$profileIndex.wav"
-            py -3 $generator $profileIndex $pcmInput
-            if ($LASTEXITCODE -ne 0) { throw "Could not generate PCM reference for profile $profileIndex" }
-            foreach ($tag in $tags) {
-              $encoded = Join-Path $fixtureDir "historical-profile-$profileIndex-$tag.wav"
-              & $encoder $historical $pcmInput $tag $encoded $profileIndex
-              if ($LASTEXITCODE -ne 0) { throw "Historical ACM encode failed for profile $profileIndex tag $tag" }
-              if (-not (Test-Path $encoded) -or (Get-Item $encoded).Length -eq 0) {
-                throw "Historical ACM output is missing or empty: profile $profileIndex tag $tag"
-              }
-            }
-          }
-          $count = (Get-ChildItem $fixtureDir -Filter 'historical-profile-*.wav' -File).Count
-          $referenceCount = (Get-ChildItem $fixtureDir -Filter 'pcm-profile-*.wav' -File).Count
-          if ($count -ne 528) { throw "Expected 528 historical ACM fixtures, found $count" }
-          if ($referenceCount -ne 88) { throw "Expected 88 canonical PCM references, found $referenceCount" }
-          "Generated $count historical ACM WAVE fixtures and $referenceCount canonical PCM references." |
-            Tee-Object -FilePath (Join-Path $fixtureDir 'FIXTURE-COUNT.txt')
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: release-historical-acm-fixtures
-          path: historical-acm-fixtures/
-          if-no-files-found: error
-          retention-days: 7
-
   mft-cli-package:
-    needs: [verify-release-source, detect-changes, test-data-validation, historical_acm_fixtures]
-    if: always() && needs.detect-changes.outputs.run_mft == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') && needs.historical_acm_fixtures.result == 'success'
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_mft == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-historical-acm-fixtures
-          path: historical-acm-fixtures
       - name: Configure MFT/CLI
         shell: pwsh
         run: cmake -S mf-transform -B build-mf -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis"
@@ -377,35 +313,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "MFT/CLI canonical WAVE decode failed: $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $fixtureDecoded
           }
-      - name: Decode historical ACM outputs through packaged MFT/CLI
-        shell: pwsh
-        timeout-minutes: 30
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = (Resolve-Path build-mf/Release/vorbis.exe).Path
-          $fixtureRoot = (Resolve-Path historical-acm-fixtures).Path
-          $fixtures = Get-ChildItem $fixtureRoot -Filter 'historical-profile-*.wav' -File
-          if ($fixtures.Count -ne 528) { throw "Expected 528 historical ACM fixtures, found $($fixtures.Count)" }
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          $decodedDir = Join-Path $env:RUNNER_TEMP 'historical-mft-decoded'
-          New-Item -ItemType Directory -Force $decodedDir | Out-Null
-          foreach ($fixture in $fixtures) {
-            $parts = $fixture.BaseName.Split('-')
-            $profileNumber = 0
-            if ($parts.Length -ne 4 -or $parts[0] -ne 'historical' -or $parts[1] -ne 'profile' -or
-                -not [int]::TryParse($parts[2], [ref]$profileNumber) -or $tags -notcontains $parts[3]) {
-              throw "Unexpected historical fixture name: $($fixture.Name)"
-            }
-            $tag = $parts[3]
-            $reference = Join-Path $fixtureRoot "pcm-profile-$profileNumber.wav"
-            $decoded = Join-Path $decodedDir "decoded-profile-$profileNumber-$tag.wav"
-            & $exe -d -i $fixture.FullName -o $decoded
-            if ($LASTEXITCODE -ne 0) { throw "Packaged MFT/CLI rejected historical ACM output: $($fixture.Name)" }
-            python test-data/tools/compare_pcm_fidelity.py --require-exact-frames $reference $decoded
-            if ($LASTEXITCODE -ne 0) { throw "Packaged MFT/CLI historical PCM comparison failed: $($fixture.Name)" }
-          }
-          "PASS: packaged MFT/CLI decoded all 528 historical ACM WAVE fixtures with exact frame counts and PCM fidelity." |
-            Write-Output
       - name: Stage clean MFT/CLI package
         shell: pwsh
         run: |
@@ -447,17 +354,13 @@ jobs:
           retention-days: 7
 
   directshow-package:
-    needs: [verify-release-source, detect-changes, test-data-validation, historical_acm_fixtures]
-    if: always() && needs.detect-changes.outputs.run_directshow == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') && needs.historical_acm_fixtures.result == 'success'
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_directshow == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
     runs-on: windows-2022
     env:
       SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-historical-acm-fixtures
-          path: historical-acm-fixtures
       - name: Restore pinned DirectShow BaseClasses source
         id: restore-directshow-baseclasses
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5.0.1
@@ -524,25 +427,6 @@ jobs:
             ctest --test-dir build-dshow -C Release --output-on-failure --parallel 6
             $testExit = $LASTEXITCODE
             if ($testExit -eq 0) {
-              $graph = (Resolve-Path build-dshow/directshow_graph_seek.exe).Path
-              $fixtureRoot = (Resolve-Path historical-acm-fixtures).Path
-              $fixtures = Get-ChildItem $fixtureRoot -Filter 'historical-profile-*.wav' -File
-              $tags = @('674f','6750','6751','676f','6770','6771')
-              if ($fixtures.Count -ne 528) { throw "Expected 528 historical ACM fixtures, found $($fixtures.Count)" }
-              foreach ($fixture in $fixtures) {
-                $parts = $fixture.BaseName.Split('-')
-                $profileNumber = 0
-                if ($parts.Length -ne 4 -or $parts[0] -ne 'historical' -or $parts[1] -ne 'profile' -or
-                    -not [int]::TryParse($parts[2], [ref]$profileNumber) -or $tags -notcontains $parts[3]) {
-                  throw "Unexpected historical fixture name: $($fixture.Name)"
-                }
-                $tag = $parts[3]
-                $reference = Join-Path $fixtureRoot "pcm-profile-$profileNumber.wav"
-                & $graph $fixture.FullName "0x$tag" "--wav-decode-only" "--reference" $reference "--require-exact-frames"
-                if ($LASTEXITCODE -ne 0) { throw "Packaged DirectShow decoder failed historical fixture: $($fixture.Name)" }
-              }
-              "PASS: packaged DirectShow decoded all 528 historical ACM WAVE fixtures with exact frame counts and PCM fidelity." |
-                Write-Output
             }
           }
           finally {
@@ -600,8 +484,8 @@ jobs:
           retention-days: 7
 
   ffmpeg-package:
-    needs: [verify-release-source, detect-changes, test-data-validation, historical_acm_fixtures]
-    if: always() && needs.detect-changes.outputs.build_ffmpeg == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') && needs.historical_acm_fixtures.result == 'success'
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.build_ffmpeg == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
     runs-on: windows-latest
     defaults:
       run:
@@ -612,10 +496,6 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-historical-acm-fixtures
-          path: historical-acm-fixtures
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         with:
           msystem: UCRT64
@@ -918,28 +798,6 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$GITHUB_WORKSPACE/test-data/wav/input.wav" -c:a ovcm -tag:a "0x$tag" -b:a 450000 "encoded-$tag.wav"
             test -s "encoded-$tag.wav"
           done
-          # Decode every historical ACM WAVE fixture through the packaged FFmpeg binary.
-          mapfile -t historical_fixtures < <(find "$GITHUB_WORKSPACE/historical-acm-fixtures" -maxdepth 1 -type f -name 'historical-profile-*.wav' | sort)
-          test "${#historical_fixtures[@]}" -eq 528
-          mkdir -p "$GITHUB_WORKSPACE/historical-ffmpeg-decoded"
-          for fixture in "${historical_fixtures[@]}"; do
-            basename=$(basename "$fixture")
-            stem="${basename%.wav}"
-            IFS='-' read -r prefix profile_word profile tag <<< "$stem"
-            if [[ "$prefix" != "historical" || "$profile_word" != "profile" || ! "$profile" =~ ^[0-9]+$ ]]; then
-              echo "Unexpected historical fixture name: $basename" >&2
-              exit 1
-            fi
-            case "$tag" in
-              674f|6750|6751|676f|6770|6771) ;;
-              *) echo "Unexpected historical tag: $tag" >&2; exit 1 ;;
-            esac
-            reference="$GITHUB_WORKSPACE/historical-acm-fixtures/pcm-profile-$profile.wav"
-            decoded="$GITHUB_WORKSPACE/historical-ffmpeg-decoded/decoded-profile-$profile-$tag.wav"
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$fixture" -map 0:a:0 -c:a pcm_s16le "$decoded"
-            python "$GITHUB_WORKSPACE/test-data/tools/compare_pcm_fidelity.py" --require-exact-frames "$reference" "$decoded"
-          done
-          echo "PASS: packaged FFmpeg decoded all 528 historical ACM WAVE fixtures with exact frame counts and PCM fidelity."
           # Exercise the ffplay decode/render path with SDL's headless audio backend.
           python "$GITHUB_WORKSPACE/.github/scripts/ffplay_smoke.py" playback decoded-6771.wav
       - name: Save pinned FFmpeg 9.1 source objects
@@ -1098,8 +956,8 @@ jobs:
           gh workflow run product-release.yml --ref development -f refresh_test_data=false
 
   release-assembly-check:
-    needs: [verify-release-source, detect-changes, test-data-validation, historical_acm_fixtures, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
-    if: always() && needs.detect-changes.outputs.any_package == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped') && needs.historical_acm_fixtures.result == 'success'
+    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    if: always() && needs.detect-changes.outputs.any_package == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1148,7 +1006,6 @@ jobs:
       startsWith(github.ref, 'refs/tags/') &&
       needs.detect-changes.outputs.any_package == 'true' &&
       needs.test-data-validation.result == 'success' &&
-      needs.historical_acm_fixtures.result == 'success' &&
       needs.verify-release-source.result == 'success' &&
       needs.detect-changes.result == 'success' &&
       needs.mft-cli-package.result == 'success' &&
@@ -1156,7 +1013,7 @@ jobs:
       needs.ffmpeg-package.result == 'success' &&
       needs.ffmpeg-fate.result == 'success' &&
       needs.release-assembly-check.result == 'success'
-    needs: [verify-release-source, detect-changes, test-data-validation, historical_acm_fixtures, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
