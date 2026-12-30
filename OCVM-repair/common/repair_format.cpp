@@ -259,7 +259,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
             // The legacy Mode 1+ padding stream consists of zero-length packets,
             // one per page. Its BOS page is sequence 0; following pages are
             // sequential and carry no BOS/continuation/EOS flags.
-            if (first_page || saw_eos || header_packets != 3U ||
+            if (first_page || header_packets != 3U ||
                 segment_count != 1U || bytes[pos + 27U] != 0U ||
                 read_u64(bytes, pos + 6U) != 0U)
                 throw FormatError("unsupported auxiliary Ogg padding stream page");
@@ -276,6 +276,8 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
             pos += page_size;
             continue;
         }
+        if (saw_eos)
+            throw FormatError("primary Ogg pages follow the target EOS page");
         if (first_page) {
             if ((flags & 0x02U) == 0 || (flags & 0x01U) != 0 || sequence != 0)
                 throw FormatError("first Ogg page is not a valid BOS page");
@@ -297,9 +299,6 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                 throw FormatError("Ogg EOS page has an undefined terminal granule position");
             result.has_terminal_granule = true;
         }
-        if (saw_eos && pos + page_size != bytes.size())
-            throw FormatError("bytes follow Ogg EOS page");
-
         current_page_start = pos;
         current_page_end = pos + page_size;
         current_page_header = false;
