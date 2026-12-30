@@ -101,7 +101,7 @@ For Mode 2/3, the decoder has already initialized from WAVE metadata before enco
 
 PLUS is controlled by the output WAVE tag. It does not change the Vorbis encoder from VBR to ABR/CBR: `vorbis_encode_init_vbr()` is used for both PLUS and non-PLUS paths.
 
-The encoder maintains a second Ogg logical stream for padding. When the output byte count falls short of the nominal estimate derived from PCM input bytes and the destination format's nominal byte rate, it inserts an empty padding packet and flushes a padding page. The exact insertion decision includes a margin and buffer-capacity checks; it is not a fixed-size packet schedule.
+The encoder maintains a second Ogg logical stream for padding. The audio stream uses serial number 0; the padding stream is initialized with serial number -1 (the unsigned Ogg serial value `0xffffffff`). When the output byte count falls short of the nominal estimate derived from PCM input bytes and the destination format's nominal byte rate, it inserts an empty padding packet and flushes a padding page. The padding stream is therefore conditional: a PLUS file need not contain padding pages when its audio pages already meet or exceed the target. The exact insertion decision includes a margin and buffer-capacity checks; it is not a fixed-size packet schedule.
 
 Consequences:
 
