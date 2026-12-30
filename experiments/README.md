@@ -1,6 +1,28 @@
-# Isolated Vorbis ACM-compatibility experiment
+# Vorbis.acm specification and behavior reproduction experiments
 
-This directory is an isolated working copy of the product components. All implementation changes for this experiment belong under `experiments/`; the production directories at the repository root remain unchanged. It is not the authoritative source tree for the root product components and is not the standalone Repair utility under `OVCM-repair/`. The duplicated sources are intentional experimental copies and must not be confused with `upstream/`, which contains selected upstream source snapshots.
+**Primary objective:** faithfully reproduce, characterize, and regression-test the original `Vorbis.acm` format specification and observable codec behavior. This is the repository's specification-reproduction track. It is not primarily a second product implementation, a replacement for the root products, or a candidate release tree.
+
+The preserved original ACM source, `dump.inl`, and original distribution material are reference evidence. The isolated RC3-based copies under this directory provide controlled implementations against which hypotheses can be tested without changing the current product. Experiments should establish what the original codec actually does (including legacy profile selection, Mode 1/2/3 and plus-mode header handling, Ogg packet/page behavior, decoding, timing, and edge cases), not merely demonstrate that a copied component builds.
+
+All experimental implementation changes belong under `experiments/`; root product directories remain unchanged. This directory is distinct from:
+
+- **Current product:** root `mf-transform/`, `directshow/`, and `ffmpeg/` trees, based on the RC3 codec baseline and improved selectively using reviewed findings.
+- **Upstream migration:** repository-level `upstream/`, which upgrades libogg/libvorbis and works through RC3 compatibility gaps, especially Mode 3/3+.
+- **Repair utility:** `OVCM-repair/`, a separate unshipped repair tool, not part of this track.
+
+A finding does not automatically become a product change. Record the experiment and its evidence in the owning technical document, then state its disposition for the current product (adopted, not applicable, deferred, or rejected) with a reason and product-level test evidence. Upstream migration decisions are assessed separately. The root product remains authoritative for shipped behavior; this experiment remains authoritative only for the results of its explicitly described tests.
+
+## Current experiment register and hand-off
+
+| Investigation | Reproducible result / evidence | Current-product disposition |
+|---|---|---|
+| Original Mode 3/3+ profile table | Configure-time extraction reads 88 Mode 2 and 88 Mode 2+ Setup Header page sequences from the preserved `src/vorbisacm/dump.inl`; validates Ogg page boundaries, lengths, and CRCs. The `mode3_header_table_compare` test compares fixed and RC3-generated headers over all 176 profiles and compares decoded PCM for a representative synthetic Mode 3+ stream. | The root product has its own product-side fixed/dynamic profile comparison tests. The experiment's generated table is not a runtime dependency of the root product. See [Vorbis setup and Mode 3 compatibility](../docs/development/VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md) and [legacy ACM format behavior](../docs/development/LEGACY-ACM-CODEC-FORMAT.md). |
+| Mode 3/3+ fixture decoding | Four fixed/generated decode cases cover the `0x6751` and `0x6771` fixtures and compare output against canonical PCM. | Evidence for the tested RC3 paths and fixtures only; it does not establish every possible legacy stream or replace separate product regression gates. |
+| Mode 1 AVI header delivery | The experiment's RC3-only round-trip test reconstructs missing BOS/header pages and byte-compares them with the in-band headers in the corresponding Mode 1 WAVE fixture; duplicate-header skipping is also exercised. | Do not infer that the root DirectShow/FFmpeg products accept the original unindexed AVI layout. The container/repair boundary is documented separately in [Mode 1 AVI analysis](../docs/development/MODE1-AVI-MISSING-BOS-ANALYSIS.md). |
+| Six-tag codec and adapter matrix | `codec_roundtrip` covers six legacy WAVE modes, supported rates/channels/quality profiles; additional tests cover FFmpeg bridge round-trip, MFT host activation, and CLI startup. Windows x64 experiment workflow [52491817302](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52491817302) passed all 9 CTest cases. | Experiment CI is not product release qualification. Root product CI remains the acceptance evidence for product behavior. |
+
+This register is a concise index, not a substitute for detailed experiment records or a claim of complete specification coverage. Unresolved behaviors must remain explicitly unverified until a controlled test and independent oracle exist.
+
 
 ## Component layout
 
