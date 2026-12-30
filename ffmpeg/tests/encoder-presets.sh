@@ -31,7 +31,7 @@ explicit_mode_info=$(probe explicit-mode)
 grep -qi 'codec_tag=0x674f' <<<"$explicit_mode_info"
 grep -q 'using preset q=5' "$OUT/explicit-mode.log"
 
-encode explicit-quality -q 7
+encode explicit-quality -q:a 7
 explicit_quality_info=$(probe explicit-quality)
 grep -qi 'codec_tag=0x6770' <<<"$explicit_quality_info"
 grep -q 'bit_rate=240000' <<<"$explicit_quality_info"
