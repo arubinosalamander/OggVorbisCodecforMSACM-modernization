@@ -226,12 +226,12 @@ void validate_mode2_wave(const Bytes& bytes) {
         audio.insert(audio.end(), bytes.begin() + static_cast<std::ptrdiff_t>(begin),
                      bytes.begin() + static_cast<std::ptrdiff_t>(end));
     }
-    Bytes complete = profile;
-    complete.insert(complete.end(), audio.begin(), audio.end());
-    const auto stream = parse_vorbis_headers(complete, true);
-    if (!stream.has_terminal_granule || stream.bundle != profile ||
-        stream.sample_rate != rate || stream.channels != channels)
-        throw FormatError("Mode 2 profile and audio stream validation failed");
+    const auto profile_headers = parse_vorbis_headers(profile, false);
+    if (profile_headers.bundle != profile || profile_headers.has_audio_page ||
+        profile_headers.has_terminal_granule ||
+        profile_headers.sample_rate != rate || profile_headers.channels != channels)
+        throw FormatError("Mode 2 external profile does not match WAVE format metadata");
+    const auto stream = validate_ogg_audio_pages(audio);
     if (fact_indices.size() > 1U) throw FormatError("Mode 2 WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
