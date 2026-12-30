@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OCVM-repair/mode1-repair/README.md` | Updated: 2026-12-30
 
-**Status: Mode 1 WAVE and classic AVI recovery paths implemented in source; not yet compiled, executed, or qualified.**
+**Status: Mode 1 WAVE and classic AVI recovery paths build and pass the current standalone Repair CI tests on Windows and Ubuntu; not yet release-qualified.**
 
 ## Purpose
 
@@ -74,3 +74,12 @@ Mode 1 Repair has one normative output: a new Mode 2 WAVE file with the original
 
 All Mode1/Mode2/Mode3 directed conversions belong to the independent experimental converter under `OCVM-repair/experimental/mode-converter/`. The Repair implementation must not depend on that module. Disabling or deleting the experimental converter must leave Mode 1 Repair buildable and fully testable.
 
+
+
+## Multiple AVI audio streams and validation
+
+When an AVI contains multiple audio streams, `--stream N` is mandatory. The parser resolves the selected `NNwb` chunks through `idx1`, reads the first selected Ogg page's serial number, and accepts only a structurally plausible sequence-0/1 JUNK header carrier with that same serial. Header carriers for other audio streams are ignored. More than one matching carrier is an error. If the selected audio stream already contains its BOS/header pages in indexed chunks, those pages are used directly and a duplicate matching JUNK carrier is rejected.
+
+The synthetic regression fixture contains two audio streams with distinct serials (`0x44332211` and `0x88776655`) and separate JUNK header carriers. It verifies automatic-selection rejection, explicit recovery of each stream's own profile/audio pages, and duplicate-carrier rejection. The Windows and Ubuntu core CTest configurations passed 4/4 tests each in [Repair workflow 52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770).
+
+This is a synthetic multi-stream regression, not evidence that every real-world AVI index convention is supported. The parser remains limited to one classic `movi`, one `idx1`, and the `movi_type_pos` offset convention. OpenDML/AVIX and alternate index bases remain rejected.
