@@ -7,7 +7,7 @@ This document records where the repository's existing license texts originate an
 All legal records and package-input files are managed under `docs/legal/`. The two distribution tracks use the same component layout:
 
 - `docs/legal/current-product/` is the complete canonical input set for the RC3-based product: `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, and `libogg/{COPYING, AUTHORS}` plus `libvorbis/{COPYING, AUTHORS}`.
-- `docs/legal/upstream/` is the complete canonical codec-notice set for upstream packages: `libogg/{COPYING, AUTHORS}` and `libvorbis/{COPYING, AUTHORS}`. Its component structure exactly matches the current-product folder.
+- `docs/legal/upstream/` mirrors the complete current-product layout: `LICENSE`, `ORIGINAL-VORBIS-ACM-ATTRIBUTION.md`, and `libogg/{COPYING, AUTHORS}` plus `libvorbis/{COPYING, AUTHORS}`. The project-level LICENSE and original ACM attribution are carried over verbatim because upstream is the planned replacement product; only the codec component notices differ.
 - Each component's COPYING and AUTHORS remain separate, unchanged files. No consolidated or synthesized license is created.
 - The README in each product folder inventories the exact package inclusions and package-specific additions. `docs/legal/verify_bundles.py` verifies every canonical file byte-for-byte against its authoritative source and checks the exact component-folder contents.
 - Product release staging takes its project/ACM and codec notices only from `docs/legal/current-product/`; upstream release staging takes its codec notices only from `docs/legal/upstream/`.
