@@ -1,7 +1,20 @@
 name: UPSTREAM - Release packaging
 on:
   push:
+    branches: [development]
     tags: ['upstream-v*']
+    paths:
+      - 'upstream/**'
+      - 'docs/legal/**'
+      - 'test-data/**'
+      - '.github/workflows/upstream-release.yml'
+  pull_request:
+    branches: [development]
+    paths:
+      - 'upstream/**'
+      - 'docs/legal/**'
+      - 'test-data/**'
+      - '.github/workflows/upstream-release.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -401,10 +414,67 @@ jobs:
           retention-days: 7
 
 
+  upstream-ffmpeg-fate:
+    name: Run upstream FFmpeg 9.1 FATE qualification
+    if: startsWith(github.ref, 'refs/tags/upstream-v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install FATE sample synchronization dependencies
+        run: sudo apt-get update && sudo apt-get install --yes nasm rsync
+      - name: Build upstream-backed bridge and regression suite
+        run: |
+          cmake -S upstream/ffmpeg/bridge -B upstream-bridge-build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build upstream-bridge-build --parallel 2
+          ctest --test-dir upstream-bridge-build --output-on-failure
+      - name: Fetch immutable FFmpeg 9.1 source and apply upstream OVCM patch
+        run: |
+          git init ffmpeg-src
+          git -C ffmpeg-src remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git -C ffmpeg-src fetch --depth 1 origin 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+          git -C ffmpeg-src checkout --detach FETCH_HEAD
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+          python3 upstream/ffmpeg/patches/n9.1/apply.py ffmpeg-src
+      - name: Configure FFmpeg with assertions and upstream bridge linkage
+        working-directory: ffmpeg-src
+        run: |
+          ./configure --assert-level=2 \
+            --extra-ldflags="-L$GITHUB_WORKSPACE/upstream-bridge-build" \
+            --extra-libs="-lovcm_ffmpeg_bridge"
+      - name: Build complete FFmpeg source
+        run: make -C ffmpeg-src --jobs=2
+      - name: List FATE tests and synchronize sample corpus
+        run: |
+          make -C ffmpeg-src fate-list | tee fate-list.txt
+          make -C ffmpeg-src fate-rsync SAMPLES="$RUNNER_TEMP/fate-suite"
+      - name: Run complete upstream FATE suite
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/upstream-bridge-build
+        run: |
+          set -o pipefail
+          make -C ffmpeg-src --jobs=2 fate SAMPLES="$RUNNER_TEMP/fate-suite" 2>&1 | tee fate.log
+      - name: Upload FATE diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-ffmpeg-fate-diagnostics
+          path: |
+            fate-list.txt
+            fate.log
+            ffmpeg-src/tests/data/fate/
+          if-no-files-found: ignore
+          retention-days: 3
+
   publish-upstream-release:
     name: Publish upstream release
-    if: startsWith(github.ref, 'refs/tags/upstream-v')
-    needs: [upstream-mft-cli, upstream-directshow]
+    if: >-
+      startsWith(github.ref, 'refs/tags/upstream-v') &&
+      needs.upstream-mft-cli.result == 'success' &&
+      needs.upstream-directshow.result == 'success' &&
+      needs.upstream-ffmpeg-package.result == 'success' &&
+      needs.upstream-ffmpeg-fate.result == 'success'
+    needs: [upstream-mft-cli, upstream-directshow, upstream-ffmpeg-package, upstream-ffmpeg-fate]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -418,6 +488,7 @@ jobs:
         run: |
           test -s release-assets/upstream-mft-cli-x64.zip
           test -s release-assets/upstream-directshow-x64.zip
+          test -s release-assets/upstream-vorbis-ffmpeg-x64.zip
       - name: Verify separate codec notices in both packages
         run: |
           python3 - <<'PY'
@@ -429,6 +500,15 @@ jobs:
               Path('release-assets/upstream-mft-cli-x64.zip'): upstream_license,
               Path('release-assets/upstream-directshow-x64.zip'): upstream_license | {
                   'licenses/LICENSE-DirectShow-BaseClasses-MIT.txt',
+              },
+              Path('release-assets/upstream-vorbis-ffmpeg-x64.zip'): upstream_license | {
+                  'LICENSE-FFmpeg-LGPLv2.1.txt',
+                  'FFmpeg-OVCM-M.patch',
+                  'FFmpeg-n9.1-source.tar.gz',
+                  'FFmpeg-SOURCE.txt',
+                  'FFmpeg-CONFIGURE.txt',
+                  'FFmpeg-CONFIGURE.log',
+                  'MSYS2-RUNTIME-LICENSES.txt',
               },
           }
           for archive, required in archives.items():
@@ -442,7 +522,10 @@ jobs:
       - name: Publish upstream GitHub Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
-          name: Upstream codec ${ github.ref_name }
-          tag_name: ${ github.ref_name }
+          name: Upstream codec ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
           prerelease: true
-          files: release-assets/*.zip
+          files: |
+            release-assets/upstream-mft-cli-x64.zip
+            release-assets/upstream-directshow-x64.zip
+            release-assets/upstream-vorbis-ffmpeg-x64.zip
