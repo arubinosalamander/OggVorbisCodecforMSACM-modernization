@@ -128,8 +128,11 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     if(doc.chunks[idx1].header_offset<doc.chunks[movi].padded_end)
         throw FormatError("idx1 must follow movi in the supported classic AVI layout");
     for(const auto& c:doc.chunks){
-        if(c.parent==none&&c.header_offset>doc.chunks[idx1].header_offset)
-            throw FormatError("classic idx1 must be the final top-level AVI chunk");
+        if(c.parent!=none||c.header_offset<=doc.chunks[idx1].header_offset)continue;
+        const bool trailing_junk=c.id_string()=="JUNK";
+        const bool trailing_info=c.is_list()&&c.list_type_string()=="INFO";
+        if(!trailing_junk&&!trailing_info)
+            throw FormatError("unsupported structural chunk follows classic idx1");
     }
 
     std::vector<AviStream> audio_streams;
