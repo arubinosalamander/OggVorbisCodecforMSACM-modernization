@@ -1,0 +1,88 @@
+# Development hand-off
+
+Updated: 2026-12-30  
+Active branch: `development`  
+Current documentation commit: `3629a34744ffdda7de5562138ffdcb429d00a2f3`  
+Parent: `4efcef7660cf1a47874150f6a9f74de39d720535`  
+Verified Repair source/test commit: `bbf2d47caa4285b9b0af00820fee91222ba8bc76`  
+`master`: `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
+
+## Working constraints
+
+- Continue only on `development`; never modify `master`.
+- Do not create branches.
+- Recheck development HEAD and its parent SHA before each new implementation batch.
+- No PR, merge, release, or workflow-dispatch action is authorized.
+- Do not claim a feature is qualified based on source inspection alone.
+- Keep Repair and experimental conversion out of existing product packages until explicitly qualified.
+
+## Current verified progress
+
+### Standalone Repair
+
+Source is under `OCVM-repair/`. The independent C++17 Repair project now includes:
+
+- Bounded RIFF reader and Ogg page/packet/header validation.
+- Mode 1 WAVE → Mode 2 WAVE recovery.
+- Classic AVI `idx1` Mode 1 recovery with explicit audio stream selection.
+- Mode 3 WAVE candidate catalog, RC3/upstream profile providers, candidate assessment, upstream libvorbis decode qualification, sidecar export, optional Mode 2 output, and real-fixture CLI tests.
+- Atomic output writers and source immutability checks.
+
+Latest Repair CI run: [52678532770](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52678532770), attached to source commit `bbf2d47caa4285b9b0af00820fee91222ba8bc76`.
+
+| CI configuration | Windows 2022 | Ubuntu |
+|---|---:|---:|
+| Core | 4/4 CTest passed | 4/4 CTest passed |
+| RC3 + upstream Mode 3 providers | 10/10 CTest passed | 10/10 CTest passed |
+
+The core AVI tests include a synthetic two-audio-stream AVI with distinct Ogg serial numbers and separate JUNK header carriers. Explicit selection recovers the corresponding stream; automatic selection rejects multiple audio streams; duplicate matching carriers are rejected. The provider-enabled tests include real Mode 3 WAVE fixtures and CLI sidecar/Mode 2 output integration.
+
+This CI result validates the tested configurations only. It does not establish release readiness or complete real-world AVI compatibility.
+
+### AVI multi-audio stream behavior
+
+The previous global-candidate rejection was corrected. The parser now associates each plausible unindexed JUNK header carrier with its Ogg serial, reads the serial from the selected indexed `NNwb` stream, and uses only the matching carrier. Other audio-stream carriers are ignored. Duplicate carriers for the selected serial remain a hard error.
+
+Remaining AVI scope:
+- One classic `movi`, one `idx1`, and `movi_type_pos` offset convention only.
+- OpenDML/AVI 2.0, AVIX, indexless AVI, and alternate index bases are rejected.
+- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures.
+- Run independent decode/PCM comparison for each recovered selected stream.
+
+### Experimental Mode converter
+
+A first Mode 2 → Mode 1 source prototype exists in:
+- `OCVM-repair/experimental/mode-converter/converter.hpp`
+- `OCVM-repair/experimental/mode-converter/converter.cpp`
+
+It is deliberately not included in the CMake build graph. `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON` still fails configuration as a guard. The prototype has not been compiled or tested. Before enabling it:
+1. Review page serial/sequence rebinding and CRC regeneration.
+2. Resolve the correct treatment of Mode 3+/Mode 1+ auxiliary padding logical streams.
+3. Verify packet-byte preservation, all supported tags, ancillary chunks and `fact`.
+4. Add malformed-input and fault-injection tests.
+5. Decode outputs with libvorbis and compare PCM/sample counts.
+6. Keep all converter code/tests isolated behind the OFF-by-default option.
+
+The other five conversion directions are design-only.
+
+## Issue #38
+
+Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/38) was updated on 2026-12-30 with completed source-vendoring and regression evidence. The ordinary source trees are now under `upstream/libogg/` and `upstream/libvorbis/`. Git blob identity matched 125/125 libogg and 421/421 libvorbis files against the selected upstream commits. Compatibility run 52451598138 and coordinated product run 52451598141 passed. The issue remains open for maintainer review; production RC3 dependencies were not replaced.
+
+## Documentation updated
+
+- `docs/project/PROJECT-STATUS.md`: authoritative Repair CI status, AVI serial-selection behavior, Issue #38 completion evidence, remaining limits.
+- `docs/development/CHMEMO.md`: provisional Mode 3 sidecar, unshipped Repair utility, and unbuilt converter prototype.
+- `upstream/README.md`: final Issue #38 build/regression evidence.
+- `OCVM-repair/README.md` and `mode1-repair/README.md`: multi-stream behavior and Repair CI evidence.
+- `OCVM-repair/experimental/mode-converter/README.md`: prototype status and qualification gaps.
+
+## Next actions
+
+1. Continue static audit of the Repair implementation after the first passing CI matrix; prioritize real multi-stream AVI corpus fixtures and independent decode/PCM comparison.
+2. Review the Mode 2 → Mode 1 converter prototype for plus-mode auxiliary stream handling before any CMake integration.
+3. Add converter tests in a separate target while keeping the default Repair build independent.
+4. Re-run the standalone Repair matrix after any source changes and record the exact commit/run in PROJECT-STATUS and CHMEMO as appropriate.
+5. Keep package/release integration deferred until explicit qualification.
+
+No release or package qualification is claimed for the Repair utility or experimental converter.
