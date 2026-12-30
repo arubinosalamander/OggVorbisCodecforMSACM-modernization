@@ -85,8 +85,13 @@ int main() {
 #endif
                         const Bytes input = make_pcm(8192, rate, channels);
                         Encoder encoder(rate, channels, average, *mode);
-                        const Bytes compressed = encoder.push(input.data(), input.size(), true);
-                        require(!compressed.empty(), "profile encoder produced no compressed audio");
+                        const Bytes inband_headers = encoder.push(nullptr, 0, false);
+                        require(inband_headers == reference,
+                                "Mode 3 encoder did not emit the original headers in-band");
+                        const Bytes audio = encoder.push(input.data(), input.size(), true);
+                        require(!audio.empty(), "profile encoder produced no compressed audio");
+                        Bytes compressed = inband_headers;
+                        append(compressed, audio.data(), audio.size());
                         const Bytes reference_pcm = decode(reference, compressed, rate, channels);
                         const Bytes fixed_pcm = decode(fixed, compressed, rate, channels);
                         const Bytes dynamic_pcm = decode(dynamic, compressed, rate, channels);

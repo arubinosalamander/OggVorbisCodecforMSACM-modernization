@@ -189,6 +189,8 @@ int main() {
    Bytes extra=make_extra(m,rate,ch,avg);
    Bytes hdr=(m.number==3 ? e.headers :
               decoder_headers(m,rate,ch,avg,extra.data(),extra.size()));
+   if(m.number==2)
+    require(hdr==e.headers,"Mode 2 WAVEFORMATEX extra pages differ from in-band headers");
    // Mode 2/2+ setup is supplied out-of-band and must be complete before
    // audio decoding starts. A truncated final header page must fail during
    // Decoder construction, not later when an audio packet arrives.
@@ -226,6 +228,9 @@ int main() {
      append(pcm,x.data(),x.size()); p+=n;
     }
    };
+   Bytes inband_headers=e.push(nullptr,0,false);
+   require(inband_headers==e.headers,"encoder did not emit all original headers in-band");
+   feed(inband_headers);
    for(size_t p=0;p<input.size();) {
     size_t n=std::min<size_t>(512*unit,input.size()-p);
     feed(e.push(input.data()+p,n)); p+=n;
@@ -241,7 +246,10 @@ int main() {
    // rather than synthesizing the same packets a second time.
    if(rate==44100 && ch==2 && quality==5) {
     std::vector<std::pair<size_t,size_t>> audio_pages;
-    for(size_t p=0;p+27<=compressed.size();) {
+    require(compressed.size()>=e.headers.size() &&
+            std::equal(e.headers.begin(),e.headers.end(),compressed.begin()),
+            "in-band headers differ from the encoder's original setup pages");
+    for(size_t p=e.headers.size();p+27<=compressed.size();) {
      require(compressed[p]=='O' && compressed[p+1]=='g' &&
              compressed[p+2]=='g' && compressed[p+3]=='S',
              "invalid Ogg page while locating Stop/Run fixture");
@@ -294,7 +302,10 @@ int main() {
     // physical page so the sync layer must skip its damaged prefix.
     Bytes seek_data;
     bool skipped_audio_page=false;
-    for(size_t p=0;p<compressed.size();) {
+    require(compressed.size()>=e.headers.size() &&
+            std::equal(e.headers.begin(),e.headers.end(),compressed.begin()),
+            "Mode 3 seek stream is missing its in-band header pages");
+    for(size_t p=e.headers.size();p<compressed.size();) {
      require(p+27<=compressed.size() && compressed[p]=='O' &&
              compressed[p+1]=='g' && compressed[p+2]=='g' &&
              compressed[p+3]=='S',"invalid test Ogg page");
@@ -338,14 +349,8 @@ int main() {
     // decoder object.
     seek_decoder.reset_for_seek(false);
     Bytes loop_pcm;
-    // The AVI fixture stores the three Ogg header packets in the data
-    // stream as well as supplying them through the Mode 3 WAVEFORMATEX data.
-    // Feed those duplicate pages before the audio pages.
-    for(size_t p=0;p<hdr.size();) {
-     size_t n=std::min<size_t>(733,hdr.size()-p);
-     Bytes x=seek_decoder.push(hdr.data()+p,n);
-     append(loop_pcm,x.data(),x.size()); p+=n;
-    }
+    // The stream contains its original in-band headers; the decoder also
+    // retains the out-of-band Mode 3 setup used for seek reconstruction.
     for(size_t p=0;p<compressed.size();) {
      size_t n=std::min<size_t>(733,compressed.size()-p);
      Bytes x=seek_decoder.push(compressed.data()+p,n);
