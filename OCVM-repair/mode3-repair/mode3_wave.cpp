@@ -34,90 +34,7 @@ bool four(const Bytes& bytes, std::size_t offset, const char* value) {
         bytes[offset + 2] == static_cast<std::uint8_t>(value[2]) &&
         bytes[offset + 3] == static_cast<std::uint8_t>(value[3]);
 }
-struct AudioPageInfo {
-    std::uint32_t serial = 0;
-    std::uint64_t terminal_granule = 0;
-};
-AudioPageInfo validate_audio_pages(const Bytes& data) {
-    if (data.empty()) throw FormatError("Mode 3 WAVE data is empty");
-    constexpr std::uint32_t padding_serial = 0xffffffffU;
-    std::size_t position = 0;
-    bool target_found = false;
-    bool target_page_seen = false;
-    bool packet_open = false;
-    bool eos = false;
-    std::uint32_t target_serial = 0;
-    std::uint32_t expected_sequence = 0;
-    AudioPageInfo result;
 
-    while (position < data.size()) {
-        if (data.size() - position < 27U || !four(data, position, "OggS"))
-            throw FormatError("Mode 3 data contains a truncated or invalid Ogg page");
-        if (data[position + 4U] != 0)
-            throw FormatError("Mode 3 data contains an unsupported Ogg version");
-        const std::uint8_t flags = data[position + 5U];
-        if ((flags & 0xf8U) != 0)
-            throw FormatError("Mode 3 Ogg page has reserved flags set");
-        const std::uint32_t serial = u32(data, position + 14U);
-        const std::uint32_t sequence = u32(data, position + 18U);
-        const std::uint32_t stored_crc = u32(data, position + 22U);
-        const std::size_t segment_count = data[position + 26U];
-        if (data.size() - position < 27U + segment_count)
-            throw FormatError("Mode 3 Ogg lacing table is truncated");
-        std::size_t body_size = 0;
-        for (std::size_t i = 0; i < segment_count; ++i)
-            body_size += data[position + 27U + i];
-        const std::size_t page_size = 27U + segment_count + body_size;
-        if (page_size > data.size() - position)
-            throw FormatError("Mode 3 Ogg page body is truncated");
-        Bytes crc_page(data.begin() + static_cast<std::ptrdiff_t>(position),
-                       data.begin() + static_cast<std::ptrdiff_t>(position + page_size));
-        for (std::size_t i = 22; i < 26; ++i) crc_page[i] = 0;
-        if (ogg_crc(crc_page.data(), crc_page.size()) != stored_crc)
-            throw FormatError("Mode 3 Ogg page CRC mismatch");
-
-        if (serial != padding_serial) {
-            if (!target_found) {
-                target_found = true;
-                target_serial = serial;
-                expected_sequence = sequence;
-                if ((flags & 0x01U) != 0)
-                    throw FormatError("first Mode 3 audio page begins with an unresolved continued packet");
-                if ((flags & 0x02U) != 0 && sequence != 0U)
-                    throw FormatError("Mode 3 Ogg BOS page does not have sequence number zero");
-            } else if (serial != target_serial) {
-                throw FormatError("Mode 3 WAVE contains multiple non-padding Ogg logical streams");
-            }
-            if (eos) throw FormatError("Mode 3 Ogg audio pages follow the target EOS page");
-            if (sequence != expected_sequence)
-                throw FormatError("Mode 3 Ogg audio page sequence is discontinuous");
-            expected_sequence = sequence + 1U;
-            if (target_page_seen) {
-                if ((flags & 0x02U) != 0)
-                    throw FormatError("Mode 3 Ogg target stream has an unexpected later BOS page");
-                if (((flags & 0x01U) != 0) != packet_open)
-                    throw FormatError("Mode 3 Ogg continued-packet flag is inconsistent");
-            }
-            target_page_seen = true;
-            for (std::size_t i = 0; i < segment_count; ++i)
-                packet_open = data[position + 27U + i] == 255U;
-            if ((flags & 0x04U) != 0) {
-                if (packet_open)
-                    throw FormatError("Mode 3 Ogg EOS ends with an incomplete packet");
-                result.terminal_granule = u64(data, position + 6U);
-                if (result.terminal_granule == std::numeric_limits<std::uint64_t>::max())
-                    throw FormatError("Mode 3 Ogg EOS has an undefined terminal granule");
-                eos = true;
-            }
-        }
-        position += page_size;
-    }
-    if (!target_found || !eos)
-        throw FormatError("Mode 3 WAVE has no complete target Ogg audio stream with EOS");
-    result.serial = target_serial;
-    return result;
-}
-}
 
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     const auto riff = RiffDocument::parse(bytes, "WAVE");
@@ -181,7 +98,7 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
             bytes.begin() + static_cast<std::ptrdiff_t>(begin),
             bytes.begin() + static_cast<std::ptrdiff_t>(end));
     }
-    const auto audio = validate_audio_pages(result.ogg_data);
+    const auto audio = validate_ogg_audio_pages(result.ogg_data);
     result.audio_serial = audio.serial;
     result.terminal_granule = audio.terminal_granule;
 
