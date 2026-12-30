@@ -215,16 +215,18 @@ HRESULT run_to_eos(IMediaControl* control, IMediaEvent* events) {
     if (FAILED(hr)) return hr;
     return event == EC_COMPLETE ? S_OK : E_FAIL;
 }
-static bool read_reference_pcm(const wchar_t* path, std::vector<BYTE>& pcm) {
+static bool read_reference_pcm(const wchar_t* path, std::vector<BYTE>& pcm,
+                                unsigned expected_rate, unsigned expected_channels,
+                                unsigned expected_frame_bytes) {
     std::ifstream file(std::filesystem::path(path), std::ios::binary);
     if (!file) {
-        std::fwprintf(stderr, L"Cannot open reference PCM WAV: %ls\\n", path);
+        std::fwprintf(stderr, L"Cannot open reference PCM WAV: %ls\n", path);
         return false;
     }
     std::vector<BYTE> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) != 0 ||
         std::memcmp(bytes.data() + 8, "WAVE", 4) != 0) {
-        std::fprintf(stderr, "Reference is not RIFF/WAVE\\n");
+        std::fprintf(stderr, "Reference is not RIFF/WAVE\n");
         return false;
     }
     bool valid_format = false;
@@ -242,36 +244,38 @@ static bool read_reference_pcm(const wchar_t* path, std::vector<BYTE>& pcm) {
             const WORD channels = WORD(chunk[10]) | (WORD(chunk[11]) << 8);
             const uint32_t rate = uint32_t(chunk[12]) | (uint32_t(chunk[13]) << 8) |
                 (uint32_t(chunk[14]) << 16) | (uint32_t(chunk[15]) << 24);
+            const WORD block_align = WORD(chunk[20]) | (WORD(chunk[21]) << 8);
             const WORD bits = WORD(chunk[22]) | (WORD(chunk[23]) << 8);
-            valid_format = format == WAVE_FORMAT_PCM && channels == 2 && rate == 44100 && bits == 16;
+            valid_format = format == WAVE_FORMAT_PCM && channels == expected_channels &&
+                rate == expected_rate && bits == 16 && block_align == expected_frame_bytes &&
+                expected_frame_bytes == expected_channels * 2;
         } else if (std::memcmp(chunk, "data", 4) == 0) {
             pcm.assign(bytes.begin() + payload, bytes.begin() + payload + size);
             found_data = true;
         }
         offset = payload + size + (size & 1);
     }
-    return valid_format && found_data && !pcm.empty() && pcm.size() % 4 == 0;
+    return valid_format && found_data && !pcm.empty() &&
+        expected_frame_bytes != 0 && pcm.size() % expected_frame_bytes == 0;
 }
 
 static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
                                   const std::vector<BYTE>& reference,
+                                  unsigned frame_bytes, unsigned channels,
                                   const wchar_t* label) {
-    if (decoded.empty() || reference.empty() || decoded.size() % 4 != 0 || reference.size() % 4 != 0) {
-        std::fwprintf(stderr, L"%ls PCM is empty or not frame-aligned\\n", label);
+    if (!frame_bytes || frame_bytes != channels * 2 || decoded.empty() || reference.empty() ||
+        decoded.size() % frame_bytes != 0 || reference.size() % frame_bytes != 0) {
+        std::fwprintf(stderr, L"%ls PCM is empty or not frame-aligned\n", label);
         return false;
     }
-    const size_t decoded_frames = decoded.size() / 4;
-    const size_t reference_frames = reference.size() / 4;
-    const size_t compared_frames = std::min(decoded_frames, reference_frames);
-    if (compared_frames < 44100) {
-        std::fwprintf(stderr, L"%ls PCM has less than one second of comparable audio\\n", label);
-        return false;
-    }
+    const size_t decoded_frames = decoded.size() / frame_bytes;
+    const size_t reference_frames = reference.size() / frame_bytes;
     if (decoded_frames != reference_frames) {
-        std::fwprintf(stderr, L"%ls frame count: decoded=%zu reference=%zu (comparing common prefix)\\n",
+        std::fwprintf(stderr, L"%ls frame count mismatch: decoded=%zu reference=%zu\n",
             label, decoded_frames, reference_frames);
+        return false;
     }
-    const size_t samples = compared_frames * 2;
+    const size_t samples = decoded.size() / 2;
     long double mean_ref = 0, mean_dec = 0;
     for (size_t i = 0; i < samples; ++i) {
         const SHORT x = static_cast<SHORT>(uint16_t(reference[2*i]) | (uint16_t(reference[2*i+1]) << 8));
@@ -295,8 +299,8 @@ static bool compare_reference_pcm(const std::vector<BYTE>& decoded,
     const double rmse = std::sqrt(static_cast<double>(error2 / samples));
     const double correlation = var_ref > 0 && var_dec > 0
         ? static_cast<double>(covariance / std::sqrt(var_ref * var_dec)) : 0.0;
-    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f decoded_frames=%zu compared_frames=%zu\\n",
-        label, rmse, correlation, decoded_frames, compared_frames);
+    std::fwprintf(stderr, L"%ls source fidelity: RMSE=%.3f correlation=%.8f decoded_frames=%zu reference_frames=%zu\n",
+        label, rmse, correlation, decoded_frames, reference_frames);
     return rmse < 100.0 && correlation > 0.9999;
 }
 
@@ -462,23 +466,32 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
         if (FAILED(hr)) { std::fprintf(stderr, "WAVE baseline playback failed: 0x%08lx\n", static_cast<unsigned long>(hr)); goto cleanup; }
         hr = ctl->Stop();
         if (FAILED(hr)) goto cleanup;
-        bool left_nonzero = false;
-        bool right_nonzero = false;
-        for (size_t i = 0; i + 3 < capture->pcm.size(); i += 4) {
-            const SHORT left = static_cast<SHORT>(capture->pcm[i] | (capture->pcm[i + 1] << 8));
-            const SHORT right = static_cast<SHORT>(capture->pcm[i + 2] | (capture->pcm[i + 3] << 8));
-            left_nonzero = left_nonzero || left != 0;
-            right_nonzero = right_nonzero || right != 0;
-            if (left_nonzero && right_nonzero) break;
+        if (!capture->channels || capture->frame_bytes != capture->channels * 2 ||
+            capture->pcm.empty() || capture->pcm.size() % capture->frame_bytes != 0) {
+            std::fprintf(stderr, "WAVE baseline PCM is empty or not frame-aligned\n");
+            hr = E_FAIL;
+            goto cleanup;
         }
-        if (capture->pcm.empty() || !left_nonzero || !right_nonzero) {
-            std::fprintf(stderr, "WAVE baseline PCM is empty or has a silent channel\n");
+        std::vector<bool> channel_nonzero(capture->channels, false);
+        const size_t captured_frames = capture->pcm.size() / capture->frame_bytes;
+        for (size_t frame = 0; frame < captured_frames; ++frame) {
+            for (unsigned channel = 0; channel < capture->channels; ++channel) {
+                const size_t offset = frame * capture->frame_bytes + channel * 2;
+                const SHORT sample = static_cast<SHORT>(capture->pcm[offset] | (capture->pcm[offset + 1] << 8));
+                channel_nonzero[channel] = channel_nonzero[channel] || sample != 0;
+            }
+        }
+        if (std::any_of(channel_nonzero.begin(), channel_nonzero.end(), [](bool value) { return !value; })) {
+            std::fprintf(stderr, "WAVE baseline PCM contains a silent channel\n");
             hr = E_FAIL;
             goto cleanup;
         }
         if (reference_file) {
-            if (!read_reference_pcm(reference_file, reference_pcm) ||
-                !compare_reference_pcm(capture->pcm, reference_pcm, L"WAVE Parser")) {
+            const unsigned sample_rate = capture->bytes_per_second / capture->frame_bytes;
+            if (!read_reference_pcm(reference_file, reference_pcm, sample_rate,
+                                    capture->channels, capture->frame_bytes) ||
+                !compare_reference_pcm(capture->pcm, reference_pcm, capture->frame_bytes,
+                                       capture->channels, L"WAVE Parser")) {
                 std::fprintf(stderr, "WAVE Parser PCM does not match canonical source audio\\n");
                 hr = E_FAIL;
                 goto cleanup;
