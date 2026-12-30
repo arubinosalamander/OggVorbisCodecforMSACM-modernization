@@ -170,7 +170,7 @@ void run_mode3(int argc, CharT** argv) {
 
     std::optional<std::filesystem::path> profile_output;
     if (export_profile) {
-        const auto directory = profile_directory.value_or(input_path.parent_path());
+        const auto directory = profile_directory.value_or(input_path.has_parent_path() ? input_path.parent_path() : std::filesystem::path("."));
         if (!std::filesystem::is_directory(directory))
             throw ovcm::repair::FormatError("profile output directory does not exist");
         profile_output = directory / "output_profile.vorbis";
@@ -223,7 +223,7 @@ int wmain(int argc, wchar_t** argv) {
         } else if (command == L"mode1") {
             std::optional<std::filesystem::path> profile_output;
             bool overwrite = false;
-            for (int i = 5; i < argc; ++i) {
+            for (int i = 4; i < argc; ++i) {
                 const std::wstring option(argv[i]);
                 if (option == L"--overwrite") overwrite = true;
                 else if (option == L"--profile-out" && i + 1 < argc)
@@ -236,7 +236,7 @@ int wmain(int argc, wchar_t** argv) {
             int stream = -1;
             bool overwrite = false;
             std::optional<std::filesystem::path> profile_output;
-            for (int i = 5; i < argc; ++i) {
+            for (int i = 4; i < argc; ++i) {
                 const std::wstring option(argv[i]);
                 if (option == L"--overwrite") overwrite = true;
                 else if (i + 1 < argc && option == L"--stream")
@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
     const std::string usage =
         "Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
         "       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
-        "       ovcm-repair mode3 <input.wav> <output-profile.vorbis> [--mode2 output.wav] [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N] [--overwrite]\\n";
+        "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--source rc3|upstream] [--candidate N] [--allow-neighbor] [--max-delta N]\\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
         return 0;
@@ -282,7 +282,7 @@ int main(int argc, char** argv) {
         } else if (command == "mode1") {
             std::optional<std::filesystem::path> profile_output;
             bool overwrite = false;
-            for (int i = 5; i < argc; ++i) {
+            for (int i = 4; i < argc; ++i) {
                 const std::string option(argv[i]);
                 if (option == "--overwrite") overwrite = true;
                 else if (option == "--profile-out" && i + 1 < argc)
@@ -295,7 +295,7 @@ int main(int argc, char** argv) {
             int stream = -1;
             bool overwrite = false;
             std::optional<std::filesystem::path> profile_output;
-            for (int i = 5; i < argc; ++i) {
+            for (int i = 4; i < argc; ++i) {
                 const std::string option(argv[i]);
                 if (option == "--overwrite") overwrite = true;
                 else if (i + 1 < argc && option == "--stream")
