@@ -2,7 +2,7 @@
 
 Updated: 2026-12-30  
 Active branch: `development`  
-Code head represented by this hand-off: `7936d24e301c3e29eb9986fdcfc76897301b3547` (ACM oracle/truncated-stream test harness; root product sources unchanged)  
+Code head represented by this hand-off: `dce00da8bf06e871e5b7f15e6feb149c05e983cb` (CLI omitted-mode default and regression tests)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Highest-level objective
@@ -43,6 +43,7 @@ The experiment also contains a Mode 1 AVI header reconstruction test. That resul
 ## Current product state
 
 - The root MFT/CLI, DirectShow, and FFmpeg 9.1 source trees remain the RC3-based current product.
+- `vorbis.exe` now defaults to Mode 2+ (`0x6770`) when encode mode is omitted; explicit `-m` values remain authoritative, and decode mode still comes from the input WAVE tag. Added CTest cases for the omitted-mode default and explicit Mode 1 override. The MFT/CLI workflow [52744879323](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52744879323) is in progress; the coordinated Windows product workflow [52744879142](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52744879142) is pending and CodeQL [52744879373](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52744879373) is queued. Do not treat this change as validated until the current-head checks complete.
 - The root encoder now emits the original in-band BOS/header pages for all six Mode 1/2/3 tags. Mode 2/2+ retains its duplicate two header pages in WAVEFORMATEX extra; Mode 3/3+ retains profile-derived out-of-band setup for seek.
 - Product MFT/CLI validation [run 52733938840](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938840) passed 8/8 CTest cases, including six-tag round trips and the 176-profile Mode 3 product comparison. DirectShow integration validation [run 52733938858](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938858) passed. FFmpeg Linux runtime validation [run 52734633482](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52734633482) passed with the corrected root product encoder.
 - The coordinated Windows x64 product/package workflow [run 52733938852](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938852) completed its MFT/CLI, DirectShow, and FFmpeg package builds/tests plus release-assembly asset check. Test-data validation, release-validator, FFmpeg FATE, and publish-release were skipped; this was package staging, not release qualification.
