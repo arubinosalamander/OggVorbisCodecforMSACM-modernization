@@ -7,7 +7,8 @@ option(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER
 
 add_library(ovcm_repair_common
     common/repair_format.cpp
-    common/repair_io.cpp)
+    common/repair_io.cpp
+    common/avi_repair.cpp)
 target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_common PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common")
