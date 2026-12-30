@@ -170,7 +170,7 @@ The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the
 
 The review batch based on `dee6032e430026e991a00504eca128ae29372e66` addresses the reported Mode 1 and Mode 3 defects:
 
-- Mode 1+ auxiliary serial `0xffffffff` pages are validated as a separate empty-packet logical stream, including CRC, BOS, sequence, lacing, granule, and pages after primary EOS. They are excluded from primary audio output; the original primary audio-page bytes remain unchanged.
+- Mode 1+ auxiliary serial `0xffffffff` pages are validated as a separate empty-packet logical stream, including CRC, BOS, sequence, lacing, granule, and pages after primary EOS. They are excluded from the primary decoder-facing audio view but retained in the Mode 2 `data` chunk byte-for-byte and in original order; the original primary audio-page bytes remain unchanged.
 - Mode 1+ `fact` is advisory because the canonical plus corpus stores a legacy constant. Mode 2 output rewrites a structurally valid `fact` count to the primary EOS granule. Mode 2 validation no longer treats a stale count as a fatal error.
 - Mode 3 candidate assessment reports structural consistency rather than ranking duration clues as identity evidence. RC3 is the default source; upstream requires explicit `--source upstream` and `--candidate`. Neighbor-rate selection requires `--allow-neighbor` and explicit `--candidate`. Automatic selection is limited to one exact-rate RC3 candidate and still does not claim exact identity.
 - Output writers now refuse existing destinations by default. CLI replacement requires explicit `--overwrite`; the no-overwrite install is atomic/no-clobber.

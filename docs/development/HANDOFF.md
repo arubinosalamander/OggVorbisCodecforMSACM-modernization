@@ -46,7 +46,7 @@ The previous global-candidate rejection was corrected. The parser now associates
 Remaining AVI scope:
 - One classic `movi`, one `idx1`, and `movi_type_pos` offset convention only.
 - OpenDML/AVI 2.0, AVIX, indexless AVI, and alternate index bases are rejected.
-- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are filtered; the checked-in 0x676f WAVE is now accepted with advisory `fact` metadata and its Mode 2 output normalizes `fact` to the primary EOS granule. The follow-up assertion passed in Repair workflow 52690313073 on Windows 2022 and Ubuntu.
+- The multiple-audio test is synthetic; add and qualify real multi-stream AVI fixtures. The canonical single-stream real AVI/WAVE byte-comparison and real-file repair tests pass in run 52687911066. Mode 1+ auxiliary padding pages are separated from the primary audio view but retained in Mode 2 output data byte-for-byte; the checked-in 0x676f WAVE is now accepted with advisory `fact` metadata and its Mode 2 output normalizes `fact` to the primary EOS granule. The follow-up assertion passed in Repair workflow 52690313073 on Windows 2022 and Ubuntu.
 - Run independent decode/PCM comparison for each recovered selected stream.
 
 ### Experimental Mode converter
@@ -57,7 +57,7 @@ A first Mode 2 → Mode 1 source prototype exists in:
 
 It is deliberately not included in the CMake build graph. `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON` still fails configuration as a guard. The prototype has not been compiled or tested. Before enabling it:
 1. Review page serial/sequence rebinding and CRC regeneration.
-2. Resolve the correct treatment of Mode 3+/Mode 1+ auxiliary padding logical streams.
+2. Review Mode 3+ auxiliary padding behavior separately; Mode 1+ auxiliary-page preservation is implemented and verified.
 3. Verify packet-byte preservation, all supported tags, ancillary chunks and `fact`.
 4. Add malformed-input and fault-injection tests.
 5. Decode outputs with libvorbis and compare PCM/sample counts.
@@ -90,7 +90,7 @@ No release or package qualification is claimed for the Repair utility or experim
 
 ## Review batch in progress
 
-Review implementation commit: `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test follow-up commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. The first CI run exposed two stale assertions/API references; the follow-up fixes them and awaits a new run.
+Review implementation commit: `1ad42a0e60f89ed74529fe2b8c74e0313342bf70`; test follow-up commit: `505c88bfe597d68c31a684acc85bd459a0571ed5`. The first CI run exposed two stale assertions/API references; the follow-up fixed them and Repair workflow 52690313073 passed.
 
 - Mode 1+ padding stream: validate the full serial-`0xffffffff` empty-packet page sequence, filter it from primary output, and keep primary Ogg pages byte-identical.
 - Mode 1+ `fact`: advisory on input; normalize a valid output `fact` to primary EOS granule.
