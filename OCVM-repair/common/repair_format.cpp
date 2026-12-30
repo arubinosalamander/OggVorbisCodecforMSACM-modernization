@@ -225,7 +225,8 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
     bool first_page = true;
     bool packet_open = false;
     bool saw_eos = false;
-    bool padding_page_seen = false;
+    bool padding_stream_started = false;
+    std::uint32_t expected_padding_sequence = 0;
     Bytes packet;
     unsigned header_packets = 0;
     bool current_page_header = false;
@@ -255,14 +256,23 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         if (ogg_crc(crc_page.data(), crc_page.size()) != stored_crc)
             throw FormatError("Ogg page CRC mismatch");
         if (serial == 0xffffffffU) {
-            // The legacy Mode 1 corpus uses one BOS page with a zero-length packet
-            // as an auxiliary padding logical stream. It is not part of
-            // the Vorbis profile. Ignore it when extracting primary audio pages.
-            if (first_page || saw_eos || header_packets != 3U || padding_page_seen ||
-                flags != 0x02U || sequence != 0U || segment_count != 1U ||
-                bytes[pos + 27U] != 0U || read_u64(bytes, pos + 6U) != 0U)
+            // The legacy Mode 1+ padding stream consists of zero-length packets,
+            // one per page. Its BOS page is sequence 0; following pages are
+            // sequential and carry no BOS/continuation/EOS flags.
+            if (first_page || saw_eos || header_packets != 3U ||
+                segment_count != 1U || bytes[pos + 27U] != 0U ||
+                read_u64(bytes, pos + 6U) != 0U)
                 throw FormatError("unsupported auxiliary Ogg padding stream page");
-            padding_page_seen = true;
+            if (!padding_stream_started) {
+                if (flags != 0x02U || sequence != 0U)
+                    throw FormatError("auxiliary Ogg padding stream has an invalid BOS page");
+                padding_stream_started = true;
+                expected_padding_sequence = 1U;
+            } else {
+                if (flags != 0U || sequence != expected_padding_sequence)
+                    throw FormatError("auxiliary Ogg padding stream sequence is discontinuous");
+                expected_padding_sequence = sequence + 1U;
+            }
             pos += page_size;
             continue;
         }
@@ -344,8 +354,11 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
             ++result.header_page_count;
             if (result.bundle.size() > maximum_bundle_bytes)
                 throw FormatError("Vorbis header bundle exceeds configured limit");
-        } else if (current_page_audio && result.audio_offset == 0U) {
-            result.audio_offset = current_page_start;
+        } else if (current_page_audio) {
+            if (result.audio_offset == 0U) result.audio_offset = current_page_start;
+            result.audio_pages.insert(result.audio_pages.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
         }
         pos = current_page_end;
     }
@@ -420,8 +433,7 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
     if (headers.sample_rate != result.sample_rate || headers.channels != result.channels)
         throw FormatError("Mode 1 WAVEFORMATEX does not match in-band Vorbis Identification Header");
     result.profile_bundle = headers.bundle;
-    result.audio_pages.assign(ogg.begin() + static_cast<std::ptrdiff_t>(headers.audio_offset),
-                              ogg.end());
+    result.audio_pages = headers.audio_pages;
 
     if (fact_indices.size() > 1U) throw FormatError("WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
