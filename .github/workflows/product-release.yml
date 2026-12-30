@@ -426,8 +426,6 @@ jobs:
           try {
             ctest --test-dir build-dshow -C Release --output-on-failure --parallel 6
             $testExit = $LASTEXITCODE
-            if ($testExit -eq 0) {
-            }
           }
           finally {
             & "$scriptDir/uninstall.ps1"
