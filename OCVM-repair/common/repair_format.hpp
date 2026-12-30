@@ -52,6 +52,12 @@ struct VorbisHeaders {
     std::uint64_t terminal_granule = 0;
 };
 
+struct OggAudioStreamInfo {
+    std::uint32_t serial = 0;
+    std::uint64_t terminal_granule = 0;
+    std::size_t page_count = 0;
+};
+
 struct Mode1Wave {
     std::uint16_t tag = 0;
     std::uint16_t channels = 0;
@@ -79,6 +85,8 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    std::size_t maximum_bundle_bytes = 1024U * 1024U);
 
 bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept;
+OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
+                                            std::uint32_t padding_serial = 0xffffffffU);
 std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size);
 
 } // namespace ovcm::repair
