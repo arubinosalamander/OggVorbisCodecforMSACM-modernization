@@ -149,16 +149,18 @@ Issue [#38](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-moderniz
 All changes in this continuation remain on `development`. `master` remains at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` and was not modified.
 
 
-## AVI real-fixture activation and auxiliary padding handling — 2026-12-30
+## AVI real-fixture and Mode 1+ padding verification — 2026-12-30
 
 Static review found that three existing AVI test functions were defined but not called by the AVI test executable: the canonical 0x674f AVI/WAVE byte-comparison test, the real-file atomic repair/sidecar/source-immutability test, and the unsupported-sample-rate rejection test. The AVI test entry point now invokes all three and reports the failing test name on error.
 
-The newly active real WAVE comparison exposed an auxiliary Ogg padding logical stream in the canonical Mode 1 WAVE fixture. It is one BOS page with serial `0xffffffff`, sequence 0, one lacing value of zero (one zero-length packet), and zero granule position. The primary Vorbis parser now recognizes exactly this auxiliary page, validates its framing/CRC, excludes it from the extracted primary audio pages, and continues validating the primary stream's own sequence and EOS. Other auxiliary padding-page forms remain unsupported and are rejected.
+The real Mode 1+ WAVE fixture (`0x676f`) contains an auxiliary Ogg logical stream with serial `0xffffffff`: one BOS page followed by 18,188 continuation pages in the fixture, each carrying exactly one zero-length packet. These pages may be interleaved with primary audio pages and may continue after the primary stream's EOS. The primary parser now validates the auxiliary stream's BOS/sequence/lacing/granule/CRC constraints, permits only the documented empty-packet page shape, filters all auxiliary pages from the extracted primary audio-page sequence, and rejects primary pages after primary EOS. A real-fixture CTest exercises this parser behavior; the provider-enabled decode test confirms the extracted primary audio decodes and its sample count matches the primary EOS granule.
 
-- Repair source/test commit: `3a2b59f24d62cf5efaf3d330d4250c449a967397`.
-- Repair workflow [52686441890](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52686441890) succeeded.
+The checked-in `0x676f` WAVE fixture has a stale `fact` count of 9,792 while the primary Ogg EOS granule is 529,200. The existing strict Mode 1 WAVE policy therefore rejects this particular file at the `fact` consistency check. The Ogg parser/decode tests deliberately inspect its data stream independently; they do not claim that this stale-fact WAVE is repairable. A Mode 1+ WAVE with absent or matching `fact` metadata can proceed through the normal repair path.
+
+- Repair source/test commit: `809dbc37403886f215820105743f41196243e79b`.
+- Repair workflow [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066) succeeded.
 - Windows 2022: Core 4/4 CTest; RC3 + upstream Mode 3 providers 10/10 CTest.
 - Ubuntu: Core 4/4 CTest; RC3 + upstream Mode 3 providers 10/10 CTest.
-- The real canonical 0x674f AVI/WAVE byte-comparison and real-file repair/sidecar/source-immutability tests now execute and pass in the AVI test target.
+- The canonical real 0x674f AVI/WAVE byte-comparison and real-file repair/sidecar/source-immutability tests execute and pass.
 - Real multi-audio-stream AVI corpus coverage and independent per-stream PCM comparison remain outstanding. The checked-in real AVI fixture is single-stream; multi-stream selection coverage remains synthetic.
 - Repair remains excluded from product packages and is not release-qualified.
