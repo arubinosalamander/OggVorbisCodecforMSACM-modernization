@@ -10,7 +10,7 @@ Does the isolated RC3-based experiment reproduce the original Vorbis.acm header 
 
 The oracle is the fixed Mode 2/2+ header table extracted from the preserved original `experiments/src/vorbisacm/dump.inl`. The original x86 ACM regeneration workflow independently reproduced the dump's 88 Mode 2 and 88 Mode 2+ entries exactly (176/176); see [run 52475890582](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52475890582).
 
-Mode 1 and Mode 2 use the same RC3 encoder setup for a given rate/channel/quality profile. Their storage behavior differs: Mode 1 emits the header pages in-band; Mode 2 stores them in `WAVEFORMATEX` extra data after the eight-byte ACM/libVorbis version prefix.
+Mode 1 and Mode 2 use the same RC3 encoder setup for a given rate/channel/quality profile. **Both normal PCM-to-Vorbis encode paths emit the three Vorbis header packets in-band.** Mode 2 additionally stores the two Ogg header pages in WAVEFORMATEX extra data after the eight-byte ACM/libVorbis version prefix. The extra copy supports out-of-band setup when starting or seeking away from the beginning; it does not replace the in-band pages.
 
 ## Method
 
@@ -27,15 +27,19 @@ For each of the 176 profiles it:
 2. Generates headers with the isolated RC3 Mode 1 and Mode 2 encoder configurations and requires exact byte equality with the oracle.
 3. Calls the Mode 1 encoder with empty input and checks that it emits exactly the expected header pages once, not again on a subsequent empty call.
 4. Builds Mode 2 `WAVEFORMATEX` extra data and checks that the bytes after the eight-byte version prefix exactly match the oracle, allowing only the single zero byte required for WORD alignment.
-5. Checks that Mode 2 does not emit its out-of-band headers into the compressed audio payload.
+5. Calls the Mode 2 encoder with empty input and checks that it emits the same in-band header pages exactly once; the extra-data copy is checked independently against the preserved oracle.
 
 ## Result
 
-**Implementation status:** added to the experiment CMake/CTest suite. **Execution status: PASS.** Windows x64 codec CI [run 52725926443](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52725926443) built the test and passed all 10 CTest cases, including `mode12_header_oracle` (0.66 seconds). The exact commit tested was `eebf994e019f683dbc4616a0de1b45a2e66d3570`.
+**Profile/header test:** the corrected @@mode12_header_oracle@@ checks both Mode 1 and Mode 2 in-band output, plus the Mode 2 extra-data copy, across all 176 profiles. Windows x64 experiment codec CI [run 52734633502](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52734633502) passed all 10 CTest cases.
+
+**Original ACM runtime oracle:** Windows x86 run [52735164102](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735164102) built the preserved @@DriverProc@@ baseline and an opt-in @@OVCM_ACM_EOF_DRAIN@@ variant without installing or registering either driver. All six baseline encoder outputs had an in-band BOS page and Vorbis identification header and ended at granule 529,200 for the 12-second PCM source. Mode 2/2+ WAVEFORMATEX extra data contained two Ogg header pages; Mode 1/1+ and Mode 3/3+ extra data contained only the eight-byte version fields.
+
+With 137-byte source chunks and a 4,096-byte destination buffer, the baseline decoder returned 526,912 frames for non-plus Mode 1/2/3 (tags @@0x674f@@, @@0x6750@@, @@0x6751@@); the plus tags returned all 529,200 frames. The opt-in EOF-drain variant returned all 529,200 frames for all six tags across eight tested source/destination buffer pairs. The preserved historical binary was then compared directly in [run 52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990): its in-band headers, Mode 2 extra pages, EOS granules, and observed small-chunk decoder results matched the source-built baseline for all six tags.
 
 ## Interpretation and limits
 
-A passing result will establish exact Mode 1/2 header generation and storage behavior for the 176 legacy profiles under the isolated RC3 implementation, using the preserved original ACM dump as the independent byte oracle.
+The combined historical-binary oracle and 176-profile tests establish the in-band header behavior and Mode 2 duplicate extra-data behavior for the tested profile set. The EOF-drain variant demonstrates a targeted correction for the observed small-chunk truncation, but does not prove full reproduction of every DriverProc/ACM Manager edge case or byte-identical audio packets for arbitrary PCM inputs.
 
 It will not establish:
 
@@ -48,4 +52,5 @@ The existing six-tag encoder/decoder round trips are useful regression coverage,
 
 ## Current-product disposition
 
-This is experiment-only evidence. No root product source is changed by this test. If the 176-profile check passes, it confirms the existing RC3 header-generation assumption for Mode 1/2; any product change still requires a separately identified defect and product-level regression evidence.
+**Adopted.** The root product @@Encoder@@ now emits the original in-band header pages for all six tags. Mode 2/2+ retains the duplicate header pages in WAVEFORMATEX extra data; Mode 3/3+ retains profile-derived out-of-band setup for seek/restart. Product MFT/CLI validation [run 52733938840](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938840) passed all 8 CTest cases, including the six-tag round trip and 176-profile Mode 3 product comparison. Product/experiment FFmpeg Linux validation [run 52734633482](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52734633482) passed the updated in-band streams against FFmpeg 9.1's native decoder. The coordinated Windows product validation remains a separate release gate.
+

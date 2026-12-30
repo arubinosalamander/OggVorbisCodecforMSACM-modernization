@@ -1,6 +1,6 @@
 # Legacy Vorbis ACM codec and WAVE format behavior
 
-Tags: DES, STS, SCP, EXP | Owner: `docs/development/LEGACY-ACM-CODEC-FORMAT.md` | Updated: 2026-12-29
+Tags: DES, STS, SCP, EXP | Owner: `docs/development/LEGACY-ACM-CODEC-FORMAT.md` | Updated: 2026-12-30
 
 This document records the behavior found in the preserved RC3-era implementation under `src/vorbisacm/`. It is a compatibility and design reference, not a proposal to restore the original ACM driver as a product. The source and `legacy/vorbis.acm` remain historical/reference material.
 
@@ -21,21 +21,23 @@ The encoder initializes the Vorbis identification, comment, and setup headers. T
 
 ## Header storage by mode
 
-| Mode | WAVE tags | Header source | Header behavior |
+| Mode | WAVE tags | In-band stream | WAVEFORMATEX extra / decoder setup |
 |---|---|---|---|
-| Mode 1 | `0x674f`, `0x676f` | In-band Ogg stream | The three Vorbis headers are emitted at the beginning of the compressed stream. |
-| Mode 2 | `0x6750`, `0x6770` | `WAVEFORMATEX` extra data | Header pages are removed from the compressed payload; the format metadata carries the header data. |
-| Mode 3 | `0x6751`, `0x6771` | Reconstructed from the legacy profile | Header pages are removed from the payload; the decoder selects the profile and recreates the corresponding setup/header data. |
+| Mode 1 | @@0x674f@@, @@0x676f@@ | BOS page and all three Vorbis headers are emitted at the beginning of the compressed stream. | Eight-byte version fields; no header pages in extra data. |
+| Mode 2 | @@0x6750@@, @@0x6770@@ | The same BOS/header pages remain at the beginning of the compressed stream. | Eight-byte version prefix plus two duplicate Ogg header pages for out-of-band initialization/seek. |
+| Mode 3 | @@0x6751@@, @@0x6771@@ | BOS page and all three Vorbis headers remain in the compressed stream. | Eight-byte version fields; the decoder reconstructs the matching Mode 2/2+ setup from the legacy profile for out-of-band initialization/seek. |
 
 The “plus” forms add pseudo-CBR padding; they do not change the audio encoder into ABR/CBR.
 
 ## Mode 3 header reconstruction and the fixed dump
 
-During decode, `PrepareHeader()` follows the mode-specific path:
+During decode, @@PrepareHeader()@@ makes the setup available before audio synthesis:
 
-1. Mode 1 reads the headers from the compressed stream.
-2. Mode 2 reads the headers from the WAVE format's extra bytes.
-3. Mode 3 maps its tag to the corresponding Mode 2/2+ form and calls `oggFormatMakeupExtraByte()`.
+1. Mode 1 parses the in-band headers from the compressed stream.
+2. Mode 2 loads the duplicate header pages from WAVEFORMATEX extra data.
+3. Mode 3 maps its tag to the corresponding Mode 2/2+ profile and calls @@oggFormatMakeupExtraByte()@@ to reconstruct the same setup out-of-band.
+
+Modes 2/3 still carry the original in-band BOS/header pages in their compressed payloads. When the decoder has already initialized from WAVE metadata, it skips the duplicate in-band header packets rather than submitting them as audio.
 
 For Mode 3, `oggFormatToIndex()` uses the input WAVE format parameters to select the profile. In the normal original ACM project configurations, `_HAVE_DUMPEDFORMATDETAILS` is defined, so the decoder uses the pre-dumped format details in `dump.inl`. If that define is absent, the fallback creates a `COggVorbisEncode` instance with the selected profile and flushes its Ogg header pages to reconstruct the extra data.
 
@@ -51,10 +53,20 @@ For the detailed explanation of how RC3 and current upstream libVorbis select co
 
 - The compressed audio payload is an Ogg stream, not a raw sequence of independent Vorbis frames.
 - Ogg pages provide transport/framing boundaries; Vorbis packets may span pages. Page granule positions provide sample-position landmarks.
-- Mode 1's first headers are in-band. Modes 2/3 depend on WAVE metadata for setup before audio packets can be decoded.
-- Mode 3 setup reconstruction depends on the selected legacy profile. Changing `nAvgBytesPerSec` can select a different setup, not merely alter a duration estimate.
+- All six tags retain the in-band Ogg BOS page and three Vorbis header packets at the start of the compressed data.
+- Mode 2/2+ additionally duplicates its two header pages in WAVEFORMATEX extra data. Mode 3/3+ does not store those pages in extra data; it reconstructs the matching setup from the selected legacy profile for out-of-band start/seek.
+- The decoder must skip duplicate in-band header packets when it has already initialized from Mode 2/3 out-of-band setup.
+- Mode 3 setup reconstruction depends on the selected legacy profile. Changing @@nAvgBytesPerSec@@ can select a different setup, not merely alter a duration estimate.
 - Plus-mode padding is a separate logical stream. A demuxer/decoder must distinguish it from the audio logical stream and must not feed padding packets to Vorbis synthesis.
 - The nominal `nAvgBytesPerSec` value is a format/profile selector and nominal clock value; it is not a promise that the VBR audio payload has that sustained rate.
+
+### Original ACM binary and decoder-buffer oracle
+
+The original ACM runtime workflow [run 52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990) exercised both the source-built baseline and the preserved historical binary @@legacy/vorbis.acm@@ without installing either driver. For all six tags, the historical binary matched the source-built baseline's observed in-band BOS/header layout, Mode 2/2+ extra-page count, and EOS granule 529,200.
+
+With 137-byte source chunks and 4,096-byte output buffers, both baseline implementations returned 526,912 frames for non-plus Mode 1/2/3 and all 529,200 frames for the plus tags. With 4,096/4,096 buffers, the historical binary returned 526,912 frames for Mode 1 non-plus but full duration for Mode 2/3 and all plus tags. The opt-in @@OVCM_ACM_EOF_DRAIN@@ variant returned all 529,200 frames for all six tags across eight buffer combinations in [run 52735164102](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization).
+
+This confirms the source-built baseline reproduces the historical binary for these tested encode/decode cases. It does not prove complete binary/source equivalence. The EOF-drain variant remains a separate repair experiment; the current product decoder already drains queued packets after each Ogg page and passes its six-tag round-trip tests.
 
 ## Implications for seeking design
 

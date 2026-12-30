@@ -32,7 +32,7 @@ The ACM encoder in `src/vorbisacm/encode.cpp`:
 2. Reads the selected profile's channel count, sample rate, nominal `nAvgBytesPerSec`, and `flQuality`.
 3. Calls `vorbis_encode_init_vbr(&vi, channels, sample_rate, quality)`.
 4. Initializes analysis state and calls `vorbis_analysis_headerout()` to obtain the three Vorbis header packets.
-5. Queues those packets into the Ogg stream. Mode 1 writes their Ogg pages into the compressed stream; Modes 2/3 suppress those initial pages from the audio payload.
+5. Queues those packets into the Ogg stream. The normal PCM-to-Vorbis path retains the BOS/header pages in-band for all six modes. Mode 2/2+ separately stores two header pages in WAVEFORMATEX extra data; Mode 3/3+ stores only version fields there and reconstructs the matching setup from the legacy profile for out-of-band initialization/seek.
 
 The 88 entries are ACM format profiles, not 88 independently stored complete Vorbis headers in the encoder.
 
@@ -88,7 +88,7 @@ Thus the fallback is not a separate header-generation algorithm: it reuses the a
 
 ## Mode 3: why the setup must be reproducible
 
-Mode 3 omits the initial header pages from the compressed audio payload. At decode time, `COggVorbisDecode::PrepareHeader()` converts the Mode 3 format to the corresponding Mode 2/2+ form, calls `oggFormatMakeupExtraByte()`, and feeds the reconstructed header pages through the ordinary Vorbis header parser.
+Mode 3 does **not** omit the in-band header pages from the compressed payload. The original encoder still writes the BOS page and three Vorbis headers at the start of the Ogg stream. The Mode 3 WAVEFORMATEX extra contains only version fields; at decode time, @@COggVorbisDecode::PrepareHeader()@@ converts the Mode 3 format to the corresponding Mode 2/2+ profile, calls @@oggFormatMakeupExtraByte()@@, and feeds the reconstructed setup through the ordinary Vorbis header parser for out-of-band initialization and seek. The decoder then skips the duplicate in-band header packets when they are encountered in the stream.
 
 In the normal original ACM project configurations, `_HAVE_DUMPEDFORMATDETAILS` is enabled. In that build, `oggFormatMakeupExtraByte()` searches `dump.inl` for the matching format profile and copies the saved format details. If the define is absent, it uses the fallback described above and generates headers with the libVorbis code linked into that build.
 
@@ -101,6 +101,12 @@ The Mode 3 WAVE metadata contains `dwVorbisACMVersion` and `dwLibVorbisVersion`.
 A version number stored in the format is not, by itself, a mechanism for restoring an old encoder's setup algorithm or tuning tables. Any claim that these fields select or load a historical implementation would require a separate code path; none was identified in the inspected `oggFormatMakeupExtraByte()` implementation.
 
 ## Empirical evidence already collected
+
+### Original ACM encode/decode behavior
+
+The preserved historical binary @@legacy/vorbis.acm@@ was exercised without installation in [run 52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990). All six tags emitted in-band BOS/header pages and complete streams ending at granule 529,200. Mode 2/2+ extra data held two header pages; Mode 1/1+ and Mode 3/3+ extra data held only the eight-byte version fields. The historical binary matched the source-built baseline on the tested layout and small-chunk decode observations. The opt-in @@OVCM_ACM_EOF_DRAIN@@ variant restored all frames for all six tags across eight buffer pairs.
+
+The current product encoder retains the in-band headers for all six modes. Product MFT/CLI tests [run 52733938840](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52733938840) passed 8/8; the product/experiment Linux FFmpeg runtime matrix [run 52734633482](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52734633482) passed against FFmpeg 9.1's native decoder.
 
 ### RC3 dump regeneration
 
@@ -124,7 +130,7 @@ No conclusion about relative audio quality follows from header size or byte diff
 
 The Mode 3 investigation uses two deliberately separate paths:
 
-- **Current products (`mf-transform/`, `directshow/`, and the standalone FFmpeg bridge):** the default path reconstructs headers from the active encoder/profile logic and does not select embedded legacy fixed-header bytes. The CMake option `OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS` is an explicit opt-in compatibility switch and defaults to `OFF`. The lower-level `decoder_headers(..., allow_legacy_fixed_headers)` argument also permits a call-site override. This keeps the legacy bytes available for controlled future checks without making them the product's normal source of setup.
+- **Current products (@@mf-transform/@@, @@directshow/@@, and the standalone FFmpeg bridge):** all six encoders retain the original in-band BOS/header pages. Mode 2/2+ also writes the duplicate header pages to WAVEFORMATEX extra data; Mode 3/3+ uses the selected profile to provide out-of-band setup for seek. The CMake option @@OVCM_ENABLE_LEGACY_MODE3_FIXED_HEADERS@@ remains an explicit opt-in compatibility switch and defaults to @@OFF@@; the lower-level @@decoder_headers(..., allow_legacy_fixed_headers)@@ argument also permits a call-site override. The fixed legacy table remains an experiment/reference input, not a normal product dependency.
 - **Isolated experiment (`experiments/`):** configure-time generation extracts the original ACM-derived 88 Mode 2 and 88 Mode 2+ header-page datasets from the preserved `src/vorbisacm/dump.inl`. The experiment selects these fixed entries by profile by default, matching the original ACM's Mode 3/3+ reconstruction path. Passing `allow_legacy_fixed_headers=false` bypasses the reference table and uses the experiment's RC3 encoder-generated headers.
 
 The experiment's fixed-header table is the compatibility reference, not the current product's implementation dependency. The comparison must cover all 176 profile entries (88 Mode 3 and 88 Mode 3+) and must compare both header bytes and decode behavior/PCM. A successful comparison is evidence for the tested RC3 build and fixtures; it is not a reason to copy the table into the product.
