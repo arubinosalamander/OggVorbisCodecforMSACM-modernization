@@ -50,7 +50,7 @@ The hand-off is evidence-driven:
 | `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor, retention, and latest pre-/post-merge master backup pointers |
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
-| `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
+| `OVCM-CODEC-DESIGN.md` | DES / STS / SCP | Developer reference for the OVCM WAVE wrapper, 88-profile map, encode/decode pipeline, Mode 1/2/3 behavior, PLUS padding, and recommended Mode 2+ default policy |\n| `../OVCM-CODEC-REFERENCE.md` | USR | User-facing reference for OVCM formats, PLUS behavior, and the recommended output profile |\n| `LEGACY-ACM-CODEC-FORMAT.md` | DES / STS / SCP / EXP | Preserved RC3 encoder/decoder modes, header reconstruction, and seeking constraints |
 | `MODE12-HEADER-ORACLE-EXPERIMENT.md` | EXP / TST / STS | Mode 1/2 encoder header reproduction against all 176 original ACM Mode 2/2+ profile entries |
 | `VORBIS-SETUP-AND-MODE3-COMPATIBILITY.md` | DES / SCP / STS | RC3 versus current upstream setup generation, Mode 3 compatibility, and comparison evidence |
 | `MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | DES / SCP / EXP | Historical identifier/provenance proposal, superseded for the file-I/O experiment by the external profile bundle design |
