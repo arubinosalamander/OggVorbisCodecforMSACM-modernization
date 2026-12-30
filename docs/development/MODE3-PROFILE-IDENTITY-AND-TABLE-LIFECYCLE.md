@@ -2,9 +2,9 @@
 
 Tags: DES, SCP, EXP | Owner: `docs/development/MODE3-PROFILE-IDENTITY-AND-TABLE-LIFECYCLE.md` | Updated: 2026-12-30
 
-**Status: partially implemented on `development`.** The current product now defaults to the fixed RC3 profile table generated from `src/vorbisacm/dump.inl`, with `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` as an opt-in decoder comparison path. The upstream workspace generates a separate 88-profile table from its vendored libvorbis 1.3.7 source at build time. The on-disk generation identifier, metadata layout, provisional-file provenance, and metadata-only assignment utility remain design proposals and are not implemented.
+**Status: agreed architecture; implementation partial on `development`.** The current product uses the fixed RC3-derived Mode 3/3+ header table as its normal compatibility path and retains `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` as a separate development/validation option. The upstream successor maintains a distinct current-libvorbis-generated table by default and a separately selectable RC3 compatibility table. Table generations are to be immutable and identified explicitly; decoding resolves the matching generation by checking the identifier together with the file's format/header data. Known future generations can be added without reinterpreting older files. The full on-disk identifier and automatic decode-time classification still require implementation and end-to-end tests.
 
-> **Superseded experimental direction (2026-12-30):** The proposed generation identifiers, provisional provenance, and identifier-assignment utility below are not the selected experiment. Keep identifier plus fixed-table lookup as the default. For the optional file-I/O experiment, export/import the exact raw Setup Header packet as a sidecar, with no profile ID or table lookup. See [MODE3-EXTERNAL-PROFILE-EXPERIMENT.md](MODE3-EXTERNAL-PROFILE-EXPERIMENT.md). DirectShow and MFT remain unchanged. This does not alter the implemented RC3 product table or the upstream-generated default table.
+> **Separate experimental direction (2026-12-30):** The external-profile sidecar is an optional file-I/O path, not a replacement for fixed-table lookup or generation identity. It carries one exact complete three-header bundle and bypasses table lookup only when explicitly requested. See [MODE3-EXTERNAL-PROFILE-EXPERIMENT.md](MODE3-EXTERNAL-PROFILE-EXPERIMENT.md). DirectShow and MFT remain on their normal table paths. This does not alter the implemented RC3 product table or the upstream-generated default table.
 
 ## Historical problem statement
 
@@ -30,22 +30,23 @@ This is a compatibility policy, not a prediction that upstream Vorbis will or wi
 
 ## Identifier behavior
 
-The identifier representation and storage location remain undecided. The intended resolution policy is:
+The exact binary representation and container storage location remain implementation decisions; the semantic contract is agreed. The identifier names an immutable table generation, and the decoder must validate the identifier against the media's format/header data before selecting a table. The resolution policy is:
 
 | File metadata | Decoder table selection |
 |---|---|
-| No identifier (legacy file) | RC3 table |
-| Explicit RC3 identifier | RC3 table |
-| Explicit identifier for a known newer generation | The table assigned to that generation |
-| Unknown explicit identifier | Report unsupported format; do not silently substitute another generation |
+| No identifier (legacy file) | Apply the explicit legacy rule: RC3 table, after checking that the file data is consistent with the legacy format contract |
+| Explicit RC3 generation identifier | RC3 table, with format/header-data validation |
+| Explicit identifier for the current upstream generation | Current-upstream table, with format/header-data validation |
+| Explicit identifier for another known generation | The immutable table assigned to that generation, with format/header-data validation |
+| Unknown identifier, or identifier/data contradiction | Report unsupported or invalid format; do not silently substitute another generation |
 
 Treating an absent identifier as RC3 is a backward-compatibility rule. It is distinct from treating an unknown, non-empty identifier as RC3: the latter could decode with the wrong setup and must not happen silently.
 
-The identifier should identify a stable Mode 3 setup/profile contract, not merely copy the upstream Vorbis library's version string. A library version/build value is useful provenance, but should not automatically force a new table generation.
+The identifier must identify a stable Mode 3 setup-table generation, not merely copy the upstream Vorbis library's version string. The decoder also checks profile/format fields and setup/header data (including a canonical digest where the container permits it) so a stale, malformed, or contradictory identity cannot select the wrong table. A library version/build value is provenance, not by itself a generation identity.
 
-## Fixed and dynamic operation
+## Fixed-table operation and generation selection
 
-The initial implementation provides a fixed-table default and an opt-in dynamic-generation comparison path for decoder setup-header reconstruction. Independently selectable fixed/dynamic encoding and decoding modes remain a future design goal.
+The fixed-table architecture is the default. Dynamic setup/header generation is a separate opt-in development and validation path; it must not silently replace fixed-table behavior. The current product's RC3 fixed table and the upstream successor's current-libvorbis table are separate immutable generations. The upstream decoder/adapter must be able to select the RC3 compatibility generation when requested and resolve a file's generation identity during normal decoding.
 
 ### Fixed-table path
 
@@ -58,8 +59,9 @@ The initial implementation provides a fixed-table default and an opt-in dynamic-
 
 - The current product decoder can bypass the fixed RC3 table with `OVCM_MODE3_USE_DYNAMIC_HEADERS=ON` and generate setup headers through the linked RC3 encoder.
 - This option is intended for comparison tests. It does not automatically guarantee cross-version compatibility.
-- The upstream workspace separately generates a fixed 88-profile table from its vendored libvorbis 1.3.7 source at build time. This is a candidate upstream generation, not a replacement for the product's RC3 table.
-- Independent encoder/decoder switches and file-generation identity are still future work.
+- The upstream workspace generates a fixed 88-profile table from its vendored libvorbis 1.3.7 source at build time; this is the default upstream generation.
+- The RC3 table remains a distinct compatibility generation and must be selectable rather than conflated with the upstream table.
+- The file-generation identifier and automatic decode-time identity/data validation are agreed requirements, but are not yet proven implemented end-to-end.
 
 ## Deferred identifier assignment for dynamically encoded files
 
@@ -119,9 +121,8 @@ The 176-combination RC3 header/PCM comparison now validates both the fixed RC3 t
 ## Open design decisions
 
 - Identifier width, namespace, and binary/text representation.
-- Whether the identifier names a generation only or a generation plus profile; how profile identity is represented in the existing WAVE format fields.
-- Where the identifier and provisional provenance are stored (WAVEFORMATEX extension, a new RIFF chunk, or another container-specific metadata location).
-- How to reserve/rewrite identifier storage without breaking WAVE and AVI layouts.
+- Exact identifier width/namespace/encoding and container-specific storage location (WAVEFORMATEX extension, RIFF chunk, or another safe metadata location).
+- How the decoder validates the identifier against the available file data and setup/header digest without breaking WAVE and AVI layouts.
 - Exact canonicalization and digest scope for setup compatibility.
 - How the decoder obtains the exact dynamic generator implementation when decoding provisional files created by another build.
 - Whether the dynamic path is exposed in production builds, test builds only, or both.
