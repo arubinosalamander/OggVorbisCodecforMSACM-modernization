@@ -119,6 +119,11 @@ std::vector<std::size_t> RiffDocument::children_of(std::size_t parent) const {
     return result;
 }
 
+bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept {
+    return sample_rate == 11025U || sample_rate == 22050U ||
+           sample_rate == 44100U || sample_rate == 48000U;
+}
+
 std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size) {
     std::uint32_t crc = 0;
     for (std::size_t i = 0; i < size; ++i) {
