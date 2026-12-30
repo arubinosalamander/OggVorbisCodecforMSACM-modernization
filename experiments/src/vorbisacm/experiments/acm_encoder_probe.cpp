@@ -166,10 +166,11 @@ static std::vector<uint8_t> encode(
     const std::vector<uint8_t>& source_data,
     const std::vector<uint8_t>& destination_format) {
     auto* destination_wfx =
-        reinterpret_cast<const WAVEFORMATEX*>(destination_format.data());
+        reinterpret_cast<WAVEFORMATEX*>(const_cast<uint8_t*>(destination_format.data()));
+    auto* mutable_source = const_cast<WAVEFORMATEX*>(&source_format);
     HACMSTREAM stream = nullptr;
     MMRESULT result = acmStreamOpen(
-        &stream, driver, &source_format, destination_wfx,
+        &stream, driver, mutable_source, destination_wfx,
         nullptr, 0, 0, ACM_STREAMOPENF_NONREALTIME);
     if (result != MMSYSERR_NOERROR)
         throw std::runtime_error("acmStreamOpen encode failed: " + std::to_string(result));
