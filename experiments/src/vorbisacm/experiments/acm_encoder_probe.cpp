@@ -286,8 +286,6 @@ static std::vector<uint8_t> encode(
             }
 
             first_call = false;
-            const bool destination_full =
-                header.cbDstLengthUsed == destination_buffer.size();
             if (calls > 100000)
                 throw std::runtime_error("ACM encoder exceeded drain-call safety limit");
             if (consumed == 0 && header.cbDstLengthUsed == 0) {
@@ -385,13 +383,6 @@ int main(int argc, char** argv) {
             std::memcmp(encoded.data(), "OggS", 4) == 0;
         if (!first_page_is_ogg)
             throw std::runtime_error("encoded payload does not begin with an Ogg page");
-        const bool first_page_bos = (encoded[5] & 0x02) != 0;
-        const size_t first_page_segments = encoded[26];
-        const size_t first_page_header_size = 27 + first_page_segments;
-        const bool first_packet_is_vorbis_id =
-            encoded.size() > first_page_header_size + 7 &&
-            encoded[first_page_header_size] == 0x01 &&
-            std::memcmp(encoded.data() + first_page_header_size + 1, "vorbis", 6) == 0;
         const size_t extra_pages = count_extra_ogg_pages(format);
         const OggSummary ogg = inspect_audio_ogg(encoded);
         const size_t expected_extra_pages =
