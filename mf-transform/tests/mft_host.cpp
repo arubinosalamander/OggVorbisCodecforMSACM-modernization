@@ -94,6 +94,7 @@ int wmain(int argc,wchar_t** argv) {
    const std::string encoder_label="encoder ProcessInput mode index="+std::to_string(mode);
    auto coded=run(enc.Get(),input,encoder_label.c_str());
    if(coded.empty()) throw E_FAIL;
+   check(enc->ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING,0),"encoder end streaming");
    // The MFT publishes the completed VBR byte clock through its current
    // output media type after drain. The OVM3 extension keeps the Mode 3 profile.
    ComPtr<IMFMediaType> final_compressed;
