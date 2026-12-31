@@ -9,6 +9,8 @@
 #include "vorbis/vorbis.hpp"
 
 #include <algorithm>
+#include <charconv>
+#include <system_error>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
