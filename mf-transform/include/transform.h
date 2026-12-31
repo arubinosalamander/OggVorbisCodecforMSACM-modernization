@@ -75,7 +75,12 @@ class Transform final : public IMFTransform {
    if(src.rate!=dst.rate || src.ch!=dst.ch) return MF_E_INVALIDMEDIATYPE;
    const Format& c=encode?dst:src;
    Mode m=*find_mode(uint16_t(c.tag));
-   if(encode) enc=std::make_unique<Encoder>(c.rate,c.ch,mode3_profile_average_bytes_per_second(c.avg,c.extra.data(),c.extra.size()),m);
+   if(encode) {
+    const uint32_t profile_avg=m.number==3
+        ? mode3_profile_average_bytes_per_second(c.avg,c.extra.data(),c.extra.size())
+        : c.avg;
+    enc=std::make_unique<Encoder>(c.rate,c.ch,profile_avg,m);
+   }
    else {
     Bytes hdr=decoder_headers(m,c.rate,c.ch,c.avg,c.extra.data(),c.extra.size());
     dec=std::make_unique<Decoder>(c.rate,c.ch,hdr);
