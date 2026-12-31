@@ -14,6 +14,7 @@
 
 namespace {
 using ovcm::repair::Bytes;
+using ovcm::repair::RiffDocument;
 void append_u32(Bytes& b, std::uint32_t v) {
     for (unsigned i=0;i<4U;++i) b.push_back(static_cast<std::uint8_t>(v>>(8U*i)));
 }
