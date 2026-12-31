@@ -118,13 +118,13 @@ For an ordinary coordinated release, the tag-triggered workflow is the **single 
 5. Execute the mandatory pre-/post-merge backup and reviewed, history-preserving promotion procedure in `RELEASING.md`. Each backup ref requires the operator's explicit approval before creation.
 6. Verify the resulting `master` merge commit, expected parents, tree equality with the merged `development` tip, post-merge backup identity, and successful PR checks. Verify that the next version tag is unused.
 7. Create and push one annotated version tag on the verified `master` commit. This push starts the release workflow. **Do not manually create a Draft Release.**
-8. Let that one tag run perform source verification, all three Windows x64 package builds, FFmpeg FATE, exact three-ZIP assembly/package validation, and the final Draft Release operation. If every required job succeeds, `softprops/action-gh-release` creates or updates the Draft Release using:
+8. Let that one tag run perform source verification, all four Windows x64 package builds, FFmpeg FATE, exact four-ZIP assembly/package validation, and the final Draft Release operation. If every required job succeeds, `softprops/action-gh-release` creates or updates the Draft Release using:
    - approved title from `.github/RELEASE_TITLE.txt` (format `OVCM-M — vX.Y.Z — Release subtitle`);
    - the pushed bare version tag;
    - body from `.github/RELEASE_TEMPLATE.md`;
    - `prerelease: true` and `draft: true`;
    - the three validated ZIP assets.
-9. Verify the tag target, successful FATE/package/assembly/Draft-creation jobs, canonical Draft title/body/prerelease state, and exactly these three assets: `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, and `vorbis-ffmpeg-x64.zip`. Confirm their manifests identify the same tag version, source commit, and Windows x64 architecture. Compare the actual Draft body with CHANGELOG.
+9. Verify the tag target, successful FATE/package/assembly/Draft-creation jobs, canonical Draft title/body/prerelease state, and exactly these four assets: `vorbis-mf-transform-x64.zip`, `vorbis-directshow-x64.zip`, `vorbis-ffmpeg-x64.zip`, and `ovcm-repair-x64.zip`. Confirm their manifests identify the same tag version, source commit, and Windows x64 architecture. Compare the actual Draft body with CHANGELOG.
 10. The human operator performs the final GitHub Publish release action. Automation and assistants do not publish without the operator's explicit instruction.
 11. After publication, verify that the Release is no longer a draft, retains the intended prerelease status, title/body/assets, and still matches CHANGELOG. Only after this final reconciliation may completed CHMEMO entries be cleared.
 
