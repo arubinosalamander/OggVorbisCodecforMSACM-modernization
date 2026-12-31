@@ -51,6 +51,8 @@ public:
         bool neighboring_only = false) const;
 
     std::size_t size() const noexcept { return records_.size(); }
+    // Provider insertion order is the stable, zero-based table candidate index.
+    const std::vector<Mode3ProfileRecord>& records() const noexcept { return records_; }
 
 private:
     std::vector<Mode3ProfileRecord> records_;
