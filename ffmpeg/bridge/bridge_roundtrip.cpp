@@ -768,17 +768,24 @@ void test_mode3_canonical_rate(const Mode& mode) {
         std::exit(1);
     }
 
-    // The raw request is not a fixed-table key. The canonical selected key is.
+    // Without the OVM3 profile extension, a legacy Mode 3 file still needs
+    // its nominal profile selector in nAvgBytesPerSec. With OVM3 present, the
+    // container byte clock may be normalized independently.
     ovcm_decoder *decoder = nullptr;
+    const std::vector<uint8_t> legacy_extra(extra, extra + 8);
     if (ovcm_decoder_create(mode.tag, rate, channels, requested_average,
-        extra, extra_size, &decoder) == 0) {
+        legacy_extra.data(), legacy_extra.size(), &decoder) == 0) {
         if (decoder)
             ovcm_decoder_destroy(decoder);
         std::fprintf(stderr,
-            "mode %04x: default table unexpectedly accepted noncanonical average %u\n",
+            "mode %04x: legacy extra data unexpectedly accepted noncanonical average %u\n",
             mode.tag, requested_average);
         std::exit(1);
     }
+    check(ovcm_decoder_create(mode.tag, rate, channels, requested_average,
+        extra, extra_size, &decoder),
+        "duration-normalized byte-clock decoder create");
+    ovcm_decoder_destroy(decoder);
     check(ovcm_decoder_create(mode.tag, rate, channels, selected_average,
         extra, extra_size, &decoder), "canonical-rate fixed-table decoder create");
     ovcm_decoder_destroy(decoder);
