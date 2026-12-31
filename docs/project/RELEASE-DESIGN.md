@@ -96,24 +96,25 @@ The bare Git tag and title version must match exactly. Store the complete approv
 
 ## Release-note preparation: CHMEMO to CHANGELOG
 
-Maintain user-visible change notes continuously, but decide the release version only when preparing an actual release.
+The development memo and public changelog have separate purposes. Do not maintain parallel copies of development notes.
 
-- Keep root `CHANGELOG.md` focused on user-visible changes expected in the next release under `## Unreleased`. Do not assign a version number or date during routine development.
-- At release preparation, create the dedicated release Issue. The operator selects the version and date.
-- Review CHMEMO, Unreleased, and the actual source diff against the latest successfully published Release. Convert only confirmed user-visible changes into the dated, versioned CHANGELOG entry.
-- Before opening or merging the promotion PR, update `.github/RELEASE_TEMPLATE.md` with the complete user-facing Release body. Its `## 更新内容` section must match the versioned CHANGELOG entry and appear before `## ダウンロード`; remove all placeholders, examples, empty bullets, and inapplicable headings.
-- The operator must review and explicitly approve the selected version, CHANGELOG entry, and Release body before the promotion PR. Candidate validation must run against a commit that already contains both approved documents.
-- If pre-merge validation fails or the candidate changes, update CHMEMO, CHANGELOG, and the Release body to reflect the actual candidate, then rerun applicable checks. Do not clear CHMEMO.
-- After the tag-triggered workflow succeeds, inspect the generated Draft Release and compare its body with CHANGELOG. After operator publication, verify the live Release state, assets, and body/CHANGELOG consistency; only then clear completed CHMEMO entries.
+- During development, record user-visible changes, compatibility effects, limitations, and validation state in `docs/development/CHMEMO.md`. Keep supporting technical evidence in its owning document or `PROJECT-STATUS.md`.
+- Do not populate or synchronize root `CHANGELOG.md` during routine development. Preserve its published version history; an empty `## [Unreleased]` heading may remain as a placeholder.
+- The operator has selected **v0.2.0** as the next coordinated release. This version is fixed for the current release cycle and must be stated explicitly in CHMEMO and release tracking; do not call it undecided.
+- When release preparation is explicitly started, create the dedicated release Issue, then review CHMEMO against the actual source diff and latest published Release. Compose the v0.2.0 CHANGELOG entry from confirmed user-facing changes only. This is a deliberate release-preparation task, not continuous synchronization.
+- Before opening or merging the promotion PR, update `.github/RELEASE_TEMPLATE.md` with the complete user-facing Release body. Its `## 更新内容` section must match the versioned CHANGELOG entry and appear before `## ダウンロード`; remove placeholders, examples, empty bullets, and inapplicable headings.
+- The operator must review and explicitly approve the v0.2.0 CHANGELOG entry, Release body, and title before the promotion PR. Candidate validation must run against a commit that already contains both approved documents.
+- If pre-merge validation fails or the candidate changes, retain CHMEMO and revise the candidate release documents to reflect the actual candidate. Do not clear CHMEMO.
+- After the tag-triggered workflow succeeds, inspect the generated Draft Release and compare its body with the versioned CHANGELOG. After operator publication, verify the live Release state, assets, and body/CHANGELOG consistency; only then clear completed CHMEMO entries.
 - If the tag-triggered workflow fails after promotion, keep CHMEMO and candidate notes. Correct the source on `development` and follow the reviewed PR/new-unused-tag recovery path; do not rewrite or move an existing tag.
 
 ## Normative release execution: one tag run, no duplicate preflight
 
 For an ordinary coordinated release, the tag-triggered workflow is the **single authoritative release qualification and packaging run**. Required PR checks validate the candidate before promotion. Do not run the full `workflow_dispatch` pipeline as an additional pre-release test against the same source.
 
-1. During development, maintain CHMEMO and `CHANGELOG.md` `## Unreleased`.
+1. During development, maintain CHMEMO as the working record. Do not add development notes to CHANGELOG; the next release target is v0.2.0.
 2. At release preparation, create the dedicated release Issue. The operator specifies the next version and date.
-3. Review CHMEMO and Unreleased against the actual source changes. Prepare the versioned CHANGELOG entry and update `.github/RELEASE_TEMPLATE.md` with the complete matching Release body. The `## 更新内容` section must be before `## ダウンロード`; no prompts or placeholders may remain.
+3. Review CHMEMO and the actual source changes. Compose the v0.2.0 versioned CHANGELOG entry and update `.github/RELEASE_TEMPLATE.md` with the complete matching Release body. The `## 更新内容` section must be before `## ダウンロード`; no prompts or placeholders may remain.
 4. Obtain the operator's explicit approval of the version, CHANGELOG entry, and Release body **before opening or merging the promotion PR**. The candidate commit must contain both approved documents. Pass required PR checks; fix failures on `development` before merge.
 5. Execute the mandatory pre-/post-merge backup and reviewed, history-preserving promotion procedure in `RELEASING.md`. Each backup ref requires the operator's explicit approval before creation.
 6. Verify the resulting `master` merge commit, expected parents, tree equality with the merged `development` tip, post-merge backup identity, and successful PR checks. Verify that the next version tag is unused.
