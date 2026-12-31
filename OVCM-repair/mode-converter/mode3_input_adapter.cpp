@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <optional>
 #include <vector>
 
 namespace ovcm::repair::mode_converter {
@@ -104,20 +105,23 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
 
     // Mode 3 files from the historical ACM may retain in-band headers. Validate
     // them against the exact supplied sidecar, then normalize to audio pages.
+    std::optional<VorbisHeaders> inband_headers;
     try {
-        const VorbisHeaders inband = parse_vorbis_headers(result.input.ogg_audio_pages, true);
-        if (inband.sample_rate != result.input.sample_rate ||
-            inband.channels != result.input.channels ||
-            inband.header_packets != profile_headers.header_packets)
+        inband_headers = parse_vorbis_headers(result.input.ogg_audio_pages, true);
+    } catch (const FormatError&) {
+        // Headerless normalized Mode 3 input is also supported.
+    }
+    if (inband_headers) {
+        if (inband_headers->sample_rate != result.input.sample_rate ||
+            inband_headers->channels != result.input.channels ||
+            inband_headers->header_packets != profile_headers.header_packets)
             throw FormatError("Mode 3 in-band headers do not match the supplied profile sidecar");
-        if (inband.bundle.size() > result.input.ogg_audio_pages.size())
+        if (inband_headers->bundle.size() > result.input.ogg_audio_pages.size())
             throw FormatError("Mode 3 in-band header bundle exceeds data");
         result.input.ogg_audio_pages.erase(
             result.input.ogg_audio_pages.begin(),
             result.input.ogg_audio_pages.begin() +
-                static_cast<std::ptrdiff_t>(inband.bundle.size()));
-    } catch (const FormatError&) {
-        // Headerless normalized Mode 3 input is also supported.
+                static_cast<std::ptrdiff_t>(inband_headers->bundle.size()));
     }
     (void)validate_ogg_audio_pages(result.input.ogg_audio_pages);
     result.input.profile_bundle = profile_bundle;
