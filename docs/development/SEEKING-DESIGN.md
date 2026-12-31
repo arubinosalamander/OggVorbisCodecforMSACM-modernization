@@ -31,6 +31,12 @@ This is a source-container time-to-byte mapping problem before it is a decoder r
 - For Mode 3, `nAvgBytesPerSec` also selects the reconstructed Vorbis encoder/setup quality index used to synthesize out-of-band headers. Therefore a duration-normalized Mode-3 WAV copy changes both WAVE Parser byte-clock behavior and decoder header reconstruction; it is not a pure parser-only experiment. Compare its decoded PCM against the canonical source and test unchanged canonical files separately before drawing conclusions.
 - AVI stream timing metadata is distinct from the source WAVEFORMATEX codec parameters. See [test-data corpus invariants](../../test-data/README.md).
 
+### New-output WAVE byte-clock policy
+
+Newly generated seekable compressed WAVE files now use a duration-corrected `nAvgBytesPerSec` calculated from the final compressed payload size and the exact PCM sample-frame count. The `fact` chunk records that sample count. Mode 3/3+ keeps the original RC3 profile selector in the `OVM3` WAVEFORMATEX extension; the shared MFT/DirectShow/FFmpeg decoder paths prefer this value for setup reconstruction. Modes 1/2 already carry their authoritative headers in-band or in WAVEFORMATEX extra data. This separates the container's time-to-byte clock from the encoder's quality-profile selector for newly generated files.
+
+This does not rewrite the checked-in canonical compatibility fixtures, which retain their original nominal average rate. The CLI can finalize its WAVE header because it owns the complete output; FFmpeg's seekable WAV muxer patches the header at trailer time. The MFT is a streaming transform and does not own a RIFF container, so an MFT host must perform the same finalization after drain. A non-seekable WAV output cannot back-patch the header and remains subject to the legacy byte-clock limitation. This policy is for the modernized products; do not infer compatibility with the original ACM decoder from the normalized average-rate field.
+
 ## Legacy ACM codec/header constraints
 
 The preserved RC3 encoder uses an 88-profile table (four sample rates × mono/stereo × eleven quality values) and `vorbis_encode_init_vbr()`. `nAvgBytesPerSec` selects a profile; it is not an ABR target. Mode 1 carries Vorbis headers in-band, Mode 2 carries them in `WAVEFORMATEX` extra data, and Mode 3 reconstructs them from the selected legacy profile. The plus variants add a separate pseudo-CBR padding logical stream.
