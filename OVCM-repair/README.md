@@ -184,7 +184,7 @@ Mode Converter is a separate executable product. It is not a Repair mode and doe
 - Conversion changes container/header placement and Ogg framing; it does not re-encode compressed audio packets.
 - If a target profile cannot represent the original packets, conversion is rejected rather than silently re-encoding.
 - Mode 3 output exports the exact selected raw three-header profile sidecar. Mode 3 input requires that sidecar.
-- Mode Converter has its own executable target, command dispatch, and tests; both executables are included in the Repair release ZIP. Repair has its own executable target and release ZIP.
+- Mode Converter has its own executable target, command dispatch, and tests; both executables are included in the same Repair release ZIP.
 
 ### Shared profile functions
 
@@ -194,7 +194,7 @@ Mode Converter is a separate executable product. It is not a Repair mode and doe
 
 ### Build and test
 
-The CMake build option `OVCM_REPAIR_BUILD_MODE_CONVERTER` controls whether the separate executable target is built. The Repair release pipeline enables it, builds and tests both executables, and includes `mode-converter.exe` in `ovcm-repair-x64.zip`.
+The separate `mode-converter` executable target is included in the same CMake build when both ACM/V1 and upstream V2 profile-table providers are enabled (`OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON` and `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON`). There is no separate `OVCM_REPAIR_BUILD_MODE_CONVERTER` switch. The Repair release pipeline enables both providers, builds and tests both executables, and includes `mode-converter.exe` in `ovcm-repair-x64.zip`.
 
 The converter CLI and qualification details are documented in [Mode Converter README](mode-converter/README.md).
 

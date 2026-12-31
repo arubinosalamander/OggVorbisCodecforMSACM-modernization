@@ -13,7 +13,7 @@ Every coordinated release contains exactly four independently downloadable ZIPs,
 | `vorbis-mf-transform-x64.zip` | Media Foundation Transform / CLI | MFT DLL, CLI tools, install/uninstall scripts, README, manifests, required license/attribution notices |
 | `vorbis-directshow-x64.zip` | Two independently selectable DirectShow filters | Baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll` with separate CLSIDs, install/uninstall scripts, README, manifests, required BaseClasses/project/codec notices |
 | `vorbis-ffmpeg-x64.zip` | FFmpeg 9.1 integration | FFmpeg executables and shared runtime DLLs, OVCM bridge, usage/compatibility docs, manifest, exact patched corresponding-source archive, patch/configure provenance, required dependency licenses |
-| `ovcm-repair-x64.zip` | Standalone OVCM Repair utility | `ovcm-repair.exe`, Mode 1/Mode 3 Repair documentation, manifest, project/original-code notices, RC3 and upstream libogg/libvorbis license texts |
+| `ovcm-repair-x64.zip` | Standalone OVCM Repair utility with the separate Mode Converter executable | `ovcm-repair.exe`, `mode-converter.exe`, Repair and Mode Converter documentation, manifest, project/original-code notices, RC3 and upstream libogg/libvorbis license texts |
 
 Keep packages separate; they have different host dependencies and installation/registration behavior. Do not include canonical test fixtures, CI logs, build trees, debug outputs, or experimental ACM binaries.
 
@@ -22,7 +22,7 @@ Keep packages separate; they have different host dependencies and installation/r
 The release workflow is a fail-closed fan-in pipeline:
 
 1. Build, test, stage, and upload the MFT/CLI package.
-2. Build, test, stage, and upload the standalone Repair package with both Mode 3 table providers enabled and the experimental converter disabled.
+2. Build, test, stage, and upload the standalone Repair package with both Mode 3 table providers enabled. This also builds and tests the separate Mode Converter target; no independent converter build switch is used.
 3. Build, register/unregister for smoke testing, test, stage, and upload the DirectShow package.
 4. Build the OVCM bridge and pinned FFmpeg 9.1, run the portable package/runtime matrix, stage and upload the FFmpeg package.
 5. Run upstream FFmpeg FATE against the same pinned source and OVCM patch.
@@ -47,7 +47,7 @@ Before a new tag/publication:
 - MFT/CLI: Windows x64 build, CTest, COM activation/registration smoke tests, package manifest and ZIP inspection.
 - DirectShow: Windows x64 build, graph/seek/A/V matrix, registration smoke tests, package inspection. Describe WAV Parser metadata limitations accurately.
 - FFmpeg: pinned-source patch/idempotency checks, bridge tests, Linux and Windows runtime/package matrix, supported container tests, upstream FATE, clean-PATH package validation, source archive and license checks.
-- Repair: Windows x64 build with ACM/V1 and upstream Mode 3 profile providers enabled, experimental converter disabled, complete Repair CTest suite, package manifest/content/license validation, and confirmation that only the normative Repair executable is packaged.
+- Repair + Mode Converter: Windows x64 build with ACM/V1 and upstream Mode 3 profile providers enabled; both executables and their tests are built in the same CMake build; package manifest/content/license validation confirms both executables and their documentation are in the single Repair ZIP.
 - Shared test-data: validate manifest hashes, RIFF/Ogg/AVI structure and all six tags; run all affected consumers against unchanged committed fixtures.
 - Release assembly: exactly four matching packages, same source SHA/version/architecture, no test fixtures or build artifacts, all notices and manifests present.
 - Security/supply-chain: action SHA pins, dependency provenance, CodeQL/security policy, license and runtime inventory review.

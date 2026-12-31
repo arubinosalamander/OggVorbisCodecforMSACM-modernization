@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.20)
 project(ovcm_repair LANGUAGES CXX)
 
 option(OVCM_REPAIR_BUILD_TESTS "Build Repair core tests" ON)
-option(OVCM_REPAIR_BUILD_MODE_CONVERTER
-       "Build the separate Mode Converter product" OFF)
 option(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE
        "Generate and load the preserved product RC3 Mode 3 profile table" OFF)
 option(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE
@@ -269,7 +267,7 @@ endif()
 
 # Mode Converter is a separate product target and has no dependency on either
 # Repair command module. Shared profile operations are built with the converter.
-if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
+if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     if(NOT OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE OR
        NOT OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         message(FATAL_ERROR

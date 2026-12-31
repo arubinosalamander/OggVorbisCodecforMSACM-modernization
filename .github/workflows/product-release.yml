@@ -402,7 +402,6 @@ jobs:
         run: |
           cmake -S OVCM-repair -B build-repair -A x64 `
             -DOVCM_REPAIR_BUILD_TESTS=ON `
-            -DOVCM_REPAIR_BUILD_MODE_CONVERTER=ON `
             -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON `
             -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
       - name: Build Repair and Mode Converter
@@ -452,7 +451,7 @@ jobs:
           Bundled libogg and libvorbis components retain their RC3-era Xiphophorus license texts and contributor attributions; upstream copies are also included under licenses/upstream-libogg and licenses/upstream-libvorbis.
           OVCM Repair is a standalone utility for lossless container/header repair. It supports Mode 1 WAVE/classic AVI to Mode 2 WAVE and Mode 3/3+ WAVE to Mode 2 WAVE.
           Compressed audio packets are not decoded and re-encoded by Repair. The original source file is never modified; existing output files are never overwritten.
-          OVCM Mode Converter is distributed as its own separate release package.
+          OVCM Mode Converter is included as a separate executable in this same ovcm-repair-x64.zip package.
           The executable requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
           '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
           @{

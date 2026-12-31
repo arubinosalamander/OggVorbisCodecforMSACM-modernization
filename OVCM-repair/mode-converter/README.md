@@ -13,9 +13,8 @@ Mode Converter is a separate product from Repair. It must not become a dependenc
 ## Isolation requirements
 
 - Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `mode-converter/`.
-- CMake option: `OVCM_REPAIR_BUILD_MODE_CONVERTER`. The release workflow enables this option and builds the standalone Mode Converter release package.
-- When disabled, the Mode Converter executable and its tests are not built; Repair targets remain independent and unchanged.
-- When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, Mode 1/Mode 2/Mode 3 input/output adapters, and Mode Converter CLI are built. All six directed paths use shared profile identification/generation and validated no-clobber output publication. Mode 3 outputs also export the exact selected profile sidecar.
+- The Mode Converter target is included automatically when both ACM/V1 and upstream V2 profile-table providers are enabled (`OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON` and `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON`). There is no separate Mode Converter build option.
+- With both providers enabled, the common profile functions, isolated profile-table provider library, Mode 1/Mode 2/Mode 3 input/output adapters, Mode Converter CLI, and converter tests are part of the same CMake build as Repair. All six directed paths use shared profile identification/generation and validated no-clobber output publication. Mode 3 outputs also export the exact selected profile sidecar.
 - Common profile functions depend only on bounded Ogg/Vorbis parsing and do not depend on either Repair command module.
 - The converter may use stable low-level facilities only: bounded RIFF access, Ogg/Vorbis packet validation, the mode-neutral common profile functions, and the separate profile-table provider library. It must not link to the Mode 1 or Mode 3 Repair command targets.
 - It must not invoke Repair command handlers or depend on Repair workflow implementation.
@@ -106,7 +105,7 @@ The Mode 1 output adapter builds Mode 1/Mode 1+ WAVE from an explicitly selected
 
 The six-job Windows/Ubuntu Repair CI matrix passed in [run 52906634052](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52906634052). Both converter-foundation configurations passed all 14 CTest cases, including real table catalog loading and Mode 2/Mode 1/Mode 3 adapter tests.
 
-The CLI is built as `mode-converter` when the Mode Converter build option is enabled and dispatches all six directed transformations. Mode 3 output requires an exact profile sidecar; Mode 3 input requires one. All six paths are exercised by the CLI integration suite. The independent decoder qualification test generates an upstream Vorbis stream, runs all six transformations, and verifies that decoded PCM frame counts match the terminal Ogg granule. Windows and Ubuntu converter-enabled configurations each passed all 19 CTest cases, and the latest six-job matrix passed in run 52939251985. The injected post-write validation failure test verifies temporary-file cleanup. The old `converter.cpp` prototype remains outside the build graph.
+The CLI target `mode-converter` is built whenever both profile-table providers are enabled and dispatches all six directed transformations. Mode 3 output requires an exact profile sidecar; Mode 3 input requires one. All six paths are exercised by the CLI integration suite. The independent decoder qualification test generates an upstream Vorbis stream, runs all six transformations, and verifies that decoded PCM frame counts match the terminal Ogg granule. Windows and Ubuntu converter-enabled configurations each passed all 19 CTest cases, and the latest six-job matrix passed in run 52939251985. The injected post-write validation failure test verifies temporary-file cleanup. The old `converter.cpp` prototype remains outside the build graph.
 
 
 ## Known loss in the unintegrated prototype
