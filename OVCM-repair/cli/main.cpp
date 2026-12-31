@@ -46,22 +46,6 @@ int parse_stream_index(const std::basic_string<CharT>& value) {
         static_cast<std::uint64_t>(std::numeric_limits<int>::max())));
 }
 
-void ensure_distinct_cli_paths(const std::filesystem::path& input,
-                               const std::filesystem::path& output,
-                               bool overwrite = false) {
-    std::error_code ec;
-    const auto canonical_input = std::filesystem::weakly_canonical(input, ec);
-    if (ec) throw ovcm::repair::FormatError("cannot canonicalize input path");
-    const auto canonical_output = std::filesystem::weakly_canonical(output, ec);
-    if (ec) throw ovcm::repair::FormatError("cannot canonicalize output path");
-    if (canonical_input == canonical_output)
-        throw ovcm::repair::FormatError("input and output paths must be different");
-    if (!overwrite && std::filesystem::exists(output, ec) && !ec)
-        throw ovcm::repair::FormatError("output already exists; pass --overwrite to replace it");
-    if (std::filesystem::exists(output, ec) && !ec &&
-        std::filesystem::equivalent(input, output, ec) && !ec)
-        throw ovcm::repair::FormatError("input and output refer to the same file");
-}
 
 template <typename CharT>
 void run_mode3(int argc, CharT** argv) {
@@ -134,7 +118,7 @@ void run_mode3(int argc, CharT** argv) {
         if (ec) throw ovcm::repair::FormatError("cannot canonicalize output path");
         if (in == out) throw ovcm::repair::FormatError("input and output paths must differ");
         if (std::filesystem::exists(output, ec))
-            throw ovcm::repair::FormatError("output already exists; overwrite is never permitted");
+            throw ovcm::repair::FormatError("output already exists; choose a new destination");
         if (ec) throw ovcm::repair::FormatError("cannot inspect output path");
     };
 
@@ -270,8 +254,8 @@ void run_mode3(int argc, CharT** argv) {
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
-        L"Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
-        L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
+        L"Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE]\n"
+        L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE]\n"
         L"       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
@@ -289,30 +273,26 @@ int wmain(int argc, wchar_t** argv) {
             run_mode3(argc, argv);
         } else if (command == L"mode1") {
             std::optional<std::filesystem::path> profile_output;
-            bool overwrite = false;
             for (int i = 4; i < argc; ++i) {
                 const std::wstring option(argv[i]);
-                if (option == L"--overwrite") overwrite = true;
-                else if (option == L"--profile-out" && i + 1 < argc)
+                if (option == L"--profile-out" && i + 1 < argc)
                     profile_output = std::filesystem::path(argv[++i]);
                 else throw ovcm::repair::FormatError("unknown or incomplete Mode 1 option");
             }
-            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output, overwrite);
+            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
             std::wcout << L"Mode 1 input repaired to Mode 2 WAVE.\n";
         } else if (command == L"mode1-avi") {
             int stream = -1;
-            bool overwrite = false;
             std::optional<std::filesystem::path> profile_output;
             for (int i = 4; i < argc; ++i) {
                 const std::wstring option(argv[i]);
-                if (option == L"--overwrite") overwrite = true;
-                else if (i + 1 < argc && option == L"--stream")
+                if (i + 1 < argc && option == L"--stream")
                     stream = parse_stream_index(std::wstring(argv[++i]));
                 else if (i + 1 < argc && option == L"--profile-out")
                     profile_output = std::filesystem::path(argv[++i]);
                 else throw ovcm::repair::FormatError("unknown or incomplete AVI option");
             }
-            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output, overwrite);
+            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
             std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\n";
         } else {
             std::wcerr << usage;
@@ -327,8 +307,8 @@ int wmain(int argc, wchar_t** argv) {
 #else
 int main(int argc, char** argv) {
     const std::string usage =
-        "Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE] [--overwrite]\n"
-        "       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE] [--overwrite]\n"
+        "Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE]\n"
+        "       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE]\n"
         "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
@@ -346,30 +326,26 @@ int main(int argc, char** argv) {
             run_mode3(argc, argv);
         } else if (command == "mode1") {
             std::optional<std::filesystem::path> profile_output;
-            bool overwrite = false;
             for (int i = 4; i < argc; ++i) {
                 const std::string option(argv[i]);
-                if (option == "--overwrite") overwrite = true;
-                else if (option == "--profile-out" && i + 1 < argc)
+                if (option == "--profile-out" && i + 1 < argc)
                     profile_output = std::filesystem::path(argv[++i]);
                 else throw ovcm::repair::FormatError("unknown or incomplete Mode 1 option");
             }
-            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output, overwrite);
+            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
             std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
         } else if (command == "mode1-avi") {
             int stream = -1;
-            bool overwrite = false;
             std::optional<std::filesystem::path> profile_output;
             for (int i = 4; i < argc; ++i) {
                 const std::string option(argv[i]);
-                if (option == "--overwrite") overwrite = true;
-                else if (i + 1 < argc && option == "--stream")
+                if (i + 1 < argc && option == "--stream")
                     stream = parse_stream_index(std::string(argv[++i]));
                 else if (i + 1 < argc && option == "--profile-out")
                     profile_output = std::filesystem::path(argv[++i]);
                 else throw ovcm::repair::FormatError("unknown or incomplete AVI option");
             }
-            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output, overwrite);
+            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
             std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
         } else {
             std::cerr << usage;
