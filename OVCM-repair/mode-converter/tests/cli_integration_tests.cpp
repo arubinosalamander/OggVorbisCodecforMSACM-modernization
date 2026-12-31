@@ -196,9 +196,8 @@ int main() {
             throw std::runtime_error("validated writer did not clean up after injected validation failure");
 
         const std::filesystem::path executable(OVCM_MODE_CONVERTER_CLI_PATH);
-        if (!run_cli(conversion_arguments(executable, "mode1", input, mode1,
-                                          selected->table_index)))
-            throw std::runtime_error("Mode 2 to Mode 1 CLI conversion failed");
+        if (!run_cli({executable, "-m", "mode1", "-i", input, "-o", mode1}))
+            throw std::runtime_error("Mode 2 to Mode 1 CLI conversion failed without --candidate");
         const auto mode2_to_mode3_profile = directory / "mode2 to mode3.vorbis";
         if (!run_cli({executable, "-m", "mode3", "-i", input, "-o", mode3,
                       "--profile-out", mode2_to_mode3_profile, "--table", "acm",
