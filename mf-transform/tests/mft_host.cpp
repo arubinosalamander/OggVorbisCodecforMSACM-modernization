@@ -45,7 +45,7 @@ static std::vector<BYTE> read_test_wav(const wchar_t* path) {
  // Feed a deterministic 250 ms slice from the canonical corpus to the MFT.
  return std::vector<BYTE>(bytes.begin()+data_offset,bytes.begin()+data_offset+44100);
 }
-static std::vector<BYTE> run(IMFTransform* t,const std::vector<BYTE>& input) {
+static std::vector<BYTE> run(IMFTransform* t,const std::vector<BYTE>& input,const char* label) {
  ComPtr<IMFSample> sample; ComPtr<IMFMediaBuffer> buffer;
  check(MFCreateSample(&sample),"sample");
  check(MFCreateMemoryBuffer(DWORD(input.size()),&buffer),"buffer");
@@ -54,7 +54,7 @@ static std::vector<BYTE> run(IMFTransform* t,const std::vector<BYTE>& input) {
  check(buffer->SetCurrentLength(DWORD(input.size())),"length");
  check(sample->AddBuffer(buffer.Get()),"add");
  sample->SetSampleTime(0);
- check(t->ProcessInput(0,sample.Get(),0),"input");
+ check(t->ProcessInput(0,sample.Get(),0),label);
  std::vector<BYTE> result;
  auto collect=[&] {
   for(;;) {
@@ -92,7 +92,7 @@ int wmain(int argc,wchar_t** argv) {
    check(enc->SetOutputType(0,compressed.Get(),0),"compressed output");
    check(dec->SetInputType(0,compressed.Get(),0),"compressed input");
    check(dec->SetOutputType(0,pcm.Get(),0),"PCM output");
-   auto coded=run(enc.Get(),input);
+   auto coded=run(enc.Get(),input,"encoder ProcessInput");
    if(coded.empty()) throw E_FAIL;
    // Simulate the completed WAVE container's duration-corrected byte clock.
    // The Mode 3 OVM3 extension must retain the nominal profile selector.
@@ -104,7 +104,7 @@ int wmain(int argc,wchar_t** argv) {
    check(compressed->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(duration_avg)),
          "duration-corrected compressed byte rate");
    check(dec->SetInputType(0,compressed.Get(),0),"normalized compressed input");
-   auto decoded=run(dec.Get(),coded);
+   auto decoded=run(dec.Get(),coded,"decoder ProcessInput");
    if(decoded.empty()) throw E_FAIL;
    }
   }
