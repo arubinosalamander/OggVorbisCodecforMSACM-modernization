@@ -78,7 +78,7 @@ int main() {
     const profile::HeaderProfile selected = *selected_it;
 
     const Bytes padding_page = make_ogg_page(0x06U, 0xffffffffU, 0U);
-    const Bytes audio_page = make_ogg_page(0x04U, 0x10203040U, 3U);
+    const Bytes audio_page = make_ogg_page(0x04U, 0x10203040U, 77U);
     Bytes audio_data = padding_page;
     audio_data.insert(audio_data.end(), audio_page.begin(), audio_page.end());
 
