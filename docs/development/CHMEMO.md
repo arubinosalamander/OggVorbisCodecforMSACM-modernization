@@ -32,7 +32,8 @@ Internal working notes for user-visible changes made after the most recent publi
 - FFmpeg's pinned n9.1 WAVE muxer patch applies the same finalization-time byte-clock correction. Its WAVE output is checked against `fact` duration for all six tags.
 - MFT is a streaming transform, not a RIFF muxer: its output media type carries the nominal profile rate while encoding, then `GetOutputCurrentType` publishes the final duration-corrected byte rate after drain. The MFT regression verifies that value and decodes with the finalized media type, including Mode 3 profile recovery. The host still owns writing the `fact` sample-frame count and RIFF header back-patching. DirectShow remains a decoder; its source WAVE Parser must receive a duration-corrected header from the file/container producer.
 - Canonical `test-data/wav/` fixtures remain unchanged and retain their original nominal rate. This is a new-output metadata behavior, not a rewrite of historical compatibility fixtures.
-- Validation is pending on the MFT/CLI, DirectShow, and FFmpeg CI matrices. Do not claim the fix complete until those runs pass and the generated files are inspected.
+- Added a deterministic 16-second, 44.1 kHz stereo PCM regression (705,600 sample frames). MFT host/CLI and FFmpeg encode/decode Mode 1/2/3 and verify both the compressed WAVE `fact` count and the decoded PCM frame count. DirectShow separately runs its six-tag graph/seek suite on duration-corrected WAVE fixtures.
+- Validation is still pending for the latest FFmpeg 16-second run and the full Windows product build matrix. Do not call the fix complete until both pass.
 
 ## Excluded from this memo
 
