@@ -74,7 +74,7 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 5. **Mode 3 adapter — implemented:** strip the raw Mode 2 profile bundle, retain the legacy eight-byte WAVE extension, write the selected profile's average-rate metadata, and preserve compressed/auxiliary Ogg pages byte-for-byte.
 6. **All six CLI directions implemented:** Mode 2 → Mode 1/3, Mode 1 → Mode 2/3, and Mode 3 → Mode 1/2. Mode 3 output always exports the exact selected profile sidecar; Mode 3 input requires that sidecar. All WAVE outputs are reopened and validated from temporary sibling files before no-clobber publication. The CLI integration test exercises all six directions, source immutability, existing-output protection, malformed-input rejection, and temporary cleanup. A separate upstream-decoder test runs all six conversions and checks decoded PCM frame counts against terminal Ogg granules.
 
-## Provisional command
+## CLI commands
 
 ```text
 mode-converter -m mode1 -i MODE2.wav -o MODE1.wav --table acm --candidate N
@@ -89,7 +89,7 @@ Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transform
 
 ## Independent qualification
 
-Test each directed pair independently, including packet-byte preservation, decode validation, round trips where mathematically valid, malformed RIFF/Ogg input, ambiguous profile identity, output fault injection, and source immutability. A successful conversion must not be inferred merely from successful parsing or decoder initialization.
+The CLI integration suite exercises all six directed pairs, malformed input, ambiguous profile selection, source immutability, no-clobber output, missing sidecar rejection, and cleanup. An injected post-write validation failure verifies temporary-file cleanup. The independent upstream decoder test runs all six directions and compares decoded PCM frame counts with terminal Ogg granules. The generated decoder fixture uses one upstream V2 44.1-kHz stereo profile; this is representative qualification, not exhaustive validation of all 88 upstream or 176 ACM/V1 profiles.
 
 The converter is excluded from normal product packaging. Its work must not block delivery of the separate Mode 1 and Mode 3 Repair utility.
 
@@ -111,7 +111,7 @@ The CLI is built as `mode-converter` when the experimental option is enabled and
 
 ## Known loss in the unintegrated prototype
 
-The current Mode 2 → Mode 1 prototype does not preserve the Mode 1+ auxiliary padding logical stream (serial `0xffffffff`); it drops those pages while rebuilding the single target stream. Therefore it is not lossless for plus-mode files and must not be integrated or described as a complete Mode 2 → Mode 1 converter until auxiliary-page preservation, ordering, and decode behavior have dedicated tests. The normative Mode 1 Repair path now preserves those pages in Mode 2 output; this prototype has not yet been updated to match that behavior.
+The old unintegrated `converter.cpp` prototype did not preserve the Mode 1+ auxiliary padding logical stream (serial `0xffffffff`). It remains outside the build graph and is not used. The current Mode 1 input and output adapters preserve auxiliary pages, with both input and output regression coverage.
 
 
 ## Progress tracking
