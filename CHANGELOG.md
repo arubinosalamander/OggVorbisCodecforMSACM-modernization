@@ -4,7 +4,7 @@
 
 ### 追加
 - OVCM Repair と Mode Converter のプロファイル sidecar CLI オプションを統一。入力は `--input_profile FILE` / `-ip FILE`、出力は `--output_profile DIRECTORY` / `-op DIRECTORY` とし、出力 sidecar 名を `output_profile.vorbis` に統一しました。Mode Converter と Mode 1 Repair では旧 `--profile-in` / `--profile-out`（Repair は `--profile-out FILE`）も互換用に受け付けます。
-- 独立した OVCM Repair ユーティリティを Windows x64 向けの第4パッケージ `ovcm-repair-x64.zip` としてリリースセットに追加。Mode 1 WAVE/classic AVI → Mode 2 WAVE、および Mode 3/3+ WAVE → Mode 2 WAVE をサポートし、圧縮音声を再エンコードせずに新しい出力を作成します。Mode 3 の ACM/V1 と upstream V2 の両テーブルを有効にしてビルドし、experimental converter はパッケージに含めません。パッケージ専用の Windows x64 リリース検証を追加しました。
+- 独立した OVCM Repair ユーティリティを Windows x64 向けの第4パッケージ `ovcm-repair-x64.zip` として追加し、同梱する別実行ファイル `mode-converter.exe` で Mode 1 / Mode 2 / Mode 3 間の6方向WAVE変換をサポート。Repair と Converter は別々のCLI・責務を維持しつつ、同じCMakeビルドとZIPで配布します。圧縮音声は再エンコードせず、出力は既存ファイルを上書きしません。
 - FFmpeg 9.1のOVCMエンコーダーで、モード省略時はMode 2+（`0x6770`）、品質・ビットレート省略時は既存88プロファイル表に基づくq=5を選択するプリセットを実装。`-q:a` / `-quality`、`-m` / `-mode`、`-tag:a`、`-b:a`の優先関係とターミナルへのプリセット表示を追加。回帰スクリプトは追加済みだが、Linux FFmpeg 9.1 CIで回帰スクリプトと既存ランタイム行列が通過しました（run 52757042374）。CodeQLも通過済み（run 52757042237）。Windowsパッケージ検証は継続中です。
 - `vorbis.exe` のエンコードで `-m` / `--mode` を省略した場合、Mode 2+（WAVE tag `0x6770`）を既定値として選択するようにしました。明示的なモード指定は引き続き優先され、デコード時のモード判定は入力WAVE tagに従います。既定値と明示指定の両方を確認するCLI回帰テストを追加しました（MFT/CLI Windows x64 CIで検証済み、CTest 10/10）。
 - `vorbis.exe` CLI と FFmpeg 9.1 連携で、Mode 3/3+ の完全な3ヘッダー Ogg ページ束を sidecar として書き出し・読み込みできるようにしました。読み込み時は固定プロファイル表の検索を迂回します。既定の固定表動作は変更せず、DirectShow と MFT にはこのオプションを追加していません。
