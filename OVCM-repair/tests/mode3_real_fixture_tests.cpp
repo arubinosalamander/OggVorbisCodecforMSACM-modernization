@@ -147,11 +147,9 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 6, std::to_wstring(*candidate));
     }
     if (v2_out_of_range) {
-        arguments.insert(arguments.begin() + 5, L"--table");
-        arguments.insert(arguments.begin() + 6, L"search");
-        arguments.insert(arguments.begin() + 7, L"v2");
-        arguments.insert(arguments.begin() + 8, L"--candidate");
-        arguments.insert(arguments.begin() + 9, L"3000");
+        arguments[7] = L"v2";
+        arguments.push_back(L"--candidate");
+        arguments.push_back(L"3000");
     }
     std::wstring command_line;
     for (const auto& argument : arguments) {
@@ -192,11 +190,9 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 6, std::to_string(*candidate));
     }
     if (v2_out_of_range) {
-        arguments.insert(arguments.begin() + 5, "--table");
-        arguments.insert(arguments.begin() + 6, "search");
-        arguments.insert(arguments.begin() + 7, "v2");
-        arguments.insert(arguments.begin() + 8, "--candidate");
-        arguments.insert(arguments.begin() + 9, "3000");
+        arguments[7] = "v2";
+        arguments.push_back("--candidate");
+        arguments.push_back("3000");
     }
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
