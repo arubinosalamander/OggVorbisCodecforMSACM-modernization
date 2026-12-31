@@ -1,5 +1,6 @@
 # PRs run affected product gates; development package qualification also runs test-data validation and full FATE.
 name: PRODUCT - Windows x64 release (MFT, DirectShow, FFmpeg, Repair)
+# Keep the coordinated package matrix and final assembly check exercised together.
 
 on:
   push:
