@@ -244,7 +244,7 @@ Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCode
 
 ## Mode 3 automatic-selection warning
 
-A sole exact-rate RC3 match is only a table-prior inference; it does not validate every WAVE header field or prove recovery of the original profile. A user test changed `nAvgBytesPerSec` to 8000 and the prior implementation still wrote output. Automatic selection remains a table-prior inference and does not validate every WAVE header field or prove exact setup identity. Treat it as provisional evidence. A successful decode and matching terminal granule still do not prove exact setup-profile identity.
+A sole exact-rate ACM/V1 match is only a table-prior inference; it does not validate every WAVE header field or prove recovery of the original profile. A user test changed `nAvgBytesPerSec` to 8000 and the prior implementation still wrote output. Automatic selection remains a table-prior inference and does not validate every WAVE header field or prove exact setup identity. Treat it as provisional evidence. A successful decode and matching terminal granule still do not prove exact setup-profile identity.
 
 
 ## Classic AVI idx1 offset compatibility update
