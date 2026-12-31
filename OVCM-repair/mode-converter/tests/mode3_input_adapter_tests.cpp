@@ -124,9 +124,22 @@ int main() {
         throw std::runtime_error(std::string("rebuilding original in-band Mode 3 input failed: ") +
                                  error.what());
     }
-    const auto original_mode1_headers = parse_vorbis_headers(original_rebuilt_mode1, true);
-    if (original_mode1_headers.header_packets != inband_info.header_packets ||
-        original_mode1_headers.audio_pages != inband_audio) return 4;
+    const auto original_mode1_riff = RiffDocument::parse(original_rebuilt_mode1, "WAVE");
+    bool original_mode1_matches = false;
+    for (const auto index : original_mode1_riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = original_mode1_riff.chunks[index];
+        if (chunk.id_string() != "data") continue;
+        const auto begin = static_cast<std::size_t>(chunk.payload_offset);
+        const auto end = begin + static_cast<std::size_t>(chunk.payload_size);
+        const Bytes output_ogg(
+            original_rebuilt_mode1.begin() + static_cast<std::ptrdiff_t>(begin),
+            original_rebuilt_mode1.begin() + static_cast<std::ptrdiff_t>(end));
+        const auto original_mode1_headers = parse_vorbis_headers(output_ogg, true);
+        original_mode1_matches =
+            original_mode1_headers.header_packets == inband_info.header_packets &&
+            original_mode1_headers.audio_pages == inband_audio;
+    }
+    if (!original_mode1_matches) return 4;
     std::cout<<"Mode 3 sidecar-backed Mode 1/Mode 2 adapters passed\n";
     return 0;
 }
