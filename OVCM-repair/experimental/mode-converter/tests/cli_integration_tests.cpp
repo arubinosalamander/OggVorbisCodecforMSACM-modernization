@@ -1,0 +1,237 @@
+#include "mode2/mode2.hpp"
+#include "ogg/ogg.hpp"
+#include "profile_catalog_adapter.hpp"
+#include "riff/riff.hpp"
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+extern char** environ;
+#endif
+
+namespace {
+using ovcm::repair::Bytes;
+
+void append_u32(Bytes& bytes, std::uint32_t value) {
+    for (unsigned i = 0; i < 4U; ++i)
+        bytes.push_back(static_cast<std::uint8_t>(value >> (8U * i)));
+}
+void overwrite_u32(Bytes& bytes, std::size_t offset, std::uint32_t value) {
+    for (unsigned i = 0; i < 4U; ++i)
+        bytes[offset + i] = static_cast<std::uint8_t>(value >> (8U * i));
+}
+Bytes make_terminal_audio_page() {
+    Bytes page{'O','g','g','S',0U,0x04U};
+    for (unsigned i = 0; i < 8U; ++i) page.push_back(0U);
+    append_u32(page, 0x10203040U);
+    append_u32(page, 0U);
+    append_u32(page, 0U);
+    page.push_back(1U);
+    page.push_back(1U);
+    page.push_back(0U);
+    overwrite_u32(page, 22U, ovcm::repair::ogg_crc(page.data(), page.size()));
+    return page;
+}
+void write_bytes(const std::filesystem::path& path, const Bytes& bytes) {
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    if (!file) throw std::runtime_error("cannot create test file");
+    file.write(reinterpret_cast<const char*>(bytes.data()),
+               static_cast<std::streamsize>(bytes.size()));
+    if (!file) throw std::runtime_error("cannot write test file");
+}
+Bytes read_bytes(const std::filesystem::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) throw std::runtime_error("cannot read test file");
+    return Bytes(std::istreambuf_iterator<char>(file), {});
+}
+
+#ifdef _WIN32
+std::wstring quote_argument(const std::wstring& value) {
+    std::wstring result(1, L'"');
+    std::size_t backslashes = 0U;
+    for (const wchar_t ch : value) {
+        if (ch == L'\\') {
+            ++backslashes;
+        } else if (ch == L'"') {
+            result.append(backslashes * 2U + 1U, L'\\');
+            result.push_back(L'"');
+            backslashes = 0U;
+        } else {
+            result.append(backslashes, L'\\');
+            backslashes = 0U;
+            result.push_back(ch);
+        }
+    }
+    result.append(backslashes * 2U, L'\\');
+    result.push_back(L'"');
+    return result;
+}
+bool run_cli(const std::vector<std::filesystem::path>& arguments) {
+    if (arguments.empty()) return false;
+    const auto executable = arguments.front();
+    std::wstring command;
+    for (const auto& argument : arguments) {
+        if (!command.empty()) command.push_back(L' ');
+        command += quote_argument(argument.wstring());
+    }
+    std::vector<wchar_t> mutable_command(command.begin(), command.end());
+    mutable_command.push_back(L'\0');
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessW(executable.c_str(), mutable_command.data(), nullptr, nullptr,
+                        FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &process))
+        return false;
+    WaitForSingleObject(process.hProcess, INFINITE);
+    DWORD exit_code = 1U;
+    const BOOL read_exit = GetExitCodeProcess(process.hProcess, &exit_code);
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return read_exit != FALSE && exit_code == 0U;
+}
+#else
+bool run_cli(const std::vector<std::filesystem::path>& arguments) {
+    if (arguments.empty()) return false;
+    std::vector<std::string> values;
+    values.reserve(arguments.size());
+    for (const auto& argument : arguments) values.push_back(argument.string());
+    std::vector<char*> argv;
+    argv.reserve(values.size() + 1U);
+    for (auto& value : values) argv.push_back(value.data());
+    argv.push_back(nullptr);
+    pid_t process = 0;
+    if (posix_spawn(&process, values.front().c_str(), nullptr, nullptr,
+                    argv.data(), environ) != 0)
+        return false;
+    int status = 0;
+    if (waitpid(process, &status, 0) < 0) return false;
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+#endif
+
+std::vector<std::filesystem::path> conversion_arguments(
+    const std::filesystem::path& executable,
+    const std::string& mode,
+    const std::filesystem::path& input,
+    const std::filesystem::path& output,
+    std::size_t candidate) {
+    return {executable, "-m", mode, "-i", input, "-o", output,
+            "--table", "acm", "--candidate", std::to_string(candidate)};
+}
+
+bool has_temporary_file(const std::filesystem::path& directory) {
+    for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+        if (entry.path().filename().string().find(".ovcm-tmp-") != std::string::npos)
+            return true;
+    }
+    return false;
+}
+} // namespace
+
+int main() {
+    using namespace ovcm::repair;
+    using namespace ovcm::repair::mode_converter;
+    try {
+        const auto catalog = load_header_profile_catalog();
+        const auto selected = std::find_if(catalog.begin(), catalog.end(),
+            [](const profile::HeaderProfile& item) { return item.table_id == "ACM/V1"; });
+        if (selected == catalog.end())
+            throw std::runtime_error("ACM/V1 catalog has no profile");
+
+        Mode2WaveSpec spec;
+        spec.output_tag = 0x6770U;
+        spec.channels = selected->channels;
+        spec.sample_rate = selected->sample_rate;
+        spec.average_bytes_per_second = selected->average_bytes_per_second;
+        spec.version_prefix = {0x01U,0x02U,0x02U,0x20U,0x31U,0x12U,0x01U,0x20U};
+        spec.profile_bundle = selected->bundle;
+        spec.ogg_data = make_terminal_audio_page();
+        const Bytes source = build_mode2_wave_common(spec);
+
+        const auto unique = std::to_string(
+            std::chrono::steady_clock::now().time_since_epoch().count());
+        const auto directory = std::filesystem::temp_directory_path() /
+            ("ovcm-mode-converter-cli-" + unique);
+        std::filesystem::create_directories(directory);
+        const auto input = directory / "input mode2.wav";
+        const auto mode1 = directory / "output mode1.wav";
+        const auto mode3 = directory / "output mode3.wav";
+        write_bytes(input, source);
+
+        const std::filesystem::path executable(OVCM_MODE_CONVERTER_CLI_PATH);
+        if (!run_cli(conversion_arguments(executable, "mode1", input, mode1,
+                                          selected->table_index)))
+            throw std::runtime_error("Mode 2 to Mode 1 CLI conversion failed");
+        if (!run_cli(conversion_arguments(executable, "mode3", input, mode3,
+                                          selected->table_index)))
+            throw std::runtime_error("Mode 2 to Mode 3 CLI conversion failed");
+
+        const Bytes mode1_bytes = read_bytes(mode1);
+        const Bytes mode3_bytes = read_bytes(mode3);
+        const auto mode1_riff = RiffDocument::parse(mode1_bytes, "WAVE");
+        const auto mode3_riff = RiffDocument::parse(mode3_bytes, "WAVE");
+        bool mode1_data = false;
+        bool mode3_data = false;
+        for (const auto index : mode1_riff.children_of(static_cast<std::size_t>(-1))) {
+            const auto& chunk = mode1_riff.chunks[index];
+            if (chunk.id_string() == "fmt " &&
+                mode1_bytes[static_cast<std::size_t>(chunk.payload_offset)] != 0x6fU)
+                throw std::runtime_error("Mode 1 CLI emitted an unexpected WAVE tag");
+            if (chunk.id_string() == "data") mode1_data = true;
+        }
+        for (const auto index : mode3_riff.children_of(static_cast<std::size_t>(-1))) {
+            const auto& chunk = mode3_riff.chunks[index];
+            if (chunk.id_string() == "fmt " &&
+                mode3_bytes[static_cast<std::size_t>(chunk.payload_offset)] != 0x71U)
+                throw std::runtime_error("Mode 3 CLI emitted an unexpected WAVE tag");
+            if (chunk.id_string() == "data") mode3_data = true;
+        }
+        if (!mode1_data || !mode3_data)
+            throw std::runtime_error("CLI output is missing a data chunk");
+        if (read_bytes(input) != source)
+            throw std::runtime_error("CLI conversion modified its source input");
+
+        const auto protected_output = directory / "existing.wav";
+        const Bytes sentinel{'N','O','T','-','O','V','E','R','W','R','I','T','E'};
+        write_bytes(protected_output, sentinel);
+        if (run_cli(conversion_arguments(executable, "mode1", input, protected_output,
+                                         selected->table_index)))
+            throw std::runtime_error("CLI accepted an existing output path");
+        if (read_bytes(protected_output) != sentinel)
+            throw std::runtime_error("CLI modified an existing output file");
+
+        const auto malformed = directory / "malformed.wav";
+        const auto rejected_output = directory / "must-not-exist.wav";
+        write_bytes(malformed, Bytes{0x01U,0x02U,0x03U});
+        if (run_cli(conversion_arguments(executable, "mode1", malformed, rejected_output,
+                                         selected->table_index)))
+            throw std::runtime_error("CLI accepted malformed input");
+        if (std::filesystem::exists(rejected_output))
+            throw std::runtime_error("CLI created output for malformed input");
+        if (has_temporary_file(directory))
+            throw std::runtime_error("CLI left a temporary file after a failed conversion");
+
+        std::filesystem::remove_all(directory);
+        std::cout << "Mode converter CLI integration passed: Mode 2->1/3, source immutability, "
+                     "no-clobber output, malformed-input rejection, and temporary cleanup.\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Mode converter CLI integration failed: " << error.what() << '\n';
+        return 1;
+    }
+}
