@@ -1,6 +1,6 @@
 # Mode 1 Repair
 
-Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-30
+Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
 
 **Status: Mode 1 WAVE and classic AVI recovery implementations are present, with real-fixture and synthetic regression coverage. The CLI now uses the same `-m MODE -i INPUT -o OUTPUT` structure as Mode 3. The latest CLI unification change is awaiting CI; not release-qualified.**
 
@@ -24,7 +24,7 @@ For Mode 2 WAVE output, the writer stores the same bundle after the required 8-b
 
 ## WAVE recovery
 
-The first in-memory implementation is in `OVCM-repair/common/repair_format.cpp`:
+The Mode 1-specific WAVE parser and Mode 2 builder are implemented in `OVCM-repair/mode1-repair/mode1_wave.cpp`. Shared RIFF/Ogg parsing primitives remain in `OVCM-repair/common/repair_format.cpp`:
 
 - Parses the bounded RIFF/WAVE chunk tree and requires one 26-byte Mode 1 `fmt ` chunk with the two known legacy version DWORDs.
 - Concatenates top-level `data` chunks in file order, validates the Ogg logical stream and exact three ordered Vorbis header packets, and matches Identification Header sample rate/channels against WAVEFORMATEX.
