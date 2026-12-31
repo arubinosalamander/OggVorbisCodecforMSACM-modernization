@@ -131,6 +131,9 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
             bytes.begin() + static_cast<std::ptrdiff_t>(begin),
             bytes.begin() + static_cast<std::ptrdiff_t>(end));
     }
+    return result;
+}
+
 Bytes build_mode2_wave(const Mode1Wave& source) {
     if (source.tag != 0x674fU && source.tag != 0x676fU)
         throw FormatError("Mode 2 writer received a non-Mode 1 source");
@@ -147,7 +150,5 @@ Bytes build_mode2_wave(const Mode1Wave& source) {
     spec.ogg_data = data_pages;
     spec.ancillary_chunks = source.ancillary_chunks;
     return build_mode2_wave_common(spec);
-}));
-    return out;
 }
 } // namespace ovcm::repair
