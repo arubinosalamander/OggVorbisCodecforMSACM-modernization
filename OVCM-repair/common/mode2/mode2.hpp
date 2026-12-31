@@ -1,7 +1,10 @@
 #pragma once
-#include "repair_format.hpp"
+#include "riff/riff.hpp"
+#include "vorbis/vorbis.hpp"
 #include <vector>
 namespace ovcm::repair {
+bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept;
+void validate_mode2_wave(const Bytes& bytes);
 struct Mode2WaveSpec {
     std::uint16_t output_tag = 0;
     std::uint16_t channels = 0;

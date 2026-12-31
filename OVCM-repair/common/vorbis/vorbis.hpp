@@ -1,0 +1,20 @@
+#pragma once
+#include "ogg.hpp"
+namespace ovcm::repair {
+struct VorbisHeaders {
+    Bytes bundle;
+    Bytes audio_pages;
+    Bytes data_pages;
+    std::size_t header_page_count = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t sample_rate = 0;
+    std::uint8_t channels = 0;
+    bool has_audio_page = false;
+    std::size_t audio_offset = 0;
+    bool has_terminal_granule = false;
+    std::uint64_t terminal_granule = 0;
+};
+VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
+                                   bool require_audio = false,
+                                   std::size_t maximum_bundle_bytes = 1024U * 1024U);
+} // namespace ovcm::repair
