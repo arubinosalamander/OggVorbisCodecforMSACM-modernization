@@ -54,6 +54,8 @@ Mode mapping:
 | `2p` | `0x6770` | Mode 2 plus |
 | `3p` | `0x6771` | Mode 3 plus |
 
+Newly encoded CLI WAVE files include a `fact` sample-frame count and set `nAvgBytesPerSec` from the completed compressed payload size and PCM duration. This makes the WAVE byte clock match the actual VBR stream. Mode 3/3+ preserves its legacy RC3 profile selector in the `OVM3` WAVEFORMATEX extension; modernized MFT and DirectShow decoders use that value instead of treating the normalized container byte rate as a profile selector. Existing canonical/legacy WAVE files remain unchanged. The MFT itself is a streaming transform, not a RIFF muxer: its output media type advertises the nominal profile rate, and a host that writes a completed WAVE file must finalize the container byte rate after draining the transform.
+
 The CLI uses wide-character Windows arguments and filesystem paths, so Unicode filenames are supported. Encode input must be signed 16-bit PCM WAVE, mono or stereo, at 11025, 22050, 44100 or 48000 Hz. Decode input must be one of the six legacy WAVE formats. Output is RIFF/WAVE, not raw Ogg.
 
 The CLI tests verify both the omitted-mode default (Mode 2+) and an explicit Mode 1 override. The process returns 0 on success and a nonzero exit code on invalid arguments, unsupported formats or I/O/codec errors. Standard error receives the error message, making it suitable for frontend subprocess integration.
