@@ -1,6 +1,7 @@
 #include "mode2.hpp"
 #include <algorithm>
 #include <limits>
+#include <optional>
 namespace ovcm::repair {
 namespace {
 std::uint16_t read_u16(const Bytes& b,std::size_t p) { if(p>b.size()||b.size()-p<2) throw FormatError("truncated 16-bit field"); return static_cast<std::uint16_t>(b[p] | (static_cast<std::uint16_t>(b[p+1])<<8U)); }
@@ -109,10 +110,32 @@ void validate_mode2_wave(const Bytes& bytes) {
         profile_headers.has_terminal_granule ||
         profile_headers.sample_rate != rate || profile_headers.channels != channels)
         throw FormatError("Mode 2 external profile does not match WAVE format metadata");
-    // The Mode 2 external profile may have a different Ogg serial from the
-    // audio transport stream. Validate each independently; the data validator
-    // also checks the legacy auxiliary padding stream when present.
-    const auto stream = validate_ogg_audio_pages(audio);
+    // Historical vorbis.acm keeps the three Vorbis header pages in-band in
+    // Mode 2/2+ data as well as duplicating them in WAVEFORMATEX extra data.
+    // Repair-normalized files omit those pages. Accept both layouts, but when
+    // in-band headers exist they must identify the exact external profile.
+    Bytes audio_without_headers = audio;
+    std::optional<VorbisHeaders> inband_headers;
+    try {
+        inband_headers = parse_vorbis_headers(audio, true);
+    } catch (const FormatError&) {
+        // Headerless Repair/Converter layout: validate the Ogg audio pages below.
+    }
+    if (inband_headers) {
+        if (inband_headers->sample_rate != rate ||
+            inband_headers->channels != channels ||
+            inband_headers->header_packets != profile_headers.header_packets)
+            throw FormatError("Mode 2 in-band Vorbis headers do not match the WAVE profile");
+        if (inband_headers->bundle.size() > audio_without_headers.size())
+            throw FormatError("Mode 2 in-band header bundle exceeds data chunk");
+        audio_without_headers.erase(
+            audio_without_headers.begin(),
+            audio_without_headers.begin() +
+                static_cast<std::ptrdiff_t>(inband_headers->bundle.size()));
+    }
+    // The external profile may use a different Ogg serial from the audio
+    // transport stream. Validate the normalized audio pages independently.
+    const auto stream = validate_ogg_audio_pages(audio_without_headers);
     if (fact_indices.size() > 1U) throw FormatError("Mode 2 WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
