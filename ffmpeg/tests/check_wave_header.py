@@ -35,10 +35,9 @@ assert b"fact" in chunks and len(chunks[b"fact"]) == 4, "missing compressed-WAVE
 sample_frames = struct.unpack("<I", chunks[b"fact"])[0]
 assert sample_frames > 0 and sample_rate > 0
 payload_size = len(chunks[b"data"])
-container_duration = payload_size / average_rate
-sample_duration = sample_frames / sample_rate
-assert abs(container_duration - sample_duration) <= 1 / sample_rate, (
-    "WAVE byte clock does not match fact duration",
-    container_duration, sample_duration, average_rate, payload_size,
+expected_average = (payload_size * sample_rate + sample_frames - 1) // sample_frames
+assert average_rate == expected_average, (
+    "WAVE byte clock is not the rounded-up payload/sample duration rate",
+    average_rate, expected_average, payload_size, sample_frames, sample_rate,
 )
 assert chunks[b"data"][:4] == b"OggS", (hex(tag), chunks[b"data"][:4])
