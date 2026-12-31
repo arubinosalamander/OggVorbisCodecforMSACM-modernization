@@ -69,12 +69,10 @@ void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
     if (ascii_string(mode) == "mode1") {
         if (stream != -1) throw ovcm::repair::FormatError("--stream is valid only with mode1-avi");
         ovcm::repair::repair_mode1_wave_file(argv[4], *audio_output, profile_output);
-        std::cout << "Mode 1 input repaired to Mode 2 WAVE.
-";
+        std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
     } else {
         ovcm::repair::repair_mode1_avi_file(argv[4], *audio_output, stream, profile_output);
-        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.
-";
+        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
     }
 }
 
