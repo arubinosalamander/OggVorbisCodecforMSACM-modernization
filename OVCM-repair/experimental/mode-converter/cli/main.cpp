@@ -45,7 +45,8 @@ struct Arguments {
 void print_usage(std::ostream& out) {
     out << "mode-converter - experimental lossless Mode WAVE converter\n"
         << "Usage:\n"
-        << "  mode-converter -m mode1|mode3 -i MODE2.wav -o OUTPUT.wav [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode1 -i MODE2.wav -o MODE1.wav [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --profile-out FILE [--table all|acm|v2] [--candidate N]\n"
         << "  mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav\n"
         << "  mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --profile-out FILE\n"
         << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --profile-in FILE [--table all|acm|v2] [--candidate N]\n"

@@ -206,6 +206,11 @@ int main() {
             throw std::runtime_error("Mode 2 to Mode 3 CLI conversion failed");
         if (read_bytes(mode2_to_mode3_profile) != selected->bundle)
             throw std::runtime_error("Mode 2 to Mode 3 CLI did not export the exact profile sidecar");
+        const auto missing_mode3_sidecar_output = directory / "missing sidecar.wav";
+        if (run_cli(conversion_arguments(executable, "mode3", input,
+                                         missing_mode3_sidecar_output, selected->table_index)) ||
+            std::filesystem::exists(missing_mode3_sidecar_output))
+            throw std::runtime_error("Mode 2 to Mode 3 CLI accepted a missing --profile-out");
 
         const auto mode2_from_mode1 = directory / "mode2 from mode1.wav";
         const auto mode3_from_mode1 = directory / "mode3 from mode1.wav";
