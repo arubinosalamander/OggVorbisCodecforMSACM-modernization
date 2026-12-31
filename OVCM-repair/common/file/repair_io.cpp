@@ -200,6 +200,23 @@ void write_profile_sidecar_file(const std::filesystem::path& output,
 
 
 
+void write_profile_and_validated_file(
+    const std::filesystem::path& profile_output, const Bytes& profile_bundle,
+    const std::filesystem::path& audio_output, const Bytes& audio_bytes,
+    void (*audio_validator)(const Bytes&)) {
+    if (!audio_validator) throw FormatError("audio output validator is missing");
+    if (profile_output.lexically_normal() == audio_output.lexically_normal())
+        throw FormatError("profile and audio output paths must differ");
+    write_profile_sidecar_file(profile_output, profile_bundle);
+    try {
+        write_validated_file(audio_output, audio_bytes, audio_validator);
+    } catch (...) {
+        std::error_code ignored;
+        std::filesystem::remove(profile_output, ignored);
+        throw;
+    }
+}
+
 
 
 } // namespace ovcm::repair
