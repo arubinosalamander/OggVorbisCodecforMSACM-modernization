@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
 
-**Status: Mode 1 WAVE and classic AVI recovery, real-fixture and synthetic regression coverage, and a mode-owned CLI handler are implemented. Mode 1 delegates Mode 2 WAVE construction to the shared `common/mode2` module. The module-boundary refactor passed the four-job Windows 2022/Ubuntu core and provider-enabled CI matrix in workflow [52898991039](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52898991039). Not release-qualified.**
+**Status: Mode 1 WAVE/classic AVI recovery and its mode-owned CLI handler are implemented. The latest Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395) passed all four Windows/Ubuntu core and provider-plus-Converter jobs. The combined package workflow [52973210386](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210386) built both executables and passed package assembly validation. This is not a published release.**
 
 ## Purpose
 
@@ -32,9 +32,9 @@ The Mode 1-specific WAVE parser and Mode 2 builder are implemented in `OVCM-repa
 - Separates complete header pages from the first non-header page onward. Header/audio cohabitation on one Ogg page is rejected.
 - Builds a Mode 2 WAVE in memory, preserving the version prefix, profile bundle, audio-page bytes, and top-level ancillary RIFF chunks. No compressed packet is re-encoded.
 
-The `ovcm-repair -m mode1 -i INPUT.wav -o OUTPUT.wav` command reads the source without modification, writes a unique temporary sibling, flushes and reopens it, structurally validates the Mode 2 WAVE and Ogg framing, then atomically installs the destination. Existing destinations are always refused; no replacement option exists. It rejects identical input/output paths. When `--profile-out` requests a second output, both destination paths are now checked before either output is written; all existing destinations, including directories, are rejected. This prevents an invalid sidecar destination from causing a newly written Mode 2 WAVE to be left behind. The two-file publication is still sequential rather than a fully atomic multi-file transaction, so a later I/O failure during publication can leave the first output installed. Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, Mode 1+ advisory `fact` normalization, source immutability, no-clobber output, same-path rejection, and preflight rejection of an existing sidecar and directory destination.
+The `ovcm-repair -m mode1 -i INPUT.wav -o OUTPUT.wav` command reads the source without modification, writes a unique temporary sibling, flushes and reopens it, structurally validates the Mode 2 WAVE and Ogg framing, then atomically installs the destination. Existing destinations are always refused; no replacement option exists. It rejects identical input/output paths. When profile export requests a second output, both destination paths are checked before either output is written; all existing destinations, including directories, are rejected. This prevents an invalid sidecar destination from causing a newly written Mode 2 WAVE to be left behind. The two-file publication is still sequential rather than a fully atomic multi-file transaction, so a later I/O failure during publication can leave the first output installed. Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, Mode 1+ advisory `fact` normalization, source immutability, no-clobber output, same-path rejection, and preflight rejection of an existing sidecar and directory destination.
 
-The in-memory writer preserves top-level ancillary chunks, normalizing a structurally valid `fact` value to the primary EOS granule when representable. The filesystem path uses exclusive temporary-file creation, flush-to-disk, reopen/byte comparison, Mode 2 structural/stream validation, and atomic no-clobber installation; existing destinations can never be replaced. Both `-m mode1` and `-m mode1-avi` accept optional `--profile-out FILE` to atomically export the exact recovered three-header bundle in the existing CLI/FFmpeg sidecar format. Platform-specific Windows and POSIX output-installation paths are exercised by the Repair CI matrix.
+The in-memory writer preserves top-level ancillary chunks, normalizing a structurally valid `fact` value to the primary EOS granule when representable. The filesystem path uses exclusive temporary-file creation, flush-to-disk, reopen/byte comparison, Mode 2 structural/stream validation, and atomic no-clobber installation; existing destinations can never be replaced. Both `-m mode1` and `-m mode1-avi` accept optional `--output_profile DIRECTORY` (or `-op DIRECTORY`) to export the exact recovered three-header bundle as `output_profile.vorbis` inside an existing directory. The legacy `--profile-out FILE` spelling remains accepted for compatibility. Platform-specific Windows and POSIX output-installation paths are exercised by the Repair CI matrix.
 
 ## AVI recovery
 
@@ -62,7 +62,7 @@ The source implementation supports one classic AVI `movi` and one `idx1`. It res
 
 The AVI test executable runs the synthetic classic AVI cases, the canonical real 0x674f AVI/WAVE byte-comparison case, the real-file repair/sidecar/source-immutability case, the unsupported-sample-rate case, and a real Mode 1+ Ogg padding-stream parser case. It prints the test name when a case fails.
 
-Repair workflow [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066) passed on Windows 2022 and Ubuntu before the latest review changes: Core CTest 4/4 and RC3 + upstream Mode 3 provider-enabled CTest 10/10 on each platform. The new review-batch CI is pending. The canonical real AVI and WAVE fixtures are compared byte-for-byte for the recovered profile bundle and primary audio pages; real-file output, sidecar, and source-immutability checks pass.
+Repair workflow [52687911066](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52687911066) passed on Windows 2022 and Ubuntu before the latest review changes: Core CTest 4/4 and RC3 + upstream Mode 3 provider-enabled CTest 10/10 on each platform. The latest Repair CI is green in [run 52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395). The canonical real AVI and WAVE fixtures are compared byte-for-byte for the recovered profile bundle and primary audio pages; real-file output, sidecar, and source-immutability checks pass.
 
 Mode 1+ uses an auxiliary Ogg logical stream with serial `0xffffffff`. The real `0x676f` fixture contains a BOS page followed by 18,188 sequential pages, each carrying one zero-length packet. The parser validates this stream's page sequence and CRCs and filters its pages from primary audio output. The provider-enabled test decodes the extracted primary stream with upstream libvorbis and confirms its decoded sample count matches the primary EOS granule.
 
@@ -84,7 +84,7 @@ The multiple-audio-stream AVI test remains synthetic. Real-world multi-stream AV
 
 Mode 1 Repair has one normative output: a new Mode 2 WAVE file with the original compressed audio packets preserved. It does not expose Mode 1-to-Mode 3 conversion, Mode 2-to-Mode 1 conversion, or any other mode-conversion behavior.
 
-All Mode1/Mode2/Mode3 directed conversions belong to the independent experimental converter under `OVCM-repair/experimental/mode-converter/`. The Repair implementation must not depend on that module. Disabling or deleting the experimental converter must leave Mode 1 Repair buildable and fully testable.
+General Mode 1/Mode 2/Mode 3 directed conversions belong to the separate `OVCM-repair/mode-converter/` executable. Repair does not dispatch conversion commands or depend on the converter CLI; both executables share mode-neutral common modules and are built together when both profile providers are enabled.
 
 
 
@@ -114,7 +114,7 @@ The real `test-data/avi/ovcm-676f.avi` fixture now passes Mode 1 AVI parsing, Mo
 
 ## Destination preflight follow-up — 2026-12-31
 
-The Mode 1 WAVE and AVI file workflows now preflight every requested output destination before writing the first output. In particular, if `--profile-out FILE` names an existing file and the path already exists, whether it is a file or directory, the Mode 2 WAVE output is not created. The regression test also verifies that the existing sidecar bytes remain unchanged. This closes a known partial-output case; it does not make publication of two separate files crash-atomic. The new change is awaiting the Repair CI result.
+The Mode 1 WAVE and AVI file workflows now preflight every requested output destination before writing the first output. In particular, if the requested sidecar destination already exists, whether it is a file or directory, the Mode 2 WAVE output is not created. The regression test also verifies that the existing sidecar bytes remain unchanged. This closes a known partial-output case; it does not make publication of two separate files crash-atomic. The behavior is covered by the passing Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395).
 
 
 ## Module ownership
