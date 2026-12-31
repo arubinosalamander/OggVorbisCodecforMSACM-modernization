@@ -65,10 +65,10 @@ void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
     if (ascii_string(mode) == "mode1") {
         if (stream != -1) throw ovcm::repair::FormatError("--stream is valid only with mode1-avi");
         ovcm::repair::repair_mode1_wave_file(argv[4], *audio_output, profile_output);
-        std::cout << "Mode 1 input repaired to Mode 2 WAVE.\\n";
+        std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
     } else {
         ovcm::repair::repair_mode1_avi_file(argv[4], *audio_output, stream, profile_output);
-        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\\n";
+        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
     }
 }
 
@@ -279,8 +279,8 @@ void run_mode3(int argc, CharT** argv) {
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
-        L"Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--profile-out FILE]\\n"
-        L"       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--profile-out FILE]\\n"
+        L"Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--profile-out FILE]\n"
+        L"       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--profile-out FILE]\n"
         L"       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
@@ -305,9 +305,9 @@ int wmain(int argc, wchar_t** argv) {
 #else
 int main(int argc, char** argv) {
     const std::string usage =
-        "Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--profile-out FILE]\\n"
-        "       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--profile-out FILE]\\n"
-        "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\\n";
+        "Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--profile-out FILE]\n"
+        "       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--profile-out FILE]\n"
+        "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
         return 0;
