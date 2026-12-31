@@ -276,6 +276,11 @@ void verify_fixture(const std::filesystem::path& path,
         throw std::runtime_error(path.filename().string() + ": default Mode 3 profile recovery failed");
     if (read_fixture(default_profile_path) != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the canonical profile bundle");
+    const auto forbidden_search_audio = temp_dir / "search-audio.wav";
+    if (run_mode3_cli(path, forbidden_search_audio, std::nullopt, forbidden_search_audio))
+        throw std::runtime_error(path.filename().string() + ": table search accepted -o audio output");
+    if (std::filesystem::exists(forbidden_search_audio))
+        throw std::runtime_error(path.filename().string() + ": table search created an audio output");
     if (std::filesystem::exists(temp_dir / "default-converted.wav"))
         throw std::runtime_error(path.filename().string() + ": Mode 2 output was created without -o");
     if (read_fixture(path) != source)
