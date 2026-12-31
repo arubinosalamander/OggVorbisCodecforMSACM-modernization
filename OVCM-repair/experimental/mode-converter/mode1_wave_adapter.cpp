@@ -182,13 +182,19 @@ Bytes build_mode1_wave_from_mode2(
     ogg_stream.insert(ogg_stream.end(), rebound.pages.begin(), rebound.pages.end());
 
     const VorbisHeaders verified = parse_vorbis_headers(ogg_stream, true);
-    if (verified.bundle != header_pages || verified.serial != audio_info.serial ||
-        verified.sample_rate != selected_profile.sample_rate ||
-        verified.channels != selected_profile.channels ||
-        verified.audio_pages != rebound.target_pages ||
-        verified.data_pages != rebound.auxiliary_pages ||
-        !verified.has_terminal_granule)
-        throw FormatError("constructed Mode 1 Ogg stream failed structural verification");
+    if (verified.bundle != header_pages)
+        throw FormatError("constructed Mode 1 stream changed the generated header bundle");
+    if (verified.serial != audio_info.serial)
+        throw FormatError("constructed Mode 1 stream has the wrong logical-stream serial");
+    if (verified.sample_rate != selected_profile.sample_rate ||
+        verified.channels != selected_profile.channels)
+        throw FormatError("constructed Mode 1 stream has the wrong Vorbis format");
+    if (verified.audio_pages != rebound.target_pages)
+        throw FormatError("constructed Mode 1 stream changed the primary compressed audio pages");
+    if (verified.data_pages != rebound.auxiliary_pages)
+        throw FormatError("constructed Mode 1 stream changed auxiliary padding pages");
+    if (!verified.has_terminal_granule)
+        throw FormatError("constructed Mode 1 stream has no terminal granule");
 
     Bytes fmt;
     const std::uint16_t mode1_tag =
