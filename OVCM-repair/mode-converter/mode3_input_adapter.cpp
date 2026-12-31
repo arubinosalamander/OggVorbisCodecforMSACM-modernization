@@ -94,7 +94,6 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
             mode3_wave.begin() + static_cast<std::ptrdiff_t>(begin),
             mode3_wave.begin() + static_cast<std::ptrdiff_t>(end));
     }
-    (void)validate_ogg_audio_pages(result.input.ogg_audio_pages);
     const VorbisHeaders profile_headers = parse_vorbis_headers(profile_bundle, false);
     if (profile_headers.bundle != profile_bundle ||
         !profile_headers.audio_pages.empty() || !profile_headers.data_pages.empty() ||
@@ -102,6 +101,25 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
         profile_headers.sample_rate != result.input.sample_rate ||
         profile_headers.channels != result.input.channels)
         throw FormatError("sidecar is not a compatible canonical three-header profile");
+
+    // Mode 3 files from the historical ACM may retain in-band headers. Validate
+    // them against the exact supplied sidecar, then normalize to audio pages.
+    try {
+        const VorbisHeaders inband = parse_vorbis_headers(result.input.ogg_audio_pages, true);
+        if (inband.sample_rate != result.input.sample_rate ||
+            inband.channels != result.input.channels ||
+            inband.header_packets != profile_headers.header_packets)
+            throw FormatError("Mode 3 in-band headers do not match the supplied profile sidecar");
+        if (inband.bundle.size() > result.input.ogg_audio_pages.size())
+            throw FormatError("Mode 3 in-band header bundle exceeds data");
+        result.input.ogg_audio_pages.erase(
+            result.input.ogg_audio_pages.begin(),
+            result.input.ogg_audio_pages.begin() +
+                static_cast<std::ptrdiff_t>(inband.bundle.size()));
+    } catch (const FormatError&) {
+        // Headerless normalized Mode 3 input is also supported.
+    }
+    (void)validate_ogg_audio_pages(result.input.ogg_audio_pages);
     result.input.profile_bundle = profile_bundle;
     result.matches = profile::identify_header_profile(profile_bundle, catalog);
     if (result.matches.empty())
