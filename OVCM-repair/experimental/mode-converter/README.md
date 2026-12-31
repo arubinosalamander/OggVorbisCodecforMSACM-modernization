@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
 
-**Status: shared profile identification, header-page generation, profile-table loading, Mode 2 identification, and Mode 1/Mode 3 WAVE output adapters are implemented and tested on Windows/Linux. Conversion CLI and atomic file publication are not yet implemented.** The old Mode 2 → Mode 1 source prototype remains unbuilt and unqualified. This module is deliberately independent of the normative Repair command modules.
+**Status: shared profile identification, header-page generation, profile-table loading, Mode 2 identification, and Mode 1/Mode 3 WAVE output adapters are implemented. An experimental CLI currently supports Mode 2 → Mode 1 and Mode 2 → Mode 3 WAVE conversion, using the shared temporary-file validation and atomic no-clobber writer. CLI integration tests now cover both paths, source immutability, existing-output protection, malformed-input rejection, and temporary-file cleanup; Windows/Linux CI is pending. The other four directed transformations and full decoder-level qualification remain unfinished.** The old unbuilt `converter.cpp` prototype is not used. This module is deliberately independent of the normative Repair command modules.
 
 ## Purpose
 
@@ -72,15 +72,16 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 3. **Mode 2 adapter — implemented:** extract the raw three-header bundle from Mode 2 WAVE and identify it against the ACM/V1 and upstream V2 profile tables. Average-byte-rate metadata is not used as a profile fingerprint.
 4. **Mode 1 adapter — implemented:** generate the selected profile's Ogg header pages, bind them to the audio logical stream, renumber only primary audio pages, and preserve auxiliary padding pages and compressed packet bytes.
 5. **Mode 3 adapter — implemented:** strip the raw Mode 2 profile bundle, retain the legacy eight-byte WAVE extension, write the selected profile's average-rate metadata, and preserve compressed/auxiliary Ogg pages byte-for-byte.
-6. **Remaining:** add converter CLI dispatch and atomic output publication; add malformed-input/fault-injection tests and decoder-level qualification for each operation.
+6. **Partial CLI implemented:** `mode-converter -m mode1|mode3 -i MODE2.wav -o OUTPUT.wav [--table all|acm|v2] [--candidate N]` currently dispatches Mode 2 → Mode 1 and Mode 2 → Mode 3. It validates the completed output from a temporary sibling file before no-clobber publication. CLI integration tests cover these two paths and basic failure safety. **Remaining:** implement Mode 1 → Mode 2/3 and Mode 3 → Mode 1/2, then add fault-injection and independent decoder/PCM qualification for all six directed operations.
 
 ## Provisional command
 
 ```text
-ovcm-repair experimental-convert INPUT.wav OUTPUT.wav --to mode1|mode2|mode3
+mode-converter -m mode1 -i MODE2.wav -o OUTPUT.wav --table acm --candidate N
+mode-converter -m mode3 -i MODE2.wav -o OUTPUT.wav --table acm --candidate N
 ```
 
-The command is not implemented yet. Enabling the experimental build option currently builds and tests the shared profile functions and all three Mode 2/Mode 1/Mode 3 adapters. It is not an alias for `mode1` or `mode3` Repair commands.
+The CLI currently accepts Mode 2 WAVE input and creates Mode 1 or Mode 3 WAVE output. A unique exact profile match can be selected automatically; otherwise use `--table` and `--candidate` to resolve the match. It is not an alias for either normative Repair command. The other four directed transformations are not implemented.
 
 ## Independent qualification
 
@@ -101,7 +102,7 @@ The Mode 1 adapter builds Mode 1/Mode 1+ WAVE from an explicitly selected exact 
 
 The six-job Windows/Ubuntu Repair CI matrix passed in [run 52906634052](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52906634052). Both converter-foundation configurations passed all 14 CTest cases, including real table catalog loading and Mode 2/Mode 1/Mode 3 adapter tests.
 
-The converter CLI, output-file atomic publication, malformed-input/fault-injection coverage, and decoder-level qualification are not implemented yet. The old `converter.cpp` prototype remains outside the build graph and must not be treated as the implementation of the new path.
+The CLI is now built as `mode-converter` when the experimental option is enabled. Its current Mode 2 → Mode 1/3 paths call the shared validated temporary-file writer, which reopens and validates the temporary output before atomic no-clobber installation. The CLI integration suite exercises these paths and checks source immutability, refusal to overwrite, malformed-input rejection, and cleanup after failure. The other four directions, injected write-failure coverage, and independent decoder-level qualification remain outstanding. The old `converter.cpp` prototype remains outside the build graph and is not the implementation of this path.
 
 
 ## Known loss in the unintegrated prototype
