@@ -1,6 +1,6 @@
 # Experimental Mode converter
 
-Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
+Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-31
 
 **Status: shared profile identification, header-page generation, profile-table loading, Mode 2 identification, and Mode 1/Mode 3 WAVE output adapters are implemented. An experimental CLI currently supports Mode 2 → Mode 1 and Mode 2 → Mode 3 WAVE conversion, using the shared temporary-file validation and atomic no-clobber writer. CLI integration tests now cover both paths, source immutability, existing-output protection, malformed-input rejection, and temporary-file cleanup; Windows/Linux CI is pending. The other four directed transformations and full decoder-level qualification remain unfinished.** The old unbuilt `converter.cpp` prototype is not used. This module is deliberately independent of the normative Repair command modules.
 
