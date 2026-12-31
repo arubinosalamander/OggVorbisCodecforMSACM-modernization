@@ -80,7 +80,8 @@ int main() {
 
     const auto matches = identify_header_profile(candidate_bundle, catalog);
     failures += check(matches.size() == 1U, "packet identity ignores Ogg serial/CRC framing") ? 0U : 1U;
-    failures += check(matches[0].table_id == "ACM/V1" && matches[0].table_index == 42U,
+    failures += check(matches.size() == 1U &&
+                       matches[0].table_id == "ACM/V1" && matches[0].table_index == 42U,
                        "exact table identity is returned") ? 0U : 1U;
 
     HeaderProfile duplicate = profile;
