@@ -52,7 +52,7 @@ A profile bundle may have a different Ogg serial number from the audio pages. Wh
 3. Select the audio logical-stream serial as the output serial.
 4. Rewrite only Ogg page serial, page sequence, and CRC fields for header pages; number them from zero.
 5. Renumber target audio pages immediately after the header pages if required. Preserve lacing, granule positions, continuation flags, and every compressed packet payload byte.
-6. Exclude the auxiliary padding logical stream from the single-stream Mode 1 output; reject any other unexpected multiplexed stream.
+6. Preserve the recognized Mode 1+ auxiliary padding logical stream byte-for-byte; reject any other unexpected multiplexed stream.
 7. Reparse the combined stream and require contiguous sequence, valid CRC, three headers, audio packets, and terminal EOS before writing.
 
 If an audio page begins with a continued packet, or the header/audio boundary cannot be separated without changing packet payloads, reject the conversion. Do not silently drop or repaginate packet data in the first implementation.
@@ -63,14 +63,14 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 - Mode 3 \`OVM3\` average-rate metadata is a search hint, not a profile fingerprint. It never overrides full decode/granule validation.
 - A Mode 3 input with multiple equally supported candidates requires an explicit \`--candidate N\`; decoder success alone does not establish exact profile identity.
 - A Mode 1/2 to Mode 3 conversion must export the original profile bundle. The Mode 3 WAVE alone cannot carry that setup identity.
-- Mode 3 to Mode 1/2 requires a supplied sidecar or an explicitly selected recovered candidate; never synthesize headers from average rate.
+- Mode 3 to Mode 1/2 requires a supplied exact profile sidecar; the CLI does not attempt automatic profile recovery or synthesize headers from average rate.
 
 ## Implementation order
 
 1. **Shared profile identification — implemented:** compare exact Identification/Comment/Setup packet payloads. Ogg serial, page sequence, and CRC are framing fields, not profile identity. Return every exact match; zero or multiple matches remain explicit outcomes.
 2. **Shared header generation — implemented:** materialize a selected profile bundle for a target Ogg stream. Rebind serial/sequence/CRC fields; preserve packet payloads, lacing, granule positions, and flags.
 3. **Mode 2 adapter — implemented:** extract the raw three-header bundle from Mode 2 WAVE and identify it against the ACM/V1 and upstream V2 profile tables. Average-byte-rate metadata is not used as a profile fingerprint.
-4. **Mode 1 adapter — implemented:** generate the selected profile's Ogg header pages, bind them to the audio logical stream, renumber only primary audio pages, and preserve auxiliary padding pages and compressed packet bytes.
+4. **Mode 1 adapters — implemented:** the output adapter generates selected profile header pages, binds them to the audio logical stream, renumbers only primary audio pages, and preserves auxiliary padding pages. The input adapter extracts the complete post-header Ogg suffix, including auxiliary pages, for Mode 1 → Mode 2/3.
 5. **Mode 3 adapter — implemented:** strip the raw Mode 2 profile bundle, retain the legacy eight-byte WAVE extension, write the selected profile's average-rate metadata, and preserve compressed/auxiliary Ogg pages byte-for-byte.
 6. **All six CLI directions implemented:** Mode 2 → Mode 1/3, Mode 1 → Mode 2/3, and Mode 3 → Mode 1/2. Mode 3 output always exports the exact selected profile sidecar; Mode 3 input requires that sidecar. All WAVE outputs are reopened and validated from temporary sibling files before no-clobber publication. The CLI integration test exercises all six directions, source immutability, existing-output protection, malformed-input rejection, and temporary cleanup. A separate upstream-decoder test runs all six conversions and checks decoded PCM frame counts against terminal Ogg granules.
 
@@ -116,4 +116,4 @@ The current Mode 2 → Mode 1 prototype does not preserve the Mode 1+ auxiliary 
 
 ## Progress tracking
 
-Implementation and qualification are tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76). The shared profile primitives and three mode adapters have passed the recorded foundation CI; CLI dispatch, atomic output publication, malformed-input/fault-injection coverage, and end-to-end decoder qualification remain outstanding. The converter remains opt-in and excluded from the Repair release package.
+Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. The converter remains opt-in and excluded from the Repair release package. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
