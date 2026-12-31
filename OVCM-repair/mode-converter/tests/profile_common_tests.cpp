@@ -1,5 +1,6 @@
 #include "profile/header_generation.hpp"
 #include "profile/header_profile.hpp"
+#include "profile/profile_bundle_set.hpp"
 #include "ogg/ogg.hpp"
 
 #include <algorithm>
@@ -89,6 +90,10 @@ int main() {
     duplicate.table_index = 7U;
     const auto ambiguous = identify_header_profile(candidate_bundle, {profile, duplicate});
     failures += check(ambiguous.size() == 2U, "duplicate exact profiles remain explicitly ambiguous") ? 0U : 1U;
+    const std::vector<Bytes> repeated_bundles{stored_bundle, stored_bundle};
+    const auto duplicate_index = find_profile_bundle(repeated_bundles, candidate_bundle);
+    failures += check(duplicate_index && *duplicate_index == 0U,
+                       "shared candidate identity collapses byte-identical profile bundles") ? 0U : 1U;
 
     const Bytes wrong_rate = make_bundle(48000U, 2U, 0x87654321U);
     failures += check(identify_header_profile(wrong_rate, catalog).empty(),
