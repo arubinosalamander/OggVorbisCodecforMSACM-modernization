@@ -119,6 +119,8 @@ void run_mode3(int argc, CharT** argv) {
         throw ovcm::repair::FormatError("--allow-neighbor requires --candidate");
     if (allow_neighbor && !maximum_distance_explicit)
         throw ovcm::repair::FormatError("--allow-neighbor requires --max-delta");
+    if (explicit_candidate && maximum_distance_explicit && !allow_neighbor)
+        throw ovcm::repair::FormatError("--max-delta with --candidate requires --allow-neighbor");
 
     const std::filesystem::path input_path(argv[4]);
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
