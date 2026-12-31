@@ -111,11 +111,11 @@ Arguments parse_arguments(int argc,char** argv) {
     if(mode3_input&&a.profile_in.empty())
         throw FormatError("Mode 3 input requires --input_profile FILE");
     if(!mode3_input&&!a.profile_in.empty())
-        throw FormatError("--profile-in is only valid for Mode 3 input");
+        throw FormatError("--input_profile is only valid for Mode 3 input");
     if(mode3_output&&a.profile_out.empty())
         throw FormatError("Mode 3 output requires --output_profile DIRECTORY");
     if(!mode3_output&&!a.profile_out.empty())
-        throw FormatError("--profile-out is only valid for Mode 3 output");
+        throw FormatError("--output_profile is only valid for Mode 3 output");
     return a;
 }
 bool table_allowed(const std::string& id,TableFilter f) {
