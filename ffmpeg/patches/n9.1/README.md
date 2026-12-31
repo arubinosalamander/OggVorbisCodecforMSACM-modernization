@@ -35,6 +35,8 @@ that data and does not reinterpret it as current Vorbis extradata.
 
 ## Completed WAVE duration metadata
 
+The encoder also copies the selected mode's WAVE tag into `AVCodecContext.codec_tag`. Without this, an explicit `-m 1/2/3` could encode the right stream but leave the container with the generic `0x0750` tag instead of `0x674f/0x6750/0x6751`.
+
 For seekable RIFF/WAVE output, the patched WAV muxer finalizes `nAvgBytesPerSec` after all OVCM packets have been written. It derives the byte clock from the final compressed data size and the final PCM sample count recorded in `fact`; it does not use the nominal VBR quality-profile rate as a duration estimate. Mode 3/3+ stores that legacy profile selector in the `OVM3` WAVEFORMATEX extension, which the shared decoder uses when reconstructing setup headers. The regression check verifies that `data_size / nAvgBytesPerSec` agrees with `fact / sample_rate` for all six tags. This is a completed-file operation: non-seekable WAV pipes cannot be back-patched and retain the nominal header value.
 
 ## Build/link boundary
