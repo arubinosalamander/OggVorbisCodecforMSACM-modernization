@@ -13,8 +13,8 @@ Mode Converter is a separate product from Repair. It must not become a dependenc
 ## Isolation requirements
 
 - Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `experimental/mode-converter/`.
-- CMake option: `OVCM_REPAIR_BUILD_MODE_CONVERTER`, default `OFF`.
-- When disabled, no Mode Converter target or converter-specific test is built; normative Repair targets remain unchanged.
+- CMake option: `OVCM_REPAIR_BUILD_MODE_CONVERTER`. The release workflow enables this option and builds the standalone Mode Converter release package.
+- When disabled, the Mode Converter executable and its tests are not built; Repair targets remain independent and unchanged.
 - When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, Mode 1/Mode 2/Mode 3 input/output adapters, and Mode Converter CLI are built. All six directed paths use shared profile identification/generation and validated no-clobber output publication. Mode 3 outputs also export the exact selected profile sidecar.
 - Common profile functions depend only on bounded Ogg/Vorbis parsing and do not depend on either Repair command module.
 - The converter may use stable low-level facilities only: bounded RIFF access, Ogg/Vorbis packet validation, the mode-neutral common profile functions, and the separate profile-table provider library. It must not link to the Mode 1 or Mode 3 Repair command targets.
@@ -27,7 +27,7 @@ Mode Converter is a separate product from Repair. It must not become a dependenc
 - If the target mode requires a different setup/profile and the original packets cannot be represented by it, reject the conversion. Do not silently re-encode.
 - Any future decode/re-encode capability must be a separately named explicit operation, never an implicit fallback.
 - Use the canonical raw three-header Ogg-page profile bundle shared with `vorbis.exe --profile-out` and FFmpeg `-profile_out`. Mode 2 WAVE embeds that bundle after its 8-byte legacy version prefix; external sidecars do not include the prefix.
-- Initial output scope is WAVE. Mode 1 AVI may be read by the Repair path, but AVI writing is deferred from this experimental converter.
+- Initial output scope is WAVE. Mode 1 AVI may be read by the Repair path, but AVI writing is deferred from Mode Converter.
 - Never overwrite the source. Use temporary output, reopen/validate, then atomic replacement where supported.
 
 ## Packet-level conversion design
