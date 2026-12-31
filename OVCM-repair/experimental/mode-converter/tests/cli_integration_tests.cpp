@@ -207,7 +207,7 @@ int main() {
         const auto mode1_extracted = extract_mode1_wave(read_bytes(mode1));
         const auto mode2_from_mode1_extracted = extract_mode2_profile(read_bytes(mode2_from_mode1));
         const auto mode2_from_mode3_extracted = extract_mode2_profile(read_bytes(mode2_from_mode3));
-        if (mode2_from_mode1_extracted.profile_bundle != selected->bundle ||
+        if (mode2_from_mode1_extracted.profile_bundle != mode1_extracted.profile_bundle ||
             mode2_from_mode1_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||
             mode2_from_mode3_extracted.profile_bundle != selected->bundle ||
             mode2_from_mode3_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||

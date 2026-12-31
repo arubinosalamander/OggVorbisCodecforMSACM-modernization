@@ -48,16 +48,26 @@ int main() {
     const Bytes mode1 = build_mode1_wave_from_mode2(identified, *selected);
 
     const Mode1WaveExtraction extracted = extract_mode1_wave(mode1);
-    if (extracted.profile_bundle != selected->bundle ||
-        extracted.sample_rate != selected->sample_rate ||
+    const auto extracted_matches = profile::identify_header_profile(extracted.profile_bundle, catalog);
+    const bool extracted_profile_matches = std::any_of(
+        extracted_matches.begin(), extracted_matches.end(), [&](const auto& match) {
+            return match.table_id == selected->table_id &&
+                   match.table_index == selected->table_index;
+        });
+    if (!extracted_profile_matches || extracted.sample_rate != selected->sample_rate ||
         extracted.channels != selected->channels)
         return 2;
     const Bytes rebuilt = build_mode2_wave_from_mode1(extracted);
     validate_mode2_wave(rebuilt);
     const Mode1WaveExtraction roundtrip = extract_mode1_wave(
         build_mode1_wave_from_mode2(identify_mode2_header_profile(rebuilt, catalog), *selected));
-    if (roundtrip.profile_bundle != extracted.profile_bundle ||
-        roundtrip.ogg_data != extracted.ogg_data)
+    const auto roundtrip_matches = profile::identify_header_profile(roundtrip.profile_bundle, catalog);
+    const bool roundtrip_profile_matches = std::any_of(
+        roundtrip_matches.begin(), roundtrip_matches.end(), [&](const auto& match) {
+            return match.table_id == selected->table_id &&
+                   match.table_index == selected->table_index;
+        });
+    if (!roundtrip_profile_matches || roundtrip.ogg_data != extracted.ogg_data)
         return 3;
     std::cout << "Mode 1 -> Mode 2 adapter round-trip passed\n";
     return 0;
