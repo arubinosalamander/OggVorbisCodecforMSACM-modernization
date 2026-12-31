@@ -21,6 +21,12 @@
 #include <optional>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace {
 using ovcm::repair::Bytes;
@@ -42,6 +48,13 @@ struct Arguments {
     std::optional<std::size_t> candidate;
 };
 
+std::filesystem::path path_from_utf8(const std::string& value) {
+#ifdef _WIN32
+    return std::filesystem::u8path(value.begin(), value.end());
+#else
+    return std::filesystem::path(value);
+#endif
+}
 void print_usage(std::ostream& out) {
     out << "mode-converter - lossless Mode WAVE converter\n"
         << "Usage:\n"
@@ -64,10 +77,10 @@ Arguments parse_arguments(int argc,char** argv) {
         const std::string o=argv[i];
         if(o=="-h"||o=="--help"){a.help=true;return a;}
         if(o=="-m"||o=="--mode") a.mode=take_value(i,argc,argv,o);
-        else if(o=="-i"||o=="--input") a.input=take_value(i,argc,argv,o);
-        else if(o=="-o"||o=="--output") a.output=take_value(i,argc,argv,o);
-        else if(o=="--profile-in") a.profile_in=take_value(i,argc,argv,o);
-        else if(o=="--profile-out") a.profile_out=take_value(i,argc,argv,o);
+        else if(o=="-i"||o=="--input") a.input=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="-o"||o=="--output") a.output=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="--profile-in") a.profile_in=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="--profile-out") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="--table") {
             const auto v=take_value(i,argc,argv,o);
             if(v=="all") a.table=TableFilter::All;
@@ -208,7 +221,7 @@ void write_mode3_outputs(const std::filesystem::path& wave_path,
     }
 }
 }
-int main(int argc,char** argv) {
+int run_main(int argc,char** argv) {
     using namespace ovcm::repair;
     using namespace ovcm::repair::mode_converter;
     try {
@@ -269,3 +282,35 @@ int main(int argc,char** argv) {
         return 1;
     }
 }
+
+#ifdef _WIN32
+int wmain(int argc, wchar_t** argv) {
+    std::vector<std::string> storage;
+    std::vector<char*> utf8_argv;
+    storage.reserve(static_cast<std::size_t>(argc));
+    utf8_argv.reserve(static_cast<std::size_t>(argc) + 1U);
+    for (int i = 0; i < argc; ++i) {
+        const int required = WideCharToMultiByte(
+            CP_UTF8, WC_ERR_INVALID_CHARS, argv[i], -1, nullptr, 0, nullptr, nullptr);
+        if (required <= 0) {
+            std::cerr << "mode-converter: command-line argument is not valid Unicode\n";
+            return 2;
+        }
+        std::string value(static_cast<std::size_t>(required), '\0');
+        if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, argv[i], -1,
+                                value.data(), required, nullptr, nullptr) <= 0) {
+            std::cerr << "mode-converter: failed to convert command-line argument to UTF-8\n";
+            return 2;
+        }
+        value.resize(static_cast<std::size_t>(required - 1));
+        storage.push_back(std::move(value));
+    }
+    for (auto& value : storage) utf8_argv.push_back(value.data());
+    utf8_argv.push_back(nullptr);
+    return run_main(argc, utf8_argv.data());
+}
+#else
+int main(int argc, char** argv) {
+    return run_main(argc, argv);
+}
+#endif
