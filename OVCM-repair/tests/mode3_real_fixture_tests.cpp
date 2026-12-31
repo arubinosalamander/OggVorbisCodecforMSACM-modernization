@@ -132,12 +132,12 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& mode2,
                    const std::optional<std::size_t>& candidate,
                    const std::optional<std::filesystem::path>& sidecar = std::nullopt,
-                   bool upstream_without_candidate = false) {
+                   bool v2_out_of_range = false) {
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
         executable.wstring(), L"-m", L"mode3", L"-i", input.wstring(),
-        L"--output_profile", mode2.parent_path().wstring()};
+        L"--table", L"search", L"acm", L"--output_profile", mode2.parent_path().wstring()};
     if (sidecar.has_value()) {
         arguments.push_back(L"-o");
         arguments.push_back(mode2.wstring());
@@ -146,9 +146,12 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 5, L"--candidate");
         arguments.insert(arguments.begin() + 6, std::to_wstring(*candidate));
     }
-    if (upstream_without_candidate) {
-        arguments.insert(arguments.begin() + 5, L"--source");
-        arguments.insert(arguments.begin() + 6, L"upstream");
+    if (v2_out_of_range) {
+        arguments.insert(arguments.begin() + 5, L"--table");
+        arguments.insert(arguments.begin() + 6, L"search");
+        arguments.insert(arguments.begin() + 7, L"v2");
+        arguments.insert(arguments.begin() + 8, L"--candidate");
+        arguments.insert(arguments.begin() + 9, L"3000");
     }
     std::wstring command_line;
     for (const auto& argument : arguments) {
@@ -179,7 +182,7 @@ bool run_mode3_cli(const std::filesystem::path& input,
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
         executable.string(), "-m", "mode3", "-i", input.string(),
-        "--output_profile", mode2.parent_path().string()};
+        "--table", "search", "acm", "--output_profile", mode2.parent_path().string()};
     if (sidecar.has_value()) {
         arguments.push_back("-o");
         arguments.push_back(mode2.string());
@@ -188,9 +191,12 @@ bool run_mode3_cli(const std::filesystem::path& input,
         arguments.insert(arguments.begin() + 5, "--candidate");
         arguments.insert(arguments.begin() + 6, std::to_string(*candidate));
     }
-    if (upstream_without_candidate) {
-        arguments.insert(arguments.begin() + 5, "--source");
-        arguments.insert(arguments.begin() + 6, "upstream");
+    if (v2_out_of_range) {
+        arguments.insert(arguments.begin() + 5, "--table");
+        arguments.insert(arguments.begin() + 6, "search");
+        arguments.insert(arguments.begin() + 7, "v2");
+        arguments.insert(arguments.begin() + 8, "--candidate");
+        arguments.insert(arguments.begin() + 9, "3000");
     }
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1U);
@@ -257,10 +263,10 @@ void verify_fixture(const std::filesystem::path& path,
         ? std::optional<std::size_t>(selected) : std::nullopt;
     if (!run_mode3_cli(path, mode2_path, cli_candidate, sidecar_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
-    if (run_mode3_cli(path, temp_dir / "upstream-auto.wav", std::nullopt,
+    if (run_mode3_cli(path, temp_dir / "v2-out-of-range.wav", std::nullopt,
                       std::nullopt, true))
         throw std::runtime_error(path.filename().string() +
-            ": upstream profile family was automatically selected without --candidate");
+            ": out-of-range V2 candidate index was accepted");
     const Bytes sidecar = read_fixture(temp_dir / "output_profile.vorbis");
     if (sidecar != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": CLI sidecar differs from selected profile");
@@ -275,7 +281,7 @@ void verify_fixture(const std::filesystem::path& path,
     if (read_fixture(default_profile_path) != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the canonical profile bundle");
     if (std::filesystem::exists(temp_dir / "default-converted.wav"))
-        throw std::runtime_error(path.filename().string() + ": Mode 2 output was created without --mode2");
+        throw std::runtime_error(path.filename().string() + ": Mode 2 output was created without -o");
     if (read_fixture(path) != source)
         throw std::runtime_error(path.filename().string() + ": CLI modified the Mode 3 source");
     std::filesystem::remove_all(temp_dir);
