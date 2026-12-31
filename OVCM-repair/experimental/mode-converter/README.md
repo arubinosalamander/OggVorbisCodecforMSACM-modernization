@@ -15,7 +15,7 @@ This is an experimental convenience feature. It must not become a dependency of 
 - Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `experimental/mode-converter/`.
 - CMake option: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`, default `OFF`.
 - When disabled, no experimental profile/converter target or converter-specific test is built; normative Repair targets remain unchanged.
-- When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, Mode 2 identification adapter, and Mode 1/Mode 3 output adapters are built and tested. The conversion CLI and atomic file publication remain separate unfinished steps.
+- When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, Mode 2 identification adapter, Mode 1/Mode 3 output adapters, and experimental CLI are built. The currently implemented Mode 2 → Mode 1/3 paths use the shared validated temporary-file writer; the other four directed transformations remain unfinished.
 - Common profile functions depend only on bounded Ogg/Vorbis parsing and do not depend on either Repair command module.
 - The converter may use stable low-level facilities only: bounded RIFF access, Ogg/Vorbis packet validation, the mode-neutral common profile functions, and the separate profile-table provider library. It must not link to the Mode 1 or Mode 3 Repair command targets.
 - It must not invoke Repair command handlers or depend on Repair workflow implementation.
