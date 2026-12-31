@@ -26,6 +26,11 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
         append(extra, encoder.headers.data(), encoder.headers.size());
         if (extra.size() & 1)
             extra.push_back(0);
+    } else if (mode.number == 3) {
+        // The WAVE average byte rate may be normalized to the completed VBR
+        // payload duration. Preserve the legacy profile selector separately.
+        append(extra, "OVM3", 4);
+        put32(extra, average_bytes_per_second);
     }
     require(extra.size() <= 65535, "extra too large");
     return extra;
