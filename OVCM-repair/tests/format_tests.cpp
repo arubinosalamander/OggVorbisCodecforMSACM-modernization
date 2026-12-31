@@ -258,6 +258,15 @@ void test_atomic_file_repair() {
         const Bytes preserved(std::istreambuf_iterator<char>(file), {});
         check(preserved == profile_sentinel, "existing profile destination remains unchanged");
     }
+    const auto profile_directory = dir / "profile-directory";
+    std::filesystem::create_directory(profile_directory);
+    const auto blocked_directory_output = dir / "blocked-directory-repaired.wav";
+    bool directory_profile_rejected = false;
+    try { repair_mode1_wave_file(input, blocked_directory_output, profile_directory, true); }
+    catch (const FormatError&) { directory_profile_rejected = true; }
+    check(directory_profile_rejected, "directory sidecar destination is rejected during preflight");
+    check(!std::filesystem::exists(blocked_directory_output),
+          "directory sidecar rejection happens before Mode 2 output creation");
     bool existing_output_rejected = false;
     try { repair_mode1_wave_file(input, output, profile_path); }
     catch (const FormatError&) { existing_output_rejected = true; }
