@@ -223,6 +223,15 @@ int main() {
                       "--profile-out", profile_sidecar, "--table", "acm",
                       "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 1 to Mode 3 CLI conversion failed");
+        const auto failed_pair_wave = directory / "missing-parent" / "must-not-exist.wav";
+        const auto failed_pair_profile = directory / "orphan-profile.vorbis";
+        if (run_cli({executable, "-m", "mode1-to-mode3", "-i", mode1,
+                     "-o", failed_pair_wave, "--profile-out", failed_pair_profile,
+                     "--table", "acm", "--candidate", std::to_string(selected->table_index)}) ||
+            std::filesystem::exists(failed_pair_wave) ||
+            std::filesystem::exists(failed_pair_profile))
+            throw std::runtime_error("failed Mode 3 WAVE publication left an orphan profile sidecar");
+
         if (!run_cli({executable, "-m", "mode3-to-mode1", "-i", mode3_from_mode1,
                       "-o", mode1_from_mode3, "--profile-in", profile_sidecar,
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
