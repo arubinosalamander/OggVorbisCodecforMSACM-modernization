@@ -4,6 +4,8 @@
 #include "mode3_input_adapter.hpp"
 #include "mode3_wave_adapter.hpp"
 #include "profile_catalog_adapter.hpp"
+#include "profile/header_generation.hpp"
+#include "riff/riff.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -24,6 +26,25 @@ Bytes audio_page() {
     p.push_back(1U); p.push_back(1U); p.push_back(0U);
     patch_u32(p,22U,ovcm::repair::ogg_crc(p.data(),p.size()));
     return p;
+}
+
+Bytes replace_mode3_data(const Bytes& wave, const Bytes& data) {
+    const auto riff = RiffDocument::parse(wave, "WAVE");
+    for (const auto index : riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = riff.chunks[index];
+        if (chunk.id_string() != "data") continue;
+        Bytes output(wave.begin(),
+            wave.begin() + static_cast<std::ptrdiff_t>(chunk.header_offset));
+        output.insert(output.end(), {'d','a','t','a'});
+        append_u32(output, static_cast<std::uint32_t>(data.size()));
+        output.insert(output.end(), data.begin(), data.end());
+        if ((data.size() & 1U) != 0U) output.push_back(0U);
+        output.insert(output.end(),
+            wave.begin() + static_cast<std::ptrdiff_t>(chunk.padded_end), wave.end());
+        patch_u32(output, 4U, static_cast<std::uint32_t>(output.size() - 8U));
+        return output;
+    }
+    throw std::runtime_error("Mode 3 fixture has no data chunk");
 }
 }
 int main() {
@@ -48,6 +69,25 @@ int main() {
     const Bytes rebuilt_mode1=build_mode1_wave_from_mode2(from_mode3,*it);
     if(parse_vorbis_headers(it->bundle,false).header_packets.size()!=3U ||
        rebuilt_mode1.empty()) return 2;
+
+    // Historical Mode 3 data may also contain the three header pages in-band.
+    Bytes inband = profile::generate_header_pages(*it, 0x31415926U);
+    const auto inband_info = parse_vorbis_headers(inband, false);
+    Bytes inband_audio = audio_page();
+    patch_u32(inband_audio, 18U,
+              static_cast<std::uint32_t>(inband_info.header_page_count));
+    patch_u32(inband_audio, 22U, 0U);
+    patch_u32(inband_audio, 22U, ogg_crc(inband_audio.data(), inband_audio.size()));
+    inband.insert(inband.end(), inband_audio.begin(), inband_audio.end());
+    const Bytes original_mode3 = replace_mode3_data(mode3, inband);
+    const auto original_identified =
+        identify_mode3_wave_with_profile(original_mode3, it->bundle, catalog);
+    if (original_identified.input.ogg_audio_pages != inband_audio) return 3;
+    const Bytes original_rebuilt_mode1 =
+        build_mode1_wave_from_mode2(original_identified, *it);
+    const auto original_mode1_headers = parse_vorbis_headers(original_rebuilt_mode1, true);
+    if (original_mode1_headers.header_packets != inband_info.header_packets ||
+        original_mode1_headers.audio_pages != inband_audio) return 4;
     std::cout<<"Mode 3 sidecar-backed Mode 1/Mode 2 adapters passed\n";
     return 0;
 }
