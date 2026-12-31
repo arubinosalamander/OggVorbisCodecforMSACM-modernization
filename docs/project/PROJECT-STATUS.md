@@ -230,3 +230,11 @@ The previous 41 KB status document is preserved verbatim as [PROJECT-STATUS-ARCH
 - The independent decoder qualification test generates an upstream Vorbis stream, runs all six conversions, and verifies decoded PCM frame counts against the terminal Ogg granule. Mode 1+ input regression coverage also verifies that auxiliary Ogg pages survive Mode 1 → Mode 2 byte-for-byte.
 - Windows and Ubuntu converter-enabled configurations each passed 19/19 CTest cases, and the latest six-job Windows/Ubuntu core/provider/converter matrix passed in [run 52939251985](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52939251985).
 - Issue [#76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76) tracks the experimental converter. Decoder qualification currently uses one generated upstream V2 profile; it does not claim compatibility with every table entry or arbitrary real-world WAVE/AVI input.
+
+
+## Unified Repair + Mode Converter CMake build — 2026-12-31
+
+- Removed the separate `OVCM_REPAIR_BUILD_MODE_CONVERTER` CMake option. When both profile providers (`OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE` and `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE`) are enabled, the same configure/build/test invocation includes Repair and the distinct Mode Converter executable and its tests. This keeps Converter independent at the executable/module boundary without requiring a second product-build switch.
+- Removed the obsolete option from the coordinated Windows x64 release workflow. The workflow still builds and tests both executables, stages both in the single `ovcm-repair-x64.zip`, and validates that package.
+- Aligned the release design, release instructions, Repair README, Mode Converter README, and CHMEMO with the unified build and one-ZIP packaging model. Corrected the generated package NOTICE to say that Converter is included in the Repair ZIP, not distributed as another package.
+- Existing Windows/Ubuntu converter-enabled CTest and matrix results remain historical evidence; they do not validate this CMake/workflow change. Fresh product-release workflow validation is required before marking the updated build/package flow qualified.
