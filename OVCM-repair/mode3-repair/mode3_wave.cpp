@@ -99,6 +99,17 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
             bytes.begin() + static_cast<std::ptrdiff_t>(begin),
             bytes.begin() + static_cast<std::ptrdiff_t>(end));
     }
+    const auto inband_headers =
+        parse_leading_vorbis_headers_if_present(result.ogg_data);
+    if (inband_headers) {
+        if (inband_headers->sample_rate != result.sample_rate ||
+            inband_headers->channels != result.channels)
+            throw FormatError("Mode 3 in-band Vorbis headers do not match WAVE format metadata");
+        result.inband_profile_bundle = inband_headers->bundle;
+        result.ogg_data.erase(result.ogg_data.begin(),
+            result.ogg_data.begin() +
+                static_cast<std::ptrdiff_t>(inband_headers->bundle.size()));
+    }
     const auto audio = validate_ogg_audio_pages(result.ogg_data);
     result.audio_serial = audio.serial;
     result.terminal_granule = audio.terminal_granule;
