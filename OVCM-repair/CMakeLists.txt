@@ -276,7 +276,8 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABL
 
     add_library(ovcm_common_profile
         common/profile/header_profile_identification.cpp
-        common/profile/header_generation.cpp)
+        common/profile/header_generation.cpp
+        common/profile/profile_bundle_set.cpp)
     target_compile_features(ovcm_common_profile PUBLIC cxx_std_17)
     target_include_directories(ovcm_common_profile PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/common")
