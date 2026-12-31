@@ -117,7 +117,7 @@ The Issue checklist must follow the order in this document and include, as appli
 - [ ] Post-merge backup, branch-register update, and source identity verification.
 - [ ] Confirmation that the next tag is unused.
 - [ ] Annotated tag creation and tag-triggered workflow validation.
-- [ ] Automatic Draft Release title/body/state review and verification of all three package assets/manifests.
+- [ ] Automatic Draft Release title/body/state review and verification of all four package assets/manifests.
 - [ ] CHANGELOG accuracy check and operator-controlled Publish action.
 - [ ] Post-publication Release verification and CHMEMO reset.
 
@@ -132,7 +132,7 @@ Before creating a new release tag or publishing a release:
 1. Finish/confirm FFmpeg integration validation, including the full FATE/regression run and Windows portable-package checks. Physical speaker/backend and live network-input acceptance remain explicitly deferred from the current preview scope.
 2. Confirm the existing DirectShow graph, Stop/Run, seek, and A/V timestamp CI evidence; describe known player-specific seeking limits accurately. Do not require physical capture-device acceptance or universal player coverage unless the next release scope explicitly adds them.
 3. Finish MFT/CLI build, tests, COM registration checks, and package inspection.
-4. Run the release ZIP validator against all three archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg/MSYS2 runtime DLL has a corresponding license inventory and license text. Verify the FFmpeg executables dynamically link to the shipped shared DLLs, the exact corresponding source archive matches those binaries and includes the OVCM modifications, and the configure recipe/log is included. Record the current decision on external review accurately: the request for independent LGPL/dependency review was declined and closed. Do not claim an independent legal opinion or blanket compliance clearance; engineering/package checks remain technical evidence only.
+4. Run the release ZIP validator against all four archives. Verify manifests share one full source commit/version/architecture, required files are present, test/build payloads are absent, and every bundled FFmpeg/MSYS2 runtime DLL has a corresponding license inventory and license text. Verify the FFmpeg executables dynamically link to the shipped shared DLLs, the exact corresponding source archive matches those binaries and includes the OVCM modifications, and the configure recipe/log is included. Record the current decision on external review accurately: the request for independent LGPL/dependency review was declined and closed. Do not claim an independent legal opinion or blanket compliance clearance; engineering/package checks remain technical evidence only.
 5. Confirm that the release candidate is based on the already-integrated `master` commit. Do not merge additional work into `master` without explicit approval; run release-candidate checks against the exact approved source commit.
 6. Confirm the next version tag is unused. Create an annotated tag on that `master` commit only.
 
