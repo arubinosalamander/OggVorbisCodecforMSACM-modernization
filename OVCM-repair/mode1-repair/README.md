@@ -115,3 +115,8 @@ The real `test-data/avi/ovcm-676f.avi` fixture now passes Mode 1 AVI parsing, Mo
 ## Destination preflight follow-up — 2026-12-31
 
 The Mode 1 WAVE and AVI file workflows now preflight every requested output destination before writing the first output. In particular, if `--profile-out FILE` names an existing file and the path already exists, whether it is a file or directory, the Mode 2 WAVE output is not created. The regression test also verifies that the existing sidecar bytes remain unchanged. This closes a known partial-output case; it does not make publication of two separate files crash-atomic. The new change is awaiting the Repair CI result.
+
+
+## Module ownership
+
+Mode 1-specific code is limited to Mode 1 WAVE interpretation, AVI stream/header recovery, and Mode 1 repair orchestration. RIFF parsing, Ogg validation, Vorbis header/profile-bundle handling, Mode 2 WAVE construction/validation, and safe file publication are shared modules. In particular, Mode 2 WAVE construction is not owned by Mode 1: both Mode 1 and Mode 3 call the common builder in `common/mode2`.
