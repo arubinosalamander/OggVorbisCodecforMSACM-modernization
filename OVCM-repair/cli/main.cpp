@@ -117,6 +117,8 @@ void run_mode3(int argc, CharT** argv) {
         throw ovcm::repair::FormatError("--table search cannot be combined with --input_profile");
     if (allow_neighbor && !explicit_candidate)
         throw ovcm::repair::FormatError("--allow-neighbor requires --candidate");
+    if (allow_neighbor && !maximum_distance_explicit)
+        throw ovcm::repair::FormatError("--allow-neighbor requires --max-delta");
 
     const std::filesystem::path input_path(argv[4]);
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
@@ -181,6 +183,8 @@ void run_mode3(int argc, CharT** argv) {
                 if (explicit_candidate && index == *explicit_candidate) {
                     if (distance != 0U && !allow_neighbor)
                         throw ovcm::repair::FormatError("selected table candidate is not an exact-rate match; use --allow-neighbor with --max-delta");
+                    if (allow_neighbor && distance > distance_limit)
+                        throw ovcm::repair::FormatError("selected table candidate exceeds --max-delta");
                 } else if (!explicit_candidate || allow_neighbor) {
                     if (distance > distance_limit) continue;
                 }
