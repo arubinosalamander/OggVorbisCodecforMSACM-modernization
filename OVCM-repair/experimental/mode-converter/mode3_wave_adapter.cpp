@@ -77,6 +77,7 @@ Bytes build_mode3_wave_from_mode2(
     append_u32(fmt, selected_profile.average_bytes_per_second);
     append_u16(fmt, 1U);
     append_u16(fmt, 16U);
+    // Keep the legacy Mode 3 extension at eight bytes; the raw profile is stripped.
     append_u16(fmt, 8U);
     fmt.insert(fmt.end(), input.version_prefix.begin(), input.version_prefix.end());
 
