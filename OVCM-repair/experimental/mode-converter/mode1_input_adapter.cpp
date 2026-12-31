@@ -90,11 +90,12 @@ Mode1WaveExtraction extract_mode1_wave(const Bytes& mode1_wave) {
         headers.channels != result.channels)
         throw FormatError("Mode 1 WAVE metadata does not match its in-band Vorbis stream");
     result.profile_bundle = headers.bundle;
-    Bytes reconstructed = headers.bundle;
-    reconstructed.insert(reconstructed.end(), headers.data_pages.begin(), headers.data_pages.end());
-    if (reconstructed != source_ogg)
-        throw FormatError("Mode 1 WAVE contains non-canonical Ogg data ordering");
-    result.ogg_data = headers.data_pages;
+    if (headers.bundle.size() > source_ogg.size())
+        throw FormatError("Mode 1 header bundle exceeds its WAVE data chunk");
+    result.ogg_data.assign(
+        source_ogg.begin() + static_cast<std::ptrdiff_t>(headers.bundle.size()),
+        source_ogg.end());
+    (void)validate_ogg_audio_pages(result.ogg_data);
 
     for (const std::size_t index : ancillary_indices) {
         const RiffChunk& chunk = riff.chunks[index];
