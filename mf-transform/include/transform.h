@@ -64,17 +64,23 @@ class Transform final : public IMFTransform {
  Bytes pending,partial;
  LONGLONG next_time=0;
  uint64_t frames=0,compressed_bytes=0;
+ HRESULT clone_type(IMFMediaType* source,ComPtr<IMFMediaType>& target) {
+  if(!source) { target.Reset(); return S_OK; }
+  ComPtr<IMFMediaType> copy;
+  HRESULT h=MFCreateMediaType(&copy); if(FAILED(h)) return h;
+  h=source->CopyAllItems(copy.Get()); if(FAILED(h)) return h;
+  target=copy;
+  return S_OK;
+ }
  Format src{},dst{};
  void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; compressed_bytes=0; next_time=0; }
- void reset_final_output_type() { if(encode && out) { ComPtr<IMFMediaType> copy; if(SUCCEEDED(out->Clone(&copy))) final_out=copy; } }
+ void reset_final_output_type() { if(encode && out) clone_type(out.Get(),final_out); }
  HRESULT init() {
   if(enc || dec) return S_OK;
   if(!in || !out) return MF_E_TRANSFORM_TYPE_NOT_SET;
   if(encode) {
-   ComPtr<IMFMediaType> copy;
-   HRESULT clone_status=out->Clone(&copy);
+   HRESULT clone_status=clone_type(out.Get(),final_out);
    if(FAILED(clone_status)) return clone_status;
-   final_out=copy;
   }
   try {
    HRESULT h=read_type(in.Get(),!encode,src); if(FAILED(h)) return h;
@@ -117,11 +123,8 @@ class Transform final : public IMFTransform {
    if(input) in=t;
    else if(!t) { out.Reset(); final_out.Reset(); }
    else {
-    ComPtr<IMFMediaType> copy, final_copy;
-    if(FAILED(h=t->Clone(&copy))) return h;
-    if(FAILED(h=copy->Clone(&final_copy))) return h;
-    out=copy;
-    final_out=final_copy;
+    if(FAILED(h=clone_type(t,out))) return h;
+    if(FAILED(h=clone_type(out.Get(),final_out))) return h;
    }
   }
   return S_OK;
