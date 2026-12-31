@@ -114,6 +114,24 @@ int main() {
         failures += check(has_match(original_identified.matches, *selected),
                           "original ACM in-band profile matches the duplicated WAVEFORMATEX profile") ? 0U : 1;
 
+        const auto conflicting = std::find_if(catalog.begin(), catalog.end(),
+            [&](const profile::HeaderProfile& item) {
+                return item.sample_rate == selected->sample_rate &&
+                       item.channels == selected->channels &&
+                       item.bundle != selected->bundle;
+            });
+        if (conflicting != catalog.end()) {
+            Mode2WaveSpec mismatch = spec;
+            mismatch.average_bytes_per_second = conflicting->average_bytes_per_second;
+            mismatch.profile_bundle = conflicting->bundle;
+            mismatch.ogg_data = inband;
+            bool mismatch_rejected = false;
+            try { (void)build_mode2_wave_common(mismatch); }
+            catch (const FormatError&) { mismatch_rejected = true; }
+            failures += check(mismatch_rejected,
+                              "mismatched in-band headers are rejected rather than duplicated") ? 0U : 1U;
+        }
+
         const Mode2ProfileIdentification identified =
             identify_mode2_header_profile(wave, catalog);
         failures += check(has_match(identified.matches, *selected),
