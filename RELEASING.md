@@ -109,7 +109,7 @@ The Issue must identify:
 Use GitHub task-list checkboxes and update the same Issue throughout the release. When an operator reports a step complete, verify the repository or workflow evidence, then check off only that step and add its evidence link or identifier. Never mark a step complete from the report alone when the result can be independently checked. Keep unchecked items unchecked when evidence is missing or a gate failed. After each update, state the current position and name the next unchecked procedure step; do not substitute an inferred or customary task for the documented sequence.
 
 The Issue checklist must follow the order in this document and include, as applicable:
-- [ ] Operator-selected release version/date; CHMEMO and Unreleased review.
+- [ ] Confirm the operator-selected v0.2.0 target/date; review CHMEMO against the source diff.
 - [ ] Versioned CHANGELOG entry and completed `.github/RELEASE_TEMPLATE.md` body reviewed and explicitly approved before the promotion PR.
 - [ ] Candidate commit contains both approved documents; required PR qualification checks pass.
 - [ ] Pre-merge backup decision and any explicitly approved backup operation.
