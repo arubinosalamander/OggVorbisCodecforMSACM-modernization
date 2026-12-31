@@ -33,6 +33,10 @@ The WAV demuxer in FFmpeg n9.1 already preserves the WAVEFORMATEX
 `AVCodecParameters.bit_rate` from `nAvgBytesPerSec`. The adapter consumes
 that data and does not reinterpret it as current Vorbis extradata.
 
+## Completed WAVE duration metadata
+
+For seekable RIFF/WAVE output, the patched WAV muxer finalizes `nAvgBytesPerSec` after all OVCM packets have been written. It derives the byte clock from the final compressed data size and the final PCM sample count recorded in `fact`; it does not use the nominal VBR quality-profile rate as a duration estimate. Mode 3/3+ stores that legacy profile selector in the `OVM3` WAVEFORMATEX extension, which the shared decoder uses when reconstructing setup headers. The regression check verifies that `data_size / nAvgBytesPerSec` agrees with `fact / sample_rate` for all six tags. This is a completed-file operation: non-seekable WAV pipes cannot be back-patched and retain the nominal header value.
+
 ## Build/link boundary
 
 The bridge is platform-neutral and reuses the existing RC3 C++ implementation.
