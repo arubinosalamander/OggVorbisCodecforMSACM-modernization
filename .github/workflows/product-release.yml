@@ -1216,6 +1216,10 @@ jobs:
           path: release-assets
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
+          name: release-ovcm-mode-converter-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
           name: release-vorbis-ffmpeg-x64
           path: release-assets
       - name: Verify exact release asset set
