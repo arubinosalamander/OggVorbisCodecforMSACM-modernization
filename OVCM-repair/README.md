@@ -196,7 +196,7 @@ Mode Converter is a separate executable product. It is not a Repair mode and doe
 
 The CMake build option `OVCM_REPAIR_BUILD_MODE_CONVERTER` controls whether the separate executable target is built. The release pipeline explicitly enables it, builds and tests the converter independently, and packages `mode-converter.exe` in `ovcm-mode-converter-x64.zip`. This build option does not determine whether Mode Converter is a release product.
 
-The converter CLI and qualification details are documented in [Mode Converter README](experimental/mode-converter/README.md).
+The converter CLI and qualification details are documented in [Mode Converter README](mode-converter/README.md).
 
 ## Verification update — 2026-12-30
 

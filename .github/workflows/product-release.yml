@@ -46,8 +46,8 @@ on:
       - "OVCM-repair/mode1-repair/**"
       - "OVCM-repair/mode3-repair/**"
       - "OVCM-repair/tests/**"
-      - "OVCM-repair/experimental/mode-converter/**"
-      - "OVCM-repair/experimental/mode-converter/README.md"
+      - "OVCM-repair/mode-converter/**"
+      - "OVCM-repair/mode-converter/README.md"
       - "OVCM-repair/common/profile/**"
       - "upstream/libogg/**"
       - "upstream/libvorbis/**"
@@ -94,8 +94,8 @@ on:
       - "OVCM-repair/mode1-repair/**"
       - "OVCM-repair/mode3-repair/**"
       - "OVCM-repair/tests/**"
-      - "OVCM-repair/experimental/mode-converter/**"
-      - "OVCM-repair/experimental/mode-converter/README.md"
+      - "OVCM-repair/mode-converter/**"
+      - "OVCM-repair/mode-converter/README.md"
       - "OVCM-repair/common/profile/**"
       - "upstream/libogg/**"
       - "upstream/libvorbis/**"
@@ -491,7 +491,7 @@ jobs:
           $stage = 'stage/mode-converter'
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item $exe $stage/
-          Copy-Item OVCM-repair/experimental/mode-converter/README.md "$stage/README.txt"
+          Copy-Item OVCM-repair/mode-converter/README.md "$stage/README.txt"
           Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
           Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           $licenses = Join-Path $stage 'licenses'

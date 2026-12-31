@@ -273,7 +273,7 @@ if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
     if(NOT OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE OR
        NOT OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         message(FATAL_ERROR
-            "The experimental Mode converter requires both ACM/V1 and upstream V2 profile tables.")
+            "The Mode Converter requires both ACM/V1 and upstream V2 profile tables.")
     endif()
 
     add_library(ovcm_common_profile
@@ -292,15 +292,15 @@ if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
     endif()
 
     add_library(ovcm_mode_converter
-        experimental/mode-converter/profile_catalog_adapter.cpp
-        experimental/mode-converter/mode2_profile_adapter.cpp
-        experimental/mode-converter/mode1_wave_adapter.cpp
-        experimental/mode-converter/mode3_wave_adapter.cpp
-        experimental/mode-converter/mode1_input_adapter.cpp
-        experimental/mode-converter/mode3_input_adapter.cpp)
+        mode-converter/profile_catalog_adapter.cpp
+        mode-converter/mode2_profile_adapter.cpp
+        mode-converter/mode1_wave_adapter.cpp
+        mode-converter/mode3_wave_adapter.cpp
+        mode-converter/mode1_input_adapter.cpp
+        mode-converter/mode3_input_adapter.cpp)
     target_compile_features(ovcm_mode_converter PUBLIC cxx_std_17)
     target_include_directories(ovcm_mode_converter PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/experimental/mode-converter")
+        "${CMAKE_CURRENT_SOURCE_DIR}/mode-converter")
     target_link_libraries(ovcm_mode_converter PUBLIC
         ovcm_common_profile ovcm_repair_mode3_profile_catalog ovcm_common_mode2)
     if(MSVC)
@@ -311,7 +311,7 @@ if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
     endif()
 
     add_executable(mode-converter
-        experimental/mode-converter/cli/main.cpp)
+        mode-converter/cli/main.cpp)
     target_compile_features(mode-converter PRIVATE cxx_std_17)
     target_link_libraries(mode-converter PRIVATE ovcm_mode_converter)
     if(MSVC)
@@ -323,49 +323,49 @@ if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
 
     if(OVCM_REPAIR_BUILD_TESTS)
         add_executable(ovcm_repair_profile_common_tests
-            experimental/mode-converter/tests/profile_common_tests.cpp)
+            mode-converter/tests/profile_common_tests.cpp)
         target_link_libraries(ovcm_repair_profile_common_tests PRIVATE
             ovcm_common_profile)
         add_test(NAME ovcm_repair_profile_common_tests
             COMMAND ovcm_repair_profile_common_tests)
 
         add_executable(ovcm_mode2_profile_adapter_tests
-            experimental/mode-converter/tests/mode2_profile_adapter_tests.cpp)
+            mode-converter/tests/mode2_profile_adapter_tests.cpp)
         target_link_libraries(ovcm_mode2_profile_adapter_tests PRIVATE
             ovcm_mode_converter)
         add_test(NAME ovcm_mode2_profile_adapter_tests
             COMMAND ovcm_mode2_profile_adapter_tests)
 
         add_executable(ovcm_mode1_output_adapter_tests
-            experimental/mode-converter/tests/mode1_output_adapter_tests.cpp)
+            mode-converter/tests/mode1_output_adapter_tests.cpp)
         target_link_libraries(ovcm_mode1_output_adapter_tests PRIVATE
             ovcm_mode_converter)
         add_test(NAME ovcm_mode1_output_adapter_tests
             COMMAND ovcm_mode1_output_adapter_tests)
 
         add_executable(ovcm_mode3_output_adapter_tests
-            experimental/mode-converter/tests/mode3_output_adapter_tests.cpp)
+            mode-converter/tests/mode3_output_adapter_tests.cpp)
         target_link_libraries(ovcm_mode3_output_adapter_tests PRIVATE
             ovcm_mode_converter)
         add_test(NAME ovcm_mode3_output_adapter_tests
             COMMAND ovcm_mode3_output_adapter_tests)
 
         add_executable(ovcm_mode1_input_adapter_tests
-            experimental/mode-converter/tests/mode1_input_adapter_tests.cpp)
+            mode-converter/tests/mode1_input_adapter_tests.cpp)
         target_link_libraries(ovcm_mode1_input_adapter_tests PRIVATE
             ovcm_mode_converter)
         add_test(NAME ovcm_mode1_input_adapter_tests
             COMMAND ovcm_mode1_input_adapter_tests)
 
         add_executable(ovcm_mode3_input_adapter_tests
-            experimental/mode-converter/tests/mode3_input_adapter_tests.cpp)
+            mode-converter/tests/mode3_input_adapter_tests.cpp)
         target_link_libraries(ovcm_mode3_input_adapter_tests PRIVATE
             ovcm_mode_converter)
         add_test(NAME ovcm_mode3_input_adapter_tests
             COMMAND ovcm_mode3_input_adapter_tests)
 
         add_executable(ovcm_mode_converter_decoder_qualification_tests
-            experimental/mode-converter/tests/decoder_qualification_tests.cpp)
+            mode-converter/tests/decoder_qualification_tests.cpp)
         target_include_directories(ovcm_mode_converter_decoder_qualification_tests PRIVATE
             "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
         target_link_libraries(ovcm_mode_converter_decoder_qualification_tests PRIVATE
@@ -377,7 +377,7 @@ if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
             COMMAND mode-converter --help)
 
         add_executable(ovcm_mode_converter_cli_tests
-            experimental/mode-converter/tests/cli_integration_tests.cpp)
+            mode-converter/tests/cli_integration_tests.cpp)
         target_compile_definitions(ovcm_mode_converter_cli_tests PRIVATE
             OVCM_MODE_CONVERTER_CLI_PATH="$<TARGET_FILE:mode-converter>")
         target_link_libraries(ovcm_mode_converter_cli_tests PRIVATE
