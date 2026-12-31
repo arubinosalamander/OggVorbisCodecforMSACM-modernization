@@ -35,6 +35,7 @@ grep -q 'nominal profile byte-rate target=20000 bytes/s' "$OUT/omitted.log"
 encode explicit-mode -m 1
 explicit_mode_info=$(probe explicit-mode)
 grep -qi 'codec_tag=0x674f' <<<"$explicit_mode_info"
+grep -Eq 'codec_tag=0x674f' <<<"$explicit_mode_info"
 grep -Eq '(using preset q=5|quality preset q=5 selected)' "$OUT/explicit-mode.log"
 grep -q 'nominal profile byte-rate target=20000 bytes/s' "$OUT/explicit-mode.log"
 # Generate small deterministic PCM inputs for every supported legacy profile row.
