@@ -6,6 +6,7 @@
 #include "profile_catalog_adapter.hpp"
 
 #include "file/repair_io.hpp"
+#include "profile/profile_bundle_set.hpp"
 #include "mode2/mode2.hpp"
 #include "ogg/ogg.hpp"
 #include "riff/riff.hpp"
@@ -124,19 +125,17 @@ bool table_allowed(const std::string& id,TableFilter f) {
 const HeaderProfile& select_profile(const Mode2ProfileIdentification& identified,
     const std::vector<HeaderProfile>& catalog,const Arguments& a) {
     std::vector<const HeaderProfile*> candidates;
+    std::vector<Bytes> candidate_bundles;
     for(const auto& m:identified.matches) {
         if(!table_allowed(m.table_id,a.table)) continue;
         if(a.candidate&&m.table_index!=*a.candidate) continue;
         const auto it=std::find_if(catalog.begin(),catalog.end(),[&](const HeaderProfile& p){
             return p.table_id==m.table_id&&p.table_index==m.table_index;
         });
-        if(it!=catalog.end()) {
-            const auto duplicate = std::find_if(candidates.begin(), candidates.end(),
-                [&](const HeaderProfile* existing) {
-                    return existing->table_id == it->table_id &&
-                           existing->bundle == it->bundle;
-                });
-            if (duplicate == candidates.end()) candidates.push_back(&*it);
+        if(it!=catalog.end() &&
+           !ovcm::repair::find_profile_bundle(candidate_bundles, it->bundle)) {
+            candidate_bundles.push_back(it->bundle);
+            candidates.push_back(&*it);
         }
     }
     if(candidates.empty()) throw FormatError("no exact profile match satisfies --table/--candidate");
@@ -209,17 +208,8 @@ void write_mode3_outputs(const std::filesystem::path& wave_path,
                          const Bytes& wave_bytes,
                          const std::filesystem::path& profile_path,
                          const Bytes& profile_bundle) {
-    // Publish the sidecar first, then the WAVE. If WAVE publication fails,
-    // remove the sidecar created by this invocation so callers do not mistake
-    // an incomplete pair for a completed Mode 3 conversion.
-    ovcm::repair::write_profile_sidecar_file(profile_path, profile_bundle);
-    try {
-        ovcm::repair::write_validated_file(wave_path, wave_bytes, &validate_mode3);
-    } catch (...) {
-        std::error_code ignored;
-        std::filesystem::remove(profile_path, ignored);
-        throw;
-    }
+    ovcm::repair::write_profile_and_validated_file(
+        profile_path, profile_bundle, wave_path, wave_bytes, &validate_mode3);
 }
 }
 int run_main(int argc,char** argv) {
