@@ -365,6 +365,15 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
         add_test(NAME ovcm_mode3_input_adapter_tests
             COMMAND ovcm_mode3_input_adapter_tests)
 
+        add_executable(ovcm_mode_converter_decoder_qualification_tests
+            experimental/mode-converter/tests/decoder_qualification_tests.cpp)
+        target_include_directories(ovcm_mode_converter_decoder_qualification_tests PRIVATE
+            "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
+        target_link_libraries(ovcm_mode_converter_decoder_qualification_tests PRIVATE
+            ovcm_mode_converter Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+        add_test(NAME ovcm_mode_converter_decoder_qualification
+            COMMAND ovcm_mode_converter_decoder_qualification_tests)
+
         add_test(NAME ovcm_mode_converter_cli_help
             COMMAND mode-converter --help)
 
