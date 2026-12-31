@@ -41,6 +41,17 @@ Bytes make_ogg_page(std::uint8_t flags, std::uint32_t serial,
     overwrite_u32(page, 22U, ovcm::repair::ogg_crc(page.data(), page.size()));
     return page;
 }
+Bytes make_padding_page(std::uint8_t flags, std::uint32_t sequence) {
+    Bytes page{'O','g','g','S',0U,flags};
+    for (unsigned i = 0; i < 8U; ++i) page.push_back(0U);
+    append_u32(page, 0xffffffffU);
+    append_u32(page, sequence);
+    append_u32(page, 0U);
+    page.push_back(1U);
+    page.push_back(0U); // one zero-length packet
+    overwrite_u32(page, 22U, ovcm::repair::ogg_crc(page.data(), page.size()));
+    return page;
+}
 Bytes make_junk_chunk() {
     Bytes chunk{'J','U','N','K'};
     append_u32(chunk, 3U);
@@ -79,9 +90,12 @@ int main() {
     }
     const profile::HeaderProfile selected = *selected_it;
 
-    const Bytes padding_page = make_ogg_page(0x06U, 0xffffffffU, 0U);
+    const Bytes padding_bos = make_padding_page(0x02U, 0U);
+    const Bytes padding_continuation = make_padding_page(0U, 1U);
+    Bytes padding_pages = padding_bos;
+    padding_pages.insert(padding_pages.end(), padding_continuation.begin(), padding_continuation.end());
     const Bytes audio_page = make_ogg_page(0x04U, 0x10203040U, 77U);
-    Bytes audio_data = padding_page;
+    Bytes audio_data = padding_pages;
     audio_data.insert(audio_data.end(), audio_page.begin(), audio_page.end());
 
     Mode2WaveSpec spec;
@@ -146,7 +160,7 @@ int main() {
     failures += check(parsed.bundle == expected_headers,
                       "Mode 1 output begins with generated profile header pages") ? 0U : 1U;
     failures += check(parsed.audio_pages.size() == audio_page.size() &&
-                      parsed.data_pages == padding_page,
+                      parsed.data_pages == padding_pages,
                       "audio pages are sequence-rebound while auxiliary padding pages remain intact") ? 0U : 1U;
     if (parsed.audio_pages.size() == audio_page.size()) {
         for (std::size_t i = 0; i < audio_page.size(); ++i) {
