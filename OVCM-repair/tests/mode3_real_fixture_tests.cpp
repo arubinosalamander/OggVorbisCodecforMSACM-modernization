@@ -255,8 +255,16 @@ void verify_fixture(const std::filesystem::path& path,
     std::filesystem::create_directories(temp_dir);
     const auto sidecar_path = temp_dir / "recovered.vorbis";
     const auto mode2_path = temp_dir / "converted.wav";
-    const auto cli_candidate = assessment.structurally_consistent_indices.size() > 1U
-        ? std::optional<std::size_t>(selected) : std::nullopt;
+    std::optional<std::size_t> cli_candidate;
+    const auto& table_records = catalog.records();
+    for (std::size_t index = 0; index < table_records.size(); ++index) {
+        if (table_records[index].bundle == candidate.bundle) {
+            cli_candidate = index;
+            break;
+        }
+    }
+    if (!cli_candidate)
+        throw std::runtime_error(path.filename().string() + ": selected bundle is absent from the ACM/V1 table");
     if (!run_mode3_cli(path, mode2_path, cli_candidate, sidecar_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
     if (run_mode3_cli(path, temp_dir / "v2-out-of-range.wav", std::nullopt,
