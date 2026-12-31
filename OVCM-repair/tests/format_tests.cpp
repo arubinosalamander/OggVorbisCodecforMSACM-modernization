@@ -239,6 +239,25 @@ void test_atomic_file_repair() {
         file << "replace-me";
     }
     const auto profile_path = dir / "profile.vorbis";
+    const auto blocked_output = dir / "blocked-repaired.wav";
+    const auto existing_profile = dir / "existing-profile.vorbis";
+    const Bytes profile_sentinel{'k', 'e', 'e', 'p'};
+    {
+        std::ofstream file(existing_profile, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(profile_sentinel.data()),
+                   static_cast<std::streamsize>(profile_sentinel.size()));
+    }
+    bool existing_profile_rejected = false;
+    try { repair_mode1_wave_file(input, blocked_output, existing_profile); }
+    catch (const FormatError&) { existing_profile_rejected = true; }
+    check(existing_profile_rejected, "existing profile destination is rejected before Mode 2 output");
+    check(!std::filesystem::exists(blocked_output),
+          "Mode 2 output is not created when the profile destination already exists");
+    {
+        std::ifstream file(existing_profile, std::ios::binary);
+        const Bytes preserved(std::istreambuf_iterator<char>(file), {});
+        check(preserved == profile_sentinel, "existing profile destination remains unchanged");
+    }
     bool existing_output_rejected = false;
     try { repair_mode1_wave_file(input, output, profile_path); }
     catch (const FormatError&) { existing_output_rejected = true; }
