@@ -26,6 +26,16 @@ Bytes audio_page() {
     overwrite_u32(p, 22U, ovcm::repair::ogg_crc(p.data(), p.size()));
     return p;
 }
+Bytes padding_page(std::uint8_t flags, std::uint32_t sequence) {
+    Bytes p{'O','g','g','S',0U,flags};
+    for (unsigned i = 0; i < 8U; ++i) p.push_back(0U);
+    append_u32(p, 0xffffffffU);
+    append_u32(p, sequence);
+    append_u32(p, 0U);
+    p.push_back(1U); p.push_back(0U); p.push_back(0U);
+    overwrite_u32(p, 22U, ovcm::repair::ogg_crc(p.data(), p.size()));
+    return p;
+}
 }
 int main() {
     using namespace ovcm::repair;
@@ -69,6 +79,24 @@ int main() {
         });
     if (!roundtrip_profile_matches || roundtrip.ogg_data != extracted.ogg_data)
         return 3;
-    std::cout << "Mode 1 -> Mode 2 adapter round-trip passed\n";
+    Mode2WaveSpec plus_spec = spec;
+    plus_spec.output_tag = 0x6770U;
+    plus_spec.ogg_data = padding_page(0x02U, 0U);
+    const Bytes padding_next = padding_page(0U, 1U);
+    plus_spec.ogg_data.insert(plus_spec.ogg_data.end(), padding_next.begin(), padding_next.end());
+    const Bytes plus_audio = audio_page();
+    plus_spec.ogg_data.insert(plus_spec.ogg_data.end(), plus_audio.begin(), plus_audio.end());
+    const Bytes plus_mode2 = build_mode2_wave_common(plus_spec);
+    const auto plus_identified = identify_mode2_header_profile(plus_mode2, catalog);
+    const Bytes plus_mode1 = build_mode1_wave_from_mode2(plus_identified, *selected);
+    const auto plus_extracted = extract_mode1_wave(plus_mode1);
+    const Bytes plus_rebuilt = build_mode2_wave_from_mode1(plus_extracted);
+    validate_mode2_wave(plus_rebuilt);
+    const auto plus_mode2_extracted = extract_mode2_profile(plus_rebuilt);
+    if (plus_mode2_extracted.ogg_audio_pages != plus_extracted.ogg_data ||
+        plus_mode2_extracted.ogg_audio_pages.size() <= plus_audio.size())
+        return 4;
+    std::cout << "Mode 1 -> Mode 2 adapter round-trip, including auxiliary pages, passed\n";
+
     return 0;
 }
