@@ -350,12 +350,10 @@ int main() {
 
         std::filesystem::remove_all(directory);
         std::cout << "Mode converter CLI integration passed: all six directed conversions, source immutability, "
-                     "no-clobber output, malformed-input rejection, and temporary cleanup.
-";
+                     "no-clobber output, malformed-input rejection, and temporary cleanup.\n";
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << "Mode converter CLI integration failed: " << error.what() << '
-';
+        std::cerr << "Mode converter CLI integration failed: " << error.what() << '\n';
         return 1;
     }
 }
