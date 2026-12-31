@@ -288,12 +288,30 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("FFmpeg manifest runtime DLL inventory does not exactly match ZIP contents")
 
             root_files = {name for name in names if "/" not in name}
-            if root_files != spec["required"] | dlls:
-                unexpected = sorted(root_files - spec["required"] - dlls)
-                fail(f"FFmpeg package has unexpected root files: {', '.join(unexpected)}")
+            expected_root_files = {
+                name for name in spec["required"] if "/" not in name
+            } | dlls
+            if root_files != expected_root_files:
+                unexpected = sorted(root_files - expected_root_files)
+                missing_root = sorted(expected_root_files - root_files)
+                fail(
+                    "FFmpeg package root-file inventory mismatch: "
+                    f"unexpected={unexpected}, missing={missing_root}"
+                )
             nested = names - root_files
-            if any(not name.startswith("licenses/msys2/") for name in nested):
-                fail("FFmpeg package contains an unexpected nested directory")
+            expected_nested = {
+                name for name in spec["required"] if "/" in name
+            }
+            unexpected_nested = sorted(
+                name for name in nested
+                if name not in expected_nested
+                and not name.startswith("licenses/msys2/")
+            )
+            if unexpected_nested:
+                fail(
+                    "FFmpeg package contains unexpected nested files: "
+                    + ", ".join(unexpected_nested)
+                )
 
             license_entries = [
                 item for item in infos
