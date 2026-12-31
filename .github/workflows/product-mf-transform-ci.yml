@@ -57,6 +57,26 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "CLI canonical WAVE decode failed for $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $fixtureOutput
           }
+          # Reproduce the reported 16-second case in the three non-Plus modes.
+          $durationInput = Join-Path $env:RUNNER_TEMP 'ovcm-duration-16s.wav'
+          python mf-transform/tests/generate_duration_regression_wav.py $durationInput
+          if ($LASTEXITCODE -ne 0) { throw "16-second PCM fixture generation failed" }
+          foreach ($item in @(
+            @{ Tag = '674f'; Mode = '1' },
+            @{ Tag = '6750'; Mode = '2' },
+            @{ Tag = '6751'; Mode = '3' }
+          )) {
+            $encoded = "cli-duration-16s-$($item.Tag).wav"
+            $decoded = "cli-duration-16s-decoded-$($item.Tag).wav"
+            & $exe -e -i $durationInput -o $encoded -m $item.Mode -q 5
+            if ($LASTEXITCODE -ne 0) { throw "16-second CLI encode failed for $($item.Tag)" }
+            python ffmpeg/tests/check_wave_header.py $encoded $item.Tag 705600
+            if ($LASTEXITCODE -ne 0) { throw "16-second WAVE duration metadata failed for $($item.Tag)" }
+            & $exe -d -i $encoded -o $decoded
+            if ($LASTEXITCODE -ne 0) { throw "16-second CLI decode failed for $($item.Tag)" }
+            python mf-transform/tests/check_pcm_duration.py $decoded 705600
+            if ($LASTEXITCODE -ne 0) { throw "16-second PCM was truncated for $($item.Tag)" }
+          }
           # Mode 3/3+ external profile sidecars must reproduce the default
           # fixed-table decode byte-for-byte, while malformed inputs fail.
           foreach ($item in @(@{ Tag = '6751'; Mode = '3' }, @{ Tag = '6771'; Mode = '3p' })) {
