@@ -184,15 +184,15 @@ int main() {
         const auto mode3 = directory / "output mode3.wav";
         write_bytes(input, source);
 
-        const auto failed_pair_profile = directory / "failed-pair-profile.vorbis";
+        const auto shared_failed_pair_profile = directory / "failed-pair-profile.vorbis";
         bool paired_failure_seen = false;
         try {
-            write_profile_and_validated_file(failed_pair_profile, selected->bundle,
+            write_profile_and_validated_file(shared_failed_pair_profile, selected->bundle,
                 directory / "failed-pair.wav", Bytes{'B','A','D'}, &reject_output_for_test);
         } catch (const FormatError&) {
             paired_failure_seen = true;
         }
-        if (!paired_failure_seen || std::filesystem::exists(failed_pair_profile) ||
+        if (!paired_failure_seen || std::filesystem::exists(shared_failed_pair_profile) ||
             has_temporary_file(directory))
             throw std::runtime_error("shared paired-output writer left a sidecar after audio validation failure");
 
