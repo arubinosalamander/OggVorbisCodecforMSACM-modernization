@@ -421,6 +421,50 @@ replace_once(
     "                        ast->dshow_block_align = 0;\n",
 )
 
+replace_once(
+    FF / "libavformat" / "wavenc.c",
+    "    int64_t data;\n    int64_t fact_pos;\n",
+    "    int64_t data;\n    int64_t fmt;\n    int64_t fact_pos;\n",
+)
+replace_once(
+    FF / "libavformat" / "wavenc.c",
+    '        fmt = ff_start_tag(pb, "fmt ");\n',
+    '        fmt = ff_start_tag(pb, "fmt ");\n        wav->fmt = fmt;\n',
+)
+replace_once(
+    FF / "libavformat" / "wavenc.c",
+    '            pos = ff_start_tag(pb, "fmt ");\n            ret = ff_put_wav_header(s, pb, s->streams[0]->codecpar, 0);',
+    '            pos = ff_start_tag(pb, "fmt ");\n            wav->fmt = pos;\n            ret = ff_put_wav_header(s, pb, s->streams[0]->codecpar, 0);',
+)
+replace_once(
+    FF / "libavformat" / "wavenc.c",
+    "            avio_seek(pb, file_size, SEEK_SET);\n        }\n    }\n\n    return ret;\n}\n\n#define OFFSET(x)",
+    """            avio_seek(pb, file_size, SEEK_SET);
+        }
+
+        /* OVCM's legacy average-rate field also drives WAVE time-to-byte
+         * mapping. Mode 3's profile selector is preserved in its OVM3 extra
+         * data, so patch the completed file's byte clock to the final PCM
+         * sample duration rather than the nominal VBR profile rate. */
+        if (s->streams[0]->codecpar->codec_id == AV_CODEC_ID_OVCM &&
+            data_size > 8 && number_of_samples > 0) {
+            int64_t average = av_rescale_rnd(data_size - 8,
+                s->streams[0]->codecpar->sample_rate, number_of_samples,
+                AV_ROUND_UP);
+            if (average > 0 && average <= UINT32_MAX) {
+                avio_seek(pb, wav->fmt + 16, SEEK_SET);
+                avio_wl32(pb, (uint32_t)average);
+                avio_seek(pb, file_size, SEEK_SET);
+            }
+        }
+    }
+
+    return ret;
+}
+
+#define OFFSET(x)""",
+)
+
 # FFmpeg n9.1's filter registration source uses two spaces after
 # "extern", while configure's original sed expressions expected one. Without
 # this normalization FILTER_LIST is empty and FFplay's abuffer/buffer filters
