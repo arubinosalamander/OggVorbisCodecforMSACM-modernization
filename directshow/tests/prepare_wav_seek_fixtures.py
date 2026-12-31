@@ -105,7 +105,7 @@ def main() -> int:
         if sample_rate != reference_rate:
             raise ValueError(f"{source}: sample rate {sample_rate} != reference {reference_rate}")
         original_avg = struct.unpack_from("<I", data, avg_offset)[0]
-        normalized_avg = max(1, round(data_size / duration))
+        normalized_avg = max(1, (data_size * reference_rate + frames - 1) // frames)
         ovm3_added = False
         if tag in MODE3_TAGS:
             ovm3_added = append_ovm3_profile(
