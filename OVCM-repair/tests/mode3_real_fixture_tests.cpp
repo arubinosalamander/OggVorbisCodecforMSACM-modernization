@@ -132,12 +132,19 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    const std::filesystem::path& mode2,
                    const std::optional<std::size_t>& candidate,
                    const std::optional<std::filesystem::path>& sidecar = std::nullopt,
-                   bool v2_out_of_range = false) {
+                   bool v2_out_of_range = false,
+                   bool force_search = false) {
     std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     executable.make_preferred();
     std::vector<std::wstring> arguments{
-        executable.wstring(), L"-m", L"mode3", L"-i", input.wstring(),
-        L"--table", L"search", L"acm", L"--output_profile", mode2.parent_path().wstring()};
+        executable.wstring(), L"-m", L"mode3", L"-i", input.wstring()};
+    if (force_search || !sidecar.has_value()) {
+        arguments.push_back(L"--table");
+        arguments.push_back(L"search");
+        arguments.push_back(L"acm");
+    }
+    arguments.push_back(L"--output_profile");
+    arguments.push_back(mode2.parent_path().wstring());
     if (sidecar.has_value()) {
         arguments.push_back(L"-o");
         arguments.push_back(mode2.wstring());
@@ -179,8 +186,14 @@ bool run_mode3_cli(const std::filesystem::path& input,
                    bool v2_out_of_range = false) {
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
-        executable.string(), "-m", "mode3", "-i", input.string(),
-        "--table", "search", "acm", "--output_profile", mode2.parent_path().string()};
+        executable.string(), "-m", "mode3", "-i", input.string()};
+    if (force_search || !sidecar.has_value()) {
+        arguments.push_back("--table");
+        arguments.push_back("search");
+        arguments.push_back("acm");
+    }
+    arguments.push_back("--output_profile");
+    arguments.push_back(mode2.parent_path().string());
     if (sidecar.has_value()) {
         arguments.push_back("-o");
         arguments.push_back(mode2.string());
@@ -285,7 +298,7 @@ void verify_fixture(const std::filesystem::path& path,
     if (read_fixture(default_profile_path) != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the canonical profile bundle");
     const auto forbidden_search_audio = temp_dir / "search-audio.wav";
-    if (run_mode3_cli(path, forbidden_search_audio, std::nullopt, forbidden_search_audio))
+    if (run_mode3_cli(path, forbidden_search_audio, std::nullopt, forbidden_search_audio, false, true))
         throw std::runtime_error(path.filename().string() + ": table search accepted -o audio output");
     if (std::filesystem::exists(forbidden_search_audio))
         throw std::runtime_error(path.filename().string() + ": table search created an audio output");
