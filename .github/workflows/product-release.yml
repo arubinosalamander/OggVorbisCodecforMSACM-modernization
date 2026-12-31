@@ -444,7 +444,7 @@ jobs:
           Bundled libogg and libvorbis components retain their RC3-era Xiphophorus license texts and contributor attributions; upstream copies are also included under licenses/upstream-libogg and licenses/upstream-libvorbis.
           OVCM Repair is a standalone utility for lossless container/header repair. It supports Mode 1 WAVE/classic AVI to Mode 2 WAVE and Mode 3/3+ WAVE to Mode 2 WAVE.
           Compressed audio packets are not decoded and re-encoded by Repair. The original source file is never modified; existing output files are never overwritten.
-          The experimental Mode converter is not included in this package.
+          OVCM Mode Converter is distributed as its own separate release package.
           The executable requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
           '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
           @{
@@ -456,7 +456,7 @@ jobs:
             repair_modes = @("mode1-to-mode2", "mode3-to-mode2")
             mode3_profile_tables = @("ACM/V1", "upstream V2")
             compressed_audio_reencoded = $false
-            experimental_converter_included = $false
+            separate_mode_converter_package = $true
           } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
           Compress-Archive -Path "$stage/*" -DestinationPath ovcm-repair-x64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
