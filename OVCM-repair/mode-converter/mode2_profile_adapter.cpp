@@ -106,6 +106,28 @@ Mode2ProfileExtraction extract_mode2_profile(const Bytes& mode2_wave) {
             mode2_wave.begin() + static_cast<std::ptrdiff_t>(begin),
             mode2_wave.begin() + static_cast<std::ptrdiff_t>(end));
     }
+
+    // Strip the historical in-band copy only after proving its packet payloads
+    // match the WAVEFORMATEX profile. Headerless normalized inputs remain valid.
+    try {
+        const VorbisHeaders inband = parse_vorbis_headers(result.ogg_audio_pages, true);
+        const VorbisHeaders external = parse_vorbis_headers(result.profile_bundle, false);
+        if (inband.sample_rate != result.sample_rate ||
+            inband.channels != result.channels ||
+            inband.header_packets != external.header_packets)
+            throw FormatError("Mode 2 in-band headers do not match the external profile");
+        if (inband.bundle.size() > result.ogg_audio_pages.size())
+            throw FormatError("Mode 2 in-band header bundle exceeds data");
+        result.ogg_audio_pages.erase(
+            result.ogg_audio_pages.begin(),
+            result.ogg_audio_pages.begin() +
+                static_cast<std::ptrdiff_t>(inband.bundle.size()));
+    } catch (const FormatError&) {
+        // validate_mode2_wave has already validated the headerless layout or
+        // rejected malformed/mismatched in-band headers.
+        const VorbisHeaders external = parse_vorbis_headers(result.profile_bundle, false);
+        (void)external;
+    }
     return result;
 }
 
