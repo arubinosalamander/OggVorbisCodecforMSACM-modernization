@@ -115,12 +115,7 @@ void validate_mode2_wave(const Bytes& bytes) {
     // Repair-normalized files omit those pages. Accept both layouts, but when
     // in-band headers exist they must identify the exact external profile.
     Bytes audio_without_headers = audio;
-    std::optional<VorbisHeaders> inband_headers;
-    try {
-        inband_headers = parse_vorbis_headers(audio, true);
-    } catch (const FormatError&) {
-        // Headerless Repair/Converter layout: validate the Ogg audio pages below.
-    }
+    const auto inband_headers = parse_leading_vorbis_headers_if_present(audio);
     if (inband_headers) {
         if (inband_headers->sample_rate != rate ||
             inband_headers->channels != channels ||
