@@ -32,8 +32,8 @@ jobs:
         with:
           name: fast-hypot-msvc-abcs-report
           path: |
-            ${{ runner.temp }}/tests/fast-hypot/summary.json
-            ${{ runner.temp }}/tests/fast-hypot/packet-comparison.csv
-            ${{ runner.temp }}/tests/fast-hypot/couple-hypot-probe.txt
+            ${{ runner.temp }}/fast-hypot-validation/summary.json
+            ${{ runner.temp }}/fast-hypot-validation/packet-comparison.csv
+            ${{ runner.temp }}/fast-hypot-validation/couple-hypot-probe.txt
           if-no-files-found: warn
           retention-days: 14

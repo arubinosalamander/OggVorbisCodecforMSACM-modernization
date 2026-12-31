@@ -1,7 +1,7 @@
 param()
 
 $ErrorActionPreference = "Stop"
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $tempBase = $env:RUNNER_TEMP
 if ([string]::IsNullOrWhiteSpace($tempBase)) { $tempBase = [IO.Path]::GetTempPath() }
 $tempRoot = Join-Path $tempBase "fast-hypot-validation"
