@@ -91,7 +91,7 @@ Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transform
 
 The CLI integration suite exercises all six directed pairs, malformed input, ambiguous profile selection, source immutability, no-clobber output, missing sidecar rejection, and cleanup. An injected post-write validation failure verifies temporary-file cleanup. The independent upstream decoder test runs all six directions and compares decoded PCM frame counts with terminal Ogg granules. The generated decoder fixture uses one upstream V2 44.1-kHz stereo profile; this is representative qualification, not exhaustive validation of all 88 upstream or 176 ACM/V1 profiles.
 
-Mode Converter is a separate executable product from Repair. Its executable and documentation are included in the same Windows x64 ZIP as ovcm-repair.exe.
+Mode Converter is a distinct executable from Repair. Both executables and their documentation are included in the same Windows x64 `ovcm-repair-x64.zip`.
 
 
 ## Current source qualification boundary
@@ -116,4 +116,4 @@ The old unintegrated `converter.cpp` prototype did not preserve the Mode 1+ auxi
 
 ## Progress tracking
 
-Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is included in the same Repair release ZIP. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
+Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is included in the same Repair release ZIP. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
