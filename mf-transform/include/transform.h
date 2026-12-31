@@ -63,9 +63,9 @@ class Transform final : public IMFTransform {
  std::unique_ptr<Decoder> dec;
  Bytes pending,partial;
  LONGLONG next_time=0;
- uint64_t frames=0;
+ uint64_t frames=0,compressed_bytes=0;
  Format src{},dst{};
- void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; next_time=0; }
+ void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; compressed_bytes=0; next_time=0; }
  HRESULT init() {
   if(enc || dec) return S_OK;
   if(!in || !out) return MF_E_TRANSFORM_TYPE_NOT_SET;
@@ -98,7 +98,15 @@ class Transform final : public IMFTransform {
    Format g; h=read_type(other.Get(),input?encode:!encode,g);
    if(FAILED(h) || f.rate!=g.rate || f.ch!=g.ch) return MF_E_INVALIDMEDIATYPE;
   }
-  if(!(flags&MFT_SET_TYPE_TEST_ONLY)) (input?in:out)=t;
+  if(!(flags&MFT_SET_TYPE_TEST_ONLY)) {
+   if(input) in=t;
+   else if(!t) out.Reset();
+   else {
+    ComPtr<IMFMediaType> copy;
+    if(FAILED(h=t->Clone(&copy))) return h;
+    out=copy;
+   }
+  }
   return S_OK;
  }
 public:
@@ -219,6 +227,7 @@ public:
   if(b[0].dwStreamID!=0 || b[0].pSample) return E_INVALIDARG;
   if(pending.empty()) return MF_E_TRANSFORM_NEED_MORE_INPUT;
   if(pending.size()>MAXDWORD) return E_OUTOFMEMORY;
+  const size_t emitted_size=pending.size();
   ComPtr<IMFMediaBuffer> buf; ComPtr<IMFSample> s; HRESULT h;
   if(FAILED(h=MFCreateMemoryBuffer(DWORD(pending.size()),&buf)) ||
      FAILED(h=MFCreateSample(&s))) return h;
@@ -251,6 +260,18 @@ public:
    LONGLONG duration=LONGLONG((frames+n)*10000000/dst.rate-frames*10000000/dst.rate);
    s->SetSampleTime(next_time); s->SetSampleDuration(duration); next_time+=duration; frames+=n;
   }
+  if(encode) {
+   if(compressed_bytes>UINT64_MAX-emitted_size) return E_OUTOFMEMORY;
+   compressed_bytes+=emitted_size;
+   if(draining && frames && compressed_bytes && dst.rate && out) {
+    if(compressed_bytes>UINT64_MAX/dst.rate) return E_OUTOFMEMORY;
+    const uint64_t numerator=compressed_bytes*dst.rate;
+    const uint64_t average=numerator/frames+(numerator%frames!=0);
+    if(!average || average>UINT32_MAX) return E_INVALIDMEDIATYPE;
+    if(FAILED(h=out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
+        UINT32(average)))) return h;
+   }
+  }
   b[0].pSample=s.Detach(); pending.clear();
   /* Drain completion: discard the ended encoder/decoder so a subsequent
      ProcessInput can start a fresh stream without a FLUSH. Reset timing
@@ -260,6 +281,7 @@ public:
    dec.reset();
    partial.clear();
    frames=0;
+   compressed_bytes=0;
    discontinuity=true;
    draining=false;
   }
