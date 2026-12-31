@@ -90,21 +90,21 @@ int wmain(int argc,wchar_t** argv) {
    check(enc->SetInputType(0,pcm.Get(),0),"PCM input");
    check(enc->GetOutputAvailableType(0,mode*11,&compressed),"compressed type");
    check(enc->SetOutputType(0,compressed.Get(),0),"compressed output");
-   check(dec->SetInputType(0,compressed.Get(),0),"compressed input");
    check(dec->SetOutputType(0,pcm.Get(),0),"PCM output");
    const std::string encoder_label="encoder ProcessInput mode index="+std::to_string(mode);
    auto coded=run(enc.Get(),input,encoder_label.c_str());
    if(coded.empty()) throw E_FAIL;
-   // Simulate the completed WAVE container's duration-corrected byte clock.
-   // The Mode 3 OVM3 extension must retain the nominal profile selector.
-   UINT32 rate=0;
-   check(compressed->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,&rate),"compressed rate");
+   // The MFT publishes the completed VBR byte clock through its current
+   // output media type after drain. The OVM3 extension keeps the Mode 3 profile.
+   ComPtr<IMFMediaType> final_compressed;
+   check(enc->GetOutputCurrentType(0,&final_compressed),"final compressed type");
+   UINT32 rate=0,duration_avg=0;
+   check(final_compressed->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,&rate),"compressed rate");
+   check(final_compressed->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,&duration_avg),"final average rate");
    const UINT64 frames=input.size()/(2*2);
-   const UINT64 duration_avg=(UINT64(coded.size())*rate+frames-1)/frames;
-   if(!duration_avg || duration_avg>UINT32_MAX) throw E_FAIL;
-   check(compressed->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(duration_avg)),
-         "duration-corrected compressed byte rate");
-   check(dec->SetInputType(0,compressed.Get(),0),"normalized compressed input");
+   const UINT64 expected_avg=(UINT64(coded.size())*rate+frames-1)/frames;
+   if(!duration_avg || duration_avg!=expected_avg) throw E_FAIL;
+   check(dec->SetInputType(0,final_compressed.Get(),0),"normalized compressed input");
    auto decoded=run(dec.Get(),coded,"decoder ProcessInput");
    if(decoded.empty()) throw E_FAIL;
    }
