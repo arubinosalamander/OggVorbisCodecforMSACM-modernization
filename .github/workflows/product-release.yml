@@ -361,6 +361,8 @@ jobs:
           Copy-Item build-mf/Release/vorbis.exe $stage/
           Copy-Item build-mf/Release/interop_wav.exe $stage/
           Copy-Item mf-transform/README.md "$stage/README.txt"
+           Copy-Item docs/OVCM-CODEC-REFERENCE.md "$stage/OVCM-CODEC-REFERENCE.md"
+           Copy-Item docs/OVCM-CODEC-REFERENCE.ja.md "$stage/OVCM-CODEC-REFERENCE.ja.md"
           Copy-Item mf-transform/install.ps1 $stage/
           Copy-Item mf-transform/uninstall.ps1 $stage/
           Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
@@ -423,6 +425,8 @@ jobs:
           Copy-Item $converterExe $stage/
           Copy-Item OVCM-repair/mode-converter/README.md "$stage/MODE-CONVERTER.txt"
           Copy-Item OVCM-repair/README.md "$stage/README.txt"
+           Copy-Item docs/OVCM-CODEC-REFERENCE.md "$stage/OVCM-CODEC-REFERENCE.md"
+           Copy-Item docs/OVCM-CODEC-REFERENCE.ja.md "$stage/OVCM-CODEC-REFERENCE.ja.md"
           Copy-Item OVCM-repair/mode1-repair/README.md "$stage/MODE1-REPAIR.txt"
           Copy-Item OVCM-repair/mode3-repair/README.md "$stage/MODE3-REPAIR.txt"
           Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
@@ -568,6 +572,8 @@ jobs:
           Copy-Item directshow/install.ps1 $stage/
           Copy-Item directshow/uninstall.ps1 $stage/
           Copy-Item directshow/README.md "$stage/README.txt"
+           Copy-Item docs/OVCM-CODEC-REFERENCE.md "$stage/OVCM-CODEC-REFERENCE.md"
+           Copy-Item docs/OVCM-CODEC-REFERENCE.ja.md "$stage/OVCM-CODEC-REFERENCE.ja.md"
           Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
           Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
           $licenseStage = Join-Path $stage 'licenses'
@@ -728,6 +734,8 @@ jobs:
             cp "$dll" "$stage/"
           done
           cp ffmpeg/README.md "$stage/README.txt"
+           cp docs/OVCM-CODEC-REFERENCE.md "$stage/OVCM-CODEC-REFERENCE.md"
+           cp docs/OVCM-CODEC-REFERENCE.ja.md "$stage/OVCM-CODEC-REFERENCE.ja.md"
           cp ffmpeg/WINDOWS-LIVE-PLAYBACK-TEST.md "$stage/WINDOWS-LIVE-PLAYBACK-TEST.txt"
           cp docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
           cp docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
