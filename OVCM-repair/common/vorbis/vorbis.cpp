@@ -1,4 +1,5 @@
 #include "vorbis.hpp"
+#include <array>
 #include <algorithm>
 #include <limits>
 namespace ovcm::repair {
