@@ -105,12 +105,8 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
 
     // Mode 3 files from the historical ACM may retain in-band headers. Validate
     // them against the exact supplied sidecar, then normalize to audio pages.
-    std::optional<VorbisHeaders> inband_headers;
-    try {
-        inband_headers = parse_vorbis_headers(result.input.ogg_audio_pages, true);
-    } catch (const FormatError&) {
-        // Headerless normalized Mode 3 input is also supported.
-    }
+    const auto inband_headers =
+        parse_leading_vorbis_headers_if_present(result.input.ogg_audio_pages);
     if (inband_headers) {
         if (inband_headers->sample_rate != result.input.sample_rate ||
             inband_headers->channels != result.input.channels ||
