@@ -27,5 +27,8 @@ Mode2ProfileExtraction extract_mode2_profile(const Bytes& mode2_wave);
 Mode2ProfileIdentification identify_mode2_header_profile(
     const Bytes& mode2_wave,
     const std::vector<profile::HeaderProfile>& catalog);
+void validate_mode2_profile_selection(
+    const Mode2ProfileIdentification& identified,
+    const profile::HeaderProfile& selected_profile);
 
 } // namespace ovcm::repair::mode_converter

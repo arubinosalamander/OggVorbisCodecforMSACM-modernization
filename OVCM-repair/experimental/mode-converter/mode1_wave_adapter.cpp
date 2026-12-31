@@ -4,7 +4,6 @@
 #include "profile/header_generation.hpp"
 #include "riff/riff.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -138,31 +137,7 @@ Bytes build_mode1_wave_from_mode2(
     const Mode2ProfileIdentification& identified,
     const profile::HeaderProfile& selected_profile) {
     const Mode2ProfileExtraction& input = identified.input;
-    if (identified.matches.empty())
-        throw FormatError("Mode 2 header profile was not identified");
-    const bool selected_match = std::any_of(
-        identified.matches.begin(), identified.matches.end(),
-        [&](const profile::HeaderProfileMatch& match) {
-            return match.table_id == selected_profile.table_id &&
-                   match.table_index == selected_profile.table_index;
-        });
-    if (!selected_match)
-        throw FormatError("selected profile is not one of the Mode 2 exact matches");
-    if (selected_profile.sample_rate != input.sample_rate ||
-        selected_profile.channels != input.channels ||
-        selected_profile.average_bytes_per_second == 0U)
-        throw FormatError("selected profile metadata does not match Mode 2 format");
-    if (input.version_prefix.size() != 8U ||
-        read_u32(input.version_prefix, 0U) != 0x20020201U ||
-        read_u32(input.version_prefix, 4U) != 0x20011231U)
-        throw FormatError("Mode 2 legacy version prefix is invalid");
-    if (input.format_tag != 0x6750U && input.format_tag != 0x6770U)
-        throw FormatError("unsupported Mode 2 format tag");
-
-    const auto exact_selected = profile::identify_header_profile(
-        input.profile_bundle, std::vector<profile::HeaderProfile>{selected_profile});
-    if (exact_selected.size() != 1U)
-        throw FormatError("selected profile header packets do not match Mode 2 input");
+    validate_mode2_profile_selection(identified, selected_profile);
 
     const OggAudioStreamInfo audio_info = validate_ogg_audio_pages(input.ogg_audio_pages);
     const Bytes header_pages = profile::generate_header_pages(
