@@ -98,10 +98,10 @@ int main() {
         // Reproduce the original ACM layout: the three header pages are
         // present in data as well as duplicated in WAVEFORMATEX extra.
         Bytes inband = profile::generate_header_pages(*selected, 0x10203040U);
-        const VorbisHeaders generated = parse_vorbis_headers(inband, false);
+        const VorbisHeaders inband_info = parse_vorbis_headers(inband, false);
         Bytes inband_audio = audio;
-        overwrite_u32(inband_audio, 14U, generated.serial);
-        overwrite_u32(inband_audio, 18U, static_cast<std::uint32_t>(generated.header_page_count));
+        overwrite_u32(inband_audio, 14U, inband_info.serial);
+        overwrite_u32(inband_audio, 18U, static_cast<std::uint32_t>(inband_info.header_page_count));
         overwrite_u32(inband_audio, 22U, 0U);
         overwrite_u32(inband_audio, 22U, ogg_crc(inband_audio.data(), inband_audio.size()));
         inband.insert(inband.end(), inband_audio.begin(), inband_audio.end());
