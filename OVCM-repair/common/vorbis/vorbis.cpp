@@ -2,6 +2,7 @@
 #include <array>
 #include <algorithm>
 #include <limits>
+#include <cstddef>
 namespace ovcm::repair {
 namespace {
 std::uint32_t read_u32(const Bytes& b, std::size_t p) {
@@ -179,4 +180,56 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
     if (result.bundle.empty()) throw FormatError("Vorbis header pages were not captured");
     return result;
 }
+
+std::optional<VorbisHeaders> parse_leading_vorbis_headers_if_present(
+    const Bytes& bytes, std::size_t maximum_bundle_bytes) {
+    // Inspect only enough of the first packet to distinguish a Vorbis
+    // Identification Header from a headerless audio stream. Full framing,
+    // CRC, packet order and packet completeness are checked by the parser.
+    Bytes first_packet_prefix;
+    std::size_t offset = 0U;
+    bool packet_complete = false;
+    while (offset < bytes.size() && !packet_complete &&
+           first_packet_prefix.size() < 7U) {
+        if (bytes.size() - offset < 27U ||
+            !equal4(bytes.data() + offset, "OggS") || bytes[offset + 4U] != 0U)
+            return std::nullopt;
+        const std::size_t segment_count = bytes[offset + 26U];
+        if (segment_count > bytes.size() - offset - 27U)
+            return std::nullopt;
+        std::size_t body_size = 0U;
+        for (std::size_t i = 0; i < segment_count; ++i) {
+            const std::size_t lace = bytes[offset + 27U + i];
+            if (lace > bytes.size() - offset - 27U - segment_count - body_size)
+                return std::nullopt;
+            body_size += lace;
+        }
+        const std::size_t page_size = 27U + segment_count + body_size;
+        if (page_size > bytes.size() - offset) return std::nullopt;
+        std::size_t body = offset + 27U + segment_count;
+        for (std::size_t i = 0; i < segment_count &&
+             first_packet_prefix.size() < 7U; ++i) {
+            const std::size_t lace = bytes[offset + 27U + i];
+            const std::size_t take = std::min<std::size_t>(
+                lace, 7U - first_packet_prefix.size());
+            first_packet_prefix.insert(first_packet_prefix.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(body),
+                bytes.begin() + static_cast<std::ptrdiff_t>(body + take));
+            body += lace;
+            if (lace < 255U) {
+                packet_complete = true;
+                break;
+            }
+        }
+        offset += page_size;
+    }
+    static constexpr std::array<std::uint8_t, 7> signature{
+        0x01U, 'v', 'o', 'r', 'b', 'i', 's'};
+    if (first_packet_prefix.size() != signature.size() ||
+        !std::equal(first_packet_prefix.begin(), first_packet_prefix.end(),
+                    signature.begin()))
+        return std::nullopt;
+    return parse_vorbis_headers(bytes, true, maximum_bundle_bytes);
+}
+
 } // namespace ovcm::repair
