@@ -16,31 +16,6 @@ std::uint32_t read_u32(const Bytes& b, std::size_t p) {
            (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
            (static_cast<std::uint32_t>(b[p + 3]) << 24U);
 }
-void put_u16(Bytes& b, std::uint16_t v) {
-    b.push_back(static_cast<std::uint8_t>(v));
-    b.push_back(static_cast<std::uint8_t>(v >> 8U));
-}
-void put_u32(Bytes& b, std::uint32_t v) {
-    for (unsigned i = 0; i < 4; ++i)
-        b.push_back(static_cast<std::uint8_t>(v >> (8U * i)));
-}
-void append_four(Bytes& b, const char* s) {
-    for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(s[i]));
-}
-void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
-    if (payload.size() > std::numeric_limits<std::uint32_t>::max())
-        throw FormatError("WAVE chunk exceeds RIFF 32-bit size");
-    append_four(out, id);
-    put_u32(out, static_cast<std::uint32_t>(payload.size()));
-    out.insert(out.end(), payload.begin(), payload.end());
-    if ((payload.size() & 1U) != 0) out.push_back(0);
-}
-bool equal4(const std::uint8_t* p, const char* s) {
-    return p[0] == static_cast<std::uint8_t>(s[0]) &&
-           p[1] == static_cast<std::uint8_t>(s[1]) &&
-           p[2] == static_cast<std::uint8_t>(s[2]) &&
-           p[3] == static_cast<std::uint8_t>(s[3]);
-}
 } // namespace
 Mode1Wave parse_mode1_wave(const Bytes& bytes) {
     const RiffDocument riff = RiffDocument::parse(bytes, "WAVE");
