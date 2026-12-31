@@ -147,15 +147,12 @@ void atomic_write_mode2(const std::filesystem::path& output, const Bytes& bytes)
         validate_mode2_wave(reopened);
     });
 }
-void atomic_write_mode3(const std::filesystem::path& output, const Bytes& bytes) {
-    atomic_write_validated(output, bytes, [](const Bytes& reopened) {
-        (void)parse_mode3_wave(reopened);
-    });
-}
-
 } // namespace
 
-void write_validated_file(const std::filesystem::path& output,const Bytes& bytes,void (*validator)(const Bytes&)) { if(!validator) throw FormatError("output validator is missing"); atomic_write_validated(output,bytes,validator); }
+void write_validated_file(const std::filesystem::path& output, const Bytes& bytes, void (*validator)(const Bytes&)) {
+    if (!validator) throw FormatError("output validator is missing");
+    atomic_write_validated(output, bytes, validator);
+}
 
 
 
@@ -167,16 +164,6 @@ Bytes read_wave_file(const std::filesystem::path& input) {
 void write_mode2_wave_file(const std::filesystem::path& output, const Bytes& mode2_wave) {
     validate_mode2_wave(mode2_wave);
     atomic_write_mode2(output, mode2_wave);
-}
-
-void write_mode3_wave_file(const std::filesystem::path& output,
-                           const Bytes& mode3_wave) {
-    (void)parse_mode3_wave(mode3_wave);
-    atomic_write_mode3(output, mode3_wave);
-}
-
-Mode3WaveInput read_mode3_wave_file(const std::filesystem::path& input) {
-    return parse_mode3_wave(read_file(input));
 }
 
 void write_profile_sidecar_file(const std::filesystem::path& output,

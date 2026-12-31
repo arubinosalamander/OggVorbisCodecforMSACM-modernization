@@ -13,23 +13,32 @@ get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." AB
 
 add_library(ovcm_repair_common
     common/repair_format.cpp
-    common/repair_io.cpp
-    mode3-repair/mode3_profile_catalog.cpp
-    mode3-repair/mode3_wave.cpp)
+    common/file/repair_io.cpp)
 target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_common PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common"
-    "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
+    "${CMAKE_CURRENT_SOURCE_DIR}/common/file")
 
 add_library(ovcm_repair_mode1 mode1-repair/mode1_wave.cpp mode1-repair/avi_repair.cpp mode1-repair/mode1_repair_io.cpp)
 target_compile_features(ovcm_repair_mode1 PUBLIC cxx_std_17)
-target_include_directories(ovcm_repair_mode1 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/common" "${CMAKE_CURRENT_SOURCE_DIR}/mode1-repair")
+target_include_directories(ovcm_repair_mode1 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/common" "${CMAKE_CURRENT_SOURCE_DIR}/common/file" "${CMAKE_CURRENT_SOURCE_DIR}/mode1-repair")
 target_link_libraries(ovcm_repair_mode1 PUBLIC ovcm_repair_common)
 if(MSVC)
     target_compile_options(ovcm_repair_mode1 PRIVATE /W4 /permissive-)
 else()
     target_compile_options(ovcm_repair_mode1 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
+
+add_library(ovcm_repair_mode3
+    mode3-repair/mode3_profile_catalog.cpp
+    mode3-repair/mode3_wave.cpp
+    mode3-repair/mode3_io.cpp)
+target_compile_features(ovcm_repair_mode3 PUBLIC cxx_std_17)
+target_include_directories(ovcm_repair_mode3 PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/common"
+    "${CMAKE_CURRENT_SOURCE_DIR}/common/file"
+    "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
+target_link_libraries(ovcm_repair_mode3 PUBLIC ovcm_repair_common)
 
 if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
@@ -53,9 +62,9 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
             "${OVCM_REPAIR_MODE3_GENERATOR_OUTPUT}
 ${OVCM_REPAIR_MODE3_GENERATOR_ERROR}")
     endif()
-    target_sources(ovcm_repair_common PRIVATE mode3-repair/mode3_profile_tables_rc3.cpp)
-    target_include_directories(ovcm_repair_common PRIVATE "${OVCM_REPAIR_MODE3_GENERATED_DIR}")
-    target_compile_definitions(ovcm_repair_common PUBLIC OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=1)
+    target_sources(ovcm_repair_mode3 PRIVATE mode3-repair/mode3_profile_tables_rc3.cpp)
+    target_include_directories(ovcm_repair_mode3 PRIVATE "${OVCM_REPAIR_MODE3_GENERATED_DIR}")
+    target_compile_definitions(ovcm_repair_mode3 PUBLIC OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=1)
 endif()
 
 if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
@@ -112,27 +121,29 @@ if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         VERBATIM)
     add_custom_target(ovcm_repair_generate_upstream_mode3_table
         DEPENDS "${OVCM_REPAIR_UPSTREAM_HEADER}")
-    add_dependencies(ovcm_repair_common ovcm_repair_generate_upstream_mode3_table)
-    target_sources(ovcm_repair_common PRIVATE
+    add_dependencies(ovcm_repair_mode3 ovcm_repair_generate_upstream_mode3_table)
+    target_sources(ovcm_repair_mode3 PRIVATE
         mode3-repair/mode3_profile_tables_upstream.cpp
         mode3-repair/mode3_profile_decode_upstream.cpp
         mode3-repair/mode3_candidate_assessment.cpp)
-    target_include_directories(ovcm_repair_common PRIVATE
+    target_include_directories(ovcm_repair_mode3 PRIVATE
         "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}"
         "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
-    target_link_libraries(ovcm_repair_common PRIVATE Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
-    target_compile_definitions(ovcm_repair_common PUBLIC OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=1)
+    target_link_libraries(ovcm_repair_mode3 PRIVATE Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+    target_compile_definitions(ovcm_repair_mode3 PUBLIC OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=1)
 endif()
 
 if(MSVC)
     target_compile_options(ovcm_repair_common PRIVATE /W4 /permissive-)
+    target_compile_options(ovcm_repair_mode3 PRIVATE /W4 /permissive-)
 else()
     target_compile_options(ovcm_repair_common PRIVATE
         -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    target_compile_options(ovcm_repair_mode3 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
 
 add_executable(ovcm-repair cli/main.cpp)
-target_link_libraries(ovcm-repair PRIVATE ovcm_repair_common ovcm_repair_mode1)
+target_link_libraries(ovcm-repair PRIVATE ovcm_repair_common ovcm_repair_mode1 ovcm_repair_mode3)
 
 if(OVCM_REPAIR_BUILD_TESTS)
     enable_testing()
@@ -145,21 +156,21 @@ if(OVCM_REPAIR_BUILD_TESTS)
     target_link_libraries(ovcm_repair_avi_tests PRIVATE ovcm_repair_common ovcm_repair_mode1)
     add_test(NAME ovcm_repair_avi_tests COMMAND ovcm_repair_avi_tests)
     add_executable(ovcm_repair_mode3_catalog_tests tests/mode3_profile_catalog_tests.cpp)
-    target_link_libraries(ovcm_repair_mode3_catalog_tests PRIVATE ovcm_repair_common)
+    target_link_libraries(ovcm_repair_mode3_catalog_tests PRIVATE ovcm_repair_common ovcm_repair_mode3)
     add_test(NAME ovcm_repair_mode3_catalog_tests COMMAND ovcm_repair_mode3_catalog_tests)
     add_executable(ovcm_repair_mode3_wave_tests tests/mode3_wave_tests.cpp)
-    target_link_libraries(ovcm_repair_mode3_wave_tests PRIVATE ovcm_repair_common)
+    target_link_libraries(ovcm_repair_mode3_wave_tests PRIVATE ovcm_repair_common ovcm_repair_mode3)
     add_test(NAME ovcm_repair_mode3_wave_tests COMMAND ovcm_repair_mode3_wave_tests)
 
     if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
         add_executable(ovcm_repair_mode3_rc3_table_tests tests/mode3_rc3_table_tests.cpp)
-        target_link_libraries(ovcm_repair_mode3_rc3_table_tests PRIVATE ovcm_repair_common)
+        target_link_libraries(ovcm_repair_mode3_rc3_table_tests PRIVATE ovcm_repair_common ovcm_repair_mode3)
         add_test(NAME ovcm_repair_mode3_rc3_table_tests COMMAND ovcm_repair_mode3_rc3_table_tests)
     endif()
 
     if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         add_executable(ovcm_repair_mode3_upstream_table_tests tests/mode3_upstream_table_tests.cpp)
-        target_link_libraries(ovcm_repair_mode3_upstream_table_tests PRIVATE ovcm_repair_common)
+        target_link_libraries(ovcm_repair_mode3_upstream_table_tests PRIVATE ovcm_repair_common ovcm_repair_mode3)
         add_test(NAME ovcm_repair_mode3_upstream_table_tests COMMAND ovcm_repair_mode3_upstream_table_tests)
     endif()
 
@@ -168,7 +179,7 @@ if(OVCM_REPAIR_BUILD_TESTS)
         target_include_directories(ovcm_repair_mode3_decode_tests PRIVATE
             "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
         target_link_libraries(ovcm_repair_mode3_decode_tests PRIVATE
-            ovcm_repair_common Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+            ovcm_repair_common ovcm_repair_mode3 Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
         add_test(NAME ovcm_repair_mode3_decode_tests COMMAND ovcm_repair_mode3_decode_tests)
 
         add_executable(ovcm_repair_mode1_avi_decode_tests tests/mode1_avi_decode_tests.cpp)
@@ -181,7 +192,7 @@ if(OVCM_REPAIR_BUILD_TESTS)
 
     if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         add_executable(ovcm_repair_mode3_assessment_tests tests/mode3_assessment_tests.cpp)
-        target_link_libraries(ovcm_repair_mode3_assessment_tests PRIVATE ovcm_repair_common)
+        target_link_libraries(ovcm_repair_mode3_assessment_tests PRIVATE ovcm_repair_common ovcm_repair_mode3)
         add_test(NAME ovcm_repair_mode3_assessment_tests COMMAND ovcm_repair_mode3_assessment_tests)
     endif()
 
@@ -191,7 +202,7 @@ if(OVCM_REPAIR_BUILD_TESTS)
             OVCM_REPAIR_REPO_ROOT="${OVCM_REPAIR_REPO_ROOT}"
             OVCM_REPAIR_CLI_PATH="$<TARGET_FILE:ovcm-repair>")
         target_link_libraries(ovcm_repair_mode3_real_fixture_tests PRIVATE
-            ovcm_repair_common Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+            ovcm_repair_common ovcm_repair_mode3 Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
         add_dependencies(ovcm_repair_mode3_real_fixture_tests ovcm-repair)
         add_test(NAME ovcm_repair_mode3_real_fixture_tests COMMAND ovcm_repair_mode3_real_fixture_tests)
     endif()
