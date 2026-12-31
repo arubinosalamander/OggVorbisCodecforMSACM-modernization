@@ -225,10 +225,14 @@ std::optional<VorbisHeaders> parse_leading_vorbis_headers_if_present(
     }
     static constexpr std::array<std::uint8_t, 7> signature{
         0x01U, 'v', 'o', 'r', 'b', 'i', 's'};
+    if (first_packet_prefix.empty()) return std::nullopt;
+    const bool header_packet_type = first_packet_prefix[0] == 0x01U ||
+        first_packet_prefix[0] == 0x03U || first_packet_prefix[0] == 0x05U;
+    if (!header_packet_type) return std::nullopt;
     if (first_packet_prefix.size() != signature.size() ||
         !std::equal(first_packet_prefix.begin(), first_packet_prefix.end(),
                     signature.begin()))
-        return std::nullopt;
+        throw FormatError("in-band Vorbis header packet has an invalid signature");
     return parse_vorbis_headers(bytes, true, maximum_bundle_bytes);
 }
 
