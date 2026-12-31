@@ -43,7 +43,7 @@ struct Arguments {
 };
 
 void print_usage(std::ostream& out) {
-    out << "mode-converter - experimental lossless Mode WAVE converter\n"
+    out << "mode-converter - lossless Mode WAVE converter\n"
         << "Usage:\n"
         << "  mode-converter -m mode1 -i MODE2.wav -o MODE1.wav [--table all|acm|v2] [--candidate N]\n"
         << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --profile-out FILE [--table all|acm|v2] [--candidate N]\n"
@@ -184,9 +184,9 @@ void write_mode3_outputs(const std::filesystem::path& wave_path,
     // Publish the sidecar first, then the WAVE. If WAVE publication fails,
     // remove the sidecar created by this invocation so callers do not mistake
     // an incomplete pair for a completed Mode 3 conversion.
-    write_profile_sidecar_file(profile_path, profile_bundle);
+    ovcm::repair::write_profile_sidecar_file(profile_path, profile_bundle);
     try {
-        write_validated_file(wave_path, wave_bytes, &validate_mode3);
+        ovcm::repair::write_validated_file(wave_path, wave_bytes, &validate_mode3);
     } catch (...) {
         std::error_code ignored;
         std::filesystem::remove(profile_path, ignored);
