@@ -1,6 +1,6 @@
 # OVCM Mode Converter
 
-Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-31
+Tags: DES, SCP, TST | Owner: `OVCM-repair/mode-converter/README.md` | Updated: 2026-12-31
 
 **Status: all six directed WAVE conversion paths are implemented in the Mode Converter CLI. Mode 3 outputs require `--profile-out`; Mode 3 inputs require an exact raw three-header sidecar via `--profile-in`. The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52939251985.** Fault-injection coverage verifies cleanup after post-write validation failure. The Mode 1+ input regression verifies auxiliary Ogg pages survive Mode 1 → Mode 2. The old unbuilt `converter.cpp` prototype is not used. This module remains independent of normative Repair command modules.
 
@@ -12,7 +12,7 @@ Mode Converter is a separate product from Repair. It must not become a dependenc
 
 ## Isolation requirements
 
-- Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `experimental/mode-converter/`.
+- Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `mode-converter/`.
 - CMake option: `OVCM_REPAIR_BUILD_MODE_CONVERTER`. The release workflow enables this option and builds the standalone Mode Converter release package.
 - When disabled, the Mode Converter executable and its tests are not built; Repair targets remain independent and unchanged.
 - When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, Mode 1/Mode 2/Mode 3 input/output adapters, and Mode Converter CLI are built. All six directed paths use shared profile identification/generation and validated no-clobber output publication. Mode 3 outputs also export the exact selected profile sidecar.
@@ -91,7 +91,7 @@ Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transform
 
 The CLI integration suite exercises all six directed pairs, malformed input, ambiguous profile selection, source immutability, no-clobber output, missing sidecar rejection, and cleanup. An injected post-write validation failure verifies temporary-file cleanup. The independent upstream decoder test runs all six directions and compares decoded PCM frame counts with terminal Ogg granules. The generated decoder fixture uses one upstream V2 44.1-kHz stereo profile; this is representative qualification, not exhaustive validation of all 88 upstream or 176 ACM/V1 profiles.
 
-Mode Converter is a separate release product with its own Windows x64 ZIP. Its build, tests, executable, README, manifest, and legal notices are packaged separately from the Repair utility.
+Mode Converter is a separate executable product from Repair. Its executable and documentation are included in the same Windows x64 ZIP as ovcm-repair.exe.
 
 
 ## Current source qualification boundary
@@ -116,4 +116,4 @@ The old unintegrated `converter.cpp` prototype did not preserve the Mode 1+ auxi
 
 ## Progress tracking
 
-Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is released separately from Repair. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
+Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is included in the same Repair release ZIP. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.

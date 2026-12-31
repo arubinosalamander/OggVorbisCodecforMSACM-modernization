@@ -402,12 +402,12 @@ jobs:
         run: |
           cmake -S OVCM-repair -B build-repair -A x64 `
             -DOVCM_REPAIR_BUILD_TESTS=ON `
-            -DOVCM_REPAIR_BUILD_MODE_CONVERTER=OFF `
+            -DOVCM_REPAIR_BUILD_MODE_CONVERTER=ON `
             -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON `
             -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
-      - name: Build Repair
+      - name: Build Repair and Mode Converter
         run: cmake --build build-repair --config Release --parallel 4
-      - name: Test Repair
+      - name: Test Repair and Mode Converter
         run: ctest --test-dir build-repair -C Release --output-on-failure --parallel 4
       - name: Stage standalone Repair package
         shell: pwsh
@@ -417,6 +417,10 @@ jobs:
           $stage = "stage/repair"
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item $exe $stage/
+          $converterExe = "build-repair/Release/mode-converter.exe"
+          if (-not (Test-Path $converterExe)) { throw "mode-converter.exe was not produced" }
+          Copy-Item $converterExe $stage/
+          Copy-Item OVCM-repair/mode-converter/README.md "$stage/MODE-CONVERTER.txt"
           Copy-Item OVCM-repair/README.md "$stage/README.txt"
           Copy-Item OVCM-repair/mode1-repair/README.md "$stage/MODE1-REPAIR.txt"
           Copy-Item OVCM-repair/mode3-repair/README.md "$stage/MODE3-REPAIR.txt"
@@ -460,71 +464,14 @@ jobs:
             repair_modes = @("mode1-to-mode2", "mode3-to-mode2")
             mode3_profile_tables = @("ACM/V1", "upstream V2")
             compressed_audio_reencoded = $false
-            separate_mode_converter_package = $true
+            mode_converter_directions = @("mode1-to-mode2", "mode1-to-mode3", "mode2-to-mode1", "mode2-to-mode3", "mode3-to-mode1", "mode3-to-mode2")
+            mode_converter_profile_tables = @("ACM/V1", "upstream V2")
           } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
           Compress-Archive -Path "$stage/*" -DestinationPath ovcm-repair-x64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-ovcm-repair-x64
           path: ovcm-repair-x64.zip
-          if-no-files-found: error
-          retention-days: 7
-
-  mode-converter-package:
-    needs: [verify-release-source, detect-changes, test-data-validation]
-    if: always() && needs.detect-changes.outputs.run_repair == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Configure Mode Converter
-        shell: pwsh
-        run: cmake -S OVCM-repair -B build-converter -A x64 -DOVCM_REPAIR_BUILD_TESTS=ON -DOVCM_REPAIR_BUILD_MODE_CONVERTER=ON -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
-      - name: Build Mode Converter
-        run: cmake --build build-converter --config Release --parallel 4
-      - name: Test Mode Converter and shared profile functions
-        run: ctest --test-dir build-converter -C Release --output-on-failure --parallel 4
-      - name: Stage standalone Mode Converter package
-        shell: pwsh
-        run: |
-          $exe = 'build-converter/Release/mode-converter.exe'
-          if (-not (Test-Path $exe)) { throw 'mode-converter.exe was not produced' }
-          $stage = 'stage/mode-converter'
-          New-Item -ItemType Directory -Force $stage | Out-Null
-          Copy-Item $exe $stage/
-          Copy-Item OVCM-repair/mode-converter/README.md "$stage/README.txt"
-          Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
-          Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
-          $licenses = Join-Path $stage 'licenses'
-          New-Item -ItemType Directory -Force $licenses | Out-Null
-          Copy-Item docs/legal/current-product/libogg "$licenses/libogg" -Recurse
-          Copy-Item docs/legal/current-product/libvorbis "$licenses/libvorbis" -Recurse
-          New-Item -ItemType Directory -Force "$licenses/upstream-libogg" | Out-Null
-          New-Item -ItemType Directory -Force "$licenses/upstream-libvorbis" | Out-Null
-          Copy-Item upstream/libogg/COPYING "$licenses/upstream-libogg/COPYING"
-          Copy-Item upstream/libogg/AUTHORS "$licenses/upstream-libogg/AUTHORS"
-          Copy-Item upstream/libvorbis/COPYING "$licenses/upstream-libvorbis/COPYING"
-          Copy-Item upstream/libvorbis/AUTHORS "$licenses/upstream-libvorbis/AUTHORS"
-          @'
-          OVCM Mode Converter is a standalone utility for packet-preserving conversion among Mode 1, Mode 2, and Mode 3 WAVE representations.
-          It is a separate product from OVCM Repair and does not invoke Repair command handlers.
-          Conversion does not re-encode compressed audio. Mode 3 conversions use exact raw three-header profile sidecars.
-          The executable requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
-          '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
-          @{
-            product = 'OVCM Mode Converter'
-            version = "${{ github.ref_name }}"
-            source_commit = "${{ github.sha }}"
-            architecture = 'Windows x64'
-            runtime = 'Microsoft Visual C++ 2015-2022 Redistributable (x64)'
-            conversion_directions = @('mode1-to-mode2', 'mode1-to-mode3', 'mode2-to-mode1', 'mode2-to-mode3', 'mode3-to-mode1', 'mode3-to-mode2')
-            profile_tables = @('ACM/V1', 'upstream V2')
-            compressed_audio_reencoded = $false
-          } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
-          Compress-Archive -Path "$stage/*" -DestinationPath ovcm-mode-converter-x64.zip
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: release-ovcm-mode-converter-x64
-          path: ovcm-mode-converter-x64.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -1129,7 +1076,7 @@ jobs:
           gh workflow run product-release.yml --ref development -f refresh_test_data=false
 
   release-assembly-check:
-    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, repair-package, mode-converter-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, repair-package, directshow-package, ffmpeg-package, ffmpeg-fate]
     if: always() && needs.detect-changes.outputs.any_package == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
     runs-on: ubuntu-24.04
     steps:
@@ -1143,11 +1090,6 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-ovcm-repair-x64
-          path: release-assets
-      - if: needs.detect-changes.outputs.run_repair == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-ovcm-mode-converter-x64
           path: release-assets
       - if: needs.detect-changes.outputs.run_directshow == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -1167,7 +1109,7 @@ jobs:
           [[ "${{ needs.detect-changes.outputs.run_mft }}" == "true" ]] && packages+=(mft)
           [[ "${{ needs.detect-changes.outputs.run_directshow }}" == "true" ]] && packages+=(directshow)
           [[ "${{ needs.detect-changes.outputs.build_ffmpeg }}" == "true" ]] && packages+=(ffmpeg)
-          [[ "${{ needs.detect-changes.outputs.run_repair }}" == "true" ]] && packages+=(repair converter)
+          [[ "${{ needs.detect-changes.outputs.run_repair }}" == "true" ]] && packages+=(repair)
           python3 .github/scripts/verify_release_packages.py release-assets \
             --source-commit "$GITHUB_SHA" \
             --version "$GITHUB_REF_NAME" \
@@ -1194,12 +1136,11 @@ jobs:
       needs.detect-changes.result == 'success' &&
       needs.mft-cli-package.result == 'success' &&
       needs.repair-package.result == 'success' &&
-      needs.mode-converter-package.result == 'success' &&
       needs.directshow-package.result == 'success' &&
       needs.ffmpeg-package.result == 'success' &&
       needs.ffmpeg-fate.result == 'success' &&
       needs.release-assembly-check.result == 'success'
-    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, repair-package, mode-converter-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, repair-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -1217,10 +1158,6 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-ovcm-repair-x64
-          path: release-assets
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-ovcm-mode-converter-x64
           path: release-assets
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

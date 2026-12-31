@@ -30,7 +30,7 @@ PACKAGES = {
     },
     "ovcm-repair-x64.zip": {
         "required": {
-            "ovcm-repair.exe", "README.txt", "MODE1-REPAIR.txt", "MODE3-REPAIR.txt",
+            "ovcm-repair.exe", "mode-converter.exe", "README.txt", "MODE-CONVERTER.txt", "MODE1-REPAIR.txt", "MODE3-REPAIR.txt",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
             "licenses/libogg/COPYING", "licenses/libogg/AUTHORS",
             "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS",
@@ -39,17 +39,6 @@ PACKAGES = {
             "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
         },
         "product": "OVCM Repair utility",
-    },
-    "ovcm-mode-converter-x64.zip": {
-        "required": {
-            "mode-converter.exe", "README.txt", "MANIFEST.json", "NOTICE.txt",
-            "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS",
-            "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS",
-            "licenses/upstream-libogg/COPYING", "licenses/upstream-libogg/AUTHORS",
-            "licenses/upstream-libvorbis/COPYING", "licenses/upstream-libvorbis/AUTHORS",
-            "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
-        },
-        "product": "OVCM Mode Converter",
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
@@ -172,34 +161,6 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             if names != spec["required"]:
                 fail(f"DirectShow package has unexpected files: {', '.join(sorted(names - spec['required']))}")
 
-        elif path.name == "ovcm-mode-converter-x64.zip":
-            if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
-                fail("Mode Converter manifest does not identify the required VC++ x64 runtime")
-            expected_directions = [
-                "mode1-to-mode2", "mode1-to-mode3", "mode2-to-mode1",
-                "mode2-to-mode3", "mode3-to-mode1", "mode3-to-mode2",
-            ]
-            if manifest.get("conversion_directions") != expected_directions:
-                fail("Mode Converter manifest does not identify all six conversion directions")
-            if manifest.get("profile_tables") != ["ACM/V1", "upstream V2"]:
-                fail("Mode Converter manifest does not identify both profile tables")
-            if manifest.get("compressed_audio_reencoded") is not False:
-                fail("Mode Converter must explicitly state that compressed audio is not re-encoded")
-            if names != spec["required"]:
-                fail(f"Mode Converter package has unexpected files: {', '.join(sorted(names - spec['required']))}")
-            upstream_legal = {
-                "licenses/upstream-libogg/COPYING": "upstream/libogg/COPYING",
-                "licenses/upstream-libogg/AUTHORS": "upstream/libogg/AUTHORS",
-                "licenses/upstream-libvorbis/COPYING": "upstream/libvorbis/COPYING",
-                "licenses/upstream-libvorbis/AUTHORS": "upstream/libvorbis/AUTHORS",
-            }
-            for package_name, source_relative in upstream_legal.items():
-                packaged = archive.read(package_name)
-                source = (ROOT / source_relative).read_bytes()
-                canonical_packaged = packaged.replace(b"\\r\\n", b"\\n").replace(b"\\r", b"\\n")
-                canonical_source = source.replace(b"\\r\\n", b"\\n").replace(b"\\r", b"\\n")
-                if canonical_packaged != canonical_source:
-                    fail(f"Mode Converter package {package_name} differs from bundled upstream source")
         elif path.name == "ovcm-repair-x64.zip":
             if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
                 fail("Repair manifest does not identify the required VC++ x64 runtime")
@@ -209,8 +170,11 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("Repair manifest does not identify both enabled Mode 3 profile providers")
             if manifest.get("compressed_audio_reencoded") is not False:
                 fail("Repair package must explicitly state that compressed audio is not re-encoded")
-            if manifest.get("separate_mode_converter_package") is not True:
-                fail("Repair release must identify the separately packaged Mode Converter")
+            expected_converter_directions = ["mode1-to-mode2", "mode1-to-mode3", "mode2-to-mode1", "mode2-to-mode3", "mode3-to-mode1", "mode3-to-mode2"]
+            if manifest.get("mode_converter_directions") != expected_converter_directions:
+                fail("Repair ZIP manifest does not identify all six Mode Converter directions")
+            if manifest.get("mode_converter_profile_tables") != ["ACM/V1", "upstream V2"]:
+                fail("Repair ZIP manifest does not identify both Mode Converter profile tables")
             if names != spec["required"]:
                 fail(f"Repair package has unexpected files: {', '.join(sorted(names - spec['required']))}")
             upstream_legal = {
@@ -411,8 +375,8 @@ def main() -> int:
     parser.add_argument(
         "--packages",
         nargs="+",
-        choices=("mft", "directshow", "ffmpeg", "repair", "converter"),
-        default=("mft", "directshow", "ffmpeg", "repair", "converter"),
+        choices=("mft", "directshow", "ffmpeg", "repair"),
+        default=("mft", "directshow", "ffmpeg", "repair"),
         help="validate only the selected component packages (default: all four)",
     )
     args = parser.parse_args()
@@ -425,7 +389,6 @@ def main() -> int:
         "directshow": "vorbis-directshow-x64.zip",
         "ffmpeg": "vorbis-ffmpeg-x64.zip",
         "repair": "ovcm-repair-x64.zip",
-        "converter": "ovcm-mode-converter-x64.zip",
     }
     selected = {package_filenames[name] for name in args.packages}
     actual = {item.name for item in args.directory.glob("*.zip")}

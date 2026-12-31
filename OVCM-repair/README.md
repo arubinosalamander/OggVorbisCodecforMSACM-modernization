@@ -6,7 +6,7 @@ Tags: DES, SCP, TST | Owner: `OVCM-repair/README.md` | Updated: 2026-12-31
 
 ## Product boundary
 
-The repair utility is separate from the MFT/CLI, DirectShow, FFmpeg, and Mode Converter products. It reads source files without modifying them and writes new outputs only. It is distributed as its own release ZIP after its dedicated Windows x64 package build, complete provider-enabled CTest suite, and exact-content/license validation pass. Mode Converter is also a separate product with its own executable, build/test job, and release ZIP.
+The repair utility is separate from the MFT/CLI, DirectShow, FFmpeg, and Mode Converter products. It reads source files without modifying them and writes new outputs only. It is distributed as its same Repair release ZIP after its dedicated Windows x64 package build, complete provider-enabled CTest suite, and exact-content/license validation pass. Mode Converter is also a separate product with its own executable, build/test job, and release ZIP.
 
 ```text
 OVCM-repair/
@@ -171,7 +171,7 @@ The test suite must separate parser correctness, stream reconstruction, output c
 7. OpenDML AVI support and any additional container layouts.
 8. Windows x64 qualification and then package Repair as its own release product.
 
-Repair and Mode Converter are both release products, with separate executables and separate ZIP packages.
+Repair and Mode Converter are both release products, with separate executables and same Repair ZIP package.
 
 ## Mode Converter (separate product from Repair)
 
@@ -184,7 +184,7 @@ Mode Converter is a separate executable product. It is not a Repair mode and doe
 - Conversion changes container/header placement and Ogg framing; it does not re-encode compressed audio packets.
 - If a target profile cannot represent the original packets, conversion is rejected rather than silently re-encoding.
 - Mode 3 output exports the exact selected raw three-header profile sidecar. Mode 3 input requires that sidecar.
-- Mode Converter has its own executable target, command dispatch, tests, and release ZIP. Repair has its own executable target and release ZIP.
+- Mode Converter has its own executable target, command dispatch, and tests; both executables are included in the Repair release ZIP. Repair has its own executable target and release ZIP.
 
 ### Shared profile functions
 
