@@ -1,0 +1,180 @@
+#include "repair_format.hpp"
+#include <algorithm>
+#include <limits>
+namespace ovcm::repair {
+namespace {
+std::uint32_t read_u32(const Bytes& b, std::size_t p) {
+ if (p > b.size() || b.size()-p < 4) throw FormatError("truncated 32-bit field");
+ return static_cast<std::uint32_t>(b[p]) | (static_cast<std::uint32_t>(b[p+1])<<8U) | (static_cast<std::uint32_t>(b[p+2])<<16U) | (static_cast<std::uint32_t>(b[p+3])<<24U);
+}
+std::uint64_t read_u64(const Bytes& b, std::size_t p) {
+ if (p > b.size() || b.size()-p < 8) throw FormatError("truncated 64-bit field");
+ std::uint64_t v=0; for(unsigned i=0;i<8;++i) v |= static_cast<std::uint64_t>(b[p+i]) << (8U*i); return v;
+}
+bool equal4(const std::uint8_t* p,const char* s) { return p[0]==static_cast<std::uint8_t>(s[0]) && p[1]==static_cast<std::uint8_t>(s[1]) && p[2]==static_cast<std::uint8_t>(s[2]) && p[3]==static_cast<std::uint8_t>(s[3]); }
+
+}
+VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
+                                   std::size_t maximum_bundle_bytes) {
+    if (bytes.empty()) throw FormatError("Ogg input is empty");
+    VorbisHeaders result;
+    std::size_t pos = 0;
+    std::uint32_t expected_sequence = 0;
+    bool first_page = true;
+    bool packet_open = false;
+    bool saw_eos = false;
+    bool padding_stream_started = false;
+    bool padding_sequence_exhausted = false;
+    std::uint32_t expected_padding_sequence = 0;
+    Bytes packet;
+    unsigned header_packets = 0;
+    bool current_page_header = false;
+    bool current_page_audio = false;
+    std::size_t current_page_start = 0;
+    std::size_t current_page_end = 0;
+    while (pos < bytes.size()) {
+        if (bytes.size() - pos < 27) throw FormatError("truncated Ogg page header");
+        if (!equal4(bytes.data() + pos, "OggS")) throw FormatError("invalid Ogg capture pattern");
+        if (bytes[pos + 4] != 0) throw FormatError("unsupported Ogg bitstream version");
+        const std::uint8_t flags = bytes[pos + 5];
+        if ((flags & 0xf8U) != 0) throw FormatError("reserved Ogg header flags are set");
+        const std::uint32_t serial = read_u32(bytes, pos + 14);
+        const std::uint32_t sequence = read_u32(bytes, pos + 18);
+        const std::uint32_t stored_crc = read_u32(bytes, pos + 22);
+        const std::uint8_t segment_count = bytes[pos + 26];
+        if (bytes.size() - pos < 27U + segment_count)
+            throw FormatError("truncated Ogg lacing table");
+        std::size_t body_size = 0;
+        for (std::size_t i = 0; i < segment_count; ++i)
+            body_size += bytes[pos + 27 + i];
+        const std::size_t page_size = 27U + segment_count + body_size;
+        if (page_size > bytes.size() - pos) throw FormatError("truncated Ogg page body");
+        Bytes crc_page(bytes.begin() + static_cast<std::ptrdiff_t>(pos),
+                       bytes.begin() + static_cast<std::ptrdiff_t>(pos + page_size));
+        std::fill(crc_page.begin() + 22, crc_page.begin() + 26, 0);
+        if (ogg_crc(crc_page.data(), crc_page.size()) != stored_crc)
+            throw FormatError("Ogg page CRC mismatch");
+        if (serial == 0xffffffffU) {
+            // The legacy Mode 1+ padding stream consists of zero-length packets,
+            // one per page. Its BOS page is sequence 0; following pages are
+            // sequential and carry no BOS/continuation/EOS flags.
+            if (first_page || header_packets != 3U ||
+                segment_count != 1U || bytes[pos + 27U] != 0U ||
+                read_u64(bytes, pos + 6U) != 0U)
+                throw FormatError("unsupported auxiliary Ogg padding stream page");
+            if (!padding_stream_started) {
+                if (flags != 0x02U || sequence != 0U)
+                    throw FormatError("auxiliary Ogg padding stream has an invalid BOS page");
+                padding_stream_started = true;
+                expected_padding_sequence = 1U;
+            } else {
+                if (padding_sequence_exhausted || flags != 0U ||
+                    sequence != expected_padding_sequence)
+                    throw FormatError("auxiliary Ogg padding stream sequence is discontinuous");
+                if (sequence == std::numeric_limits<std::uint32_t>::max())
+                    padding_sequence_exhausted = true;
+                else
+                    expected_padding_sequence = sequence + 1U;
+            }
+            result.data_pages.insert(result.data_pages.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(pos),
+                bytes.begin() + static_cast<std::ptrdiff_t>(pos + page_size));
+            pos += page_size;
+            continue;
+        }
+        if (saw_eos)
+            throw FormatError("primary Ogg pages follow the target EOS page");
+        if (first_page) {
+            if ((flags & 0x02U) == 0 || (flags & 0x01U) != 0 || sequence != 0)
+                throw FormatError("first Ogg page is not a valid BOS page");
+            result.serial = serial;
+            first_page = false;
+        } else {
+            if (serial != result.serial) throw FormatError("multiplexed or changing Ogg serial is unsupported");
+            if (sequence != expected_sequence) throw FormatError("Ogg page sequence is discontinuous");
+            if ((flags & 0x02U) != 0) throw FormatError("unexpected BOS flag after first Ogg page");
+            if (((flags & 0x01U) != 0) != packet_open)
+                throw FormatError("Ogg continued-packet flag is inconsistent");
+        }
+        if (sequence != expected_sequence) throw FormatError("unexpected initial Ogg page sequence");
+        expected_sequence = sequence + 1U;
+        if ((flags & 0x04U) != 0) {
+            saw_eos = true;
+            result.terminal_granule = read_u64(bytes, pos + 6);
+            if (result.terminal_granule == std::numeric_limits<std::uint64_t>::max())
+                throw FormatError("Ogg EOS page has an undefined terminal granule position");
+            result.has_terminal_granule = true;
+        }
+        current_page_start = pos;
+        current_page_end = pos + page_size;
+        current_page_header = false;
+        current_page_audio = header_packets >= 3U;
+        std::size_t body_pos = pos + 27U + segment_count;
+        for (std::size_t i = 0; i < segment_count; ++i) {
+            if (header_packets < 3U) current_page_header = true;
+            const std::size_t lace = bytes[pos + 27U + i];
+            if (lace > bytes.size() - body_pos) throw FormatError("Ogg lacing exceeds page body");
+            packet.insert(packet.end(),
+                          bytes.begin() + static_cast<std::ptrdiff_t>(body_pos),
+                          bytes.begin() + static_cast<std::ptrdiff_t>(body_pos + lace));
+            body_pos += lace;
+            packet_open = lace == 255U;
+            if (!packet_open) {
+                if (header_packets < 3U) {
+                    const std::uint8_t expected_type = header_packets == 0U ? 1U :
+                                                       header_packets == 1U ? 3U : 5U;
+                    if (packet.size() < 7 || packet[0] != expected_type ||
+                        !std::equal(packet.begin() + 1, packet.begin() + 7,
+                                    std::array<std::uint8_t, 6>{'v','o','r','b','i','s'}.begin()))
+                        throw FormatError("Vorbis header packet order or signature is invalid");
+                    current_page_header = true;
+                    if (header_packets == 0U) {
+                        if (packet.size() < 30U) throw FormatError("Vorbis Identification Header is truncated");
+                        result.channels = packet[11];
+                        result.sample_rate = static_cast<std::uint32_t>(packet[12]) |
+                            (static_cast<std::uint32_t>(packet[13]) << 8U) |
+                            (static_cast<std::uint32_t>(packet[14]) << 16U) |
+                            (static_cast<std::uint32_t>(packet[15]) << 24U);
+                        if (result.channels == 0 || result.sample_rate == 0 ||
+                            packet[7] != 0 || packet[8] != 0 || packet[9] != 0 || packet[10] != 0 ||
+                            (packet[29] & 1U) == 0)
+                            throw FormatError("Vorbis Identification Header has invalid stream format or framing");
+                    }
+                    ++header_packets;
+                } else {
+                    current_page_audio = true;
+                    result.has_audio_page = true;
+                }
+                packet.clear();
+            }
+        }
+        if (header_packets < 3U && !current_page_header)
+            throw FormatError("Ogg page before the third Vorbis header carries no header packet");
+        if (current_page_header && current_page_audio)
+            throw FormatError("Ogg page mixes Vorbis headers and audio packets");
+        if (current_page_header) {
+            result.bundle.insert(result.bundle.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
+            ++result.header_page_count;
+            if (result.bundle.size() > maximum_bundle_bytes)
+                throw FormatError("Vorbis header bundle exceeds configured limit");
+        } else if (current_page_audio) {
+            if (result.audio_offset == 0U) result.audio_offset = current_page_start;
+            result.audio_pages.insert(result.audio_pages.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
+            result.data_pages.insert(result.data_pages.end(),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_start),
+                bytes.begin() + static_cast<std::ptrdiff_t>(current_page_end));
+        }
+        pos = current_page_end;
+    }
+    if (first_page || header_packets != 3U || packet_open)
+        throw FormatError("Ogg stream does not contain exactly three complete leading Vorbis headers");
+    if (require_audio && !result.has_audio_page)
+        throw FormatError("Ogg stream has no audio page after Vorbis headers");
+    if (result.bundle.empty()) throw FormatError("Vorbis header pages were not captured");
+    return result;
+}
+} // namespace ovcm::repair

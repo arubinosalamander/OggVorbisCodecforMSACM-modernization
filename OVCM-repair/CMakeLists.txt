@@ -11,13 +11,46 @@ option(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE
 
 get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
-add_library(ovcm_repair_common
-    common/repair_format.cpp
-    common/file/repair_io.cpp)
-target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
-target_include_directories(ovcm_repair_common PUBLIC
+# Low-level format modules are separate targets so their dependencies
+# remain explicit and each responsibility can be tested independently.
+set(OVCM_COMMON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/common")
+function(ovcm_configure_common_target target)
+    target_compile_features(${target} PUBLIC cxx_std_17)
+    target_include_directories(${target} PUBLIC "${OVCM_COMMON_INCLUDE_DIR}")
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+endfunction()
+
+add_library(ovcm_common_riff common/riff/riff.cpp)
+ovcm_configure_common_target(ovcm_common_riff)
+
+add_library(ovcm_common_ogg common/ogg/ogg.cpp)
+ovcm_configure_common_target(ovcm_common_ogg)
+
+add_library(ovcm_common_vorbis common/vorbis/vorbis.cpp)
+ovcm_configure_common_target(ovcm_common_vorbis)
+target_link_libraries(ovcm_common_vorbis PUBLIC ovcm_common_ogg)
+
+add_library(ovcm_common_mode2 common/mode2/mode2.cpp)
+ovcm_configure_common_target(ovcm_common_mode2)
+target_link_libraries(ovcm_common_mode2 PUBLIC
+    ovcm_common_riff ovcm_common_ogg ovcm_common_vorbis)
+
+add_library(ovcm_common_file common/file/repair_io.cpp)
+ovcm_configure_common_target(ovcm_common_file)
+target_include_directories(ovcm_common_file PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/common/file")
+target_link_libraries(ovcm_common_file PUBLIC ovcm_common_mode2 ovcm_common_vorbis)
+
+add_library(ovcm_repair_common INTERFACE)
+target_include_directories(ovcm_repair_common INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/common"
     "${CMAKE_CURRENT_SOURCE_DIR}/common/file")
+target_link_libraries(ovcm_repair_common INTERFACE
+    ovcm_common_file ovcm_common_mode2 ovcm_common_vorbis
+    ovcm_common_ogg ovcm_common_riff)
 
 add_library(ovcm_repair_mode1 mode1-repair/mode1_wave.cpp mode1-repair/avi_repair.cpp mode1-repair/mode1_repair_io.cpp)
 target_compile_features(ovcm_repair_mode1 PUBLIC cxx_std_17)
@@ -134,11 +167,8 @@ if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
 endif()
 
 if(MSVC)
-    target_compile_options(ovcm_repair_common PRIVATE /W4 /permissive-)
     target_compile_options(ovcm_repair_mode3 PRIVATE /W4 /permissive-)
 else()
-    target_compile_options(ovcm_repair_common PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
     target_compile_options(ovcm_repair_mode3 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
 
