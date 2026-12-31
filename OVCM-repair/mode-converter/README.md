@@ -25,7 +25,7 @@ Mode Converter is a separate executable product from Repair. Its commands, CLI d
 - Prefer container/header transformation while preserving every compressed audio packet byte-for-byte and in order.
 - If the target mode requires a different setup/profile and the original packets cannot be represented by it, reject the conversion. Do not silently re-encode.
 - Any future decode/re-encode capability must be a separately named explicit operation, never an implicit fallback.
-- Use the canonical raw three-header Ogg-page profile bundle shared with `vorbis.exe --output_profile` and FFmpeg `-profile_out`. Mode 2 WAVE embeds that bundle after its 8-byte legacy version prefix; external sidecars do not include the prefix.
+- Use the canonical raw three-header Ogg-page profile bundle shared with `vorbis.exe --profile-out` and FFmpeg `-profile_out`. Mode 2 WAVE embeds that bundle after its 8-byte legacy version prefix; external sidecars do not include the prefix.
 - Initial output scope is WAVE. Mode 1 AVI may be read by the Repair path, but AVI writing is deferred from Mode Converter.
 - Never overwrite the source. Use temporary output, reopen/validate, then atomic replacement where supported.
 
@@ -80,8 +80,8 @@ mode-converter -m mode1 -i MODE2.wav -o MODE1.wav --table acm --candidate N
 mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile PROFILE-DIRECTORY --table acm --candidate N
 mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav
 mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile PROFILE-DIRECTORY --table acm --candidate N
-mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile PROFILE-DIRECTORY --table acm --candidate N
-mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile PROFILE-DIRECTORY --table acm --candidate N
+mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile PROFILE-DIRECTORY/output_profile.vorbis --table acm --candidate N
+mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile PROFILE-DIRECTORY/output_profile.vorbis --table acm --candidate N
 ```
 
 Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transformations. Mode 3 WAVE metadata does not carry the setup bundle in its format extension, so both Mode 3 output directions export a sidecar and both Mode 3 input directions require it. Original ACM Mode 3 data may nevertheless retain the three setup pages in-band; when present, the converter validates them against the sidecar and strips them once. The sidecar is written as `output_profile.vorbis` inside the specified existing directory and must match an enabled profile table exactly. `--table` and zero-based `--candidate` resolve multiple exact profile matches. `mode-converter` is not an alias for either normative Repair command.
@@ -116,4 +116,4 @@ The old unintegrated `converter.cpp` prototype did not preserve the Mode 1+ auxi
 ## Progress tracking
 
 Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is included in the same Repair release ZIP. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
-\n## Unified profile CLI options\n\nBoth Repair and Mode Converter use `--input_profile FILE` / `-ip FILE` for profile input and `--output_profile DIRECTORY` / `-op DIRECTORY` for profile output. The output directory must already exist; the sidecar is written as `output_profile.vorbis`. The former `--profile-in` and `--profile-out` spellings remain accepted by Mode Converter as compatibility aliases, but new scripts should use the unified names. Repair accepts the unified names and short aliases.\n
+\n## Unified profile CLI options\n\nBoth Repair and Mode Converter use `--input_profile FILE` / `-ip FILE` for profile input and `--output_profile DIRECTORY` / `-op DIRECTORY` for profile output. The output directory must already exist; the sidecar is written as `output_profile.vorbis`. The former `--profile-in` and `--profile-out` spellings remain accepted by Mode Converter as compatibility aliases, but new scripts should use the unified names. Repair accepts the unified names and short aliases.
