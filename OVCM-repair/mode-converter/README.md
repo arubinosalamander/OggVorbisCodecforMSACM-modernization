@@ -116,4 +116,7 @@ The old unintegrated `converter.cpp` prototype did not preserve the Mode 1+ auxi
 ## Progress tracking
 
 Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is included in the same Repair release ZIP. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
-\n## Unified profile CLI options\n\nBoth Repair and Mode Converter use `--input_profile FILE` / `-ip FILE` for profile input and `--output_profile DIRECTORY` / `-op DIRECTORY` for profile output. The output directory must already exist; the sidecar is written as `output_profile.vorbis`. The former `--profile-in` and `--profile-out` spellings remain accepted by Mode Converter as compatibility aliases, but new scripts should use the unified names. Repair accepts the unified names and short aliases.
+
+## Unified profile CLI options
+
+Both Repair and Mode Converter use `--input_profile FILE` / `-ip FILE` for profile input and `--output_profile DIRECTORY` / `-op DIRECTORY` for profile output. The output directory must already exist; the sidecar is written as `output_profile.vorbis`. The former `--profile-in` and `--profile-out` spellings remain accepted by Mode Converter as compatibility aliases, but new scripts should use the unified names. Repair accepts the unified names and short aliases.
