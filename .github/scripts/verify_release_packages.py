@@ -15,14 +15,14 @@ PACKAGES = {
     "vorbis-mf-transform-x64.zip": {
         "required": {
             "vorbis_mf.dll", "vorbis.exe", "interop_wav.exe", "README.txt",
-            "install.ps1", "uninstall.ps1", "MANIFEST.json", "NOTICE.txt",
+            "install.ps1", "uninstall.ps1", "OVCM-CODEC-REFERENCE.md", "OVCM-CODEC-REFERENCE.ja.md", "MANIFEST.json", "NOTICE.txt",
             "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
         },
         "product": "OVCM Media Foundation Transform and CLI",
     },
     "vorbis-directshow-x64.zip": {
         "required": {
-            "vorbis_dshow.dll", "vorbis_dshow_asc_s.dll", "README.txt", "install.ps1", "uninstall.ps1",
+            "vorbis_dshow.dll", "vorbis_dshow_asc_s.dll", "README.txt", "OVCM-CODEC-REFERENCE.md", "OVCM-CODEC-REFERENCE.ja.md", "install.ps1", "uninstall.ps1",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
             "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md", "LICENSE-DirectShow-BaseClasses-MIT.txt",
         },
@@ -31,6 +31,7 @@ PACKAGES = {
     "ovcm-repair-x64.zip": {
         "required": {
             "ovcm-repair.exe", "mode-converter.exe", "README.txt", "MODE-CONVERTER.txt", "MODE1-REPAIR.txt", "MODE3-REPAIR.txt",
+            "OVCM-CODEC-REFERENCE.md", "OVCM-CODEC-REFERENCE.ja.md",
             "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
             "licenses/libogg/COPYING", "licenses/libogg/AUTHORS",
             "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS",
@@ -42,7 +43,7 @@ PACKAGES = {
     },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
-            "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
+            "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "OVCM-CODEC-REFERENCE.md", "OVCM-CODEC-REFERENCE.ja.md", "MANIFEST.json", "NOTICE.txt",
             "LICENSE-project.txt", "licenses/libogg/COPYING", "licenses/libogg/AUTHORS", "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS", "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
             "LICENSE-FFmpeg-LGPLv2.1.txt", "FFmpeg-SOURCE.txt",
             "FFmpeg-README.md", "FFmpeg-LICENSE.md", "FFmpeg-CONFIGURE.txt", "FFmpeg-CONFIGURE.log",
