@@ -28,7 +28,7 @@ encode omitted
 default_info=$(probe omitted)
 grep -qi 'codec_tag=0x6770' <<<"$default_info"
 grep -q 'mode omitted; using preset Mode 2+' "$OUT/omitted.log"
-grep -q 'using preset q=5' "$OUT/omitted.log"
+grep -Eq '(using preset q=5|quality preset q=5 selected)' "$OUT/omitted.log"
 grep -q 'bit_rate=160000' <<<"$default_info"
 
 encode explicit-mode -m 1
@@ -67,7 +67,7 @@ while read -r rate channels expected_bitrate; do
   grep -q "sample_rate=$rate" <<<"$profile_info"
   grep -q "channels=$channels" <<<"$profile_info"
   grep -q "bit_rate=$expected_bitrate" <<<"$profile_info"
-  grep -q 'using preset q=5' "$OUT/$name.log"
+  grep -Eq '(using preset q=5|quality preset q=5 selected)' "$OUT/$name.log"
 done <<'PROFILES'
 48000 2 160000
 48000 1 96000
