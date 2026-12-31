@@ -12,6 +12,7 @@ on:
     paths:
       - 'ffmpeg/**'
       - 'mf-transform/include/**'
+      - 'mf-transform/tests/**'
       - 'experiments/**'
       - 'test-data/**'
       - 'src/libogg/**'
@@ -121,6 +122,10 @@ jobs:
           FFMPEG: ${{ github.workspace }}/ffmpeg-src/ffmpeg
           FFPROBE: ${{ github.workspace }}/ffmpeg-src/ffprobe
         run: bash -x ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav "$RUNNER_TEMP/ovcm-encoder-presets"
+      - name: Verify 16-second VBR WAVE duration and full decode
+        env:
+          FFMPEG: ffmpeg-src/ffmpeg
+        run: bash ffmpeg/tests/encode_duration_regression.sh "$RUNNER_TEMP/ovcm-16s-duration"
       - name: Use canonical PCM test data
         run: cp test-data/wav/input.wav input.wav
       - name: Self-test PCM fidelity diagnostics
