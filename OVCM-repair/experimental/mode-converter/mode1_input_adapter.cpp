@@ -120,4 +120,23 @@ Bytes build_mode2_wave_from_mode1(const Mode1WaveExtraction& input) {
     return build_mode2_wave_common(spec);
 }
 
+Mode2ProfileIdentification identify_mode1_wave(
+    const Bytes& mode1_wave,
+    const std::vector<profile::HeaderProfile>& catalog) {
+    const Mode1WaveExtraction extracted = extract_mode1_wave(mode1_wave);
+    Mode2ProfileIdentification result;
+    result.input.format_tag = extracted.format_tag == 0x674fU ? 0x6750U : 0x6770U;
+    result.input.channels = extracted.channels;
+    result.input.sample_rate = extracted.sample_rate;
+    result.input.average_bytes_per_second = extracted.average_bytes_per_second;
+    result.input.version_prefix = extracted.version_prefix;
+    result.input.profile_bundle = extracted.profile_bundle;
+    result.input.ogg_audio_pages = extracted.ogg_data;
+    result.input.ancillary_chunks = extracted.ancillary_chunks;
+    result.matches = profile::identify_header_profile(extracted.profile_bundle, catalog);
+    if (result.matches.empty())
+        throw FormatError("Mode 1 in-band header bundle does not match an enabled profile table");
+    return result;
+}
+
 } // namespace ovcm::repair::mode_converter
