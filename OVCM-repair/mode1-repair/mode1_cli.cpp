@@ -55,7 +55,12 @@ void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
             if (++i >= argc) throw ovcm::repair::FormatError(option + " requires a value");
             const auto value = std::basic_string<CharT>(argv[i]);
             if (option == "-o") audio_output = std::filesystem::path(value);
-            else if (option == "--output_profile" || option == "-op" || option == "--profile-out") {\n                const std::filesystem::path directory(value);\n                if (!std::filesystem::is_directory(directory))\n                    throw ovcm::repair::FormatError("--output_profile directory does not exist");\n                profile_output = directory / "output_profile.vorbis";\n            }
+            else if (option == "--output_profile" || option == "-op" || option == "--profile-out") {
+                const std::filesystem::path directory(value);
+                if (!std::filesystem::is_directory(directory))
+                    throw ovcm::repair::FormatError("--output_profile directory does not exist");
+                profile_output = directory / "output_profile.vorbis";
+            }
             else stream = parse_stream_index(value);
         } else throw ovcm::repair::FormatError("unknown Mode 1 option: " + option);
     }
@@ -63,10 +68,12 @@ void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
     if (ascii_string(mode) == "mode1") {
         if (stream != -1) throw ovcm::repair::FormatError("--stream is valid only with mode1-avi");
         ovcm::repair::repair_mode1_wave_file(argv[4], *audio_output, profile_output);
-        std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
+        std::cout << "Mode 1 input repaired to Mode 2 WAVE.
+";
     } else {
         ovcm::repair::repair_mode1_avi_file(argv[4], *audio_output, stream, profile_output);
-        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
+        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.
+";
     }
 }
 
