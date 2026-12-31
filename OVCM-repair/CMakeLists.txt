@@ -53,7 +53,7 @@ target_include_directories(ovcm_repair_common INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/common/mode2")
 target_link_libraries(ovcm_repair_common INTERFACE
     ovcm_common_file ovcm_common_mode2 ovcm_common_vorbis
-    ovcm_common_ogg ovcm_common_riff)
+    ovcm_common_ogg ovcm_common_riff ovcm_common_profile_bundle)
 
 add_library(ovcm_repair_mode1
     mode1-repair/mode1_wave.cpp
@@ -93,7 +93,7 @@ target_include_directories(ovcm_repair_mode3 PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common/file"
     "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
 target_link_libraries(ovcm_repair_mode3 PUBLIC
-    ovcm_repair_common ovcm_repair_mode3_profile_catalog ovcm_common_profile_bundle)
+    ovcm_repair_common ovcm_repair_mode3_profile_catalog)
 
 if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
