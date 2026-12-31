@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
 
-**Status: shared profile identification, header-page generation, profile-table loading, and Mode 2 WAVE profile identification are implemented and tested on Windows/Linux. Mode 1/Mode 3 output adapters and conversion CLI are not yet implemented.** The old Mode 2 → Mode 1 source prototype remains unbuilt and unqualified. This module is deliberately independent of the normative Repair command modules.
+**Status: shared profile identification, header-page generation, profile-table loading, Mode 2 identification, and Mode 1/Mode 3 WAVE output adapters are implemented and tested on Windows/Linux. Conversion CLI and atomic file publication are not yet implemented.** The old Mode 2 → Mode 1 source prototype remains unbuilt and unqualified. This module is deliberately independent of the normative Repair command modules.
 
 ## Purpose
 
@@ -15,7 +15,7 @@ This is an experimental convenience feature. It must not become a dependency of 
 - Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `experimental/mode-converter/`.
 - CMake option: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`, default `OFF`.
 - When disabled, no experimental profile/converter target or converter-specific test is built; normative Repair targets remain unchanged.
-- When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, and Mode 2 identification adapter are built and tested. Mode 1/Mode 3 output adapters are added only as they qualify.
+- When enabled, both ACM/V1 and upstream V2 profile tables are required; the common profile functions, isolated profile-table provider library, Mode 2 identification adapter, and Mode 1/Mode 3 output adapters are built and tested. The conversion CLI and atomic file publication remain separate unfinished steps.
 - Common profile functions depend only on bounded Ogg/Vorbis parsing and do not depend on either Repair command module.
 - The converter may use stable low-level facilities only: bounded RIFF access, Ogg/Vorbis packet validation, the mode-neutral common profile functions, and the separate profile-table provider library. It must not link to the Mode 1 or Mode 3 Repair command targets.
 - It must not invoke Repair command handlers or depend on Repair workflow implementation.
@@ -70,9 +70,9 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 1. **Shared profile identification — implemented:** compare exact Identification/Comment/Setup packet payloads. Ogg serial, page sequence, and CRC are framing fields, not profile identity. Return every exact match; zero or multiple matches remain explicit outcomes.
 2. **Shared header generation — implemented:** materialize a selected profile bundle for a target Ogg stream. Rebind serial/sequence/CRC fields; preserve packet payloads, lacing, granule positions, and flags.
 3. **Mode 2 adapter — implemented:** extract the raw three-header bundle from Mode 2 WAVE and identify it against the ACM/V1 and upstream V2 profile tables. Average-byte-rate metadata is not used as a profile fingerprint.
-4. **Mode 1 adapter — next:** use the selected profile with the shared header generator, then construct the Mode 1 WAVE header/data layout. Preserve all supported auxiliary pages and compressed packets.
-5. **Mode 3 adapter — next:** remove the Mode 2 profile bundle from the WAVE format extension, retain compressed Ogg audio pages, and write Mode 3 metadata from the selected profile. The Mode 3 WAVE itself does not carry the external setup bundle.
-6. Add conversion CLI dispatch, atomic output, malformed-input/fault-injection tests, packet identity/decode tests, and Windows x64 qualification independently for each operation.
+4. **Mode 1 adapter — implemented:** generate the selected profile's Ogg header pages, bind them to the audio logical stream, renumber only primary audio pages, and preserve auxiliary padding pages and compressed packet bytes.
+5. **Mode 3 adapter — implemented:** strip the raw Mode 2 profile bundle, retain the legacy eight-byte WAVE extension, write the selected profile's average-rate metadata, and preserve compressed/auxiliary Ogg pages byte-for-byte.
+6. **Remaining:** add converter CLI dispatch and atomic output publication; add malformed-input/fault-injection tests and decoder-level qualification for each operation.
 
 ## Provisional command
 
@@ -80,7 +80,7 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 ovcm-repair experimental-convert INPUT.wav OUTPUT.wav --to mode1|mode2|mode3
 ```
 
-The command is not implemented yet. Enabling the experimental build option currently builds and tests the shared profile foundation and Mode 2 profile-identification adapter. It is not an alias for `mode1` or `mode3` Repair commands.
+The command is not implemented yet. Enabling the experimental build option currently builds and tests the shared profile functions and all three Mode 2/Mode 1/Mode 3 adapters. It is not an alias for `mode1` or `mode3` Repair commands.
 
 ## Independent qualification
 
@@ -92,12 +92,16 @@ The converter is excluded from normal product packaging. Its work must not block
 ## Current source qualification boundary
 
 The common profile functions are present in `common/profile/`:
-- `identify_header_profile` validates the canonical three-header bundle and compares the exact three Vorbis packet payloads against catalog entries. It ignores Ogg serial, page sequence, and CRC framing, and returns every match so ambiguous identity is not hidden.
-- `generate_header_pages` validates a selected profile bundle, rebinds Ogg serial and sequence fields, and recalculates page CRCs without changing packet payloads, lacing, granule positions, or flags.
+- `identify_header_profile` validates the canonical three-header bundle and compares exact Identification/Comment/Setup packet payloads against catalog entries. Ogg serial, page sequence, and CRC framing do not define profile identity; all matches are returned.
+- `generate_header_pages` validates a selected profile bundle, rebinds Ogg serial/sequence, recalculates CRC, and preserves packet payloads, lacing, granule positions, and flags.
 
-The profile-table adapter loads the 176 ACM/V1 and 88 upstream V2 records through a separate low-level profile-catalog target. The Mode 2 adapter validates Mode 2 WAVE, extracts the raw profile bundle without the legacy 8-byte prefix, preserves the audio pages, and calls the common identity function. The Mode 3 Repair command target is not linked into the converter.
+The profile-table adapter loads 176 ACM/V1 and 88 upstream V2 records through a separate low-level profile-catalog target. The Mode 2 adapter validates Mode 2 WAVE, extracts the raw three-header bundle without the legacy 8-byte prefix, preserves compressed audio pages, and invokes the common identity function.
 
-The Mode 1 WAVE writer, Mode 3 WAVE writer/profile stripping, and conversion CLI are not implemented yet. The old `converter.cpp` prototype remains outside the build graph and must not be treated as the implementation of the new common path.
+The Mode 1 adapter builds Mode 1/Mode 1+ WAVE from an explicitly selected exact match. It generates header pages for the audio stream serial, rebinds only primary-stream sequence/CRC fields, and preserves auxiliary padding pages and ancillary RIFF chunks. The Mode 3 adapter removes the raw profile bundle, writes the legacy 8-byte WAVE extension and selected profile average-rate metadata, and leaves compressed/auxiliary Ogg pages byte-for-byte unchanged.
+
+The six-job Windows/Ubuntu Repair CI matrix passed in [run 52906634052](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52906634052). Both converter-foundation configurations passed all 14 CTest cases, including real table catalog loading and Mode 2/Mode 1/Mode 3 adapter tests.
+
+The converter CLI, output-file atomic publication, malformed-input/fault-injection coverage, and decoder-level qualification are not implemented yet. The old `converter.cpp` prototype remains outside the build graph and must not be treated as the implementation of the new path.
 
 
 ## Known loss in the unintegrated prototype
