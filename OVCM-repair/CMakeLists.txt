@@ -309,6 +309,17 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
             -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
     endif()
 
+    add_executable(mode-converter
+        experimental/mode-converter/cli/main.cpp)
+    target_compile_features(mode-converter PRIVATE cxx_std_17)
+    target_link_libraries(mode-converter PRIVATE ovcm_mode_converter)
+    if(MSVC)
+        target_compile_options(mode-converter PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(mode-converter PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+
     if(OVCM_REPAIR_BUILD_TESTS)
         add_executable(ovcm_repair_profile_common_tests
             experimental/mode-converter/tests/profile_common_tests.cpp)
@@ -337,5 +348,8 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
             ovcm_mode_converter)
         add_test(NAME ovcm_mode3_output_adapter_tests
             COMMAND ovcm_mode3_output_adapter_tests)
+
+        add_test(NAME ovcm_mode_converter_cli_help
+            COMMAND mode-converter --help)
     endif()
 endif()
