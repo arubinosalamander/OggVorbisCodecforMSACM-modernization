@@ -82,18 +82,23 @@ The first implementation milestone now consists of the shared profile identity a
 ovcm-repair experimental-convert INPUT.wav OUTPUT.wav --to mode1|mode2|mode3
 ```
 
-The command is unavailable unless the experimental build option is explicitly enabled. It is not an alias for `mode1` or `mode3` repair commands.
+The command is not implemented yet. Enabling the experimental build option currently builds and tests only the shared profile foundation. It is not an alias for `mode1` or `mode3` Repair commands.
 
 ## Independent qualification
 
 Test each directed pair independently, including packet-byte preservation, decode validation, round trips where mathematically valid, malformed RIFF/Ogg input, ambiguous profile identity, output fault injection, and source immutability. A successful conversion must not be inferred merely from successful parsing or decoder initialization.
 
-The converter is excluded from normal product packaging until implementation, independent Windows x64 qualification, and explicit approval are complete. Its work must not block delivery of Mode 1 and Mode 3 Repair.
+The converter is excluded from normal product packaging. Its work must not block delivery of the separate Mode 1 and Mode 3 Repair utility.
 
 
 ## Current source qualification boundary
 
-`converter.cpp` currently contains an initial in-memory/file conversion path for Mode 2 → Mode 1, including profile/audio serial rebinding and Ogg CRC regeneration. It is deliberately not listed in the CMake target: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON` still fails configuration as a guard. No claim is made that the prototype compiles, preserves every plus-mode auxiliary stream, or produces a decoder-qualified result. Before wiring it into the build, review the handling of padding logical streams, sequence-number overflow, ancillary chunks, `fact`, and the complete six-tag Mode 1/2 profile matrix; add packet-level and full decode/PCM tests.
+The common profile foundation is present in `common/profile/`:
+- `identify_header_profile` validates the canonical three-header bundle and compares the exact three Vorbis packet payloads against catalog entries. It ignores Ogg serial, page sequence, and CRC framing, and returns every match so ambiguous identity is not hidden.
+- `generate_header_pages` validates a selected profile bundle, rebinds Ogg serial and sequence fields, and recalculates page CRCs without changing packet payloads, lacing, granule positions, or flags.
+- Both operations are compiled only when `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON`; the OFF-by-default Repair build does not depend on them. Focused tests are included in the opt-in build.
+
+The Mode 2 WAVE adapter, profile-table provider bridge, Mode 1/Mode 3 WAVE writers, and conversion CLI are not implemented yet. The old `converter.cpp` prototype remains outside the build graph and must not be treated as the implementation of the new common path.
 
 
 ## Known loss in the unintegrated prototype
