@@ -82,8 +82,26 @@ int main() {
     patch_u32(inband_audio, 22U, ogg_crc(inband_audio.data(), inband_audio.size()));
     inband.insert(inband.end(), inband_audio.begin(), inband_audio.end());
     const Bytes original_mode3 = replace_mode3_data(mode3, inband);
-    const auto original_identified =
-        identify_mode3_wave_with_profile(original_mode3, it->bundle, catalog);
+    const auto original_riff = RiffDocument::parse(original_mode3, "WAVE");
+    bool fixture_starts_with_ogg = false;
+    for (const auto index : original_riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = original_riff.chunks[index];
+        if (chunk.id_string() == "data") {
+            const auto begin = static_cast<std::size_t>(chunk.payload_offset);
+            fixture_starts_with_ogg = original_mode3.size() - begin >= 4U &&
+                original_mode3[begin] == 'O' && original_mode3[begin + 1U] == 'g' &&
+                original_mode3[begin + 2U] == 'g' && original_mode3[begin + 3U] == 'S';
+        }
+    }
+    if (!fixture_starts_with_ogg)
+        throw std::runtime_error("in-band Mode 3 fixture does not begin with an Ogg page");
+    Mode2ProfileIdentification original_identified;
+    try {
+        original_identified = identify_mode3_wave_with_profile(original_mode3, it->bundle, catalog);
+    } catch (const std::exception& error) {
+        throw std::runtime_error(std::string("identifying original in-band Mode 3 input failed: ") +
+                                 error.what());
+    }
     if (original_identified.input.ogg_audio_pages != inband_audio) return 3;
     const auto conflicting = std::find_if(catalog.begin(), catalog.end(),
         [&](const profile::HeaderProfile& item) {
@@ -99,8 +117,13 @@ int main() {
         }
         if (!mismatch_rejected) return 5;
     }
-    const Bytes original_rebuilt_mode1 =
-        build_mode1_wave_from_mode2(original_identified, *it);
+    Bytes original_rebuilt_mode1;
+    try {
+        original_rebuilt_mode1 = build_mode1_wave_from_mode2(original_identified, *it);
+    } catch (const std::exception& error) {
+        throw std::runtime_error(std::string("rebuilding original in-band Mode 3 input failed: ") +
+                                 error.what());
+    }
     const auto original_mode1_headers = parse_vorbis_headers(original_rebuilt_mode1, true);
     if (original_mode1_headers.header_packets != inband_info.header_packets ||
         original_mode1_headers.audio_pages != inband_audio) return 4;
