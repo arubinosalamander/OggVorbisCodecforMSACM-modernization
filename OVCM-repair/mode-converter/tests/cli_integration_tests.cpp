@@ -178,8 +178,8 @@ int main() {
         const auto directory = std::filesystem::temp_directory_path() /
             ("ovcm-mode-converter-cli-" + unique);
         std::filesystem::create_directories(directory);
-        const auto input = directory / "input mode2.wav";
-        const auto mode1 = directory / "output mode1.wav";
+        const auto input = directory / "入力 mode2.wav";
+        const auto mode1 = directory / "出力 mode1.wav";
         const auto mode3 = directory / "output mode3.wav";
         write_bytes(input, source);
 
