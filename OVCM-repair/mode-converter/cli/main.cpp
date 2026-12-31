@@ -218,7 +218,8 @@ int run_main(int argc,char** argv) {
     try {
         const Arguments a=parse_arguments(argc,argv);
         if(a.help){print_usage(std::cout);return 0;}
-        const Bytes input=read_wave_file(a.input);\n        const auto profile_sidecar = a.profile_out / "output_profile.vorbis";
+        const Bytes input=read_wave_file(a.input);
+        const auto profile_sidecar = a.profile_out / "output_profile.vorbis";
         if(a.mode=="mode1-to-mode2") {
             const auto extracted=extract_mode1_wave(input);
             const Bytes output=build_mode2_wave_from_mode1(extracted);
