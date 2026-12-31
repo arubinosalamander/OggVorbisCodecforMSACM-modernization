@@ -39,6 +39,7 @@ on:
       - "src/libogg/**"
       - "src/libvorbis/**"
       - "OVCM-repair/CMakeLists.txt"
+      # The Repair README is shipped in its ZIP; requalify the archive when its status changes.
       - "OVCM-repair/README.md"
       - "OVCM-repair/cli/**"
       - "OVCM-repair/common/**"
