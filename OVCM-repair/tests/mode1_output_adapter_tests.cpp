@@ -1,4 +1,6 @@
 #include "mode1_wave_adapter.hpp"
+#include "profile/header_generation.hpp"
+#include "profile_catalog_adapter.hpp"
 
 #include "mode2/mode2.hpp"
 #include "ogg/ogg.hpp"
