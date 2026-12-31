@@ -7,9 +7,9 @@
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
-        L"Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--output_profile DIRECTORY]\n"
-        L"       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--output_profile DIRECTORY]\n"
-        L"       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
+        L"Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--output_profile DIRECTORY | -op DIRECTORY]\n"
+        L"       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--output_profile DIRECTORY | -op DIRECTORY]\n"
+        L"       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | -ip FILE | --output_profile DIRECTORY | -op DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
         return 0;
@@ -33,9 +33,9 @@ int wmain(int argc, wchar_t** argv) {
 #else
 int main(int argc, char** argv) {
     const std::string usage =
-        "Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--output_profile DIRECTORY]\n"
-        "       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--output_profile DIRECTORY]\n"
-        "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
+        "Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--output_profile DIRECTORY | -op DIRECTORY]\n"
+        "       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--output_profile DIRECTORY | -op DIRECTORY]\n"
+        "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | -ip FILE | --output_profile DIRECTORY | -op DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
         return 0;
