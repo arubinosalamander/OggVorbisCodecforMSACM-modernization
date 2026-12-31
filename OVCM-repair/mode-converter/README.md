@@ -2,23 +2,23 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode-converter/README.md` | Updated: 2026-12-31
 
-**Status: all six directed WAVE conversion paths are implemented in the Mode Converter CLI. Mode 3 outputs require `--profile-out`; Mode 3 inputs require an exact raw three-header sidecar via `--profile-in`. The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52939251985.** Fault-injection coverage verifies cleanup after post-write validation failure. The Mode 1+ input regression verifies auxiliary Ogg pages survive Mode 1 → Mode 2. The old unbuilt `converter.cpp` prototype is not used. This module remains independent of normative Repair command modules.
+**Status: all six directed WAVE conversion paths are implemented in the Mode Converter CLI. Mode 3 outputs require `--profile-out`; Mode 3 inputs require an exact raw three-header sidecar via `--profile-in`. The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52939251985.** Fault-injection coverage verifies cleanup after post-write validation failure. The Mode 1+ input regression verifies auxiliary Ogg pages survive Mode 1 → Mode 2. The old unbuilt `converter.cpp` prototype is not used. The CLI remains separate from Repair's CLI and command handlers; it shares mode-neutral common components with Repair.
 
 ## Purpose
 
 Provide directed conversion among Mode 1, Mode 2, and Mode 3 WAVE representations. The six directed pairs are Mode 1→2, Mode 1→3, Mode 2→1, Mode 2→3, Mode 3→1, and Mode 3→2.
 
-Mode Converter is a separate product from Repair. It must not become a dependency of Mode 1 Repair or Mode 3 Repair, and converter failures must not change either repair workflow.
+Mode Converter is a separate executable product from Repair. Its commands, CLI dispatch, and conversion workflows remain separate; Repair does not gain conversion commands. Both products may use the same mode-neutral common implementations. A converter failure must not alter Repair output or process state.
 
-## Isolation requirements
+## Product and code boundaries
 
-- Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `mode-converter/`.
+- Repair and Mode Converter remain separate executables with separate CLI commands, dispatch, tests, and workflows. Mode Converter functionality is not added as a Repair command.
+- This product separation does not prohibit internal code reuse. Both executables may link to and call shared mode-neutral common components; neither product owns a private duplicate of a shared decision rule.
+- Shared common behavior covers detecting and validating in-band Vorbis headers, exact profile-bundle identity and duplicate-candidate collapse, and validated output publication including rollback of paired WAVE/sidecar outputs.
+- Mode-specific WAVE transformations and each product's orchestration remain in their respective modules. Mode Converter does not call Repair command handlers, and Repair does not call Mode Converter command handlers.
+- A defect fix in a shared component may affect both products, but Repair's established command behavior must otherwise remain unchanged.
 - The Mode Converter target is included automatically when both ACM/V1 and upstream V2 profile-table providers are enabled (`OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON` and `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON`). There is no separate Mode Converter build option.
-- With both providers enabled, the common profile functions, isolated profile-table provider library, Mode 1/Mode 2/Mode 3 input/output adapters, Mode Converter CLI, and converter tests are part of the same CMake build as Repair. All six directed paths use shared profile identification/generation and validated no-clobber output publication. Mode 3 outputs also export the exact selected profile sidecar.
-- Common profile functions depend only on bounded Ogg/Vorbis parsing and do not depend on either Repair command module.
-- The converter may use stable low-level facilities only: bounded RIFF access, Ogg/Vorbis packet validation, the mode-neutral common profile functions, and the separate profile-table provider library. It must not link to the Mode 1 or Mode 3 Repair command targets.
-- It must not invoke Repair command handlers or depend on Repair workflow implementation.
-- A converter failure must not change Repair output, error handling, or process state.
+- With both providers enabled, the common profile functions, profile-table provider library, Mode 1/Mode 2/Mode 3 adapters, Mode Converter CLI, and converter tests are part of the same CMake build as Repair. Mode 3 outputs export the exact selected profile sidecar.
 
 ## Conversion rules
 
