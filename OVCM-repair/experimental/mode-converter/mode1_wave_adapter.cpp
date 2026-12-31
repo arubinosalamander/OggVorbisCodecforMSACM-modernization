@@ -4,6 +4,7 @@
 #include "profile/header_generation.hpp"
 #include "riff/riff.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -16,12 +17,6 @@ namespace {
 
 constexpr std::uint32_t padding_serial = 0xffffffffU;
 
-std::uint16_t read_u16(const Bytes& bytes, std::size_t offset) {
-    if (offset > bytes.size() || bytes.size() - offset < 2U)
-        throw FormatError("truncated WAVEFORMATEX field during Mode 1 construction");
-    return static_cast<std::uint16_t>(bytes[offset]) |
-        (static_cast<std::uint16_t>(bytes[offset + 1U]) << 8U);
-}
 std::uint32_t read_u32(const Bytes& bytes, std::size_t offset) {
     if (offset > bytes.size() || bytes.size() - offset < 4U)
         throw FormatError("truncated field during Mode 1 construction");
