@@ -398,7 +398,7 @@ jobs:
         run: |
           cmake -S OVCM-repair -B build-repair -A x64 `
             -DOVCM_REPAIR_BUILD_TESTS=ON `
-            -DOVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=OFF `
+            -DOVCM_REPAIR_BUILD_MODE_CONVERTER=OFF `
             -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON `
             -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
       - name: Build Repair
@@ -474,7 +474,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure Mode Converter
         shell: pwsh
-        run: cmake -S OVCM-repair -B build-converter -A x64 -DOVCM_REPAIR_BUILD_TESTS=ON -DOVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=ON -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
+        run: cmake -S OVCM-repair -B build-converter -A x64 -DOVCM_REPAIR_BUILD_TESTS=ON -DOVCM_REPAIR_BUILD_MODE_CONVERTER=ON -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
       - name: Build Mode Converter
         run: cmake --build build-converter --config Release --parallel 4
       - name: Test Mode Converter and shared profile functions
