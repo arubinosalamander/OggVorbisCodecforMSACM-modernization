@@ -34,6 +34,8 @@ else:
 assert b"fact" in chunks and len(chunks[b"fact"]) == 4, "missing compressed-WAVE sample count"
 sample_frames = struct.unpack("<I", chunks[b"fact"])[0]
 assert sample_frames > 0 and sample_rate > 0
+if len(sys.argv) > 3:
+    assert sample_frames == int(sys.argv[3]), (sample_frames, int(sys.argv[3]))
 payload_size = len(chunks[b"data"])
 expected_average = (payload_size * sample_rate + sample_frames - 1) // sample_frames
 assert average_rate == expected_average, (
