@@ -61,12 +61,12 @@ void print_usage(std::ostream& out) {
     out << "mode-converter - lossless Mode WAVE converter\n"
         << "Usage:\n"
         << "  mode-converter -m mode1 -i MODE2.wav -o MODE1.wav [--table all|acm|v2] [--candidate N]\n"
-        << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile DIRECTORY [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile DIRECTORY (-op) [--table all|acm|v2] [--candidate N]\n"
         << "  mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav\n"
         << "  mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile DIRECTORY\n"
-        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile FILE [--table all|acm|v2] [--candidate N]\n"
-        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile FILE [--table all|acm|v2] [--candidate N]\n"
-        << "Mode 3 input requires an exact raw three-header profile sidecar.\n"
+        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile FILE (-ip) [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile FILE (-ip) [--table all|acm|v2] [--candidate N]\n"
+        << "Profile options also accept -ip/-op as short aliases. Mode 3 input requires an exact raw three-header profile sidecar.\n"
         << "Compressed audio is never re-encoded. Existing outputs are never overwritten.\n";
 }
 std::string take_value(int& i,int argc,char** argv,const std::string& option) {
