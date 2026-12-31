@@ -168,3 +168,8 @@ Historical candidate-policy validation remains bounded to the checked-in fixture
 ## Automatic-selection limitation: header integrity is not established
 
 Mode 3 candidate matching does not validate every WAVE header field or prove that the original setup profile has been recovered. A user test changed `nAvgBytesPerSec` to 8000 and the prior implementation still selected an exact-rate RC3 table entry and wrote output. The CLI may select a sole exact-rate ACM/V1 table-prior candidate automatically. This behavior does not detect whether the metadata value itself is corrupt; treat the result as provisional evidence and independently verify important outputs. A successful decode and matching terminal granule still do not prove exact setup-profile identity.
+
+
+## Module ownership
+
+Mode 3-specific code owns Mode 3 WAVE interpretation, profile catalogs/providers, candidate search and decode assessment. RIFF parsing, Ogg validation, Vorbis header/profile-bundle handling, Mode 2 WAVE construction/validation, and safe file publication are shared modules. Mode 3 does not own the Mode 2 writer; it supplies validated metadata and the selected profile to the common builder in `common/mode2`.
