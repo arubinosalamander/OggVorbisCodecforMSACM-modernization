@@ -13,6 +13,8 @@ Internal working notes for user-visible changes made after the most recent publi
 
 ## Pending user-visible changes since v0.1.3
 
+- **OVCM codec references in product packages — packaging correction:** all four Windows x64 ZIPs stage the Japanese and English user-facing references (`OVCM-CODEC-REFERENCE.ja.md` and `OVCM-CODEC-REFERENCE.md`). Package validation requires both files in every ZIP, preventing a successful build from silently omitting the format documentation. Validation is pending on the corrected package workflow.
+
 **Next coordinated release target: v0.2.0** (explicitly selected by the operator). CHMEMO is the active development record; CHANGELOG is not populated or synchronized during development. The v0.2.0 user-facing CHANGELOG entry will be composed from this memo during release preparation.
 
 - **OVCM Repair + Mode Converter — combined package integration:** the single `ovcm-repair-x64.zip` contains both distinct executables, `ovcm-repair.exe` and `mode-converter.exe`. Repair retains its exact two-function scope. Mode Converter implements all six directed WAVE transformations and uses shared profile-identification/header-generation primitives. Converter is not experimental and is not a separate ZIP. The separate `OVCM_REPAIR_BUILD_MODE_CONVERTER` switch has been removed: enabling both ACM/V1 and upstream V2 profile-table providers includes the Converter target and its tests in the same CMake build. Validation is recorded in [PROJECT-STATUS.md](../project/PROJECT-STATUS.md). Formal Release publication remains separate and has not occurred.
