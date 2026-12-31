@@ -2,31 +2,31 @@
 #include <algorithm>
 #include <limits>
 namespace ovcm::repair { namespace {
-read_u16(const Bytes& b, std::size_t p) {
+std::uint16_t read_u16(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 2) throw FormatError("truncated 16-bit field");
     return static_cast<std::uint16_t>(
         static_cast<std::uint16_t>(b[p]) |
         static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U));
 }
-read_u32(const Bytes& b, std::size_t p) {
+std::uint32_t read_u32(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 4) throw FormatError("truncated 32-bit field");
     return static_cast<std::uint32_t>(b[p]) |
            (static_cast<std::uint32_t>(b[p + 1]) << 8U) |
            (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
            (static_cast<std::uint32_t>(b[p + 3]) << 24U);
 }
-put_u16(Bytes& b, std::uint16_t v) {
+void put_u16(Bytes& b, std::uint16_t v) {
     b.push_back(static_cast<std::uint8_t>(v));
     b.push_back(static_cast<std::uint8_t>(v >> 8U));
 }
-put_u32(Bytes& b, std::uint32_t v) {
+void put_u32(Bytes& b, std::uint32_t v) {
     for (unsigned i = 0; i < 4; ++i)
         b.push_back(static_cast<std::uint8_t>(v >> (8U * i)));
 }
-append_four(Bytes& b, const char* s) {
+void append_four(Bytes& b, const char* s) {
     for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(s[i]));
 }
-append_chunk(Bytes& out, const char* id, const Bytes& payload) {
+void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
     if (payload.size() > std::numeric_limits<std::uint32_t>::max())
         throw FormatError("WAVE chunk exceeds RIFF 32-bit size");
     append_four(out, id);
@@ -34,7 +34,7 @@ append_chunk(Bytes& out, const char* id, const Bytes& payload) {
     out.insert(out.end(), payload.begin(), payload.end());
     if ((payload.size() & 1U) != 0) out.push_back(0);
 }
-equal4(const std::uint8_t* p, const char* s) {
+bool equal4(const std::uint8_t* p, const char* s) {
     return p[0] == static_cast<std::uint8_t>(s[0]) &&
            p[1] == static_cast<std::uint8_t>(s[1]) &&
            p[2] == static_cast<std::uint8_t>(s[2]) &&
