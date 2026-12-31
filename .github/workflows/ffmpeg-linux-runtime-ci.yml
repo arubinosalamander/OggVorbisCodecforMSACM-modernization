@@ -11,6 +11,7 @@ on:
       - development
     paths:
       - 'ffmpeg/**'
+      - 'mf-transform/include/**'
       - 'experiments/**'
       - 'test-data/**'
       - 'src/libogg/**'
@@ -49,7 +50,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
         with:
           path: .cache/ccache
-          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'experiments/ffmpeg/bridge/**', 'experiments/mf-transform/include/**', 'experiments/src/libogg/**', 'experiments/src/libvorbis/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-linux-runtime-ci.yml') }}
+          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'mf-transform/include/**', 'experiments/ffmpeg/bridge/**', 'experiments/mf-transform/include/**', 'experiments/src/libogg/**', 'experiments/src/libvorbis/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-linux-runtime-ci.yml') }}
           restore-keys: |
             ubuntu-ffmpeg-ccache-
       - name: Validate canonical fixture integrity (RIFF, Ogg CRC, manifest SHA-256)
@@ -441,7 +442,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
         with:
           path: .cache/ccache
-          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-linux-runtime-ci.yml') }}
+          key: ubuntu-ffmpeg-ccache-${{ hashFiles('ffmpeg/patches/n9.1/**', 'ffmpeg/bridge/**', 'mf-transform/include/**', 'src/libogg/**', 'src/libvorbis/**', '.github/workflows/ffmpeg-linux-runtime-ci.yml') }}
       - name: Report compiler cache statistics
         if: always()
         run: ccache --show-stats || true
