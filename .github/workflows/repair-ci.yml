@@ -30,15 +30,27 @@ jobs:
           - os: ubuntu-latest
             configuration: core
             mode3_options: ''
+            converter_option: OFF
           - os: windows-2022
             configuration: core
             mode3_options: ''
+            converter_option: OFF
           - os: ubuntu-latest
             configuration: mode3-providers
             mode3_options: '-DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON'
+            converter_option: OFF
           - os: windows-2022
             configuration: mode3-providers
             mode3_options: '-DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON'
+            converter_option: OFF
+          - os: ubuntu-latest
+            configuration: converter-foundation
+            mode3_options: ''
+            converter_option: ON
+          - os: windows-2022
+            configuration: converter-foundation
+            mode3_options: ''
+            converter_option: ON
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,7 +68,7 @@ jobs:
         run: |
           cmake -S OVCM-repair -B build-repair \
             -DOVCM_REPAIR_BUILD_TESTS=ON \
-            -DOVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=OFF \
+            -DOVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=${{ matrix.converter_option }} \
             ${{ matrix.mode3_options }}
 
       - name: Build standalone Repair
