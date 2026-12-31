@@ -26,5 +26,4 @@ Internal working notes for user-visible changes made after the most recent publi
 
 - Documentation taxonomy/hand-off maintenance and issue wording: repository-management changes, not user-visible product changes.
 - `experiments/` reverse-engineering results: internal specification evidence; keep them in the experiment/design documents.
-- The experimental Mode converter remains a separate opt-in prototype and is excluded from the standalone Repair package.
 - CI-only changes and historical compatibility limitations already documented in v0.1.3: do not repeat them as new release changes.
