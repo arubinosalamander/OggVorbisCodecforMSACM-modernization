@@ -15,6 +15,10 @@ void write_validated_file(const std::filesystem::path& output, const Bytes& byte
                           void (*validator)(const Bytes&));
 void write_profile_sidecar_file(const std::filesystem::path& output,
                                 const Bytes& profile_bundle);
+void write_profile_and_validated_file(
+    const std::filesystem::path& profile_output, const Bytes& profile_bundle,
+    const std::filesystem::path& audio_output, const Bytes& audio_bytes,
+    void (*audio_validator)(const Bytes&));
 
 
 } // namespace ovcm::repair
