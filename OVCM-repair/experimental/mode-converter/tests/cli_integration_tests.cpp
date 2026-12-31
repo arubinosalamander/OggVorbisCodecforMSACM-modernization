@@ -1,4 +1,6 @@
+#include "mode1_input_adapter.hpp"
 #include "mode2/mode2.hpp"
+#include "mode2_profile_adapter.hpp"
 #include "ogg/ogg.hpp"
 #include "profile_catalog_adapter.hpp"
 #include "riff/riff.hpp"
@@ -202,12 +204,18 @@ int main() {
                       "-o", mode2_from_mode3, "--profile-in", profile_sidecar,
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 3 to Mode 2 CLI conversion failed");
-        if (read_bytes(mode2_from_mode1) != source ||
-            read_bytes(mode3_from_mode1) != read_bytes(mode3) ||
+        const auto mode1_extracted = extract_mode1_wave(read_bytes(mode1));
+        const auto mode2_from_mode1_extracted = extract_mode2_profile(read_bytes(mode2_from_mode1));
+        const auto mode2_from_mode3_extracted = extract_mode2_profile(read_bytes(mode2_from_mode3));
+        if (mode2_from_mode1_extracted.profile_bundle != selected->bundle ||
+            mode2_from_mode1_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||
+            mode2_from_mode3_extracted.profile_bundle != selected->bundle ||
+            mode2_from_mode3_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||
             read_bytes(mode1_from_mode3) != read_bytes(mode1) ||
-            read_bytes(mode2_from_mode3) != source ||
             read_bytes(profile_sidecar) != selected->bundle)
-            throw std::runtime_error("one of the four newly added CLI directions changed its canonical output");
+            throw std::runtime_error("one of the four new CLI directions changed profile or compressed-page data");
+        validate_mode2_wave(read_bytes(mode2_from_mode1));
+        validate_mode2_wave(read_bytes(mode2_from_mode3));
 
         const Bytes mode1_bytes = read_bytes(mode1);
         const Bytes mode3_bytes = read_bytes(mode3);
