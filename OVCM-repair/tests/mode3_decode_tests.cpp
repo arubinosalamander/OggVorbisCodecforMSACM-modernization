@@ -1,4 +1,7 @@
 #include "mode3_profile_decode.hpp"
+#include "mode3_wave.hpp"
+#include "mode2.hpp"
+#include "riff/riff.hpp"
 #include "mode3_candidate_assessment.hpp"
 #include "encoder.h"
 
@@ -84,6 +87,44 @@ int main() {
             throw std::runtime_error("candidate decode returned no PCM");
         if (!decoded.matches_terminal_granule)
             throw std::runtime_error("decoded PCM sample count differs from the Ogg terminal granule");
+
+        // Historical ACM Mode 3 can carry the same three profile pages in-band.
+        // Repair must use those exact headers, strip them before decoding, and
+        // not prepend a second copy when constructing Mode 2.
+        Bytes original_mode3_data = encoder.headers;
+        original_mode3_data.insert(original_mode3_data.end(),
+                                   compressed.begin(), compressed.end());
+        const auto original_input = parse_mode3_wave(
+            wrap_mode3_wave(original_mode3_data, rate, channels, average));
+        if (!original_input.inband_profile_bundle ||
+            *original_input.inband_profile_bundle != encoder.headers ||
+            original_input.ogg_data != compressed)
+            throw std::runtime_error("Repair did not isolate the original in-band Mode 3 profile");
+        Mode3ProfileCandidate original_candidate;
+        original_candidate.sample_rate = rate;
+        original_candidate.channels = channels;
+        original_candidate.nearest_average_bytes_per_second = average;
+        original_candidate.bundle = *original_input.inband_profile_bundle;
+        const auto original_decoded = decode_mode3_candidate(original_input, original_candidate);
+        if (!original_decoded.success || !original_decoded.matches_terminal_granule)
+            throw std::runtime_error("original in-band Mode 3 profile failed decode/granule validation: " +
+                                     original_decoded.error);
+        const Bytes repaired_mode2 =
+            build_mode2_wave_from_mode3(original_input, original_candidate);
+        validate_mode2_wave(repaired_mode2);
+        const auto repaired_riff = RiffDocument::parse(repaired_mode2, "WAVE");
+        bool repaired_audio_matches = false;
+        for (const auto index : repaired_riff.children_of(static_cast<std::size_t>(-1))) {
+            const auto& chunk = repaired_riff.chunks[index];
+            if (chunk.id_string() != "data") continue;
+            const auto begin = static_cast<std::size_t>(chunk.payload_offset);
+            const auto end = begin + static_cast<std::size_t>(chunk.payload_size);
+            repaired_audio_matches = Bytes(
+                repaired_mode2.begin() + static_cast<std::ptrdiff_t>(begin),
+                repaired_mode2.begin() + static_cast<std::ptrdiff_t>(end)) == compressed;
+        }
+        if (!repaired_audio_matches)
+            throw std::runtime_error("Repair Mode 3 to Mode 2 duplicated or changed in-band header pages");
 
         Mode3ProfileCatalog catalog;
         Mode3ProfileRecord record;
