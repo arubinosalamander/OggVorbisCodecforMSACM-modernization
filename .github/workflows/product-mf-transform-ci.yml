@@ -8,6 +8,7 @@ on:
     branches: [development]
     paths:
       - 'mf-transform/**'
+      - 'ffmpeg/bridge/**'
       - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
