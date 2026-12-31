@@ -4,6 +4,7 @@
 #include "mode2_profile_adapter.hpp"
 #include "ogg/ogg.hpp"
 #include "profile_catalog_adapter.hpp"
+#include "profile/header_generation.hpp"
 #include "riff/riff.hpp"
 
 #include <algorithm>
@@ -183,6 +184,18 @@ int main() {
         const auto mode3 = directory / "output mode3.wav";
         write_bytes(input, source);
 
+        const auto failed_pair_profile = directory / "failed-pair-profile.vorbis";
+        bool paired_failure_seen = false;
+        try {
+            write_profile_and_validated_file(failed_pair_profile, selected->bundle,
+                directory / "failed-pair.wav", Bytes{'B','A','D'}, &reject_output_for_test);
+        } catch (const FormatError&) {
+            paired_failure_seen = true;
+        }
+        if (!paired_failure_seen || std::filesystem::exists(failed_pair_profile) ||
+            has_temporary_file(directory))
+            throw std::runtime_error("shared paired-output writer left a sidecar after audio validation failure");
+
         const auto injected_failure_output = directory / "injected failure.wav";
         bool injected_failure_seen = false;
         try {
@@ -198,6 +211,41 @@ int main() {
         const std::filesystem::path executable(OVCM_MODE_CONVERTER_CLI_PATH);
         if (!run_cli({executable, "-m", "mode1", "-i", input, "-o", mode1}))
             throw std::runtime_error("Mode 2 to Mode 1 CLI conversion failed without --candidate");
+
+        // Original ACM Mode 2 files duplicate the profile headers in data.
+        Bytes original_stream = profile::generate_header_pages(*selected, 0x10203040U);
+        const auto original_headers = parse_vorbis_headers(original_stream, false);
+        Bytes original_audio = make_terminal_audio_page();
+        overwrite_u32(original_audio, 14U, original_headers.serial);
+        overwrite_u32(original_audio, 18U,
+                       static_cast<std::uint32_t>(original_headers.header_page_count));
+        overwrite_u32(original_audio, 22U, 0U);
+        overwrite_u32(original_audio, 22U, ogg_crc(original_audio.data(), original_audio.size()));
+        original_stream.insert(original_stream.end(), original_audio.begin(), original_audio.end());
+        spec.ogg_data = original_stream;
+        const Bytes original_acm_mode2 = build_mode2_wave_common(spec);
+        const auto original_input = directory / "original ACM Mode 2.wav";
+        const auto original_output = directory / "original ACM Mode 1.wav";
+        write_bytes(original_input, original_acm_mode2);
+        if (!run_cli({executable, "-m", "mode1", "-i", original_input, "-o", original_output}))
+            throw std::runtime_error("original ACM in-band Mode 2 to Mode 1 CLI conversion failed");
+        const Bytes original_mode1_bytes = read_bytes(original_output);
+        const auto original_mode1_riff = RiffDocument::parse(original_mode1_bytes, "WAVE");
+        bool original_mode1_valid = false;
+        for (const auto index : original_mode1_riff.children_of(static_cast<std::size_t>(-1))) {
+            const auto& chunk = original_mode1_riff.chunks[index];
+            if (chunk.id_string() != "data") continue;
+            const auto begin = static_cast<std::size_t>(chunk.payload_offset);
+            const auto end = begin + static_cast<std::size_t>(chunk.payload_size);
+            const Bytes stream(original_mode1_bytes.begin() + static_cast<std::ptrdiff_t>(begin),
+                               original_mode1_bytes.begin() + static_cast<std::ptrdiff_t>(end));
+            const auto parsed = parse_vorbis_headers(stream, true);
+            original_mode1_valid = parsed.header_packets ==
+                parse_vorbis_headers(selected->bundle, false).header_packets;
+        }
+        if (!original_mode1_valid)
+            throw std::runtime_error("original ACM conversion did not emit exactly one matching header bundle");
+        spec.ogg_data = make_terminal_audio_page();
         const auto mode2_to_mode3_profile = directory / "mode2 to mode3.vorbis";
         if (!run_cli({executable, "-m", "mode3", "-i", input, "-o", mode3,
                       "--profile-out", mode2_to_mode3_profile, "--table", "acm",
