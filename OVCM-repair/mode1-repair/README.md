@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
 
-**Status: Mode 1 WAVE and classic AVI recovery implementations are present, with real-fixture and synthetic regression coverage. The CLI now uses the same `-m MODE -i INPUT -o OUTPUT` structure as Mode 3. The latest CLI unification change is awaiting CI; not release-qualified.**
+**Status: Mode 1 WAVE and classic AVI recovery, real-fixture and synthetic regression coverage, and a mode-owned CLI handler are implemented. Mode 1 delegates Mode 2 WAVE construction to the shared `common/mode2` module. The module-boundary refactor passed the four-job Windows 2022/Ubuntu core and provider-enabled CI matrix in workflow [52898991039](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52898991039). Not release-qualified.**
 
 ## Purpose
 

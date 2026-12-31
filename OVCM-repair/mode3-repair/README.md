@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-30
 
-**Status: profile discovery, table-indexed search, candidate decoding/assessment, and canonical profile-bundle output are implemented. Mode 2 WAVE conversion is an explicit opt-in operation. The updated CLI and integration tests are committed; CI verification is pending. The complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
+**Status: profile discovery, table-indexed search, candidate decoding/assessment, canonical profile-bundle output, and a mode-owned CLI handler are implemented. Mode 2 WAVE conversion is an explicit opt-in operation using the shared `common/mode2` builder. The module-boundary refactor passed the four-job Windows 2022/Ubuntu core and provider-enabled CI matrix in workflow [52898991039](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52898991039). The complete legacy corpus and release qualification remain pending.** This is one component of the proposed independent repair product. It is intentionally isolated from the existing MFT/CLI, DirectShow, and FFmpeg product trees. It must not be added to release packaging until the utility is implemented, independently tested, and explicitly qualified.
 
 ## Canonical profile-bundle interoperability
 
