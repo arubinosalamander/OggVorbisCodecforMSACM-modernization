@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-30
 
-**Status: design plus an unintegrated Mode 2 → Mode 1 source prototype; not built or tested.** This module is deliberately independent of the normative Repair core.
+**Status: shared profile identification and header-page generation are implemented as opt-in common modules with focused tests. Full Mode conversion and CLI dispatch are not yet implemented.** The old Mode 2 → Mode 1 source prototype remains unbuilt and unqualified. This module is deliberately independent of the normative Repair core.
 
 ## Purpose
 
@@ -12,13 +12,14 @@ This is an experimental convenience feature. It must not become a dependency of 
 
 ## Isolation requirements
 
-- Own source directory, command dispatch, tests, and build target. A first `converter.hpp/.cpp` source prototype exists for Mode 2 → Mode 1; CLI dispatch, converter target, and converter-specific tests are not yet present.
+- Own source directory, command dispatch, tests, and build target. Shared profile identity and header-page generation primitives live in `common/profile/`; mode-specific WAVE adapters and converter CLI remain in `experimental/mode-converter/`.
 - CMake option: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`, default `OFF`.
-- When disabled, no converter source, target, command, or converter-specific dependency is required.
-- Repair core CI must configure, build, and pass with the option OFF.
-- The converter may use stable low-level common facilities only: bounded RIFF access, Ogg/Vorbis packet validation, canonical profile-bundle serialization, and atomic output.
+- When disabled, no experimental profile/converter target or converter-specific test is built; normative Repair targets remain unchanged.
+- When enabled, the common profile foundation is built and focused tests run. Full conversion targets are added only as their mode-specific adapters qualify.
+- Common profile functions depend only on bounded Ogg/Vorbis parsing and do not depend on either Repair command module.
+- The converter may use stable low-level common facilities only: bounded RIFF access, Ogg/Vorbis packet validation, canonical profile-bundle handling, and atomic output.
 - It must not invoke Repair command handlers or depend on Repair workflow implementation.
-- A converter failure must not change repair output, error handling, or process state.
+- A converter failure must not change Repair output, error handling, or process state.
 
 ## Conversion rules
 
@@ -66,14 +67,14 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 
 ## Implementation order
 
-1. Review and qualify the existing Mode 2 WAVE reader and Mode 2 → Mode 1 source prototype; then add Ogg page-rebinding and packet-byte identity tests.
-2. Add Mode 1 → Mode 3 and Mode 2 → Mode 3 with mandatory profile sidecar output.
-3. Add Mode 3 → Mode 2 by reusing only the stable low-level WAVE/Ogg writer primitives, not the Mode 3 Repair command handler.
-4. Add Mode 3 → Mode 1 with explicit profile input/candidate selection and page rebinding.
-5. Add CLI dispatch, atomic file output, malformed-input/fault-injection tests, and Windows x64 qualification for each pair.
-6. Keep all converter targets and tests behind the OFF-by-default option; do not add package/release integration.
+1. **Shared profile identification:** build a mode-neutral catalog of profile records and compare the exact Identification/Comment/Setup packet payloads. Ogg serial, page sequence, and CRC are framing fields, not profile identity. Return every exact match; zero or multiple matches remain explicit outcomes.
+2. **Shared header generation:** take a selected profile bundle and materialize its header pages for a target Ogg stream. Rebind only serial/sequence/CRC fields; preserve packet payloads, lacing, granule positions, and flags.
+3. **Mode 2 adapter:** extract the embedded raw three-header bundle from Mode 2 WAVE and pass it to the shared identification function. Do not identify a profile from average-byte-rate metadata alone.
+4. **Mode 1 adapter:** use the selected profile with the shared header generator, then construct the Mode 1 WAVE header/data layout. Preserve all supported auxiliary pages and compressed packets.
+5. **Mode 3 adapter:** remove the Mode 2 profile bundle from the WAVE format extension, retain compressed Ogg audio pages, and write Mode 3 metadata from the selected profile. The Mode 3 WAVE itself does not carry the external setup bundle.
+6. Add conversion operations, CLI dispatch, atomic output, malformed-input/fault-injection tests, packet identity/decode tests, and Windows x64 qualification independently for each operation.
 
-The first implementation milestone is Mode 2 → Mode 1 only. A source draft exists, but it is not in CMake's build graph and has not been compiled or tested. The remaining five directions stay unavailable until their own tests pass.
+The first implementation milestone now consists of the shared profile identity and header-generation primitives. Mode 2 extraction, Mode 1/Mode 3 WAVE adapters, and conversion CLI remain unavailable until their own tests pass.
 
 ## Provisional command
 
