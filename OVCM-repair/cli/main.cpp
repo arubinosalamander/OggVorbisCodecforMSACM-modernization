@@ -181,8 +181,6 @@ void run_mode3(int argc, CharT** argv) {
                     ? static_cast<std::uint64_t>(record.average_bytes_per_second) - requested_average
                     : static_cast<std::uint64_t>(requested_average) - record.average_bytes_per_second;
                 if (explicit_candidate && index == *explicit_candidate) {
-                    if (distance != 0U && !allow_neighbor)
-                        throw ovcm::repair::FormatError("selected table candidate is not an exact-rate match; use --allow-neighbor with --max-delta");
                     if (allow_neighbor && distance > distance_limit)
                         throw ovcm::repair::FormatError("selected table candidate exceeds --max-delta");
                 } else if (!explicit_candidate || allow_neighbor) {
