@@ -61,16 +61,16 @@ Bytes vorbis_header_packet(std::uint8_t type) {
     if (type == 3U) value[15] = 1;
     return value;
 }
-Bytes profile_bundle() {
+Bytes profile_bundle(std::uint32_t serial = 0x11223344U) {
     Bytes bundle;
     for (unsigned i = 0; i < 3; ++i) {
         const auto packet = vorbis_header_packet(i == 0U ? 1U : i == 1U ? 3U : 5U);
-        const auto header = page(0x11223344U, i, i == 0U ? 0x02U : 0U, 0, packet);
+        const auto header = page(serial, i, i == 0U ? 0x02U : 0U, 0, packet);
         bundle.insert(bundle.end(), header.begin(), header.end());
     }
     return bundle;
 }
-Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_t average = 56000U, bool with_padding = false) {
+Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_t average = 56000U, bool with_padding = false, bool with_inband_headers = false) {
     Bytes fmt;
     u16(fmt, 0x6751); u16(fmt, 2); u32(fmt, 44100); u32(fmt, average);
     u16(fmt, 1); u16(fmt, 16); u16(fmt, embedded_profile ? 16U : 8U);
@@ -82,6 +82,10 @@ Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_
         audio.insert(audio.end(), padding.begin(), padding.end());
     }
     const Bytes target = page(0x44332211, 3, 0x04, 1024, Bytes{0,1,2,3});
+    if (with_inband_headers) {
+        const Bytes headers = profile_bundle(0x44332211U);
+        audio.insert(audio.end(), headers.begin(), headers.end());
+    }
     audio.insert(audio.end(), target.begin(), target.end());
     Bytes out;
     four(out, "RIFF"); u32(out, 0); four(out, "WAVE");
@@ -124,6 +128,35 @@ void test_parse_and_fact_clue() {
     check(with_padding.audio_serial == 0x44332211U &&
           with_padding.terminal_granule == 1024U,
           "legacy serial-0xffffffff padding pages are ignored while locating the audio stream");
+}
+void test_parse_inband_headers_once() {
+    const auto input = parse_mode3_wave(mode3_wave(true, false, 56000U, false, true));
+    check(input.inband_profile_bundle.has_value(),
+          "original Mode 3 in-band profile bundle is identified");
+    check(input.inband_profile_bundle &&
+          parse_vorbis_headers(*input.inband_profile_bundle, false).header_packets.size() == 3U,
+          "original Mode 3 in-band bundle contains all three headers");
+    check(input.ogg_data.size() == page(0x44332211U, 3U, 0x04U, 1024U,
+                                      Bytes{0,1,2,3}).size() &&
+          input.ogg_data == page(0x44332211U, 3U, 0x04U, 1024U, Bytes{0,1,2,3}),
+          "Mode 3 parser removes header pages once and preserves audio pages");
+    Mode3ProfileCandidate candidate;
+    candidate.sample_rate = input.sample_rate;
+    candidate.channels = static_cast<std::uint8_t>(input.channels);
+    candidate.nearest_average_bytes_per_second = input.average_bytes_per_second;
+    candidate.bundle = *input.inband_profile_bundle;
+    const Bytes output = build_mode2_wave_from_mode3(input, candidate);
+    const auto riff = RiffDocument::parse(output, "WAVE");
+    for (const auto index : riff.children_of(static_cast<std::size_t>(-1))) {
+        const auto& chunk = riff.chunks[index];
+        if (chunk.id_string() != "data") continue;
+        const auto begin = static_cast<std::size_t>(chunk.payload_offset);
+        const auto end = begin + static_cast<std::size_t>(chunk.payload_size);
+        const Bytes data(output.begin() + static_cast<std::ptrdiff_t>(begin),
+                         output.begin() + static_cast<std::ptrdiff_t>(end));
+        check(data == input.ogg_data,
+              "Repair Mode 3 to Mode 2 output does not duplicate in-band headers");
+    }
 }
 void test_mode3_to_mode2_conversion_preserves_packets() {
     const auto input = parse_mode3_wave(mode3_wave(false));
@@ -223,6 +256,7 @@ int main() {
     try {
         test_parse_and_fact_clue();
         test_mode3_to_mode2_conversion_preserves_packets();
+        test_parse_inband_headers_once();
         test_ogg_continued_packet_validation();
         test_bad_ogg_crc_rejected();
         std::cout << "Repair Mode 3 WAVE tests passed\n";
