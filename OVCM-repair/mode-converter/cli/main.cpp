@@ -45,7 +45,7 @@ struct Arguments {
     std::filesystem::path input;
     std::filesystem::path output;
     std::filesystem::path profile_in;
-    std::filesystem::path profile_out;
+    std::filesystem::path profile_out;\n    bool legacy_profile_out = false;
     TableFilter table = TableFilter::AcmV1;
     std::optional<std::size_t> candidate;
 };
@@ -82,7 +82,7 @@ Arguments parse_arguments(int argc,char** argv) {
         else if(o=="-i"||o=="--input") a.input=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="-o"||o=="--output") a.output=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="--input_profile"||o=="-ip"||o=="--profile-in") a.profile_in=path_from_utf8(take_value(i,argc,argv,o));
-        else if(o=="--output_profile"||o=="-op"||o=="--profile-out") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="--output_profile"||o=="-op") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));\n        else if(o=="--profile-out") { a.profile_out=path_from_utf8(take_value(i,argc,argv,o)); a.legacy_profile_out=true; }
         else if(o=="--table") {
             const auto v=take_value(i,argc,argv,o);
             if(v=="all") a.table=TableFilter::All;
@@ -114,7 +114,7 @@ Arguments parse_arguments(int argc,char** argv) {
         throw FormatError("--input_profile is only valid for Mode 3 input");
     if(mode3_output&&a.profile_out.empty())
         throw FormatError("Mode 3 output requires --output_profile DIRECTORY");
-    if(mode3_output&&!std::filesystem::is_directory(a.profile_out))
+    if(mode3_output&&!a.legacy_profile_out&&!std::filesystem::is_directory(a.profile_out))
         throw FormatError("--output_profile directory does not exist");
     if(!mode3_output&&!a.profile_out.empty())
         throw FormatError("--output_profile is only valid for Mode 3 output");
@@ -221,7 +221,7 @@ int run_main(int argc,char** argv) {
         const Arguments a=parse_arguments(argc,argv);
         if(a.help){print_usage(std::cout);return 0;}
         const Bytes input=read_wave_file(a.input);
-        const auto profile_sidecar = a.profile_out / "output_profile.vorbis";
+        const auto profile_sidecar = a.legacy_profile_out ? a.profile_out : a.profile_out / "output_profile.vorbis";
         if(a.mode=="mode1-to-mode2") {
             const auto extracted=extract_mode1_wave(input);
             const Bytes output=build_mode2_wave_from_mode1(extracted);
