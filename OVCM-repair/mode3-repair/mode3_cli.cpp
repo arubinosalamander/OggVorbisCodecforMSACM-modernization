@@ -243,8 +243,16 @@ void run_mode3(int argc, CharT** argv) {
     }
     if (profile_output)
         ovcm::repair::write_profile_sidecar_file(*profile_output, selected_candidate.bundle);
-    if (audio_output)
-        ovcm::repair::write_mode2_wave_file(*audio_output, *mode2);
+    try {
+        if (audio_output)
+            ovcm::repair::write_mode2_wave_file(*audio_output, *mode2);
+    } catch (...) {
+        if (profile_output) {
+            std::error_code ignored;
+            std::filesystem::remove(*profile_output, ignored);
+        }
+        throw;
+    }
     if (profile_output) std::cout << "Wrote profile bundle: " << profile_output->string() << '\n';
     if (audio_output) std::cout << "Wrote Mode 2 WAVE: " << audio_output->string() << '\n';
 #else
