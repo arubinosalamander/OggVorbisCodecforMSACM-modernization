@@ -67,8 +67,21 @@ else()
     target_compile_options(ovcm_repair_mode1 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
 
+add_library(ovcm_repair_mode3_profile_catalog
+    mode3-repair/mode3_profile_catalog.cpp)
+target_compile_features(ovcm_repair_mode3_profile_catalog PUBLIC cxx_std_17)
+target_include_directories(ovcm_repair_mode3_profile_catalog PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/common"
+    "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
+target_link_libraries(ovcm_repair_mode3_profile_catalog PUBLIC ovcm_repair_common)
+if(MSVC)
+    target_compile_options(ovcm_repair_mode3_profile_catalog PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ovcm_repair_mode3_profile_catalog PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+endif()
+
 add_library(ovcm_repair_mode3
-    mode3-repair/mode3_profile_catalog.cpp
     mode3-repair/mode3_wave.cpp
     mode3-repair/mode3_io.cpp
     mode3-repair/mode3_cli.cpp)
@@ -77,7 +90,8 @@ target_include_directories(ovcm_repair_mode3 PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common"
     "${CMAKE_CURRENT_SOURCE_DIR}/common/file"
     "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
-target_link_libraries(ovcm_repair_mode3 PUBLIC ovcm_repair_common)
+target_link_libraries(ovcm_repair_mode3 PUBLIC
+    ovcm_repair_common ovcm_repair_mode3_profile_catalog)
 
 if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
@@ -101,9 +115,12 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
             "${OVCM_REPAIR_MODE3_GENERATOR_OUTPUT}
 ${OVCM_REPAIR_MODE3_GENERATOR_ERROR}")
     endif()
-    target_sources(ovcm_repair_mode3 PRIVATE mode3-repair/mode3_profile_tables_rc3.cpp)
-    target_include_directories(ovcm_repair_mode3 PRIVATE "${OVCM_REPAIR_MODE3_GENERATED_DIR}")
-    target_compile_definitions(ovcm_repair_mode3 PUBLIC OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=1)
+    target_sources(ovcm_repair_mode3_profile_catalog PRIVATE
+        mode3-repair/mode3_profile_tables_rc3.cpp)
+    target_include_directories(ovcm_repair_mode3_profile_catalog PRIVATE
+        "${OVCM_REPAIR_MODE3_GENERATED_DIR}")
+    target_compile_definitions(ovcm_repair_mode3_profile_catalog PUBLIC
+        OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=1)
 endif()
 
 if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
@@ -160,16 +177,22 @@ if(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         VERBATIM)
     add_custom_target(ovcm_repair_generate_upstream_mode3_table
         DEPENDS "${OVCM_REPAIR_UPSTREAM_HEADER}")
+    add_dependencies(ovcm_repair_mode3_profile_catalog
+        ovcm_repair_generate_upstream_mode3_table)
     add_dependencies(ovcm_repair_mode3 ovcm_repair_generate_upstream_mode3_table)
+    target_sources(ovcm_repair_mode3_profile_catalog PRIVATE
+        mode3-repair/mode3_profile_tables_upstream.cpp)
+    target_include_directories(ovcm_repair_mode3_profile_catalog PRIVATE
+        "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}")
+    target_compile_definitions(ovcm_repair_mode3_profile_catalog PUBLIC
+        OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=1)
     target_sources(ovcm_repair_mode3 PRIVATE
-        mode3-repair/mode3_profile_tables_upstream.cpp
         mode3-repair/mode3_profile_decode_upstream.cpp
         mode3-repair/mode3_candidate_assessment.cpp)
     target_include_directories(ovcm_repair_mode3 PRIVATE
         "${OVCM_REPAIR_UPSTREAM_GENERATED_DIR}"
         "${OVCM_REPAIR_REPO_ROOT}/upstream/mf-transform/include")
     target_link_libraries(ovcm_repair_mode3 PRIVATE Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
-    target_compile_definitions(ovcm_repair_mode3 PUBLIC OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=1)
 endif()
 
 if(MSVC)
@@ -248,6 +271,12 @@ endif()
 # Repair command module. These shared profile operations are compiled only
 # when the experimental option is explicitly enabled.
 if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
+    if(NOT OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE OR
+       NOT OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
+        message(FATAL_ERROR
+            "The experimental Mode converter requires both ACM/V1 and upstream V2 profile tables.")
+    endif()
+
     add_library(ovcm_common_profile
         common/profile/header_profile_identification.cpp
         common/profile/header_generation.cpp)
@@ -263,6 +292,21 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
             -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
     endif()
 
+    add_library(ovcm_mode_converter
+        experimental/mode-converter/profile_catalog_adapter.cpp
+        experimental/mode-converter/mode2_profile_adapter.cpp)
+    target_compile_features(ovcm_mode_converter PUBLIC cxx_std_17)
+    target_include_directories(ovcm_mode_converter PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/experimental/mode-converter")
+    target_link_libraries(ovcm_mode_converter PUBLIC
+        ovcm_common_profile ovcm_repair_mode3_profile_catalog ovcm_common_mode2)
+    if(MSVC)
+        target_compile_options(ovcm_mode_converter PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(ovcm_mode_converter PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+
     if(OVCM_REPAIR_BUILD_TESTS)
         add_executable(ovcm_repair_profile_common_tests
             tests/profile_common_tests.cpp)
@@ -270,5 +314,12 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
             ovcm_common_profile)
         add_test(NAME ovcm_repair_profile_common_tests
             COMMAND ovcm_repair_profile_common_tests)
+
+        add_executable(ovcm_mode2_profile_adapter_tests
+            tests/mode2_profile_adapter_tests.cpp)
+        target_link_libraries(ovcm_mode2_profile_adapter_tests PRIVATE
+            ovcm_mode_converter)
+        add_test(NAME ovcm_mode2_profile_adapter_tests
+            COMMAND ovcm_mode2_profile_adapter_tests)
     endif()
 endif()

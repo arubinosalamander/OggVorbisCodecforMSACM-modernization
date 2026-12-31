@@ -1,0 +1,116 @@
+#include "mode2/mode2.hpp"
+#include "mode2_profile_adapter.hpp"
+#include "profile/header_generation.hpp"
+#include "profile_catalog_adapter.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace {
+using ovcm::repair::Bytes;
+
+void append_u32(Bytes& bytes, std::uint32_t value) {
+    for (unsigned i = 0; i < 4U; ++i) {
+        bytes.push_back(static_cast<std::uint8_t>(value >> (8U * i)));
+    }
+}
+void overwrite_u32(Bytes& bytes, std::size_t offset, std::uint32_t value) {
+    for (unsigned i = 0; i < 4U; ++i) {
+        bytes[offset + i] = static_cast<std::uint8_t>(value >> (8U * i));
+    }
+}
+Bytes make_audio_page() {
+    Bytes page{'O','g','g','S',0U,0x04U};
+    for (unsigned i = 0; i < 8U; ++i) page.push_back(0U);
+    append_u32(page, 0x10203040U);
+    append_u32(page, 0U);
+    append_u32(page, 0U);
+    page.push_back(1U);
+    page.push_back(1U);
+    page.push_back(0U);
+    overwrite_u32(page, 22U, ovcm::repair::ogg_crc(page.data(), page.size()));
+    return page;
+}
+bool check(bool condition, const std::string& message) {
+    if (!condition) std::cerr << "FAIL: " << message << '\n';
+    return condition;
+}
+bool has_match(const std::vector<ovcm::repair::profile::HeaderProfileMatch>& matches,
+               const ovcm::repair::profile::HeaderProfile& profile) {
+    return std::any_of(matches.begin(), matches.end(),
+        [&](const auto& match) {
+            return match.table_id == profile.table_id &&
+                   match.table_index == profile.table_index;
+        });
+}
+} // namespace
+
+int main() {
+    using namespace ovcm::repair;
+    using namespace ovcm::repair::mode_converter;
+    unsigned failures = 0U;
+
+    const auto catalog = load_header_profile_catalog();
+    std::size_t rc3_count = 0U;
+    std::size_t upstream_count = 0U;
+    const profile::HeaderProfile* rc3 = nullptr;
+    const profile::HeaderProfile* upstream = nullptr;
+    for (const auto& entry : catalog) {
+        if (entry.table_id == "ACM/V1") {
+            ++rc3_count;
+            if (rc3 == nullptr) rc3 = &entry;
+        } else if (entry.table_id == "upstream V2") {
+            ++upstream_count;
+            if (upstream == nullptr) upstream = &entry;
+        }
+    }
+    failures += check(rc3_count == 176U, "catalog exposes all 176 ACM/V1 profiles") ? 0U : 1U;
+    failures += check(upstream_count == 88U, "catalog exposes all 88 upstream V2 profiles") ? 0U : 1U;
+    if (rc3 == nullptr || upstream == nullptr) {
+        std::cerr << "profile table provider catalog is incomplete\n";
+        return 1;
+    }
+
+    const Bytes audio = make_audio_page();
+    const Bytes version_prefix{0x01U,0x02U,0x02U,0x20U,0x31U,0x12U,0x01U,0x20U};
+    for (const auto* selected : {rc3, upstream}) {
+        Mode2WaveSpec spec;
+        spec.output_tag = 0x6750U;
+        spec.channels = selected->channels;
+        spec.sample_rate = selected->sample_rate;
+        spec.average_bytes_per_second = selected->average_bytes_per_second;
+        spec.version_prefix = version_prefix;
+        spec.profile_bundle = selected->bundle;
+        spec.ogg_data = audio;
+        const Bytes wave = build_mode2_wave_common(spec);
+
+        const Mode2ProfileExtraction extracted = extract_mode2_profile(wave);
+        failures += check(extracted.profile_bundle == selected->bundle,
+                          "Mode 2 adapter extracts the raw header bundle without legacy prefix") ? 0U : 1U;
+        failures += check(extracted.ogg_audio_pages == audio &&
+                          extracted.sample_rate == selected->sample_rate &&
+                          extracted.channels == selected->channels,
+                          "Mode 2 adapter preserves audio pages and format metadata") ? 0U : 1U;
+
+        const Mode2ProfileIdentification identified =
+            identify_mode2_header_profile(wave, catalog);
+        failures += check(has_match(identified.matches, *selected),
+                          "Mode 2 header profile resolves to its source table/index") ? 0U : 1U;
+
+        const Bytes generated = profile::generate_header_pages(*selected, 0x55667788U);
+        const VorbisHeaders generated_headers = parse_vorbis_headers(generated, false);
+        failures += check(generated_headers.serial == 0x55667788U &&
+                          generated_headers.header_packets.size() == 3U,
+                          "selected table profile generates a valid target header stream") ? 0U : 1U;
+    }
+
+    if (failures != 0U) {
+        std::cerr << failures << " Mode 2 profile adapter test(s) failed\n";
+        return 1;
+    }
+    std::cout << "All Mode 2 profile adapter tests passed\n";
+    return 0;
+}

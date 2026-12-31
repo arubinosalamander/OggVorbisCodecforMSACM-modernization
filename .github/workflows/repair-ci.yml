@@ -45,11 +45,11 @@ jobs:
             converter_option: OFF
           - os: ubuntu-latest
             configuration: converter-foundation
-            mode3_options: ''
+            mode3_options: '-DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON'
             converter_option: ON
           - os: windows-2022
             configuration: converter-foundation
-            mode3_options: ''
+            mode3_options: '-DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON'
             converter_option: ON
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
