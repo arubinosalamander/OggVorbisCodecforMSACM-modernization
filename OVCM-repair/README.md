@@ -169,43 +169,34 @@ The test suite must separate parser correctness, stream reconstruction, output c
 5. Mode 3 table-provider abstraction, candidate search, validation, and packet-preserving Mode 2 WAVE output.
 6. Optional canonical sidecar export and external-profile interoperability.
 7. OpenDML AVI support and any additional container layouts.
-8. Windows x64 qualification and only then fourth-product packaging/release integration.
+8. Windows x64 qualification and then package Repair as its own release product.
 
-Do not integrate this product into existing release workflows before implementation and qualification are complete.
+Repair and Mode Converter are both release products, with separate executables and separate ZIP packages.
 
-## Experimental Mode converter (separate from Repair)
+## Mode Converter (separate product from Repair)
 
-Mode conversion is a separate experimental capability, not part of either repair path. Its implementation, command dispatch, tests, and build target must remain isolated so that disabling or removing the converter cannot change the build, behavior, dependencies, or test results of the Repair core.
+Mode Converter is a separate executable product. It is not a Repair mode and does not invoke the Mode 1 or Mode 3 Repair command handlers. The common profile-identification and header-generation functions are independent shared modules; the six direction-specific conversion paths are implemented by Mode Converter adapters.
 
-The converter may reuse only stable low-level facilities from `common/` (bounded RIFF access, Ogg/Vorbis packet validation, canonical profile-bundle serialization, and atomic output). It must not call Mode 1 Repair or Mode 3 Repair as an internal shortcut, and repair commands must never invoke conversion implicitly.
+### Product scope
 
-### Scope and policy
+- Six directed WAVE conversions: Mode 1→Mode 2, Mode 1→Mode 3, Mode 2→Mode 1, Mode 2→Mode 3, Mode 3→Mode 1, and Mode 3→Mode 2.
+- Mode 1 AVI recovery remains in Repair. Mode Converter's current input/output scope is WAVE.
+- Conversion changes container/header placement and Ogg framing; it does not re-encode compressed audio packets.
+- If a target profile cannot represent the original packets, conversion is rejected rather than silently re-encoding.
+- Mode 3 output exports the exact selected raw three-header profile sidecar. Mode 3 input requires that sidecar.
+- Mode Converter has its own executable target, command dispatch, tests, and release ZIP. Repair has its own executable target and release ZIP.
 
-- Experimental conversion covers all six directed pairs: Mode 1 to Mode 2/3, Mode 2 to Mode 1/3, and Mode 3 to Mode 1/2.
-- Conversion is opt-in through a dedicated command namespace and a build option that defaults OFF: `OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER`.
-- The normal Repair build and test suite must pass with the converter disabled. The converter has its own tests and may be omitted from packages.
-- Prefer lossless container/header transformation with compressed audio packet bytes preserved exactly. If a requested target profile cannot represent the existing packets, report that conversion is unsupported; do not silently re-encode.
-- Any future re-encoding path must be a separately named, explicitly requested operation, with lossy behavior and validation documented.
-- Mode 1 AVI is an input-recovery concern for the Repair core. Experimental conversion initially writes WAVE only; AVI output is deferred.
-- Experimental conversion must use the canonical raw three-header profile bundle already shared with CLI and FFmpeg. Mode 2 WAVEFORMATEX continues to add its 8-byte legacy prefix; external sidecars do not.
+### Shared profile functions
 
-### Command shape
+- `identify_header_profile` validates a canonical three-header bundle and compares the exact Identification, Comment, and Setup packet payloads with the profile catalog. Ogg serial, page sequence, and CRC are framing fields, not profile identity.
+- `generate_header_pages` validates a selected profile bundle, rebinds Ogg serial and sequence, recalculates CRC, and preserves packet payloads, lacing, granule positions, and flags.
+- The profile catalogs contain 176 ACM/V1 profiles and 88 upstream V2 profiles.
 
-The following spelling is provisional:
+### Build and test
 
-```text
-ovcm-repair -m mode1 -i INPUT -o OUTPUT
-ovcm-repair mode3 inspect INPUT
-ovcm-repair experimental-convert INPUT OUTPUT --to mode1|mode2|mode3
-```
+The CMake build option `OVCM_REPAIR_BUILD_MODE_CONVERTER` controls whether the separate executable target is built. The release pipeline explicitly enables it, builds and tests the converter independently, and packages `mode-converter.exe` in `ovcm-mode-converter-x64.zip`. This build option does not determine whether Mode Converter is a release product.
 
-The dedicated command is unavailable when the experimental build option is OFF. It must not alter the semantics of `mode1` or `mode3` repair commands.
-
-### Qualification gate
-
-The converter is not part of the initial Repair implementation milestone and must not delay Mode 1/Mode 3 repair. It receives independent parser/packet-preservation tests, round-trip tests for each supported directed pair, malformed-input and fault-injection tests, and separate Windows x64 qualification. It is not included in release packaging until explicitly approved after those tests pass.
-
-
+The converter CLI and qualification details are documented in [Mode Converter README](experimental/mode-converter/README.md).
 
 ## Verification update — 2026-12-30
 
