@@ -38,7 +38,7 @@ struct Arguments {
     std::filesystem::path output;
     std::filesystem::path profile_in;
     std::filesystem::path profile_out;
-    TableFilter table = TableFilter::All;
+    TableFilter table = TableFilter::AcmV1;
     std::optional<std::size_t> candidate;
 };
 
@@ -116,7 +116,14 @@ const HeaderProfile& select_profile(const Mode2ProfileIdentification& identified
         const auto it=std::find_if(catalog.begin(),catalog.end(),[&](const HeaderProfile& p){
             return p.table_id==m.table_id&&p.table_index==m.table_index;
         });
-        if(it!=catalog.end()) candidates.push_back(&*it);
+        if(it!=catalog.end()) {
+            const auto duplicate = std::find_if(candidates.begin(), candidates.end(),
+                [&](const HeaderProfile* existing) {
+                    return existing->table_id == it->table_id &&
+                           existing->bundle == it->bundle;
+                });
+            if (duplicate == candidates.end()) candidates.push_back(&*it);
+        }
     }
     if(candidates.empty()) throw FormatError("no exact profile match satisfies --table/--candidate");
     if(candidates.size()!=1U) {
@@ -126,7 +133,14 @@ const HeaderProfile& select_profile(const Mode2ProfileIdentification& identified
                      <<" --candidate "<<p->table_index<<'\n';
         throw FormatError("profile selection is ambiguous; no output was written");
     }
-    return *candidates.front();
+    const HeaderProfile& selected = *candidates.front();
+    if ((a.mode == "mode3" || a.mode == "mode1-to-mode3") &&
+        selected.table_id == "upstream V2") {
+        std::cerr << "WARNING: upstream V2 Mode 3 output is experimental and is not "
+                     "compatible with the legacy ACM/RC3 Mode 3 setup table. "
+                     "The resulting file may not decode in legacy ACM or current RC3 products.\n";
+    }
+    return selected;
 }
 const RiffChunk& find_chunk(const RiffDocument& riff,const char* id) {
     for(const auto index:riff.children_of(static_cast<std::size_t>(-1)))
@@ -244,8 +258,7 @@ int main(int argc,char** argv) {
                 std::filesystem::exists(a.output) || std::filesystem::exists(a.profile_out))
                 throw FormatError("Mode 3 WAVE or profile sidecar output already exists");
             const Bytes output=build_mode3_wave_from_mode2(identified,selected);
-            write_profile_sidecar_file(a.profile_out,selected.bundle);
-            write_validated_file(a.output,output,&validate_mode3);
+            write_mode3_outputs(a.output, output, a.profile_out, selected.bundle);
         }
         std::cout<<"Converted Mode 2 to "<<(a.mode=="mode1"?"Mode 1":"Mode 3")
                  <<" using "<<selected.table_id<<" profile "<<selected.table_index
