@@ -447,12 +447,12 @@ replace_once(
          * data, so patch the completed file's byte clock to the final PCM
          * sample duration rather than the nominal VBR profile rate. */
         if (s->streams[0]->codecpar->codec_id == AV_CODEC_ID_OVCM &&
-            data_size > 8 && number_of_samples > 0) {
-            int64_t average = av_rescale_rnd(data_size - 8,
+            data_size > 0 && number_of_samples > 0) {
+            int64_t average = av_rescale_rnd(data_size,
                 s->streams[0]->codecpar->sample_rate, number_of_samples,
                 AV_ROUND_UP);
             if (average > 0 && average <= UINT32_MAX) {
-                avio_seek(pb, wav->fmt + 16, SEEK_SET);
+                avio_seek(pb, wav->fmt + 8, SEEK_SET);
                 avio_wl32(pb, (uint32_t)average);
                 avio_seek(pb, file_size, SEEK_SET);
             }
