@@ -5,6 +5,9 @@ struct VorbisHeaders {
     Bytes bundle;
     Bytes audio_pages;
     Bytes data_pages;
+    // Exact packet payloads for Identification, Comment, and Setup. Profile
+    // identity compares these payloads, not Ogg serial/sequence/CRC framing.
+    std::vector<Bytes> header_packets;
     std::size_t header_page_count = 0;
     std::uint32_t serial = 0;
     std::uint32_t sample_rate = 0;

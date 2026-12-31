@@ -244,10 +244,31 @@ if(OVCM_REPAIR_BUILD_TESTS)
     endif()
 endif()
 
-# The experimental converter is intentionally not added to the build graph
-# until its independent implementation and tests exist. Keeping this option
-# OFF by default prevents experimental code from affecting Repair.
+# Experimental converter foundation is opt-in and has no dependency on either
+# Repair command module. These shared profile operations are compiled only
+# when the experimental option is explicitly enabled.
 if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
-    message(FATAL_ERROR
-        "The experimental Mode converter is not implemented yet; disable OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER.")
+    add_library(ovcm_common_profile
+        common/profile/header_profile_identification.cpp
+        common/profile/header_generation.cpp)
+    target_compile_features(ovcm_common_profile PUBLIC cxx_std_17)
+    target_include_directories(ovcm_common_profile PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/common")
+    target_link_libraries(ovcm_common_profile PUBLIC
+        ovcm_common_vorbis ovcm_common_ogg)
+    if(MSVC)
+        target_compile_options(ovcm_common_profile PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(ovcm_common_profile PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+
+    if(OVCM_REPAIR_BUILD_TESTS)
+        add_executable(ovcm_repair_profile_common_tests
+            tests/profile_common_tests.cpp)
+        target_link_libraries(ovcm_repair_profile_common_tests PRIVATE
+            ovcm_common_profile)
+        add_test(NAME ovcm_repair_profile_common_tests
+            COMMAND ovcm_repair_profile_common_tests)
+    endif()
 endif()

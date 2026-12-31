@@ -141,6 +141,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
                             (packet[29] & 1U) == 0)
                             throw FormatError("Vorbis Identification Header has invalid stream format or framing");
                     }
+                    result.header_packets.push_back(packet);
                     ++header_packets;
                 } else {
                     current_page_audio = true;
