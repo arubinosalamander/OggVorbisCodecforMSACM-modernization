@@ -273,7 +273,7 @@ int main() {
         const auto failed_pair_wave = directory / "missing-parent" / "must-not-exist.wav";
         const auto failed_pair_profile = directory / "orphan-profile directory";\n        std::filesystem::create_directory(failed_pair_profile);
         if (run_cli({executable, "-m", "mode1-to-mode3", "-i", mode1,
-                     "-o", failed_pair_wave, "--profile-out", failed_pair_profile,
+                     "-o", failed_pair_wave, "-op", failed_pair_profile,
                      "--table", "acm", "--candidate", std::to_string(selected->table_index)}) ||
             std::filesystem::exists(failed_pair_wave) ||
             std::filesystem::exists(failed_pair_profile / "output_profile.vorbis"))
@@ -284,7 +284,7 @@ int main() {
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 3 to Mode 1 CLI conversion failed");
         if (!run_cli({executable, "-m", "mode3-to-mode2", "-i", mode3_from_mode1,
-                      "-o", mode2_from_mode3, "--profile-in", profile_sidecar,
+                      "-o", mode2_from_mode3, "--input_profile", profile_sidecar / "output_profile.vorbis",
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 3 to Mode 2 CLI conversion failed");
         const auto mode1_extracted = extract_mode1_wave(read_bytes(mode1));
