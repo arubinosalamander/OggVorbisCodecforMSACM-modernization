@@ -133,11 +133,18 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
             result.terminal_granule <= std::numeric_limits<std::uint32_t>::max() &&
             *result.fact_sample_count == static_cast<std::uint32_t>(result.terminal_granule);
     }
-  Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
+    return result;
+}
+
+Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
                                   const Mode3ProfileCandidate& candidate) {
     if (candidate.sample_rate != input.sample_rate ||
         candidate.channels != input.channels)
         throw FormatError("selected Mode 3 profile is incompatible with input WAVE");
+    const auto audio = validate_ogg_audio_pages(input.ogg_data);
+    if (audio.serial != input.audio_serial ||
+        audio.terminal_granule != input.terminal_granule)
+        throw FormatError("Mode 3 audio stream changed after input validation");
     Mode2WaveSpec spec;
     spec.output_tag = input.tag == 0x6751U ? 0x6750U : 0x6770U;
     spec.channels = input.channels;
@@ -150,7 +157,4 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     spec.add_fact_if_missing = input.fact_sample_count.has_value();
     return build_mode2_wave_common(spec);
 }
-    return output;
-}
-
 } // namespace ovcm::repair
