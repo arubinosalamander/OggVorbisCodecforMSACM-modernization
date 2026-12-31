@@ -58,17 +58,23 @@ inline HRESULT make_type(const Format& f,bool compressed,IMFMediaType** out) {
 class Transform final : public IMFTransform {
  LONG refs=1;
  bool encode,draining=false,discontinuity=true;
- ComPtr<IMFMediaType> in,out;
+ ComPtr<IMFMediaType> in,out,final_out;
  std::unique_ptr<Encoder> enc;
  std::unique_ptr<Decoder> dec;
  Bytes pending,partial;
  LONGLONG next_time=0;
  uint64_t frames=0,compressed_bytes=0;
  Format src{},dst{};
- void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; compressed_bytes=0; next_time=0; }
+ void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; compressed_bytes=0; next_time=0; if(encode && out) { ComPtr<IMFMediaType> copy; if(SUCCEEDED(out->Clone(&copy))) final_out=copy; } }
  HRESULT init() {
   if(enc || dec) return S_OK;
   if(!in || !out) return MF_E_TRANSFORM_TYPE_NOT_SET;
+  if(encode) {
+   ComPtr<IMFMediaType> copy;
+   HRESULT clone_status=out->Clone(&copy);
+   if(FAILED(clone_status)) return clone_status;
+   final_out=copy;
+  }
   try {
    HRESULT h=read_type(in.Get(),!encode,src); if(FAILED(h)) return h;
    h=read_type(out.Get(),encode,dst); if(FAILED(h)) return h;
@@ -89,12 +95,12 @@ class Transform final : public IMFTransform {
   } catch(...) { return MF_E_INVALIDMEDIATYPE; }
  }
  HRESULT finalize_output_rate() {
-  if(!encode || !frames || !compressed_bytes || !dst.rate || !out) return S_OK;
+  if(!encode || !frames || !compressed_bytes || !dst.rate || !final_out) return S_OK;
   if(compressed_bytes>UINT64_MAX/dst.rate) return E_OUTOFMEMORY;
   const uint64_t numerator=compressed_bytes*dst.rate;
   const uint64_t average=numerator/frames+(numerator%frames!=0);
   if(!average || average>UINT32_MAX) return MF_E_INVALIDMEDIATYPE;
-  return out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(average));
+  return final_out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(average));
  }
  HRESULT set(bool input,IMFMediaType* t,DWORD flags) {
   if(flags & ~MFT_SET_TYPE_TEST_ONLY) return E_INVALIDARG;
@@ -108,11 +114,13 @@ class Transform final : public IMFTransform {
   }
   if(!(flags&MFT_SET_TYPE_TEST_ONLY)) {
    if(input) in=t;
-   else if(!t) out.Reset();
+   else if(!t) { out.Reset(); final_out.Reset(); }
    else {
-    ComPtr<IMFMediaType> copy;
+    ComPtr<IMFMediaType> copy, final_copy;
     if(FAILED(h=t->Clone(&copy))) return h;
+    if(FAILED(h=copy->Clone(&final_copy))) return h;
     out=copy;
+    final_out=final_copy;
    }
   }
   return S_OK;
@@ -177,7 +185,8 @@ public:
  }
  STDMETHODIMP GetOutputCurrentType(DWORD id,IMFMediaType** p) override {
   if(id) return MF_E_INVALIDSTREAMNUMBER; if(!p) return E_POINTER; *p=nullptr;
-  return out?out.CopyTo(p):MF_E_TRANSFORM_TYPE_NOT_SET;
+  auto current=final_out?final_out:out;
+  return current?current.CopyTo(p):MF_E_TRANSFORM_TYPE_NOT_SET;
  }
  STDMETHODIMP GetInputStatus(DWORD id,DWORD* p) override {
   if(id) return MF_E_INVALIDSTREAMNUMBER; if(!p) return E_POINTER;
