@@ -115,6 +115,8 @@ void run_mode3(int argc, CharT** argv) {
         throw ovcm::repair::FormatError("--table search does not permit -o audio output");
     if (table_search && input_profile)
         throw ovcm::repair::FormatError("--table search cannot be combined with --input_profile");
+    if (input_profile && (explicit_candidate || allow_neighbor || maximum_distance_explicit))
+        throw ovcm::repair::FormatError("table-search options cannot be combined with --input_profile");
     if (allow_neighbor && !explicit_candidate)
         throw ovcm::repair::FormatError("--allow-neighbor requires --candidate");
     if (allow_neighbor && !maximum_distance_explicit)
