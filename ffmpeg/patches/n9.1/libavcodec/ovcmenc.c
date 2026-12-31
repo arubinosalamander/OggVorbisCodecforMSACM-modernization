@@ -186,6 +186,9 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
             av_log(avctx, AV_LOG_INFO,
                    "OVCM: mode omitted; using preset Mode 2+ (0x6770)\n");
         }
+        // Keep the WAVE/AVI container tag aligned with the selected OVCM mode.
+        // The generic AVCodecTag fallback is only the legacy base tag 0x0750.
+        avctx->codec_tag = s->tag;
 
         if (quality >= 0) {
             if (ovcm_profile_rate(avctx->sample_rate, avctx->ch_layout.nb_channels,
