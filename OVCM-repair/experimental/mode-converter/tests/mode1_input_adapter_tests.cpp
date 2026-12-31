@@ -1,0 +1,64 @@
+#include "mode1_input_adapter.hpp"
+#include "mode1_wave_adapter.hpp"
+#include "mode2/mode2.hpp"
+#include "profile_catalog_adapter.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <iostream>
+#include <string>
+
+namespace {
+using ovcm::repair::Bytes;
+void append_u32(Bytes& b, std::uint32_t v) {
+    for (unsigned i = 0; i < 4U; ++i) b.push_back(static_cast<std::uint8_t>(v >> (8U * i)));
+}
+void overwrite_u32(Bytes& b, std::size_t p, std::uint32_t v) {
+    for (unsigned i = 0; i < 4U; ++i) b[p + i] = static_cast<std::uint8_t>(v >> (8U * i));
+}
+Bytes audio_page() {
+    Bytes p{'O','g','g','S',0U,0x04U};
+    for (unsigned i = 0; i < 8U; ++i) p.push_back(0U);
+    append_u32(p, 0x12345678U);
+    append_u32(p, 0U);
+    append_u32(p, 0U);
+    p.push_back(1U); p.push_back(1U); p.push_back(0U);
+    overwrite_u32(p, 22U, ovcm::repair::ogg_crc(p.data(), p.size()));
+    return p;
+}
+}
+int main() {
+    using namespace ovcm::repair;
+    using namespace ovcm::repair::mode_converter;
+    const auto catalog = load_header_profile_catalog();
+    const auto selected = std::find_if(catalog.begin(), catalog.end(),
+        [](const profile::HeaderProfile& p) { return p.table_id == "ACM/V1"; });
+    if (selected == catalog.end()) return 1;
+
+    Mode2WaveSpec spec;
+    spec.output_tag = 0x6750U;
+    spec.channels = selected->channels;
+    spec.sample_rate = selected->sample_rate;
+    spec.average_bytes_per_second = selected->average_bytes_per_second;
+    spec.version_prefix = {1U,2U,2U,0x20U,0x31U,0x12U,1U,0x20U};
+    spec.profile_bundle = selected->bundle;
+    spec.ogg_data = audio_page();
+    const Bytes mode2 = build_mode2_wave_common(spec);
+    const auto identified = identify_mode2_header_profile(mode2, catalog);
+    const Bytes mode1 = build_mode1_wave_from_mode2(identified, *selected);
+
+    const Mode1WaveExtraction extracted = extract_mode1_wave(mode1);
+    if (extracted.profile_bundle != selected->bundle ||
+        extracted.sample_rate != selected->sample_rate ||
+        extracted.channels != selected->channels)
+        return 2;
+    const Bytes rebuilt = build_mode2_wave_from_mode1(extracted);
+    validate_mode2_wave(rebuilt);
+    const Mode1WaveExtraction roundtrip = extract_mode1_wave(
+        build_mode1_wave_from_mode2(identify_mode2_header_profile(rebuilt, catalog), *selected));
+    if (roundtrip.profile_bundle != extracted.profile_bundle ||
+        roundtrip.ogg_data != extracted.ogg_data)
+        return 3;
+    std::cout << "Mode 1 -> Mode 2 adapter round-trip passed\n";
+    return 0;
+}
