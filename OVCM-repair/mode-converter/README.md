@@ -18,7 +18,7 @@ Mode Converter is a separate executable product from Repair. Its commands, CLI d
 - Mode-specific WAVE transformations and each product's orchestration remain in their respective modules. Mode Converter does not call Repair command handlers, and Repair does not call Mode Converter command handlers.
 - A defect fix in a shared component may affect both products, but Repair's established command behavior must otherwise remain unchanged.
 - The Mode Converter target is included automatically when both ACM/V1 and upstream V2 profile-table providers are enabled (`OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON` and `OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON`). There is no separate Mode Converter build option.
-- With both providers enabled, the common profile functions, profile-table provider library, Mode 1/Mode 2/Mode 3 adapters, Mode Converter CLI, and converter tests are part of the same CMake build as Repair. Mode 3 outputs export the exact selected profile sidecar.
+- With both providers enabled, the common profile functions, profile-table provider library, Mode 1/Mode 2/Mode 3 adapters, Mode Converter CLI, and converter tests are part of the same CMake build as Repair. Mode 3 outputs write the exact selected profile sidecar as `output_profile.vorbis` inside the specified existing directory.
 
 ## Conversion rules
 
@@ -77,14 +77,14 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 
 ```text
 mode-converter -m mode1 -i MODE2.wav -o MODE1.wav --table acm --candidate N
-mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile PROFILE.vorbis --table acm --candidate N
+mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile PROFILE-DIRECTORY --table acm --candidate N
 mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav
-mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile PROFILE.vorbis --table acm --candidate N
-mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile PROFILE.vorbis --table acm --candidate N
-mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile PROFILE.vorbis --table acm --candidate N
+mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile PROFILE-DIRECTORY --table acm --candidate N
+mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile PROFILE-DIRECTORY --table acm --candidate N
+mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile PROFILE-DIRECTORY --table acm --candidate N
 ```
 
-Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transformations. Mode 3 WAVE metadata does not carry the setup bundle in its format extension, so both Mode 3 output directions export a sidecar and both Mode 3 input directions require it. Original ACM Mode 3 data may nevertheless retain the three setup pages in-band; when present, the converter validates them against the sidecar and strips them once. The sidecar must match an enabled profile table exactly. `--table` and zero-based `--candidate` resolve multiple exact profile matches. `mode-converter` is not an alias for either normative Repair command.
+Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transformations. Mode 3 WAVE metadata does not carry the setup bundle in its format extension, so both Mode 3 output directions export a sidecar and both Mode 3 input directions require it. Original ACM Mode 3 data may nevertheless retain the three setup pages in-band; when present, the converter validates them against the sidecar and strips them once. The sidecar is written as `output_profile.vorbis` inside the specified existing directory and must match an enabled profile table exactly. `--table` and zero-based `--candidate` resolve multiple exact profile matches. `mode-converter` is not an alias for either normative Repair command.
 
 ## Independent qualification
 
