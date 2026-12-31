@@ -38,11 +38,12 @@ Bytes wave_data(const Bytes& wave) {
 
 void decode_and_check(const std::string& label,const Bytes& wave,bool mode1,
                       const ovcm::repair::profile::HeaderProfile& profile) {
-    const Bytes ogg=wave_data(wave);
+    Bytes ogg=wave_data(wave);
     std::uint64_t terminal=0;
     if(mode1) {
         const auto parsed=ovcm::repair::parse_vorbis_headers(ogg,true);
         terminal=parsed.terminal_granule;
+        ogg=parsed.audio_pages;
     } else {
         terminal=ovcm::repair::validate_ogg_audio_pages(ogg).terminal_granule;
     }
