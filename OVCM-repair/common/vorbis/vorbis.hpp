@@ -1,5 +1,6 @@
 #pragma once
 #include "ogg/ogg.hpp"
+#include <optional>
 namespace ovcm::repair {
 struct VorbisHeaders {
     Bytes bundle;
@@ -20,4 +21,8 @@ struct VorbisHeaders {
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    bool require_audio = false,
                                    std::size_t maximum_bundle_bytes = 1024U * 1024U);
+// Returns headers only when the first Ogg packet has the Vorbis
+// Identification Header signature. A malformed matching header is rejected.
+std::optional<VorbisHeaders> parse_leading_vorbis_headers_if_present(
+    const Bytes& bytes, std::size_t maximum_bundle_bytes = 1024U * 1024U);
 } // namespace ovcm::repair
