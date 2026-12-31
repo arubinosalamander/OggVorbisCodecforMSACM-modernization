@@ -73,7 +73,7 @@ Current, maintained version-specific release notes belong in `docs/releases/` wh
 
 ## Release package documentation
 
-Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The current-product package contents are defined by `.github/workflows/product-release.yml` and checked by `.github/scripts/verify_release_packages.py`; upstream package contents are defined by `.github/workflows/upstream-release.yml`.
+Only end-user documentation, applicable license texts, third-party notices, and required original-code attribution belong in release ZIPs. Every current-product ZIP must include both `docs/OVCM-CODEC-REFERENCE.md` and `docs/OVCM-CODEC-REFERENCE.ja.md` at its root. Internal project status, branch registers, CI operations, and release design documents are repository-only material. The current-product package contents are defined by `.github/workflows/product-release.yml` and checked by `.github/scripts/verify_release_packages.py`; upstream package contents are defined by `.github/workflows/upstream-release.yml`.
 
 ## Change checklist
 
