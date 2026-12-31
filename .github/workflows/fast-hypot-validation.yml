@@ -4,7 +4,7 @@ on:
   push:
     branches: [development]
     paths:
-      - 'tests/fast-hypot/**'
+      - 'src/fast-hypot-validation/**'
       - 'src/libvorbis/lib/psy.c'
       - 'experiments/src/libvorbis/lib/psy.c'
       - '.github/workflows/fast-hypot-validation.yml'
@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
       - name: Run MSVC numerical and A/B/C packet comparison
         shell: pwsh
-        run: ./tests/fast-hypot/run_validation.ps1
+        run: ./src/fast-hypot-validation/run_validation.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
