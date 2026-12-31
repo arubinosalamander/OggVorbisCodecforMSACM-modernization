@@ -175,7 +175,7 @@ Repair and Mode Converter are separate executables included together in the same
 
 ## Mode Converter (separate product from Repair)
 
-Mode Converter is a separate executable product. It is not a Repair mode and does not invoke the Mode 1 or Mode 3 Repair command handlers. The common profile-identification and header-generation functions are independent shared modules; the six direction-specific conversion paths are implemented by Mode Converter adapters.
+Mode Converter and Repair remain separate executable products with separate command names, CLI dispatch, workflows, and product responsibilities. No conversion command is added to Repair. This separation does not prohibit code reuse: both products may call the same common implementation. Shared, mode-neutral components provide header-presence detection/validation, exact profile-bundle identity and candidate deduplication, and validated output publication with paired-file rollback. Mode Converter must not reimplement those shared decisions independently. Repair's existing commands and normal behavior remain unchanged except for fixes to defects in those shared guarantees.
 
 ### Product scope
 
