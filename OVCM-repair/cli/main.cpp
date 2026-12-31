@@ -193,7 +193,22 @@ void run_mode3(int argc, CharT** argv) {
                 candidate.nearest_average_bytes_per_second = record.average_bytes_per_second;
                 candidate.average_distance = distance;
                 candidate.origins.push_back({family, record.average_bytes_per_second});
-                candidates.push_back(std::move(candidate));
+                auto existing = std::find_if(candidates.begin(), candidates.end(),
+                    [&](const auto& item) { return item.bundle == candidate.bundle; });
+                if (existing == candidates.end()) {
+                    candidates.push_back(std::move(candidate));
+                } else {
+                    if (distance < existing->average_distance) {
+                        existing->average_distance = distance;
+                        existing->nearest_average_bytes_per_second = record.average_bytes_per_second;
+                    }
+                    if (std::none_of(existing->origins.begin(), existing->origins.end(),
+                            [&](const auto& origin) {
+                                return origin.family == family &&
+                                       origin.average_bytes_per_second == record.average_bytes_per_second;
+                            }))
+                        existing->origins.push_back({family, record.average_bytes_per_second});
+                }
             }
         };
         if (use_acm) append_from_table(acm_catalog, ovcm::repair::Mode3ProfileFamily::ProductRc3);
