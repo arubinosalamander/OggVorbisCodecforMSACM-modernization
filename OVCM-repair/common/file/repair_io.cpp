@@ -205,14 +205,21 @@ void write_profile_and_validated_file(
     const std::filesystem::path& audio_output, const Bytes& audio_bytes,
     void (*audio_validator)(const Bytes&)) {
     if (!audio_validator) throw FormatError("audio output validator is missing");
-    if (profile_output.lexically_normal() == audio_output.lexically_normal())
-        throw FormatError("profile and audio output paths must differ");
+    std::error_code path_error;
+    const auto canonical_profile = std::filesystem::weakly_canonical(profile_output, path_error);
+    if (path_error) throw FormatError("cannot canonicalize profile output path");
+    const auto canonical_audio = std::filesystem::weakly_canonical(audio_output, path_error);
+    if (path_error) throw FormatError("cannot canonicalize audio output path");
+    if (canonical_profile == canonical_audio)
+        throw FormatError("profile and audio output paths must refer to different files");
     write_profile_sidecar_file(profile_output, profile_bundle);
     try {
         write_validated_file(audio_output, audio_bytes, audio_validator);
     } catch (...) {
-        std::error_code ignored;
-        std::filesystem::remove(profile_output, ignored);
+        std::error_code cleanup_error;
+        std::filesystem::remove(profile_output, cleanup_error);
+        if (cleanup_error)
+            throw FormatError("audio output failed and the newly created profile sidecar could not be removed");
         throw;
     }
 }
