@@ -84,6 +84,20 @@ int main() {
     const auto original_identified =
         identify_mode3_wave_with_profile(original_mode3, it->bundle, catalog);
     if (original_identified.input.ogg_audio_pages != inband_audio) return 3;
+    const auto conflicting = std::find_if(catalog.begin(), catalog.end(),
+        [&](const profile::HeaderProfile& item) {
+            return item.sample_rate == it->sample_rate &&
+                   item.channels == it->channels && item.bundle != it->bundle;
+        });
+    if (conflicting != catalog.end()) {
+        bool mismatch_rejected = false;
+        try {
+            (void)identify_mode3_wave_with_profile(original_mode3, conflicting->bundle, catalog);
+        } catch (const FormatError&) {
+            mismatch_rejected = true;
+        }
+        if (!mismatch_rejected) return 5;
+    }
     const Bytes original_rebuilt_mode1 =
         build_mode1_wave_from_mode2(original_identified, *it);
     const auto original_mode1_headers = parse_vorbis_headers(original_rebuilt_mode1, true);
