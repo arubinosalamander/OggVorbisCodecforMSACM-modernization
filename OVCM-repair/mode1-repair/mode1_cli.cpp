@@ -51,11 +51,11 @@ void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
     int stream = -1;
     for (int i = 5; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
-        if (option == "-o" || option == "--profile-out" || option == "--stream") {
+        if (option == "-o" || option == "--output_profile" || option == "-op" || option == "--profile-out" || option == "--stream") {
             if (++i >= argc) throw ovcm::repair::FormatError(option + " requires a value");
             const auto value = std::basic_string<CharT>(argv[i]);
             if (option == "-o") audio_output = std::filesystem::path(value);
-            else if (option == "--profile-out") profile_output = std::filesystem::path(value);
+            else if (option == "--output_profile" || option == "-op" || option == "--profile-out") {\n                const std::filesystem::path directory(value);\n                if (!std::filesystem::is_directory(directory))\n                    throw ovcm::repair::FormatError("--output_profile directory does not exist");\n                profile_output = directory / "output_profile.vorbis";\n            }
             else stream = parse_stream_index(value);
         } else throw ovcm::repair::FormatError("unknown Mode 1 option: " + option);
     }
