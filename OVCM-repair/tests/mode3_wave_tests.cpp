@@ -1,4 +1,5 @@
 #include "mode3_wave.hpp"
+#include "vorbis/vorbis.hpp"
 
 #include <algorithm>
 #include <cstdlib>
