@@ -61,6 +61,8 @@ jobs:
           $durationInput = Join-Path $env:RUNNER_TEMP 'ovcm-duration-16s.wav'
           python mf-transform/tests/generate_duration_regression_wav.py $durationInput
           if ($LASTEXITCODE -ne 0) { throw "16-second PCM fixture generation failed" }
+          & build/Release/mft_host.exe $durationInput
+          if ($LASTEXITCODE -ne 0) { throw "16-second MFT encode/decode duration test failed" }
           foreach ($item in @(
             @{ Tag = '674f'; Mode = '1' },
             @{ Tag = '6750'; Mode = '2' },
