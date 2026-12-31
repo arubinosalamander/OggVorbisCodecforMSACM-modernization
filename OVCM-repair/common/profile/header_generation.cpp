@@ -8,16 +8,6 @@
 namespace ovcm::repair::profile {
 namespace {
 
-std::uint32_t read_u32(const Bytes& bytes, std::size_t offset) {
-    if (offset > bytes.size() || bytes.size() - offset < 4U) {
-        throw FormatError("truncated Ogg page field in header generation");
-    }
-    return static_cast<std::uint32_t>(bytes[offset]) |
-        (static_cast<std::uint32_t>(bytes[offset + 1U]) << 8U) |
-        (static_cast<std::uint32_t>(bytes[offset + 2U]) << 16U) |
-        (static_cast<std::uint32_t>(bytes[offset + 3U]) << 24U);
-}
-
 void write_u32(Bytes& bytes, std::size_t offset, std::uint32_t value) {
     if (offset > bytes.size() || bytes.size() - offset < 4U) {
         throw FormatError("Ogg page rewrite is out of bounds");
