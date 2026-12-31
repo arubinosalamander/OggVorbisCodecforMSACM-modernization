@@ -69,6 +69,13 @@ void ensure_distinct_paths(const std::filesystem::path& input,
         std::filesystem::equivalent(input, output, ec) && !ec)
         throw FormatError("input and output refer to the same file");
 }
+void preflight_output_path(const std::filesystem::path& output, bool overwrite) {
+    std::error_code ec;
+    const bool exists = std::filesystem::exists(output, ec);
+    if (ec) throw FormatError("cannot inspect output destination");
+    if (exists && !overwrite)
+        throw FormatError("output already exists; pass --overwrite to replace it");
+}
 std::filesystem::path temporary_sibling(const std::filesystem::path& output) {
     static std::atomic<std::uint64_t> counter{0};
     std::random_device random;
@@ -342,9 +349,11 @@ void repair_mode1_wave_file(const std::filesystem::path& input,
                             const std::optional<std::filesystem::path>& profile_output,
                             bool overwrite) {
     ensure_distinct_paths(input, output);
+    preflight_output_path(output, overwrite);
     if (profile_output.has_value()) {
         ensure_distinct_paths(input, *profile_output);
         ensure_distinct_paths(output, *profile_output);
+        preflight_output_path(*profile_output, overwrite);
     }
     const Bytes source_bytes = read_file(input);
     const Mode1Wave source = parse_mode1_wave(source_bytes);
@@ -361,9 +370,11 @@ void repair_mode1_avi_file(const std::filesystem::path& input,
                            const std::optional<std::filesystem::path>& profile_output,
                            bool overwrite) {
     ensure_distinct_paths(input, output);
+    preflight_output_path(output, overwrite);
     if (profile_output.has_value()) {
         ensure_distinct_paths(input, *profile_output);
         ensure_distinct_paths(output, *profile_output);
+        preflight_output_path(*profile_output, overwrite);
     }
     const Bytes source_bytes = read_file(input);
     const Mode1Wave source = parse_mode1_avi(source_bytes, stream_index);
