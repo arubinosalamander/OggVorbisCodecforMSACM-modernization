@@ -47,7 +47,8 @@ target_link_libraries(ovcm_common_file PUBLIC ovcm_common_mode2 ovcm_common_vorb
 add_library(ovcm_repair_common INTERFACE)
 target_include_directories(ovcm_repair_common INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/common"
-    "${CMAKE_CURRENT_SOURCE_DIR}/common/file")
+    "${CMAKE_CURRENT_SOURCE_DIR}/common/file"
+    "${CMAKE_CURRENT_SOURCE_DIR}/common/mode2")
 target_link_libraries(ovcm_repair_common INTERFACE
     ovcm_common_file ovcm_common_mode2 ovcm_common_vorbis
     ovcm_common_ogg ovcm_common_riff)
