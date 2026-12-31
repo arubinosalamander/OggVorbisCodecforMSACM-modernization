@@ -235,7 +235,7 @@ ctest --test-dir build-repair --output-on-failure
 
 ### Repair profile options
 
-Canonical profile options are `--input_profile FILE` / `-ip FILE` and `--output_profile DIRECTORY` / `-op DIRECTORY`. Profile output is named `output_profile.vorbis` inside an existing directory.
+Canonical profile options are `--input_profile FILE` / `-ip FILE` and `--output_profile DIRECTORY` / `-op DIRECTORY`. Profile output is named `output_profile.vorbis` inside an existing directory; create the directory before running an export, for example `New-Item -ItemType Directory -Force .\\profiles`.
 
 ```powershell
 # Mode 1 WAVE → Mode 2 WAVE, with optional profile export
