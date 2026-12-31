@@ -28,26 +28,7 @@ bool four(const Bytes& bytes, std::size_t offset, const char* value) {
         bytes[offset + 3] == static_cast<std::uint8_t>(value[3]);
 }
 
-void append_four(Bytes& bytes, const char* value) {
-    for (unsigned i = 0; i < 4; ++i)
-        bytes.push_back(static_cast<std::uint8_t>(value[i]));
-}
-void append_u16(Bytes& bytes, std::uint16_t value) {
-    bytes.push_back(static_cast<std::uint8_t>(value));
-    bytes.push_back(static_cast<std::uint8_t>(value >> 8U));
-}
-void append_u32(Bytes& bytes, std::uint32_t value) {
-    for (unsigned i = 0; i < 4; ++i)
-        bytes.push_back(static_cast<std::uint8_t>(value >> (8U * i)));
-}
-void append_riff_chunk(Bytes& bytes, const char* id, const Bytes& payload) {
-    if (payload.size() > std::numeric_limits<std::uint32_t>::max())
-        throw FormatError("Mode 2 output chunk exceeds RIFF size limits");
-    append_four(bytes, id);
-    append_u32(bytes, static_cast<std::uint32_t>(payload.size()));
-    bytes.insert(bytes.end(), payload.begin(), payload.end());
-    if ((payload.size() & 1U) != 0U) bytes.push_back(0);
-}
+
 }
 
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
