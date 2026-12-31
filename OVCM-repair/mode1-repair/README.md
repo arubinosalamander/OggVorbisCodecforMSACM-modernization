@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-30
 
-**Status: Mode 1 WAVE and classic AVI recovery paths build and pass the current standalone Repair CI tests on Windows and Ubuntu; not yet release-qualified.**
+**Status: Mode 1 WAVE and classic AVI recovery implementations are present, with real-fixture and synthetic regression coverage. The latest destination-preflight safety change is awaiting CI; not release-qualified.**
 
 ## Purpose
 
@@ -32,7 +32,7 @@ The first in-memory implementation is in `OVCM-repair/common/repair_format.cpp`:
 - Separates complete header pages from the first non-header page onward. Header/audio cohabitation on one Ogg page is rejected.
 - Builds a Mode 2 WAVE in memory, preserving the version prefix, profile bundle, audio-page bytes, and top-level ancillary RIFF chunks. No compressed packet is re-encoded.
 
-The `ovcm-repair mode1 INPUT.wav OUTPUT.wav` command reads the source without modification, writes a unique temporary sibling, flushes and reopens it, structurally validates the Mode 2 WAVE and Ogg framing, then atomically installs the destination. Existing destinations are refused unless `--overwrite` is supplied. It rejects identical input/output paths. Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, Mode 1+ advisory `fact` normalization, source immutability, no-clobber output, explicit replacement, and same-path rejection. The latest review-batch tests are awaiting a fresh CI result.
+The `ovcm-repair mode1 INPUT.wav OUTPUT.wav` command reads the source without modification, writes a unique temporary sibling, flushes and reopens it, structurally validates the Mode 2 WAVE and Ogg framing, then atomically installs the destination. Existing destinations are refused unless `--overwrite` is supplied. It rejects identical input/output paths. When `--profile-out` requests a second output, both destination paths are now checked for pre-existing files before either output is written; this prevents a pre-existing sidecar from causing a newly written Mode 2 WAVE to be left behind. The two-file publication is still sequential rather than a fully atomic multi-file transaction, so a later I/O failure during publication can leave the first output installed. Focused tests cover synthetic RIFF/Ogg inputs, CRC rejection, profile/header preservation, audio-page preservation, Mode 2 tag/extension generation, Mode 1+ advisory `fact` normalization, source immutability, no-clobber output, explicit replacement, same-path rejection, and preflight rejection of an existing sidecar.
 
 The in-memory writer preserves top-level ancillary chunks, normalizing a structurally valid `fact` value to the primary EOS granule when representable. The filesystem path uses exclusive temporary-file creation, flush-to-disk, reopen/byte comparison, Mode 2 structural/stream validation, and atomic no-clobber installation by default; replacement requires `--overwrite`. Both `mode1` and `mode1-avi` accept optional `--profile-out FILE` to atomically export the exact recovered three-header bundle in the existing CLI/FFmpeg sidecar format. Platform-specific Windows and POSIX paths are present but remain untested.
 
@@ -110,3 +110,8 @@ Repair workflow [52692086706](https://github.com/arubinosalamander/OggVorbisCode
 ## Real Mode 1+ AVI verification
 
 The real `test-data/avi/ovcm-676f.avi` fixture now passes Mode 1 AVI parsing, Mode 2 WAVE construction/validation with byte-identical recovered data pages, and upstream libvorbis decode/granule comparison. Repair workflow [52693154701](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52693154701) passed Core 4/4 and provider-enabled 10/10 CTest on Windows 2022 and Ubuntu. This does not expand the supported AVI index layout beyond the documented classic `idx1` convention.
+
+
+## Destination preflight follow-up — 2026-12-31
+
+The Mode 1 WAVE and AVI file workflows now preflight every requested output destination before writing the first output. In particular, if `--profile-out FILE` names an existing file and overwrite is not enabled, the Mode 2 WAVE output is not created. The regression test also verifies that the existing sidecar bytes remain unchanged. This closes a known partial-output case; it does not make publication of two separate files crash-atomic. The new change is awaiting the Repair CI result.
