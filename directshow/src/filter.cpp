@@ -64,7 +64,19 @@ class LegacyVorbisFilter final : public CTransformFilter {
    return VFW_E_TYPE_NOT_ACCEPTED;
   f.rate=w->nSamplesPerSec; f.ch=w->nChannels; f.tag=w->wFormatTag; f.avg=w->nAvgBytesPerSec;
   f.extra.assign(mt->Format()+sizeof(WAVEFORMATEX),mt->Format()+sizeof(WAVEFORMATEX)+w->cbSize);
-  return quality_index(f.rate,f.ch,f.avg)>=0 ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+  if(!f.avg) return VFW_E_TYPE_NOT_ACCEPTED;
+  const Mode* mode=find_mode(uint16_t(f.tag));
+  if(mode && mode->number==3) {
+   try {
+    const uint32_t profile_avg=mode3_profile_average_bytes_per_second(
+        f.avg,f.extra.data(),f.extra.size());
+    return quality_index(f.rate,f.ch,profile_avg)>=0
+        ? S_OK : VFW_E_TYPE_NOT_ACCEPTED;
+   } catch(...) { return VFW_E_TYPE_NOT_ACCEPTED; }
+  }
+  // Modes 1/2 carry their decoding headers in-band or in WAVEFORMATEX extra
+  // data; nAvgBytesPerSec is now solely the VBR container byte clock.
+  return S_OK;
  }
 public:
  LegacyVorbisFilter(LPUNKNOWN pUnk,HRESULT* phr):CTransformFilter(kFilterName,pUnk,CLSID_LegacyVorbisDirectShowDecoder){if(phr)*phr=S_OK;}
