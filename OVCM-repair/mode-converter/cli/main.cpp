@@ -45,7 +45,8 @@ struct Arguments {
     std::filesystem::path input;
     std::filesystem::path output;
     std::filesystem::path profile_in;
-    std::filesystem::path profile_out;\n    bool legacy_profile_out = false;
+    std::filesystem::path profile_out;
+    bool legacy_profile_out = false;
     TableFilter table = TableFilter::AcmV1;
     std::optional<std::size_t> candidate;
 };
@@ -82,7 +83,8 @@ Arguments parse_arguments(int argc,char** argv) {
         else if(o=="-i"||o=="--input") a.input=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="-o"||o=="--output") a.output=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="--input_profile"||o=="-ip"||o=="--profile-in") a.profile_in=path_from_utf8(take_value(i,argc,argv,o));
-        else if(o=="--output_profile"||o=="-op") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));\n        else if(o=="--profile-out") { a.profile_out=path_from_utf8(take_value(i,argc,argv,o)); a.legacy_profile_out=true; }
+        else if(o=="--output_profile"||o=="-op") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="--profile-out") { a.profile_out=path_from_utf8(take_value(i,argc,argv,o)); a.legacy_profile_out=true; }
         else if(o=="--table") {
             const auto v=take_value(i,argc,argv,o);
             if(v=="all") a.table=TableFilter::All;
