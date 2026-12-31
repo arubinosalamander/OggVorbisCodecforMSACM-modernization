@@ -209,8 +209,8 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 fail("Repair manifest does not identify both enabled Mode 3 profile providers")
             if manifest.get("compressed_audio_reencoded") is not False:
                 fail("Repair package must explicitly state that compressed audio is not re-encoded")
-            if manifest.get("experimental_converter_included") is not False:
-                fail("Experimental Mode converter must not be included in the Repair package")
+            if manifest.get("separate_mode_converter_package") is not True:
+                fail("Repair release must identify the separately packaged Mode Converter")
             if names != spec["required"]:
                 fail(f"Repair package has unexpected files: {', '.join(sorted(names - spec['required']))}")
             upstream_legal = {
