@@ -47,6 +47,8 @@ on:
       - "OVCM-repair/mode3-repair/**"
       - "OVCM-repair/tests/**"
       - "OVCM-repair/experimental/mode-converter/**"
+      - "OVCM-repair/experimental/mode-converter/README.md"
+      - "OVCM-repair/common/profile/**"
       - "OVCM-repair/common/profile/**"
       - "upstream/libogg/**"
       - "upstream/libvorbis/**"
