@@ -17,14 +17,13 @@ OVCM-repair/
 │   ├── repair_format.hpp/.cpp
 │   └── repair_io.hpp/.cpp
 ├── mode1-repair/
+│   ├── README.md
 │   ├── mode1_wave.hpp/.cpp
 │   ├── mode1_repair.hpp/.cpp
 │   └── avi_repair.hpp/.cpp
 ├── tests/
 │   ├── format_tests.cpp
 │   └── avi_tests.cpp
-├── mode1-repair/
-│   └── README.md
 ├── mode3-repair/
 │   ├── README.md
 │   ├── mode3_profile_catalog.hpp/.cpp

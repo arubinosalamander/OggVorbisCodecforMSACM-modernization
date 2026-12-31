@@ -6,12 +6,7 @@
 namespace ovcm::repair {
 namespace {
 
-std::uint16_t read_u16(const Bytes& b, std::size_t p) {
-    if (p > b.size() || b.size() - p < 2) throw FormatError("truncated 16-bit field");
-    return static_cast<std::uint16_t>(
-        static_cast<std::uint16_t>(b[p]) |
-        static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U));
-}
+
 std::uint32_t read_u32(const Bytes& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 4) throw FormatError("truncated 32-bit field");
     return static_cast<std::uint32_t>(b[p]) |
@@ -26,25 +21,10 @@ std::uint64_t read_u64(const Bytes& b, std::size_t p) {
         value |= static_cast<std::uint64_t>(b[p + i]) << (8U * i);
     return value;
 }
-void put_u16(Bytes& b, std::uint16_t v) {
-    b.push_back(static_cast<std::uint8_t>(v));
-    b.push_back(static_cast<std::uint8_t>(v >> 8U));
-}
-void put_u32(Bytes& b, std::uint32_t v) {
-    for (unsigned i = 0; i < 4; ++i)
-        b.push_back(static_cast<std::uint8_t>(v >> (8U * i)));
-}
-void append_four(Bytes& b, const char* s) {
-    for (unsigned i = 0; i < 4; ++i) b.push_back(static_cast<std::uint8_t>(s[i]));
-}
-void append_chunk(Bytes& out, const char* id, const Bytes& payload) {
-    if (payload.size() > std::numeric_limits<std::uint32_t>::max())
-        throw FormatError("WAVE chunk exceeds RIFF 32-bit size");
-    append_four(out, id);
-    put_u32(out, static_cast<std::uint32_t>(payload.size()));
-    out.insert(out.end(), payload.begin(), payload.end());
-    if ((payload.size() & 1U) != 0) out.push_back(0);
-}
+
+
+
+
 std::uint64_t checked_add(std::uint64_t a, std::uint64_t b, const char* what) {
     if (b > std::numeric_limits<std::uint64_t>::max() - a)
         throw FormatError(std::string("integer overflow in ") + what);
