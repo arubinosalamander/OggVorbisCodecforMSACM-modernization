@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode-converter/README.md` | Updated: 2026-12-31
 
-**Status: all six directed WAVE conversion paths are implemented in the Mode Converter CLI. Mode 3 outputs require `--profile-out`; Mode 3 inputs require an exact raw three-header sidecar via `--profile-in`. The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52939251985.** Fault-injection coverage verifies cleanup after post-write validation failure. The Mode 1+ input regression verifies auxiliary Ogg pages survive Mode 1 → Mode 2. The old unbuilt `converter.cpp` prototype is not used. The CLI remains separate from Repair's CLI and command handlers; it shares mode-neutral common components with Repair.
+**Status: all six directed WAVE conversion paths are implemented in the Mode Converter CLI. Mode 3 outputs require `--output_profile DIRECTORY` (or `-op DIRECTORY`); Mode 3 inputs require an exact raw three-header sidecar via `--input_profile FILE` (or `-ip FILE`). The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52939251985.** Fault-injection coverage verifies cleanup after post-write validation failure. The Mode 1+ input regression verifies auxiliary Ogg pages survive Mode 1 → Mode 2. The old unbuilt `converter.cpp` prototype is not used. The CLI remains separate from Repair's CLI and command handlers; it shares mode-neutral common components with Repair.
 
 ## Purpose
 
@@ -25,7 +25,7 @@ Mode Converter is a separate executable product from Repair. Its commands, CLI d
 - Prefer container/header transformation while preserving every compressed audio packet byte-for-byte and in order.
 - If the target mode requires a different setup/profile and the original packets cannot be represented by it, reject the conversion. Do not silently re-encode.
 - Any future decode/re-encode capability must be a separately named explicit operation, never an implicit fallback.
-- Use the canonical raw three-header Ogg-page profile bundle shared with `vorbis.exe --profile-out` and FFmpeg `-profile_out`. Mode 2 WAVE embeds that bundle after its 8-byte legacy version prefix; external sidecars do not include the prefix.
+- Use the canonical raw three-header Ogg-page profile bundle shared with `vorbis.exe --output_profile` and FFmpeg `-profile_out`. Mode 2 WAVE embeds that bundle after its 8-byte legacy version prefix; external sidecars do not include the prefix.
 - Initial output scope is WAVE. Mode 1 AVI may be read by the Repair path, but AVI writing is deferred from Mode Converter.
 - Never overwrite the source. Use temporary output, reopen/validate, then atomic replacement where supported.
 
@@ -36,9 +36,9 @@ The converter changes container placement and Ogg page framing only. It does not
 | Direction | Required profile evidence | Planned transformation |
 |---|---|---|
 | Mode 1 → Mode 2 | In-band three-header bundle | Extract the exact header bundle into the Mode 2 `fmt ` extension; keep post-header Ogg pages unchanged, including auxiliary pages. |
-| Mode 1 → Mode 3 | In-band three-header bundle | Remove header pages from `data`, write Mode 3 metadata, and export the exact selected profile with `--profile-out`. |
+| Mode 1 → Mode 3 | In-band three-header bundle | Remove header pages from `data`, write Mode 3 metadata, and export the exact selected profile with `--output_profile DIRECTORY`. |
 | Mode 2 → Mode 1 | Embedded three-header bundle | Move headers into \`data\`. Rebind header-page serial/sequence/CRC to the audio logical stream when needed; preserve audio packet payloads. |
-| Mode 2 → Mode 3 | Embedded three-header bundle | Remove the embedded bundle, retain audio pages, write Mode 3 metadata, and export the exact profile sidecar with `--profile-out`. |
+| Mode 2 → Mode 3 | Embedded three-header bundle | Remove the embedded bundle, retain audio pages, write Mode 3 metadata, and export the exact profile sidecar with `--output_profile DIRECTORY`. |
 | Mode 3 → Mode 1 | Explicit exact profile sidecar | Validate sidecar identity and Ogg structure, then prepend generated/rebound header pages to `data`; independent decoder qualification covers the direction. |
 | Mode 3 → Mode 2 | Explicit exact profile sidecar | Validate sidecar identity and Ogg structure, then embed the selected bundle in the Mode 2 `fmt ` extension; independent decoder qualification covers the direction. |
 
@@ -62,7 +62,7 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 - Mode 3 \`OVM3\` average-rate metadata is a search hint, not a profile fingerprint. It never overrides full decode/granule validation.
 - A Mode 3 input with multiple equally supported candidates requires an explicit \`--candidate N\`; decoder success alone does not establish exact profile identity.
 - A Mode 1/2 to Mode 3 conversion must export the original profile bundle. The Mode 3 WAVE alone cannot carry that setup identity.
-- Mode 3 to Mode 1/2 requires a supplied exact profile sidecar. If the original ACM data already contains leading Vorbis headers, their packet identity must match the sidecar and those pages are stripped exactly once; headerless data is also supported. Malformed or mismatched in-band headers are rejected, not treated as absent.
+- Mode 3 to Mode 1/2 requires a supplied exact profile sidecar at `DIRECTORY/output_profile.vorbis`. If the original ACM data already contains leading Vorbis headers, their packet identity must match the sidecar and those pages are stripped exactly once; headerless data is also supported. Malformed or mismatched in-band headers are rejected, not treated as absent.
 
 ## Implementation order
 
@@ -77,11 +77,11 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 
 ```text
 mode-converter -m mode1 -i MODE2.wav -o MODE1.wav --table acm --candidate N
-mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --profile-out PROFILE.vorbis --table acm --candidate N
+mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile PROFILE.vorbis --table acm --candidate N
 mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav
-mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --profile-out PROFILE.vorbis --table acm --candidate N
-mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --profile-in PROFILE.vorbis --table acm --candidate N
-mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --profile-in PROFILE.vorbis --table acm --candidate N
+mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile PROFILE.vorbis --table acm --candidate N
+mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile PROFILE.vorbis --table acm --candidate N
+mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile PROFILE.vorbis --table acm --candidate N
 ```
 
 Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transformations. Mode 3 WAVE metadata does not carry the setup bundle in its format extension, so both Mode 3 output directions export a sidecar and both Mode 3 input directions require it. Original ACM Mode 3 data may nevertheless retain the three setup pages in-band; when present, the converter validates them against the sidecar and strips them once. The sidecar must match an enabled profile table exactly. `--table` and zero-based `--candidate` resolve multiple exact profile matches. `mode-converter` is not an alias for either normative Repair command.
@@ -116,3 +116,4 @@ The old unintegrated `converter.cpp` prototype did not preserve the Mode 1+ auxi
 ## Progress tracking
 
 Implementation and qualification were tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), which is now closed. All six CLI directions, sidecar handling, validated no-clobber output, malformed-input and fault-injection coverage, packet preservation, and representative end-to-end decoder qualification passed the recorded Windows/Ubuntu CI. Mode Converter is included in the same Repair release ZIP. Qualification does not claim compatibility with every profile-table entry or arbitrary third-party WAVE/AVI input.
+\n## Unified profile CLI options\n\nBoth Repair and Mode Converter use `--input_profile FILE` / `-ip FILE` for profile input and `--output_profile DIRECTORY` / `-op DIRECTORY` for profile output. The output directory must already exist; the sidecar is written as `output_profile.vorbis`. The former `--profile-in` and `--profile-out` spellings remain accepted by Mode Converter as compatibility aliases, but new scripts should use the unified names. Repair accepts the unified names and short aliases.\n
