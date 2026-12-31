@@ -228,7 +228,7 @@ static av_cold int ovcm_encode_init(AVCodecContext *avctx)
     avctx->time_base = (AVRational){ 1, avctx->sample_rate };
     s->average_bytes_per_second = avctx->bit_rate / 8;
     av_log(avctx, AV_LOG_INFO,
-           "OVCM: nominal profile byte-rate target=%u bytes/s\\n",
+           "OVCM: nominal profile byte-rate target=%u bytes/s\n",
            s->average_bytes_per_second);
     ret = ovcm_encoder_create(s->tag, avctx->sample_rate,
         avctx->ch_layout.nb_channels, s->average_bytes_per_second,
