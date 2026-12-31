@@ -28,6 +28,18 @@ PACKAGES = {
         },
         "product": "OVCM DirectShow filter",
     },
+    "ovcm-repair-x64.zip": {
+        "required": {
+            "ovcm-repair.exe", "README.txt", "MODE1-REPAIR.txt", "MODE3-REPAIR.txt",
+            "MANIFEST.json", "NOTICE.txt", "LICENSE-project.txt",
+            "licenses/libogg/COPYING", "licenses/libogg/AUTHORS",
+            "licenses/libvorbis/COPYING", "licenses/libvorbis/AUTHORS",
+            "licenses/upstream-libogg/COPYING", "licenses/upstream-libogg/AUTHORS",
+            "licenses/upstream-libvorbis/COPYING", "licenses/upstream-libvorbis/AUTHORS",
+            "ORIGINAL-VORBIS-ACM-ATTRIBUTION.md",
+        },
+        "product": "OVCM Repair utility",
+    },
     "vorbis-ffmpeg-x64.zip": {
         "required": {
             "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "README.txt", "WINDOWS-LIVE-PLAYBACK-TEST.txt", "MANIFEST.json", "NOTICE.txt",
@@ -149,6 +161,28 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
             if names != spec["required"]:
                 fail(f"DirectShow package has unexpected files: {', '.join(sorted(names - spec['required']))}")
 
+        elif path.name == "ovcm-repair-x64.zip":
+            if manifest.get("runtime") != "Microsoft Visual C++ 2015-2022 Redistributable (x64)":
+                fail("Repair manifest does not identify the required VC++ x64 runtime")
+            if manifest.get("repair_modes") != ["mode1-to-mode2", "mode3-to-mode2"]:
+                fail("Repair manifest does not identify both supported repair paths")
+            if manifest.get("mode3_profile_tables") != ["ACM/V1", "upstream V2"]:
+                fail("Repair manifest does not identify both enabled Mode 3 profile providers")
+            if manifest.get("compressed_audio_reencoded") is not False:
+                fail("Repair package must explicitly state that compressed audio is not re-encoded")
+            if manifest.get("experimental_converter_included") is not False:
+                fail("Experimental Mode converter must not be included in the Repair package")
+            if names != spec["required"]:
+                fail(f"Repair package has unexpected files: {', '.join(sorted(names - spec['required']))}")
+            upstream_legal = {
+                "licenses/upstream-libogg/COPYING": "upstream/libogg/COPYING",
+                "licenses/upstream-libogg/AUTHORS": "upstream/libogg/AUTHORS",
+                "licenses/upstream-libvorbis/COPYING": "upstream/libvorbis/COPYING",
+                "licenses/upstream-libvorbis/AUTHORS": "upstream/libvorbis/AUTHORS",
+            }
+            for package_name, source_relative in upstream_legal.items():
+                if archive.read(package_name) != (ROOT / source_relative).read_bytes():
+                    fail(f"Repair package {package_name} does not match the bundled upstream source")
         else:
             if manifest.get("ffmpeg_version") != "9.1":
                 fail("FFmpeg package is not pinned to version 9.1")
@@ -309,9 +343,9 @@ def main() -> int:
     parser.add_argument(
         "--packages",
         nargs="+",
-        choices=("mft", "directshow", "ffmpeg"),
-        default=("mft", "directshow", "ffmpeg"),
-        help="validate only the selected component packages (default: all three)",
+        choices=("mft", "directshow", "ffmpeg", "repair"),
+        default=("mft", "directshow", "ffmpeg", "repair"),
+        help="validate only the selected component packages (default: all four)",
     )
     args = parser.parse_args()
 
@@ -322,6 +356,7 @@ def main() -> int:
         "mft": "vorbis-mf-transform-x64.zip",
         "directshow": "vorbis-directshow-x64.zip",
         "ffmpeg": "vorbis-ffmpeg-x64.zip",
+        "repair": "ovcm-repair-x64.zip",
     }
     selected = {package_filenames[name] for name in args.packages}
     actual = {item.name for item in args.directory.glob("*.zip")}

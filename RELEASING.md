@@ -2,7 +2,7 @@
 
 The detailed package, workflow, qualification, branch-integration, and publication design is maintained in [`docs/project/RELEASE-DESIGN.md`](docs/project/RELEASE-DESIGN.md). This file is the operator-facing release checklist. PR #6 merged the initial pipeline into `master` at `0b477e03ceb5d6e000172b4ded9e1c564f374a99`; subsequent fixes are developed on `development`. The default-branch handoff documents and CI branch-management updates are kept synchronized from `development` to `master` through reviewed PRs. Product release promotion, tagging, and publication remain subject to the release gates below.
 
-A version tag on `master` produces **one GitHub Release containing three independently installable/downloadable Windows x64 ZIP packages**. The release is the coordinated distribution point for the MFT/CLI, DirectShow, and FFmpeg products. CI artifacts are previews only; they are not substitutes for release assets.
+A version tag on `master` produces **one GitHub Release containing four independently downloadable Windows x64 ZIP packages**: the three playback/integration products (MFT/CLI, DirectShow, and FFmpeg) plus the standalone OVCM Repair utility. Repair is a separate tool, not a fourth codec/playback product. CI artifacts are previews only; they are not substitutes for release assets.
 
 ## Branch and source policy
 
@@ -13,13 +13,14 @@ A version tag on `master` produces **one GitHub Release containing three indepen
 
 ## Release package set
 
-Every coordinated release must attach all three assets, built from the exact same tagged source commit:
+Every coordinated release must attach all four assets, built from the exact same tagged source commit:
 
 | Asset | Contents | Product |
 |---|---|---|
 | `vorbis-mf-transform-x64.zip` | `vorbis_mf.dll`, `vorbis.exe`, `interop_wav.exe`, MFT install/uninstall scripts, README, required licenses | Media Foundation Transform and CLI |
 | `vorbis-directshow-x64.zip` | `vorbis_dshow.dll` (baseline), `vorbis_dshow_asc_s.dll` (ASC_S), both CLSIDs, DirectShow install/uninstall scripts, README, manifests, project/libogg/libvorbis licenses, original-code attribution, and Microsoft DirectShow BaseClasses MIT license | Two independently selectable DirectShow filters built from the same source tree |
 | `vorbis-ffmpeg-x64.zip` | Portable `ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe`, shared FFmpeg DLLs, OVCM bridge DLL, SDL2 and required MinGW runtime DLLs, usage/compatibility notes, exact patched FFmpeg 9.1 corresponding-source archive, OVCM patch, configure recipe/log, and FFmpeg/runtime license texts | FFmpeg 9.1 integration |
+| `ovcm-repair-x64.zip` | `ovcm-repair.exe`, Repair README and Mode 1/Mode 3 instructions, manifest, notice, project/current codec licenses, and upstream libogg/libvorbis licenses | Standalone Mode 1/Mode 3 to Mode 2 Repair utility |
 
 Keep the packages separate. They have different host dependencies, installation procedures, and compatibility boundaries; a single combined installer would obscure those differences. Publish one GitHub Release so users can identify a matched set of component builds. Do not include test fixtures under `test-data/wav/` and `test-data/avi/`, generated diagnostics, or CI-only debug files in the FFmpeg release ZIP. CI test packages are not release packages. Validate the coordinated release artifacts separately.
 
@@ -38,7 +39,7 @@ Release-note preparation is a mandatory **pre-merge gate**:
 7. Ensure the candidate commit contains both reviewed documents. A successful run against an earlier SHA does not validate a later changelog/template-bearing commit.
 8. If pre-merge validation fails or the candidate changes, postpone the merge. Update CHMEMO, CHANGELOG, and the Release body to reflect the actual candidate, then rerun the applicable checks against the new commit. Keep CHMEMO; do not reset it on a failed attempt.
 
-After the tag-triggered workflow succeeds, inspect the generated Draft Release and compare its actual body against the versioned CHANGELOG entry. After the operator publishes it, verify the live Release is no longer a draft, has the intended prerelease status and all three correct assets, and that its body still matches CHANGELOG. Only then clear the completed CHMEMO entries, retaining the file and its headings as an empty template for the next development cycle.
+After the tag-triggered workflow succeeds, inspect the generated Draft Release and compare its actual body against the versioned CHANGELOG entry. After the operator publishes it, verify the live Release is no longer a draft, has the intended prerelease status and all four correct assets, and that its body still matches CHANGELOG. Only then clear the completed CHMEMO entries, retaining the file and its headings as an empty template for the next development cycle.
 
 If the tag-triggered run fails after promotion, retain CHMEMO and the candidate notes. Fix on `development`, update both documents, and follow the normal reviewed PR/promotion and new-unused-tag recovery procedure. Never move or reuse the failed candidate tag.
 
@@ -88,7 +89,7 @@ Do not require commit-SHA equality across these refs after a merge commit is cre
 
 PR [#34](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/pull/34) promoted the v0.1.2 candidate to `master` at `f84ae3c920b79d928769d02c43efba63f64ddb03`. The pre-merge backup was omitted under the operator's one-time exception documented in that PR. The post-merge backup `ffmpeg-v0.1.2-20261228` points to the exact post-merge `master` SHA.
 
-Tag run [52239525428](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52239525428) passed source verification, FFmpeg FATE, all three package jobs, release assembly, and Draft Release asset publication. The v0.1.2 GitHub prerelease was published on 2026-12-28 with the three expected ZIP assets. This record supersedes earlier references that identify v0.1.1 as the latest release.
+Tag run [52239525428](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52239525428) passed source verification, FFmpeg FATE, all four package jobs, release assembly, and Draft Release asset publication. The v0.1.2 GitHub prerelease was published on 2026-12-28 with the three expected ZIP assets. This record supersedes earlier references that identify v0.1.1 as the latest release.
 
 ## Completed promotion and tag-run record — 2026-12-28 (v0.1.3)
 

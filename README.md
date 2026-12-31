@@ -9,7 +9,7 @@ The highest-level engineering objective is to **faithfully reproduce the origina
 
 Development is separated into three tracks: `experiments/` reproduces and tests the original behavior; the root MFT/CLI, DirectShow, and FFmpeg 9.1 trees are the RC3-based current products; and repository-level `upstream/` upgrades libogg/libvorbis while resolving RC3 compatibility gaps. The tracks are related but are not interchangeable. See the [canonical development-track definitions](docs/development/README.md#project-objective-and-development-tracks).
 
-This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three separate Windows x64 modernization deliverables: Media Foundation Transform/CLI, DirectShow, and an FFmpeg 9.1 integration.
+This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three Windows x64 modernization products: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1 integration. A separate standalone OVCM Repair utility is distributed alongside those products; it is not a codec or playback component.
 
 The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
 
@@ -89,11 +89,12 @@ The original ACM driver source, installation files, and documentation remain in 
 
 The MFT/CLI is built for Windows x64 with Visual Studio 2022, the Windows SDK, and CMake. DirectShow is built against the pinned Microsoft BaseClasses revision. FFmpeg uses the pinned 9.1 integration patch and a portable Windows toolchain. CI artifacts are for development/verification and may expire; they are not release assets.
 
-The coordinated release workflow is maintained from `development`; the target remains three independent ZIPs built from the same tagged `master` commit:
+The coordinated release workflow is maintained from `development`; the target remains four independent ZIPs built from the same tagged `master` commit:
 
 - `vorbis-mf-transform-x64.zip`
 - `vorbis-directshow-x64.zip`
 - `vorbis-ffmpeg-x64.zip`
+- `ovcm-repair-x64.zip` — standalone Mode 1/Mode 3 to Mode 2 Repair utility
 
 Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone. Shared libogg/libvorbis and shared decoder-header changes run all affected components. All three components consume the committed WAV/AVI corpus in `test-data/`; they do not generate test inputs from another component's build. Changes under `test-data/` trigger independent corpus validation and all three consumer test suites. The corpus is regenerated only through the explicit `refresh_test_data` maintenance workflow. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all three package/test jobs and publish only after the complete gate succeeds.
 

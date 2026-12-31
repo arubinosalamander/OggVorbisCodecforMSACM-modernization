@@ -37,6 +37,9 @@ on:
       - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
+      - "OVCM-repair/**"
+      - "upstream/libogg/**"
+      - "upstream/libvorbis/**"
       - "LICENSE"
   pull_request:
     branches:
@@ -73,6 +76,9 @@ on:
       - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
+      - "OVCM-repair/**"
+      - "upstream/libogg/**"
+      - "upstream/libvorbis/**"
       - "LICENSE"
   workflow_dispatch:
     inputs:
@@ -100,6 +106,7 @@ jobs:
       run_mft: ${{ steps.classify.outputs.run_mft }}
       run_directshow: ${{ steps.classify.outputs.run_directshow }}
       run_ffmpeg: ${{ steps.classify.outputs.run_ffmpeg }}
+      run_repair: ${{ steps.classify.outputs.run_repair }}
       build_ffmpeg: ${{ steps.classify.outputs.build_ffmpeg }}
       any_package: ${{ steps.classify.outputs.any_package }}
       validator_only: ${{ steps.classify.outputs.validator_only }}
@@ -123,6 +130,7 @@ jobs:
           run_mft=false
           run_directshow=false
           run_ffmpeg=false
+          run_repair=false
           validator_only=false
           validate_test_data=false
           refresh_test_data=false
@@ -137,6 +145,7 @@ jobs:
             run_mft=true
             run_directshow=true
             run_ffmpeg=true
+            run_repair=true
             if [[ "$GITHUB_REF" == refs/tags/* ]]; then
               validate_test_data=true
             fi
@@ -149,6 +158,7 @@ jobs:
               run_mft=true
               run_directshow=true
               run_ffmpeg=true
+              run_repair=true
             else
               mapfile -t changed < <(git diff --name-only "$base" "$GITHUB_SHA")
               validator_changed=false
@@ -171,6 +181,9 @@ jobs:
                   .github/workflows/product-directshow-ci.yml|directshow/*)
                     run_directshow=true
                     ;;
+                  OVCM-repair/*|upstream/libogg/*|upstream/libvorbis/*)
+                    run_repair=true
+                    ;;
                   test-data/*)
                     validate_test_data=true
                     run_mft=true
@@ -186,8 +199,9 @@ jobs:
                 run_mft=true
                 run_directshow=true
                 run_ffmpeg=true
+                run_repair=true
               fi
-              if [[ "$validator_changed" == true && "$run_mft" == false && "$run_directshow" == false && "$run_ffmpeg" == false && "$full_pipeline" == false ]]; then
+              if [[ "$validator_changed" == true && "$run_mft" == false && "$run_directshow" == false && "$run_ffmpeg" == false && "$run_repair" == false && "$full_pipeline" == false ]]; then
                 validator_only=true
               fi
             fi
@@ -210,13 +224,14 @@ jobs:
             fi
           fi
           any_package=false
-          if [[ "$run_mft" == true || "$run_directshow" == true || "$build_ffmpeg" == true ]]; then
+          if [[ "$run_mft" == true || "$run_directshow" == true || "$build_ffmpeg" == true || "$run_repair" == true ]]; then
             any_package=true
           fi
           {
             echo "run_mft=$run_mft"
             echo "run_directshow=$run_directshow"
             echo "run_ffmpeg=$run_ffmpeg"
+            echo "run_repair=$run_repair"
             echo "build_ffmpeg=$build_ffmpeg"
             echo "any_package=$any_package"
             echo "validator_only=$validator_only"
@@ -227,6 +242,7 @@ jobs:
           echo "MFT/CLI: $run_mft"
           echo "DirectShow: $run_directshow"
           echo "FFmpeg package/FATE: $run_ffmpeg"
+          echo "Repair package: $run_repair"
           echo "Shared test-data validation: $validate_test_data"
           echo "Test-data refresh mode: $refresh_test_data"
           echo "Validator-only: $validator_only"
@@ -350,6 +366,78 @@ jobs:
         with:
           name: release-vorbis-mf-transform-x64
           path: vorbis-mf-transform-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+
+  repair-package:
+    needs: [verify-release-source, detect-changes, test-data-validation]
+    if: always() && needs.detect-changes.outputs.run_repair == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure standalone Repair
+        shell: pwsh
+        run: |
+          cmake -S OVCM-repair -B build-repair -A x64 `
+            -DOVCM_REPAIR_BUILD_TESTS=ON `
+            -DOVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER=OFF `
+            -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON `
+            -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
+      - name: Build Repair
+        run: cmake --build build-repair --config Release --parallel 4
+      - name: Test Repair
+        run: ctest --test-dir build-repair -C Release --output-on-failure --parallel 4
+      - name: Stage standalone Repair package
+        shell: pwsh
+        run: |
+          $exe = "build-repair/Release/ovcm-repair.exe"
+          if (-not (Test-Path $exe)) { throw "ovcm-repair.exe was not produced" }
+          $stage = "stage/repair"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item $exe $stage/
+          Copy-Item OVCM-repair/README.md "$stage/README.txt"
+          Copy-Item OVCM-repair/mode1-repair/README.md "$stage/MODE1-REPAIR.txt"
+          Copy-Item OVCM-repair/mode3-repair/README.md "$stage/MODE3-REPAIR.txt"
+          Copy-Item docs/legal/current-product/LICENSE "$stage/LICENSE-project.txt"
+          Copy-Item docs/legal/current-product/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md "$stage/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
+          $licenses = Join-Path $stage "licenses"
+          New-Item -ItemType Directory -Force $licenses | Out-Null
+          Copy-Item docs/legal/current-product/libogg "$licenses/libogg" -Recurse
+          Copy-Item docs/legal/current-product/libvorbis "$licenses/libvorbis" -Recurse
+          New-Item -ItemType Directory -Force "$licenses/upstream-libogg" | Out-Null
+          New-Item -ItemType Directory -Force "$licenses/upstream-libvorbis" | Out-Null
+          Copy-Item upstream/libogg/COPYING "$licenses/upstream-libogg/COPYING"
+          Copy-Item upstream/libogg/AUTHORS "$licenses/upstream-libogg/AUTHORS"
+          Copy-Item upstream/libvorbis/COPYING "$licenses/upstream-libvorbis/COPYING"
+          Copy-Item upstream/libvorbis/AUTHORS "$licenses/upstream-libvorbis/AUTHORS"
+          @'
+          OVCM Repair is a standalone utility for lossless container/header repair.
+          It supports Mode 1 WAVE/classic AVI to Mode 2 WAVE and Mode 3/3+ WAVE to Mode 2 WAVE.
+          Compressed audio packets are not decoded and re-encoded by Repair.
+          The original source file is never modified; existing output files are never overwritten.
+          The experimental Mode converter is not included in this package.
+          This project preserves the original Ogg Vorbis CODEC for MSACM (vorbis.acm) attribution.
+          Original codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md.
+          Bundled RC3-era and upstream libogg/libvorbis license texts are in licenses/.
+          The executable requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
+          '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
+          @{
+            product = "OVCM Repair utility"
+            version = "${{ github.ref_name }}"
+            source_commit = "${{ github.sha }}"
+            architecture = "Windows x64"
+            runtime = "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+            repair_modes = @("mode1-to-mode2", "mode3-to-mode2")
+            mode3_profile_tables = @("ACM/V1", "upstream V2")
+            compressed_audio_reencoded = $false
+            experimental_converter_included = $false
+          } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 "$stage/MANIFEST.json"
+          Compress-Archive -Path "$stage/*" -DestinationPath ovcm-repair-x64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-ovcm-repair-x64
+          path: ovcm-repair-x64.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -954,7 +1042,7 @@ jobs:
           gh workflow run product-release.yml --ref development -f refresh_test_data=false
 
   release-assembly-check:
-    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate]
+    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, repair-package, directshow-package, ffmpeg-package, ffmpeg-fate]
     if: always() && needs.detect-changes.outputs.any_package == 'true' && (needs.test-data-validation.result == 'success' || needs.test-data-validation.result == 'skipped')
     runs-on: ubuntu-24.04
     steps:
@@ -963,6 +1051,11 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-mf-transform-x64
+          path: release-assets
+      - if: needs.detect-changes.outputs.run_repair == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-ovcm-repair-x64
           path: release-assets
       - if: needs.detect-changes.outputs.run_directshow == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -982,6 +1075,7 @@ jobs:
           [[ "${{ needs.detect-changes.outputs.run_mft }}" == "true" ]] && packages+=(mft)
           [[ "${{ needs.detect-changes.outputs.run_directshow }}" == "true" ]] && packages+=(directshow)
           [[ "${{ needs.detect-changes.outputs.build_ffmpeg }}" == "true" ]] && packages+=(ffmpeg)
+          [[ "${{ needs.detect-changes.outputs.run_repair }}" == "true" ]] && packages+=(repair)
           python3 .github/scripts/verify_release_packages.py release-assets \
             --source-commit "$GITHUB_SHA" \
             --version "$GITHUB_REF_NAME" \
@@ -1007,11 +1101,12 @@ jobs:
       needs.verify-release-source.result == 'success' &&
       needs.detect-changes.result == 'success' &&
       needs.mft-cli-package.result == 'success' &&
+      needs.repair-package.result == 'success' &&
       needs.directshow-package.result == 'success' &&
       needs.ffmpeg-package.result == 'success' &&
       needs.ffmpeg-fate.result == 'success' &&
       needs.release-assembly-check.result == 'success'
-    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
+    needs: [verify-release-source, detect-changes, test-data-validation, mft-cli-package, repair-package, directshow-package, ffmpeg-package, ffmpeg-fate, release-assembly-check]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -1025,6 +1120,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-directshow-x64
+          path: release-assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-ovcm-repair-x64
           path: release-assets
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -1058,3 +1157,4 @@ jobs:
             release-assets/vorbis-mf-transform-x64.zip
             release-assets/vorbis-directshow-x64.zip
             release-assets/vorbis-ffmpeg-x64.zip
+            release-assets/ovcm-repair-x64.zip
