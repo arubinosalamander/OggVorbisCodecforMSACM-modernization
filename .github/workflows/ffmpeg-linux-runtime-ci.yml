@@ -124,7 +124,8 @@ jobs:
         run: bash -x ffmpeg/tests/encoder-presets.sh test-data/wav/input.wav "$RUNNER_TEMP/ovcm-encoder-presets"
       - name: Verify 16-second VBR WAVE duration and full decode
         env:
-          FFMPEG: ffmpeg-src/ffmpeg
+          LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg-src/libavdevice:${{ github.workspace }}/ffmpeg-src/libavfilter:${{ github.workspace }}/ffmpeg-src/libavformat:${{ github.workspace }}/ffmpeg-src/libavcodec:${{ github.workspace }}/ffmpeg-src/libswscale:${{ github.workspace }}/ffmpeg-src/libswresample:${{ github.workspace }}/ffmpeg-src/libavutil:${{ github.workspace }}/bridge-build
+          FFMPEG: ${{ github.workspace }}/ffmpeg-src/ffmpeg
         run: bash ffmpeg/tests/encode_duration_regression.sh "$RUNNER_TEMP/ovcm-16s-duration"
       - name: Use canonical PCM test data
         run: cp test-data/wav/input.wav input.wav
