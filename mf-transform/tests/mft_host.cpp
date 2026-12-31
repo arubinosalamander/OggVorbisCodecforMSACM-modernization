@@ -92,7 +92,8 @@ int wmain(int argc,wchar_t** argv) {
    check(enc->SetOutputType(0,compressed.Get(),0),"compressed output");
    check(dec->SetInputType(0,compressed.Get(),0),"compressed input");
    check(dec->SetOutputType(0,pcm.Get(),0),"PCM output");
-   auto coded=run(enc.Get(),input,"encoder ProcessInput");
+   const std::string encoder_label="encoder ProcessInput mode index="+std::to_string(mode);
+   auto coded=run(enc.Get(),input,encoder_label.c_str());
    if(coded.empty()) throw E_FAIL;
    // Simulate the completed WAVE container's duration-corrected byte clock.
    // The Mode 3 OVM3 extension must retain the nominal profile selector.
