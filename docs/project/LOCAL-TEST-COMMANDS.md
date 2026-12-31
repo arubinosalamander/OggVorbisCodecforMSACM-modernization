@@ -211,7 +211,65 @@ DirectShow capture デバイスの列挙と入力確認:
 .\ffplay.exe -fflags nobuffer -flags low_delay -framedrop -rtsp_transport tcp rtsp://your-camera.example/live
 ```
 
-## 6. ローカル実行時の注意
+## 6. OVCM Repair + Mode Converter (Windows / Linux)
+
+Repair and Mode Converter are separate executables in one CMake build. Enabling both profile providers also enables the Mode Converter target and its integration tests; there is no separate Converter build switch.
+
+### Configure, build, and test
+
+```powershell
+cmake -S OVCM-repair -B build-repair -A x64 -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
+cmake --build build-repair --config Release
+ctest --test-dir build-repair -C Release --output-on-failure
+```
+
+On Linux, omit `-A x64` and the `-C Release` arguments:
+
+```bash
+cmake -S OVCM-repair -B build-repair \
+  -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON \
+  -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
+cmake --build build-repair --parallel
+ctest --test-dir build-repair --output-on-failure
+```
+
+### Repair profile options
+
+Canonical profile options are `--input_profile FILE` / `-ip FILE` and `--output_profile DIRECTORY` / `-op DIRECTORY`. Profile output is named `output_profile.vorbis` inside an existing directory.
+
+```powershell
+# Mode 1 WAVE → Mode 2 WAVE, with optional profile export
+.\build-repair\Release\ovcm-repair.exe -m mode1 -i input-mode1.wav -o repaired-mode2.wav -op .\profiles
+
+# Mode 3 profile discovery only (no Mode 2 WAVE); defaults beside input
+.\build-repair\Release\ovcm-repair.exe -m mode3 -i input-mode3.wav
+
+# Mode 3 profile discovery and Mode 2 WAVE output
+.\build-repair\Release\ovcm-repair.exe -m mode3 -i input-mode3.wav -o repaired-mode2.wav -op .\profiles
+
+# Mode 3 input with an externally supplied exact profile bundle
+.\build-repair\Release\ovcm-repair.exe -m mode3 -i input-mode3.wav -o repaired-mode2.wav -ip .\profiles\output_profile.vorbis
+```
+
+Mode 1 Repair also retains legacy `--profile-out FILE` as a compatibility alias with explicit-file semantics. New commands should use `--output_profile DIRECTORY` or `-op DIRECTORY`.
+
+### Mode Converter
+
+Mode Converter supports all six directed WAVE conversions. For Mode 3 output, the profile output directory is required and must already exist. For Mode 3 input, supply the exact sidecar file.
+
+```powershell
+$converter = ".\build-repair\Release\mode-converter.exe"
+& $converter -m mode1 -i mode2.wav -o mode1.wav
+& $converter -m mode3 -i mode2.wav -o mode3.wav -op .\profiles
+& $converter -m mode1-to-mode2 -i mode1.wav -o mode2.wav
+& $converter -m mode1-to-mode3 -i mode1.wav -o mode3-from-mode1.wav -op .\profiles
+& $converter -m mode3-to-mode1 -i mode3.wav -o mode1-from-mode3.wav -ip .\profiles\output_profile.vorbis
+& $converter -m mode3-to-mode2 -i mode3.wav -o mode2-from-mode3.wav -ip .\profiles\output_profile.vorbis
+```
+
+Mode Converter retains `--profile-in FILE` and `--profile-out FILE` as compatibility aliases; their old explicit-file semantics remain. New commands should use the canonical options above. All outputs are no-clobber; choose unused output paths.
+
+## 7. ローカル実行時の注意
 
 - `build-mf`、`build-dshow`、`bridge-build` は例示の build directory です。既存 build と混在させないでください。
 - CTest の成功は、実機のスピーカー出力、WASAPI / DirectSound の実デバイス動作、HTTP(S) / RTSP の実ネットワーク入力、DirectShow capture デバイスの互換性を保証しません。
