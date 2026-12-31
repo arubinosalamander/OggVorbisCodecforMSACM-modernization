@@ -59,7 +59,7 @@ The hand-off is evidence-driven:
 | `../../OVCM-repair/README.md` | DES / SCP / TST | Shared architecture for independent Mode 1 and Mode 3 repair, including RIFF/WAVE and RIFF/AVI boundaries |
 | `../../OVCM-repair/mode1-repair/README.md` | DES / SCP / TST | Mode 1 WAVE/AVI header recovery and lossless Mode 2 WAVE reconstruction |
 | `../../OVCM-repair/mode3-repair/README.md` | DES / SCP / TST | Mode 3/3+ WAVE profile discovery, packet-preserving Mode 2 output, and optional sidecar export |
-| `../../OVCM-repair/experimental/mode-converter/README.md` | DES / SCP / TST | Opt-in Mode 1/2/3 mutual conversion, isolated from the normative Repair core |
+| `../../OVCM-repair/mode-converter/README.md` | DES / SCP / TST | Supported separate Mode 1/2/3 WAVE converter executable, six directed conversions, profile sidecar contract, and qualification boundaries |
 | `ACM-SEEK-EXPERIMENT.md` | EXP / DES | Original ACM baseline versus opt-in restart experiment |
 | `PLAYER-SEEK-TEST-PLAN.md` | TST / EXP | Deferred manual MPC-HC/WMP/AVI seek matrix, evidence to capture, and interpretation rules |
 | `PLAYER-SEEK-TRACE-MANIFEST.md` | TST / EXP | Blank evidence template for a future player/ACM API and file-I/O trace; not a completed test record |
