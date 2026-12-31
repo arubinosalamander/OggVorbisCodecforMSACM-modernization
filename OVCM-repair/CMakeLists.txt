@@ -44,6 +44,7 @@ target_link_libraries(ovcm_common_file PUBLIC ovcm_common_mode2 ovcm_common_vorb
 
 add_library(ovcm_common_profile_bundle common/profile/profile_bundle_set.cpp)
 ovcm_configure_common_target(ovcm_common_profile_bundle)
+target_link_libraries(ovcm_common_profile_bundle PUBLIC ovcm_common_vorbis)
 
 add_library(ovcm_repair_common INTERFACE)
 target_include_directories(ovcm_repair_common INTERFACE
