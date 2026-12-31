@@ -14,12 +14,12 @@ OVCM-repair/
 ├── cli/
 │   └── main.cpp
 ├── common/
-│   ├── repair_format.hpp
-│   ├── repair_format.cpp
-│   ├── repair_io.hpp
-│   ├── repair_io.cpp
-│   ├── avi_repair.hpp
-│   └── avi_repair.cpp
+│   ├── repair_format.hpp/.cpp
+│   └── repair_io.hpp/.cpp
+├── mode1-repair/
+│   ├── mode1_wave.hpp/.cpp
+│   ├── mode1_repair.hpp/.cpp
+│   └── avi_repair.hpp/.cpp
 ├── tests/
 │   ├── format_tests.cpp
 │   └── avi_tests.cpp
@@ -59,7 +59,7 @@ This provides interoperability between CLI, FFmpeg, Mode 1 Repair, and Mode 3 Re
 
 ## Current implementation boundary
 
-The initial implementation lives in `common/repair_format.*`:
+The shared RIFF/Ogg primitives live in `common/repair_format.*`; Mode 1-specific WAVE/AVI parsing and Mode 2 construction live in `mode1-repair/`:
 
 - RIFF parser: validates RIFF/WAVE form, declared file size, chunk bounds, odd-byte padding, nested LIST boundaries, and checked 64-bit offsets.
 - Ogg parser: validates capture/version/flags, CRC, serial, sequence, continuation, page boundaries, and the ordered Identification/Comment/Setup packet signatures. It preserves exact header pages and identifies the first non-header page.
