@@ -26,4 +26,4 @@ Internal working notes for user-visible changes made after the most recent publi
 
 - Documentation taxonomy/hand-off maintenance and issue wording: repository-management changes, not user-visible product changes.
 - `experiments/` reverse-engineering results: internal specification evidence; keep them in the experiment/design documents.
-- CI-only changes and historical compatibility limitations already documented in v0.1.3: do not repeat them as new release changes.
+- CI-only changes and historical compatibility limitations already documented in v0.1.3: do not repeat them as new release changes. The FAST_HYPOT CI validation harness is maintained at `src/fast-hypot-validation/`; it is development infrastructure, not a user-visible release change.

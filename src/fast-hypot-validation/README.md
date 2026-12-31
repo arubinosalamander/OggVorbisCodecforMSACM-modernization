@@ -78,4 +78,4 @@ packet-comparison.csv before making a source-policy decision.
 Run locally from a Visual Studio 2022 x64 developer environment with Python,
 CMake 3.20+, and the v0.1.2 tag available:
 
-    ./tests/fast-hypot/run_validation.ps1
+    ./src/fast-hypot-validation/run_validation.ps1
