@@ -42,6 +42,9 @@ ovcm_configure_common_target(ovcm_common_file)
 target_include_directories(ovcm_common_file PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/common/file")
 target_link_libraries(ovcm_common_file PUBLIC ovcm_common_mode2 ovcm_common_vorbis)
 
+add_library(ovcm_common_profile_bundle common/profile/profile_bundle_set.cpp)
+ovcm_configure_common_target(ovcm_common_profile_bundle)
+
 add_library(ovcm_repair_common INTERFACE)
 target_include_directories(ovcm_repair_common INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/common"
@@ -89,7 +92,7 @@ target_include_directories(ovcm_repair_mode3 PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common/file"
     "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
 target_link_libraries(ovcm_repair_mode3 PUBLIC
-    ovcm_repair_common ovcm_repair_mode3_profile_catalog)
+    ovcm_repair_common ovcm_repair_mode3_profile_catalog ovcm_common_profile_bundle)
 
 if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
@@ -276,8 +279,7 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABL
 
     add_library(ovcm_common_profile
         common/profile/header_profile_identification.cpp
-        common/profile/header_generation.cpp
-        common/profile/profile_bundle_set.cpp)
+        common/profile/header_generation.cpp)
     target_compile_features(ovcm_common_profile PUBLIC cxx_std_17)
     target_include_directories(ovcm_common_profile PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/common")
@@ -301,7 +303,8 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABL
     target_include_directories(ovcm_mode_converter PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/mode-converter")
     target_link_libraries(ovcm_mode_converter PUBLIC
-        ovcm_common_profile ovcm_repair_mode3_profile_catalog ovcm_common_mode2)
+        ovcm_common_profile ovcm_common_profile_bundle
+        ovcm_repair_mode3_profile_catalog ovcm_common_mode2)
     if(MSVC)
         target_compile_options(ovcm_mode_converter PRIVATE /W4 /permissive-)
     else()
