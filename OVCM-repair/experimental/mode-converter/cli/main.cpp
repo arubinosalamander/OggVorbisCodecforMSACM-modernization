@@ -192,6 +192,9 @@ int main(int argc,char** argv) {
         }
         const auto catalog=load_header_profile_catalog();
         if(a.mode=="mode1-to-mode3") {
+            if (a.output.lexically_normal() == a.profile_out.lexically_normal() ||
+                std::filesystem::exists(a.output) || std::filesystem::exists(a.profile_out))
+                throw FormatError("Mode 3 WAVE or profile sidecar output already exists");
             const auto identified=identify_mode1_wave(input,catalog);
             const auto& selected=select_profile(identified,catalog,a);
             const Bytes output=build_mode3_wave_from_mode2(identified,selected);

@@ -67,7 +67,7 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
     result.input.channels = read_u16(mode3_wave, fp + 2U);
     result.input.sample_rate = read_u32(mode3_wave, fp + 4U);
     result.input.average_bytes_per_second = read_u32(mode3_wave, fp + 8U);
-    if (result.input.format_tag == 0U ||
+    if (result.input.format_tag == 0U || result.input.average_bytes_per_second == 0U ||
         (result.input.channels != 1U && result.input.channels != 2U) ||
         !is_supported_mode1_sample_rate(result.input.sample_rate) ||
         read_u16(mode3_wave, fp + 12U) != 1U ||

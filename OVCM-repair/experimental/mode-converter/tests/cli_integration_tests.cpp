@@ -1,4 +1,5 @@
 #include "mode1_input_adapter.hpp"
+#include "file/repair_io.hpp"
 #include "mode2/mode2.hpp"
 #include "mode2_profile_adapter.hpp"
 #include "ogg/ogg.hpp"
@@ -30,6 +31,11 @@ extern char** environ;
 
 namespace {
 using ovcm::repair::Bytes;
+using ovcm::repair::FormatError;
+
+void reject_output_for_test(const Bytes&) {
+    throw FormatError("injected validation failure");
+}
 
 void append_u32(Bytes& bytes, std::uint32_t value) {
     for (unsigned i = 0; i < 4U; ++i)
@@ -176,6 +182,18 @@ int main() {
         const auto mode1 = directory / "output mode1.wav";
         const auto mode3 = directory / "output mode3.wav";
         write_bytes(input, source);
+
+        const auto injected_failure_output = directory / "injected failure.wav";
+        bool injected_failure_seen = false;
+        try {
+            write_validated_file(injected_failure_output, Bytes{'B','A','D'},
+                                 &reject_output_for_test);
+        } catch (const FormatError&) {
+            injected_failure_seen = true;
+        }
+        if (!injected_failure_seen || std::filesystem::exists(injected_failure_output) ||
+            has_temporary_file(directory))
+            throw std::runtime_error("validated writer did not clean up after injected validation failure");
 
         const std::filesystem::path executable(OVCM_MODE_CONVERTER_CLI_PATH);
         if (!run_cli(conversion_arguments(executable, "mode1", input, mode1,
