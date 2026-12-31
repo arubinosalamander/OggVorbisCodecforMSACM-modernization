@@ -81,12 +81,16 @@ Arguments parse_arguments(int argc, char** argv) {
             else throw FormatError("--table must be all, acm, v1, or v2");
         } else if (option == "--candidate") {
             const std::string value = take_value(i, argc, argv, option);
-            std::size_t consumed = 0U;
-            const unsigned long long parsed = std::stoull(value, &consumed, 10);
-            if (consumed != value.size() ||
-                parsed > static_cast<unsigned long long>(static_cast<std::size_t>(-1)))
-                throw FormatError("--candidate must be a non-negative zero-based index");
-            args.candidate = static_cast<std::size_t>(parsed);
+            if (value.empty() ||
+                !std::all_of(value.begin(), value.end(),
+                    [](unsigned char ch) { return ch >= '0' && ch <= '9'; }))
+                throw FormatError("--candidate must be a non-negative decimal index");
+            std::size_t parsed = 0U;
+            const auto result = std::from_chars(
+                value.data(), value.data() + value.size(), parsed, 10);
+            if (result.ec != std::errc{} || result.ptr != value.data() + value.size())
+                throw FormatError("--candidate is outside the supported index range");
+            args.candidate = parsed;
         } else {
             throw FormatError("unknown option: " + option);
         }
