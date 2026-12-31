@@ -183,6 +183,32 @@ int main() {
                                           selected->table_index)))
             throw std::runtime_error("Mode 2 to Mode 3 CLI conversion failed");
 
+        const auto mode2_from_mode1 = directory / "mode2 from mode1.wav";
+        const auto mode3_from_mode1 = directory / "mode3 from mode1.wav";
+        const auto profile_sidecar = directory / "exact profile.vorbis";
+        const auto mode1_from_mode3 = directory / "mode1 from mode3.wav";
+        const auto mode2_from_mode3 = directory / "mode2 from mode3.wav";
+        if (!run_cli({executable, "-m", "mode1-to-mode2", "-i", mode1, "-o", mode2_from_mode1}))
+            throw std::runtime_error("Mode 1 to Mode 2 CLI conversion failed");
+        if (!run_cli({executable, "-m", "mode1-to-mode3", "-i", mode1, "-o", mode3_from_mode1,
+                      "--profile-out", profile_sidecar, "--table", "acm",
+                      "--candidate", std::to_string(selected->table_index)}))
+            throw std::runtime_error("Mode 1 to Mode 3 CLI conversion failed");
+        if (!run_cli({executable, "-m", "mode3-to-mode1", "-i", mode3_from_mode1,
+                      "-o", mode1_from_mode3, "--profile-in", profile_sidecar,
+                      "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
+            throw std::runtime_error("Mode 3 to Mode 1 CLI conversion failed");
+        if (!run_cli({executable, "-m", "mode3-to-mode2", "-i", mode3_from_mode1,
+                      "-o", mode2_from_mode3, "--profile-in", profile_sidecar,
+                      "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
+            throw std::runtime_error("Mode 3 to Mode 2 CLI conversion failed");
+        if (read_bytes(mode2_from_mode1) != source ||
+            read_bytes(mode3_from_mode1) != read_bytes(mode3) ||
+            read_bytes(mode1_from_mode3) != read_bytes(mode1) ||
+            read_bytes(mode2_from_mode3) != source ||
+            read_bytes(profile_sidecar) != selected->bundle)
+            throw std::runtime_error("one of the four newly added CLI directions changed its canonical output");
+
         const Bytes mode1_bytes = read_bytes(mode1);
         const Bytes mode3_bytes = read_bytes(mode3);
         const auto mode1_riff = RiffDocument::parse(mode1_bytes, "WAVE");
@@ -229,7 +255,7 @@ int main() {
             throw std::runtime_error("CLI left a temporary file after a failed conversion");
 
         std::filesystem::remove_all(directory);
-        std::cout << "Mode converter CLI integration passed: Mode 2->1/3, source immutability, "
+        std::cout << "Mode converter CLI integration passed: all six directed conversions, source immutability, "
                      "no-clobber output, malformed-input rejection, and temporary cleanup.\n";
         return 0;
     } catch (const std::exception& error) {
