@@ -1,52 +1,47 @@
 # Changelog policy
 
-Tags: CHG, USR, REL, MNG | Owner: `docs/development/CHANGELOG-POLICY.md` | Updated: 2026-12-28
+Tags: CHG, USR, REL, MNG | Owner: `docs/development/CHANGELOG-POLICY.md` | Updated: 2026-12-31
 
-This document governs how the public `CHANGELOG.md` is written and maintained. It is contributor guidance, not part of the user-facing changelog. The public changelog is a forward-looking summary of user-visible changes expected in the next release, with dated version history retained for releases already made.
+This document defines the distinct purposes and update rules for the internal development memo and the public, versioned changelog.
 
-## Audience and responsibility
+## Document responsibilities
 
-- `CHANGELOG.md` is the concise, user-facing record of changes by version.
-- `docs/development/CHMEMO.md` is the internal working record for collecting user-visible changes during development.
-- This document owns changelog editorial rules. Release lifecycle, promotion, validation, tagging, and publication gates remain in [RELEASE-DESIGN.md](../project/RELEASE-DESIGN.md) and [RELEASING.md](../../RELEASING.md).
-
-Do not put editorial policy, workflow instructions, or internal process explanations in `CHANGELOG.md`.
+- `docs/development/CHMEMO.md` is the sole working record for user-visible changes accumulated during development after the latest published Release. Update it as changes are implemented, clarified, or validated. It may contain provisional status, compatibility notes, limitations, and links to technical evidence.
+- Root `CHANGELOG.md` is the user-facing release history. It is not a development log, task tracker, or mirror of CHMEMO.
+- Do not synchronize, duplicate, or continuously copy CHMEMO entries into CHANGELOG. Do not update CHANGELOG merely because a development change or validation has occurred.
+- At release preparation, use CHMEMO, the actual source diff, and the latest published tag as inputs to compose the user-facing entry for the selected release. This is a deliberate editorial step, not automatic synchronization.
 
 ## What belongs in CHANGELOG.md
 
-Include changes that materially affect users, such as:
+Include concise, confirmed changes that materially affect users: capabilities, supported formats, observable behavior, bug fixes, security/reliability improvements, compatibility requirements, known limitations, and deployment notes.
 
-- New or removed capabilities and supported formats.
-- Behavior changes and bug fixes.
-- Security, reliability, and robustness improvements with user impact.
-- Compatibility requirements, known limitations, and important deployment notes.
-
-Exclude internal CI run diaries, cache statistics, branch management, implementation-only experiments, repository housekeeping, and unverified claims. Such details belong in the relevant engineering document, history record, or pull request.
+Exclude internal CI run diaries, workflow state, cache statistics, branch management, implementation-only experiments, repository housekeeping, and unverified claims. Keep detailed evidence in the relevant engineering document or `PROJECT-STATUS.md`.
 
 ## Entry structure and style
 
-- Keep entries concise, factual, and understandable without knowledge of repository internals.
-- Group changes under relevant headings. Use established labels such as `Added`, `Changed`, `Fixed`, `Removed`, `Security and robustness`, and `Compatibility and limitations`. Do not add empty categories merely to fill a template.
-- Describe observable behavior and user impact rather than listing implementation steps.
-- State compatibility boundaries precisely. Do not imply that testing one input shape, host, or component proves broader compatibility.
-- Avoid repeating the same fact in multiple categories.
-- Preserve the existing document's Markdown conventions and historical wording. Do not rewrite prior version entries as part of routine updates.
+- Keep entries concise, factual, and understandable without repository-internal knowledge.
+- Group changes under relevant headings such as `Added`, `Changed`, `Fixed`, `Removed`, `Security and robustness`, and `Compatibility and limitations`.
+- Describe observable behavior and user impact, not implementation steps.
+- State compatibility boundaries precisely; do not imply broader compatibility than the evidence supports.
+- Avoid duplication between categories.
+- Preserve historical Markdown conventions and wording. Do not rewrite published version entries during routine development.
 
-## Development section and version headings
+## Development and release-preparation rules
 
-- During ongoing development, collect the next release's user-visible changes under `## Unreleased`. Do not assign a version number or release date while they remain undecided.
-- When preparing an actual release, determine the version according to the project's versioning decision, then replace `Unreleased` with the established version heading and date.
-- For a prerelease, retain the established `(prerelease)` suffix used by the historical entries. Do not invent alternate status labels.
-- Keep historical version headings and their dates unchanged. Do not retroactively rename a published version.
-- Do not include ZIP filenames, asset inventories, download links, or GitHub Release publication metadata. Those belong on the GitHub Release page.
-- Do not put validation progress or workflow state in the public changelog.
+1. During development, record and maintain all candidate user-visible changes in CHMEMO. Keep technical evidence in its owning document or `PROJECT-STATUS.md`.
+2. Do not add development entries to CHANGELOG. The existing historical release entries remain untouched. An empty `## [Unreleased]` heading may remain as a placeholder, but it must not be populated as a running development summary.
+3. The next release version is **v0.2.0**, as selected by the operator. Record that target explicitly in CHMEMO and in release-preparation tracking. Do not describe the version as undecided or substitute `Unreleased` for the known target.
+4. When release preparation is explicitly started, review CHMEMO against the actual source diff and latest published Release. Compose the v0.2.0 CHANGELOG entry from confirmed, user-facing changes only. Do not copy internal validation history or every CHMEMO detail.
+5. Prepare the matching user-facing body in `.github/RELEASE_TEMPLATE.md`. The `## 更新内容` section must accurately reflect the versioned CHANGELOG entry and appear before `## ダウンロード`. Remove placeholders, examples, empty bullets, and inapplicable headings.
+6. Obtain the operator's explicit approval of the versioned CHANGELOG entry, Release body, and title before the promotion PR. Both approved documents must be present in the candidate commit that receives required PR validation.
+7. If candidate content changes or validation fails, retain CHMEMO and revise the candidate release documents only as part of the release-preparation process. Never clear CHMEMO on a failed or unpublished candidate.
+8. After the tag-triggered workflow succeeds and the operator publishes the Release, verify the published version, body, and assets. Only then clear completed CHMEMO entries, retaining its headings as an empty template.
 
-## Preparation and reconciliation
+## Version headings
 
-1. Maintain `CHMEMO.md` during development as changes and limitations become clear.
-2. During development, keep the reviewed next-release summary under `## Unreleased` in `CHANGELOG.md` and synchronize it with CHMEMO.
-3. At release preparation, the operator selects the version and date. Replace `Unreleased` with the versioned heading, then prepare the matching user-facing body in `.github/RELEASE_TEMPLATE.md`. The versioned CHANGELOG entry and completed Release body must be reviewed and explicitly approved before the promotion PR; both must be present in the candidate commit being validated. A successful check on an earlier commit does not validate later note changes.
-4. If validation fails or candidate content changes, update CHMEMO and the Unreleased/versioned entry so both reflect the actual candidate.
-5. After the release workflow and operator publication are complete, verify that the versioned changelog entry accurately describes the changes delivered. Release assets and publication metadata are managed on the GitHub Release page, not copied into CHANGELOG. Only then clear completed CHMEMO entries for the next development cycle.
+- The selected next release is `v0.2.0`. During development, this target belongs in CHMEMO; CHANGELOG remains historical until release preparation.
+- At release preparation, create the versioned heading using the established convention, including the date and `(prerelease)` suffix when applicable.
+- Keep historical version headings and dates unchanged. Never retroactively rename a published version.
+- Do not include ZIP filenames, asset inventories, download links, or GitHub Release publication metadata in CHANGELOG; those belong on the GitHub Release page.
 
-For the mandatory sequence, approval boundaries, and recovery procedure, follow the release design and operator checklist linked above.
+For release lifecycle, promotion, validation, tagging, publication, and approval gates, follow [RELEASE-DESIGN.md](../project/RELEASE-DESIGN.md) and [RELEASING.md](../../RELEASING.md).
