@@ -102,7 +102,7 @@ try {
   }
 
   $probeBuild = Join-Path $tempRoot "probe-build"
-  & cmake -S (Join-Path $PSScriptRoot "probe") -B $probeBuild -A x64 | Out-Host
+  & cmake -S $PSScriptRoot -B $probeBuild -A x64 | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "MSVC probe configure failed" }
   & cmake --build $probeBuild --config Release --parallel 2 | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "MSVC probe build failed" }

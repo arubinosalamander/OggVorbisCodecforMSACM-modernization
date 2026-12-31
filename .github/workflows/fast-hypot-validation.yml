@@ -4,7 +4,7 @@ on:
   push:
     branches: [development]
     paths:
-      - 'fast-hypot-validation/**'
+      - 'tests/fast-hypot/**'
       - 'src/libvorbis/lib/psy.c'
       - 'experiments/src/libvorbis/lib/psy.c'
       - '.github/workflows/fast-hypot-validation.yml'
@@ -26,14 +26,14 @@ jobs:
           fetch-depth: 0
       - name: Run MSVC numerical and A/B/C packet comparison
         shell: pwsh
-        run: ./fast-hypot-validation/run_validation.ps1
+        run: ./tests/fast-hypot/run_validation.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: fast-hypot-msvc-abcs-report
           path: |
-            ${{ runner.temp }}/fast-hypot-validation/summary.json
-            ${{ runner.temp }}/fast-hypot-validation/packet-comparison.csv
-            ${{ runner.temp }}/fast-hypot-validation/couple-hypot-probe.txt
+            ${{ runner.temp }}/tests/fast-hypot/summary.json
+            ${{ runner.temp }}/tests/fast-hypot/packet-comparison.csv
+            ${{ runner.temp }}/tests/fast-hypot/couple-hypot-probe.txt
           if-no-files-found: warn
           retention-days: 14
