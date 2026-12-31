@@ -28,7 +28,8 @@ struct Mode3WaveInput {
 };
 
 // Parses legacy Mode 3/3+ WAVE metadata and validates the multiplexed Ogg
-// page stream without assuming that the setup headers are stored in-band.
+// page stream. If the original ACM stored setup headers in-band, they are
+// retained separately and removed from ogg_data after validation.
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes);
 // The caller must pass a candidate that has already passed full decode and
 // terminal-granule assessment; this writer preserves packets but does not decode.
