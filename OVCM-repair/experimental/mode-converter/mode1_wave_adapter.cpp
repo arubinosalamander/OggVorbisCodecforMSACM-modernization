@@ -79,7 +79,6 @@ std::size_t ogg_page_size(const Bytes& bytes, std::size_t offset) {
 struct ReboundAudio {
     Bytes pages;
     Bytes target_pages;
-    Bytes auxiliary_pages;
 };
 
 ReboundAudio rebind_audio_pages(const Bytes& source,
@@ -101,9 +100,7 @@ ReboundAudio rebind_audio_pages(const Bytes& source,
             write_u32(page, 22U, 0U);
             write_u32(page, 22U, ogg_crc(page.data(), page.size()));
             result.target_pages.insert(result.target_pages.end(), page.begin(), page.end());
-        } else if (serial == padding_serial) {
-            result.auxiliary_pages.insert(result.auxiliary_pages.end(), page.begin(), page.end());
-        } else {
+        } else if (serial != padding_serial) {
             throw FormatError("Mode 2 audio data contains an unexpected Ogg logical stream");
         }
         result.pages.insert(result.pages.end(), page.begin(), page.end());
@@ -191,10 +188,8 @@ Bytes build_mode1_wave_from_mode2(
         throw FormatError("constructed Mode 1 stream has the wrong Vorbis format");
     if (verified.audio_pages != rebound.target_pages)
         throw FormatError("constructed Mode 1 stream changed the primary compressed audio pages");
-    if (verified.data_pages != rebound.auxiliary_pages)
-        throw FormatError("constructed Mode 1 stream changed auxiliary padding pages (expected " +
-            std::to_string(rebound.auxiliary_pages.size()) + " bytes, parsed " +
-            std::to_string(verified.data_pages.size()) + " bytes)");
+    if (verified.data_pages != rebound.pages)
+        throw FormatError("constructed Mode 1 stream changed compressed or auxiliary data pages");
     if (!verified.has_terminal_granule)
         throw FormatError("constructed Mode 1 stream has no terminal granule");
 
