@@ -1,2 +1,6 @@
 # Keep canonical legal bundle bytes identical on Windows and Unix checkouts.
 docs/legal/current-product/** text eol=lf
+upstream/libogg/COPYING text eol=lf
+upstream/libogg/AUTHORS text eol=lf
+upstream/libvorbis/COPYING text eol=lf
+upstream/libvorbis/AUTHORS text eol=lf
