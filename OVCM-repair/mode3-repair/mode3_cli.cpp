@@ -64,13 +64,13 @@ void run_mode3(int argc, CharT** argv) {
 
     for (int i = 5; i < argc; ++i) {
         const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
-        if (option == "-o" || option == "--input_profile" || option == "--output_profile" ||
+        if (option == "-o" || option == "--input_profile" || option == "-ip" || option == "--output_profile" || option == "-op" ||
             option == "--max-delta" || option == "--candidate" || option == "--table") {
             if (++i >= argc) throw ovcm::repair::FormatError(option + " requires a value");
             const auto value = std::basic_string<CharT>(argv[i]);
             if (option == "-o") audio_output = std::filesystem::path(value);
-            else if (option == "--input_profile") input_profile = std::filesystem::path(value);
-            else if (option == "--output_profile") profile_directory = std::filesystem::path(value);
+            else if (option == "--input_profile" || option == "-ip") input_profile = std::filesystem::path(value);
+            else if (option == "--output_profile" || option == "-op") profile_directory = std::filesystem::path(value);
             else if (option == "--max-delta") {
                 maximum_distance = static_cast<std::uint32_t>(parse_decimal(
                     value, "--max-delta", std::numeric_limits<std::uint32_t>::max()));
