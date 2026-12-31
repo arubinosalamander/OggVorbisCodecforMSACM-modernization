@@ -2,6 +2,7 @@
 #include "mode1_repair.hpp"
 #include "repair_format.hpp"
 #include "repair_io.hpp"
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <limits>
