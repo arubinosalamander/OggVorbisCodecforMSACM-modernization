@@ -424,6 +424,14 @@ jobs:
           Copy-Item upstream/libogg/AUTHORS "$licenses/upstream-libogg/AUTHORS"
           Copy-Item upstream/libvorbis/COPYING "$licenses/upstream-libvorbis/COPYING"
           Copy-Item upstream/libvorbis/AUTHORS "$licenses/upstream-libvorbis/AUTHORS"
+          # Canonicalize text line endings explicitly after Windows staging.
+          # Copy-Item preserves the checkout's byte representation.
+          @'
+          from pathlib import Path
+          for path in Path("stage/repair/licenses").glob("upstream-*/*"):
+              data = path.read_bytes()
+              path.write_bytes(data.replace(b"\\r\\n", b"\\n").replace(b"\\r", b"\\n"))
+          '@ | python -
           @'
           This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
           Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md for the original copyright and distribution declaration.
