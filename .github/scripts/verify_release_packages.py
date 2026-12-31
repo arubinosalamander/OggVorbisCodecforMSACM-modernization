@@ -181,8 +181,19 @@ def inspect_zip(path: Path, spec: dict, expected_commit: str, expected_version: 
                 "licenses/upstream-libvorbis/AUTHORS": "upstream/libvorbis/AUTHORS",
             }
             for package_name, source_relative in upstream_legal.items():
-                if archive.read(package_name) != (ROOT / source_relative).read_bytes():
-                    fail(f"Repair package {package_name} does not match the bundled upstream source")
+                packaged = archive.read(package_name)
+                source = (ROOT / source_relative).read_bytes()
+                # Windows PowerShell staging may preserve CRLF while the Git
+                # checkout/source tree is LF. License text is line-ending
+                # agnostic; compare canonical LF bytes without weakening any
+                # other content check.
+                canonical_packaged = packaged.replace(b"\\r\\n", b"\\n").replace(b"\\r", b"\\n")
+                canonical_source = source.replace(b"\\r\\n", b"\\n").replace(b"\\r", b"\\n")
+                if canonical_packaged != canonical_source:
+                    fail(
+                        f"Repair package {package_name} differs from bundled upstream source "
+                        f"beyond line endings (package={len(packaged)} bytes, source={len(source)} bytes)"
+                    )
         else:
             if manifest.get("ffmpeg_version") != "9.1":
                 fail("FFmpeg package is not pinned to version 9.1")
