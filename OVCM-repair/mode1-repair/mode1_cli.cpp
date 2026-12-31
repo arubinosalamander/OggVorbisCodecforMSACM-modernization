@@ -55,7 +55,7 @@ void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
             if (++i >= argc) throw ovcm::repair::FormatError(option + " requires a value");
             const auto value = std::basic_string<CharT>(argv[i]);
             if (option == "-o") audio_output = std::filesystem::path(value);
-            else if (option == "--output_profile" || option == "-op" || option == "--profile-out") {
+            else if (option == "--profile-out") profile_output = std::filesystem::path(value);\n            else if (option == "--output_profile" || option == "-op") {
                 const std::filesystem::path directory(value);
                 if (!std::filesystem::is_directory(directory))
                     throw ovcm::repair::FormatError("--output_profile directory does not exist");
