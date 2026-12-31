@@ -199,9 +199,13 @@ int main() {
         if (!run_cli(conversion_arguments(executable, "mode1", input, mode1,
                                           selected->table_index)))
             throw std::runtime_error("Mode 2 to Mode 1 CLI conversion failed");
-        if (!run_cli(conversion_arguments(executable, "mode3", input, mode3,
-                                          selected->table_index)))
+        const auto mode2_to_mode3_profile = directory / "mode2 to mode3.vorbis";
+        if (!run_cli({executable, "-m", "mode3", "-i", input, "-o", mode3,
+                      "--profile-out", mode2_to_mode3_profile, "--table", "acm",
+                      "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 2 to Mode 3 CLI conversion failed");
+        if (read_bytes(mode2_to_mode3_profile) != selected->bundle)
+            throw std::runtime_error("Mode 2 to Mode 3 CLI did not export the exact profile sidecar");
 
         const auto mode2_from_mode1 = directory / "mode2 from mode1.wav";
         const auto mode3_from_mode1 = directory / "mode3 from mode1.wav";

@@ -91,15 +91,15 @@ Arguments parse_arguments(int argc,char** argv) {
         throw FormatError("unsupported -m conversion direction");
     if(a.input.empty()||a.output.empty()) throw FormatError("-i and -o are required");
     const bool mode3_input=a.mode=="mode3-to-mode1"||a.mode=="mode3-to-mode2";
-    const bool mode1_to3=a.mode=="mode1-to-mode3";
+    const bool mode3_output=a.mode=="mode3"||a.mode=="mode1-to-mode3";
     if(mode3_input&&a.profile_in.empty())
         throw FormatError("Mode 3 input requires --profile-in FILE");
     if(!mode3_input&&!a.profile_in.empty())
         throw FormatError("--profile-in is only valid for Mode 3 input");
-    if(mode1_to3&&a.profile_out.empty())
-        throw FormatError("Mode 1 to Mode 3 requires --profile-out FILE");
-    if(!mode1_to3&&!a.profile_out.empty())
-        throw FormatError("--profile-out is only valid for Mode 1 to Mode 3");
+    if(mode3_output&&a.profile_out.empty())
+        throw FormatError("Mode 3 output requires --profile-out FILE");
+    if(!mode3_output&&!a.profile_out.empty())
+        throw FormatError("--profile-out is only valid for Mode 3 output");
     return a;
 }
 bool table_allowed(const std::string& id,TableFilter f) {
@@ -223,7 +223,11 @@ int main(int argc,char** argv) {
             const Bytes output=build_mode1_wave_from_mode2(identified,selected);
             write_validated_file(a.output,output,&validate_mode1);
         } else {
+            if (a.output.lexically_normal() == a.profile_out.lexically_normal() ||
+                std::filesystem::exists(a.output) || std::filesystem::exists(a.profile_out))
+                throw FormatError("Mode 3 WAVE or profile sidecar output already exists");
             const Bytes output=build_mode3_wave_from_mode2(identified,selected);
+            write_profile_sidecar_file(a.profile_out,selected.bundle);
             write_validated_file(a.output,output,&validate_mode3);
         }
         std::cout<<"Converted Mode 2 to "<<(a.mode=="mode1"?"Mode 1":"Mode 3")
