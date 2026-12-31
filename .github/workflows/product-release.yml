@@ -189,6 +189,7 @@ jobs:
                     run_mft=true
                     run_directshow=true
                     run_ffmpeg=true
+                    run_repair=true
                     ;;
                   .github/workflows/ffmpeg-*|ffmpeg/*)
                     run_ffmpeg=true
