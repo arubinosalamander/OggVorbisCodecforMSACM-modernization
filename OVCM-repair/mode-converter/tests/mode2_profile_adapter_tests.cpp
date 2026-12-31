@@ -95,6 +95,25 @@ int main() {
                           extracted.channels == selected->channels,
                           "Mode 2 adapter preserves audio pages and format metadata") ? 0U : 1U;
 
+        // Reproduce the original ACM layout: the three header pages are
+        // present in data as well as duplicated in WAVEFORMATEX extra.
+        Bytes inband = profile::generate_header_pages(*selected, 0x10203040U);
+        const VorbisHeaders generated = parse_vorbis_headers(inband, false);
+        Bytes inband_audio = audio;
+        overwrite_u32(inband_audio, 14U, generated.serial);
+        overwrite_u32(inband_audio, 18U, static_cast<std::uint32_t>(generated.header_page_count));
+        overwrite_u32(inband_audio, 22U, 0U);
+        overwrite_u32(inband_audio, 22U, ogg_crc(inband_audio.data(), inband_audio.size()));
+        inband.insert(inband.end(), inband_audio.begin(), inband_audio.end());
+        spec.ogg_data = inband;
+        const Bytes original_acm_wave = build_mode2_wave_common(spec);
+        const Mode2ProfileExtraction original_extracted = extract_mode2_profile(original_acm_wave);
+        failures += check(original_extracted.ogg_audio_pages == inband_audio,
+                          "original ACM in-band headers are validated and stripped exactly once") ? 0U : 1;
+        const auto original_identified = identify_mode2_header_profile(original_acm_wave, catalog);
+        failures += check(has_match(original_identified.matches, *selected),
+                          "original ACM in-band profile matches the duplicated WAVEFORMATEX profile") ? 0U : 1;
+
         const Mode2ProfileIdentification identified =
             identify_mode2_header_profile(wave, catalog);
         failures += check(has_match(identified.matches, *selected),
