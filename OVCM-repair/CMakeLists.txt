@@ -327,7 +327,7 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABL
         add_executable(ovcm_repair_profile_common_tests
             mode-converter/tests/profile_common_tests.cpp)
         target_link_libraries(ovcm_repair_profile_common_tests PRIVATE
-            ovcm_common_profile)
+            ovcm_common_profile ovcm_common_profile_bundle)
         add_test(NAME ovcm_repair_profile_common_tests
             COMMAND ovcm_repair_profile_common_tests)
 
