@@ -12,8 +12,10 @@ struct Mode2ProfileExtraction {
     std::uint16_t channels = 0;
     std::uint32_t sample_rate = 0;
     std::uint32_t average_bytes_per_second = 0;
+    Bytes version_prefix;
     Bytes profile_bundle;
     Bytes ogg_audio_pages;
+    std::vector<Bytes> ancillary_chunks;
 };
 
 struct Mode2ProfileIdentification {

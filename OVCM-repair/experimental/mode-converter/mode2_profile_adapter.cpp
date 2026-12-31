@@ -37,12 +37,15 @@ Mode2ProfileExtraction extract_mode2_profile(const Bytes& mode2_wave) {
     const auto top_level = riff.children_of(static_cast<std::size_t>(-1));
     std::size_t fmt_index = static_cast<std::size_t>(-1);
     std::vector<std::size_t> data_indices;
+    std::vector<std::size_t> ancillary_indices;
     for (const std::size_t index : top_level) {
         const std::string id = riff.chunks[index].id_string();
         if (id == "fmt ") {
             fmt_index = index;
         } else if (id == "data") {
             data_indices.push_back(index);
+        } else {
+            ancillary_indices.push_back(index);
         }
     }
     if (fmt_index == static_cast<std::size_t>(-1) || data_indices.empty()) {
@@ -63,6 +66,9 @@ Mode2ProfileExtraction extract_mode2_profile(const Bytes& mode2_wave) {
     if (extension_end < extension_begin || extension_end > mode2_wave.size()) {
         throw FormatError("Mode 2 profile extension is out of bounds");
     }
+    result.version_prefix.assign(
+        mode2_wave.begin() + static_cast<std::ptrdiff_t>(fmt_offset + 18U),
+        mode2_wave.begin() + static_cast<std::ptrdiff_t>(fmt_offset + 26U));
     Bytes stored_profile(
         mode2_wave.begin() + static_cast<std::ptrdiff_t>(extension_begin),
         mode2_wave.begin() + static_cast<std::ptrdiff_t>(extension_end));
@@ -83,6 +89,14 @@ Mode2ProfileExtraction extract_mode2_profile(const Bytes& mode2_wave) {
     }
     result.profile_bundle = std::move(parsed.bundle);
 
+    for (const std::size_t index : ancillary_indices) {
+        const RiffChunk& chunk = riff.chunks[index];
+        const std::size_t begin = static_cast<std::size_t>(chunk.header_offset);
+        const std::size_t end = static_cast<std::size_t>(chunk.padded_end);
+        result.ancillary_chunks.emplace_back(
+            mode2_wave.begin() + static_cast<std::ptrdiff_t>(begin),
+            mode2_wave.begin() + static_cast<std::ptrdiff_t>(end));
+    }
     for (const std::size_t index : data_indices) {
         const RiffChunk& data = riff.chunks[index];
         const std::size_t begin = static_cast<std::size_t>(data.payload_offset);

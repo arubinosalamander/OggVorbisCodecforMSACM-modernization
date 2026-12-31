@@ -294,7 +294,8 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
 
     add_library(ovcm_mode_converter
         experimental/mode-converter/profile_catalog_adapter.cpp
-        experimental/mode-converter/mode2_profile_adapter.cpp)
+        experimental/mode-converter/mode2_profile_adapter.cpp
+        experimental/mode-converter/mode1_wave_adapter.cpp)
     target_compile_features(ovcm_mode_converter PUBLIC cxx_std_17)
     target_include_directories(ovcm_mode_converter PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/experimental/mode-converter")
@@ -321,5 +322,12 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
             ovcm_mode_converter)
         add_test(NAME ovcm_mode2_profile_adapter_tests
             COMMAND ovcm_mode2_profile_adapter_tests)
+
+        add_executable(ovcm_mode1_output_adapter_tests
+            tests/mode1_output_adapter_tests.cpp)
+        target_link_libraries(ovcm_mode1_output_adapter_tests PRIVATE
+            ovcm_mode_converter)
+        add_test(NAME ovcm_mode1_output_adapter_tests
+            COMMAND ovcm_mode1_output_adapter_tests)
     endif()
 endif()
