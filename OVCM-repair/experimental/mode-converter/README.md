@@ -107,3 +107,8 @@ The converter CLI, output-file atomic publication, malformed-input/fault-injecti
 ## Known loss in the unintegrated prototype
 
 The current Mode 2 → Mode 1 prototype does not preserve the Mode 1+ auxiliary padding logical stream (serial `0xffffffff`); it drops those pages while rebuilding the single target stream. Therefore it is not lossless for plus-mode files and must not be integrated or described as a complete Mode 2 → Mode 1 converter until auxiliary-page preservation, ordering, and decode behavior have dedicated tests. The normative Mode 1 Repair path now preserves those pages in Mode 2 output; this prototype has not yet been updated to match that behavior.
+
+
+## Progress tracking
+
+Implementation and qualification are tracked separately from normative Repair in [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76). The shared profile primitives and three mode adapters have passed the recorded foundation CI; CLI dispatch, atomic output publication, malformed-input/fault-injection coverage, and end-to-end decoder qualification remain outstanding. The converter remains opt-in and excluded from the Repair release package.
