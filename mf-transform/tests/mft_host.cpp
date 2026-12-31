@@ -94,6 +94,16 @@ int wmain(int argc,wchar_t** argv) {
    check(dec->SetOutputType(0,pcm.Get(),0),"PCM output");
    auto coded=run(enc.Get(),input);
    if(coded.empty()) throw E_FAIL;
+   // Simulate the completed WAVE container's duration-corrected byte clock.
+   // The Mode 3 OVM3 extension must retain the nominal profile selector.
+   UINT32 rate=0;
+   check(compressed->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,&rate),"compressed rate");
+   const UINT64 frames=input.size()/(2*2);
+   const UINT64 duration_avg=(UINT64(coded.size())*rate+frames-1)/frames;
+   if(!duration_avg || duration_avg>UINT32_MAX) throw E_FAIL;
+   check(compressed->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(duration_avg)),
+         "duration-corrected compressed byte rate");
+   check(dec->SetInputType(0,compressed.Get(),0),"normalized compressed input");
    auto decoded=run(dec.Get(),coded);
    if(decoded.empty()) throw E_FAIL;
    }
