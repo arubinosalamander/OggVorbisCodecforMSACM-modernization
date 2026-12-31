@@ -62,27 +62,7 @@ struct OggAudioStreamInfo {
     std::size_t page_count = 0;
 };
 
-struct Mode1Wave {
-    std::uint16_t tag = 0;
-    std::uint16_t channels = 0;
-    std::uint32_t sample_rate = 0;
-    std::uint32_t average_bytes_per_second = 0;
-    std::uint16_t block_align = 0;
-    std::uint16_t bits_per_sample = 0;
-    Bytes version_prefix;
-    Bytes profile_bundle;
-    // Primary Vorbis audio pages only.
-    Bytes audio_pages;
-    // Container data pages in original order, including auxiliary padding pages.
-    Bytes data_pages;
-    std::vector<Bytes> ancillary_chunks;
-};
 
-// Strict first-stage Mode 1 WAVE recovery. It accepts only the legacy
-// 8-byte version prefix and emits a Mode 2 WAVE without re-encoding packets.
-Mode1Wave parse_mode1_wave(const Bytes& bytes);
-Bytes build_mode2_wave(const Mode1Wave& source);
-void validate_mode2_wave(const Bytes& bytes);
 
 // Parses one primary Vorbis logical stream plus the legacy auxiliary padding
 // stream (serial 0xffffffff), whose pages each carry one zero-length packet.
@@ -93,7 +73,6 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    bool require_audio = false,
                                    std::size_t maximum_bundle_bytes = 1024U * 1024U);
 
-bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept;
 OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
                                             std::uint32_t padding_serial = 0xffffffffU);
 std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size);

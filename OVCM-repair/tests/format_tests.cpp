@@ -1,5 +1,6 @@
 #include "repair_format.hpp"
 #include "repair_io.hpp"
+#include "mode1_repair.hpp"
 
 #include <algorithm>
 #include <chrono>

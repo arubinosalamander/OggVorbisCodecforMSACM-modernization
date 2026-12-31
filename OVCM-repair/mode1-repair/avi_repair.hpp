@@ -1,6 +1,6 @@
 #pragma once
 
-#include "repair_format.hpp"
+#include "mode1_wave.hpp"
 
 namespace ovcm::repair {
 

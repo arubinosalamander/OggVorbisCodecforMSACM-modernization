@@ -14,13 +14,22 @@ get_filename_component(OVCM_REPAIR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." AB
 add_library(ovcm_repair_common
     common/repair_format.cpp
     common/repair_io.cpp
-    common/avi_repair.cpp
     mode3-repair/mode3_profile_catalog.cpp
     mode3-repair/mode3_wave.cpp)
 target_compile_features(ovcm_repair_common PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_common PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/common"
     "${CMAKE_CURRENT_SOURCE_DIR}/mode3-repair")
+
+add_library(ovcm_repair_mode1 mode1-repair/mode1_wave.cpp mode1-repair/avi_repair.cpp mode1-repair/mode1_repair_io.cpp)
+target_compile_features(ovcm_repair_mode1 PUBLIC cxx_std_17)
+target_include_directories(ovcm_repair_mode1 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/common" "${CMAKE_CURRENT_SOURCE_DIR}/mode1-repair")
+target_link_libraries(ovcm_repair_mode1 PUBLIC ovcm_repair_common)
+if(MSVC)
+    target_compile_options(ovcm_repair_mode1 PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ovcm_repair_mode1 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+endif()
 
 if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE)
     find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
@@ -123,17 +132,17 @@ else()
 endif()
 
 add_executable(ovcm-repair cli/main.cpp)
-target_link_libraries(ovcm-repair PRIVATE ovcm_repair_common)
+target_link_libraries(ovcm-repair PRIVATE ovcm_repair_common ovcm_repair_mode1)
 
 if(OVCM_REPAIR_BUILD_TESTS)
     enable_testing()
     add_executable(ovcm_repair_format_tests tests/format_tests.cpp)
-    target_link_libraries(ovcm_repair_format_tests PRIVATE ovcm_repair_common)
+    target_link_libraries(ovcm_repair_format_tests PRIVATE ovcm_repair_common ovcm_repair_mode1)
     add_test(NAME ovcm_repair_format_tests COMMAND ovcm_repair_format_tests)
     add_executable(ovcm_repair_avi_tests tests/avi_tests.cpp)
     target_compile_definitions(ovcm_repair_avi_tests PRIVATE
         OVCM_REPAIR_REPO_ROOT="${OVCM_REPAIR_REPO_ROOT}")
-    target_link_libraries(ovcm_repair_avi_tests PRIVATE ovcm_repair_common)
+    target_link_libraries(ovcm_repair_avi_tests PRIVATE ovcm_repair_common ovcm_repair_mode1)
     add_test(NAME ovcm_repair_avi_tests COMMAND ovcm_repair_avi_tests)
     add_executable(ovcm_repair_mode3_catalog_tests tests/mode3_profile_catalog_tests.cpp)
     target_link_libraries(ovcm_repair_mode3_catalog_tests PRIVATE ovcm_repair_common)
@@ -166,7 +175,7 @@ if(OVCM_REPAIR_BUILD_TESTS)
         target_compile_definitions(ovcm_repair_mode1_avi_decode_tests PRIVATE
             OVCM_REPAIR_REPO_ROOT="${OVCM_REPAIR_REPO_ROOT}")
         target_link_libraries(ovcm_repair_mode1_avi_decode_tests PRIVATE
-            ovcm_repair_common Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
+            ovcm_repair_common ovcm_repair_mode1 Vorbis::vorbisenc Vorbis::vorbis Ogg::ogg)
         add_test(NAME ovcm_repair_mode1_avi_decode_tests COMMAND ovcm_repair_mode1_avi_decode_tests)
     endif()
 

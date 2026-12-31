@@ -1,4 +1,5 @@
 #include "repair_io.hpp"
+#include "mode1_repair.hpp"
 #include "repair_format.hpp"
 #include "mode3_profile_tables.hpp"
 #include "mode3_candidate_assessment.hpp"
