@@ -4,9 +4,11 @@
 
 namespace ovcm::repair {
 
-bool contains_profile_bundle(const std::vector<Bytes>& bundles,
-                             const Bytes& candidate) {
-    return std::find(bundles.begin(), bundles.end(), candidate) != bundles.end();
+std::optional<std::size_t> find_profile_bundle(
+    const std::vector<Bytes>& bundles, const Bytes& candidate) {
+    const auto found = std::find(bundles.begin(), bundles.end(), candidate);
+    if (found == bundles.end()) return std::nullopt;
+    return static_cast<std::size_t>(std::distance(bundles.begin(), found));
 }
 
 } // namespace ovcm::repair
