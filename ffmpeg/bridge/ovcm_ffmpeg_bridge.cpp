@@ -207,7 +207,7 @@ int ovcm_encoder_create(uint32_t format_tag, unsigned sample_rate,
             result->average_bytes_per_second = canonical;
         }
         Bytes extra = make_extra(*mode, sample_rate, channels,
-            average_bytes_per_second);
+            result->average_bytes_per_second);
         if (copy_bytes(extra, format_extra, format_extra_size) < 0)
             return -1;
         *encoder = result.release();
