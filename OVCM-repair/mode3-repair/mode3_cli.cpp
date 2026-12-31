@@ -134,6 +134,13 @@ void run_mode3(int argc, CharT** argv) {
         if (parsed.bundle != bytes || parsed.has_audio_page || parsed.has_terminal_granule ||
             parsed.sample_rate != input.sample_rate || parsed.channels != input.channels)
             throw ovcm::repair::FormatError("--input_profile is malformed or incompatible with input WAVE");
+        if (input.inband_profile_bundle) {
+            const auto inband = ovcm::repair::parse_vorbis_headers(
+                *input.inband_profile_bundle, false);
+            if (inband.header_packets != parsed.header_packets)
+                throw ovcm::repair::FormatError(
+                    "--input_profile does not match the in-band Mode 3 header bundle");
+        }
         selected_candidate.sample_rate = parsed.sample_rate;
         selected_candidate.channels = parsed.channels;
         selected_candidate.bundle = parsed.bundle;
@@ -143,6 +150,16 @@ void run_mode3(int argc, CharT** argv) {
     } else {
         const std::uint32_t requested_average =
             input.embedded_profile_average_bytes_per_second.value_or(input.average_bytes_per_second);
+        if (input.inband_profile_bundle) {
+            selected_candidate.sample_rate = input.sample_rate;
+            selected_candidate.channels = static_cast<std::uint8_t>(input.channels);
+            selected_candidate.bundle = *input.inband_profile_bundle;
+            selected_candidate.nearest_average_bytes_per_second = requested_average;
+            const auto decoded = ovcm::repair::decode_mode3_candidate(input, selected_candidate);
+            if (!decoded.success || !decoded.matches_terminal_granule)
+                throw ovcm::repair::FormatError(
+                    "in-band Mode 3 profile failed decode/granule validation: " + decoded.error);
+        } else {
         const std::uint32_t distance_limit = maximum_distance_explicit
             ? maximum_distance : 0U;
         ovcm::repair::Mode3ProfileCatalog acm_catalog;
@@ -224,6 +241,7 @@ void run_mode3(int argc, CharT** argv) {
                     ? "no candidate passed decode/granule consistency"
                     : "multiple candidates passed decode/granule consistency; narrow the search with --candidate");
         selected_candidate = candidates[assessment.structurally_consistent_indices.front()];
+        }
     }
 
     std::optional<std::filesystem::path> profile_output;
