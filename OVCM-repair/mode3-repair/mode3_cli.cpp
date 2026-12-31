@@ -114,6 +114,10 @@ void run_mode3(int argc, CharT** argv) {
 
     const std::filesystem::path input_path(argv[4]);
     const auto input = ovcm::repair::read_mode3_wave_file(input_path);
+    if (input.inband_profile_bundle &&
+        (table_search || explicit_candidate || allow_neighbor || maximum_distance_explicit))
+        throw ovcm::repair::FormatError(
+            "table-selection options cannot be combined with an exact in-band Mode 3 profile");
     const auto check_destination = [&](const std::filesystem::path& output) {
         std::error_code ec;
         const auto in = std::filesystem::weakly_canonical(input_path, ec);
