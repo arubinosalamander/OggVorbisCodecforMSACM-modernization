@@ -75,6 +75,12 @@ void preflight_output_path(const std::filesystem::path& output, bool overwrite) 
     if (ec) throw FormatError("cannot inspect output destination");
     if (exists && !overwrite)
         throw FormatError("output already exists; pass --overwrite to replace it");
+    if (exists && overwrite) {
+        const bool directory = std::filesystem::is_directory(output, ec);
+        if (ec) throw FormatError("cannot inspect existing output destination");
+        if (directory)
+            throw FormatError("output destination is a directory");
+    }
 }
 std::filesystem::path temporary_sibling(const std::filesystem::path& output) {
     static std::atomic<std::uint64_t> counter{0};
