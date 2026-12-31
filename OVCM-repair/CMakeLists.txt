@@ -296,7 +296,8 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
         experimental/mode-converter/profile_catalog_adapter.cpp
         experimental/mode-converter/mode2_profile_adapter.cpp
         experimental/mode-converter/mode1_wave_adapter.cpp
-        experimental/mode-converter/mode3_wave_adapter.cpp)
+        experimental/mode-converter/mode3_wave_adapter.cpp
+        experimental/mode-converter/mode1_input_adapter.cpp)
     target_compile_features(ovcm_mode_converter PUBLIC cxx_std_17)
     target_include_directories(ovcm_mode_converter PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/experimental/mode-converter")
