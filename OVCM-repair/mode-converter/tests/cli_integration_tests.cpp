@@ -246,12 +246,12 @@ int main() {
         if (!original_mode1_valid)
             throw std::runtime_error("original ACM conversion did not emit exactly one matching header bundle");
         spec.ogg_data = make_terminal_audio_page();
-        const auto mode2_to_mode3_profile = directory / "mode2 to mode3.vorbis";
+        const auto mode2_to_mode3_profile_dir = directory / "mode2 to mode3 profile";\n        std::filesystem::create_directory(mode2_to_mode3_profile_dir);
         if (!run_cli({executable, "-m", "mode3", "-i", input, "-o", mode3,
-                      "--profile-out", mode2_to_mode3_profile, "--table", "acm",
+                      "-op", mode2_to_mode3_profile_dir, "--table", "acm",
                       "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 2 to Mode 3 CLI conversion failed");
-        if (read_bytes(mode2_to_mode3_profile) != selected->bundle)
+        if (read_bytes(mode2_to_mode3_profile_dir / "output_profile.vorbis") != selected->bundle)
             throw std::runtime_error("Mode 2 to Mode 3 CLI did not export the exact profile sidecar");
         const auto missing_mode3_sidecar_output = directory / "missing sidecar.wav";
         if (run_cli(conversion_arguments(executable, "mode3", input,
@@ -261,26 +261,26 @@ int main() {
 
         const auto mode2_from_mode1 = directory / "mode2 from mode1.wav";
         const auto mode3_from_mode1 = directory / "mode3 from mode1.wav";
-        const auto profile_sidecar = directory / "exact profile.vorbis";
+        const auto profile_sidecar = directory / "exact profile directory";\n        std::filesystem::create_directory(profile_sidecar);
         const auto mode1_from_mode3 = directory / "mode1 from mode3.wav";
         const auto mode2_from_mode3 = directory / "mode2 from mode3.wav";
         if (!run_cli({executable, "-m", "mode1-to-mode2", "-i", mode1, "-o", mode2_from_mode1}))
             throw std::runtime_error("Mode 1 to Mode 2 CLI conversion failed");
         if (!run_cli({executable, "-m", "mode1-to-mode3", "-i", mode1, "-o", mode3_from_mode1,
-                      "--profile-out", profile_sidecar, "--table", "acm",
+                      "--output_profile", profile_sidecar, "--table", "acm",
                       "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 1 to Mode 3 CLI conversion failed");
         const auto failed_pair_wave = directory / "missing-parent" / "must-not-exist.wav";
-        const auto failed_pair_profile = directory / "orphan-profile.vorbis";
+        const auto failed_pair_profile = directory / "orphan-profile directory";\n        std::filesystem::create_directory(failed_pair_profile);
         if (run_cli({executable, "-m", "mode1-to-mode3", "-i", mode1,
                      "-o", failed_pair_wave, "--profile-out", failed_pair_profile,
                      "--table", "acm", "--candidate", std::to_string(selected->table_index)}) ||
             std::filesystem::exists(failed_pair_wave) ||
-            std::filesystem::exists(failed_pair_profile))
+            std::filesystem::exists(failed_pair_profile / "output_profile.vorbis"))
             throw std::runtime_error("failed Mode 3 WAVE publication left an orphan profile sidecar");
 
         if (!run_cli({executable, "-m", "mode3-to-mode1", "-i", mode3_from_mode1,
-                      "-o", mode1_from_mode3, "--profile-in", profile_sidecar,
+                      "-o", mode1_from_mode3, "-ip", profile_sidecar / "output_profile.vorbis",
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 3 to Mode 1 CLI conversion failed");
         if (!run_cli({executable, "-m", "mode3-to-mode2", "-i", mode3_from_mode1,
@@ -295,7 +295,7 @@ int main() {
             mode2_from_mode3_extracted.profile_bundle != selected->bundle ||
             mode2_from_mode3_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||
             read_bytes(mode1_from_mode3) != read_bytes(mode1) ||
-            read_bytes(profile_sidecar) != selected->bundle)
+            read_bytes(profile_sidecar / "output_profile.vorbis") != selected->bundle)
             throw std::runtime_error("one of the four new CLI directions changed profile or compressed-page data");
         validate_mode2_wave(read_bytes(mode2_from_mode1));
         validate_mode2_wave(read_bytes(mode2_from_mode3));
