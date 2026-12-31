@@ -246,7 +246,8 @@ int main() {
         if (!original_mode1_valid)
             throw std::runtime_error("original ACM conversion did not emit exactly one matching header bundle");
         spec.ogg_data = make_terminal_audio_page();
-        const auto mode2_to_mode3_profile_dir = directory / "mode2 to mode3 profile";\n        std::filesystem::create_directory(mode2_to_mode3_profile_dir);
+        const auto mode2_to_mode3_profile_dir = directory / "mode2 to mode3 profile";
+        std::filesystem::create_directory(mode2_to_mode3_profile_dir);
         if (!run_cli({executable, "-m", "mode3", "-i", input, "-o", mode3,
                       "-op", mode2_to_mode3_profile_dir, "--table", "acm",
                       "--candidate", std::to_string(selected->table_index)}))
@@ -261,7 +262,8 @@ int main() {
 
         const auto mode2_from_mode1 = directory / "mode2 from mode1.wav";
         const auto mode3_from_mode1 = directory / "mode3 from mode1.wav";
-        const auto profile_sidecar = directory / "exact profile directory";\n        std::filesystem::create_directory(profile_sidecar);
+        const auto profile_sidecar = directory / "exact profile directory";
+        std::filesystem::create_directory(profile_sidecar);
         const auto mode1_from_mode3 = directory / "mode1 from mode3.wav";
         const auto mode2_from_mode3 = directory / "mode2 from mode3.wav";
         if (!run_cli({executable, "-m", "mode1-to-mode2", "-i", mode1, "-o", mode2_from_mode1}))
@@ -271,7 +273,8 @@ int main() {
                       "--candidate", std::to_string(selected->table_index)}))
             throw std::runtime_error("Mode 1 to Mode 3 CLI conversion failed");
         const auto failed_pair_wave = directory / "missing-parent" / "must-not-exist.wav";
-        const auto failed_pair_profile = directory / "orphan-profile directory";\n        std::filesystem::create_directory(failed_pair_profile);
+        const auto failed_pair_profile = directory / "orphan-profile directory";
+        std::filesystem::create_directory(failed_pair_profile);
         if (run_cli({executable, "-m", "mode1-to-mode3", "-i", mode1,
                      "-o", failed_pair_wave, "-op", failed_pair_profile,
                      "--table", "acm", "--candidate", std::to_string(selected->table_index)}) ||
@@ -347,10 +350,12 @@ int main() {
 
         std::filesystem::remove_all(directory);
         std::cout << "Mode converter CLI integration passed: all six directed conversions, source immutability, "
-                     "no-clobber output, malformed-input rejection, and temporary cleanup.\n";
+                     "no-clobber output, malformed-input rejection, and temporary cleanup.
+";
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << "Mode converter CLI integration failed: " << error.what() << '\n';
+        std::cerr << "Mode converter CLI integration failed: " << error.what() << '
+';
         return 1;
     }
 }
