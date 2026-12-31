@@ -39,7 +39,10 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
 inline uint32_t mode3_profile_average_bytes_per_second(
     uint32_t average_bytes_per_second, const uint8_t* extra,
     size_t extra_size) {
-    if (extra && extra_size >= 16 && std::memcmp(extra + 8, "OVM3", 4) == 0) {
+    if (extra && extra_size > 8 && extra[8] == 'O') {
+        require(extra_size >= 16 &&
+                std::memcmp(extra + 8, "OVM3", 4) == 0,
+                "truncated or invalid Mode 3 profile metadata");
         return uint32_t(extra[12]) |
             (uint32_t(extra[13]) << 8) |
             (uint32_t(extra[14]) << 16) |
