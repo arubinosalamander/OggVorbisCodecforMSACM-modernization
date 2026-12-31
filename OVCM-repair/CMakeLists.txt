@@ -351,5 +351,15 @@ if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
 
         add_test(NAME ovcm_mode_converter_cli_help
             COMMAND mode-converter --help)
+
+        add_executable(ovcm_mode_converter_cli_tests
+            experimental/mode-converter/tests/cli_integration_tests.cpp)
+        target_compile_definitions(ovcm_mode_converter_cli_tests PRIVATE
+            OVCM_MODE_CONVERTER_CLI_PATH="$<TARGET_FILE:mode-converter>")
+        target_link_libraries(ovcm_mode_converter_cli_tests PRIVATE
+            ovcm_mode_converter)
+        add_dependencies(ovcm_mode_converter_cli_tests mode-converter)
+        add_test(NAME ovcm_mode_converter_cli_integration
+            COMMAND ovcm_mode_converter_cli_tests)
     endif()
 endif()
