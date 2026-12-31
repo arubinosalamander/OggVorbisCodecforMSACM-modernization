@@ -20,16 +20,24 @@ inline HRESULT read_type(IMFMediaType* t,bool compressed,Format& f) {
   f.tag=1; f.avg=f.rate*f.ch*2; return S_OK;
  }
  f.tag=sub.Data1;
- if(sub!=wave_subtype(f.tag) || !find_mode(uint16_t(f.tag)) || f.tag>65535 ||
-    FAILED(t->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,&f.avg)) ||
-    quality_index(f.rate,f.ch,f.avg)<0) return MF_E_INVALIDMEDIATYPE;
+ const Mode* mode=find_mode(uint16_t(f.tag));
+ if(sub!=wave_subtype(f.tag) || !mode || f.tag>65535 ||
+    FAILED(t->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,&f.avg)) || !f.avg)
+  return MF_E_INVALIDMEDIATYPE;
  UINT32 n=0;
  if(SUCCEEDED(t->GetBlobSize(MF_MT_USER_DATA,&n))) {
   f.extra.resize(n);
   if(n && FAILED(t->GetBlob(MF_MT_USER_DATA,f.extra.data(),n,nullptr))) return MF_E_INVALIDMEDIATYPE;
  }
- if(f.extra.size()<8 || (find_mode(uint16_t(f.tag))->number==2 && f.extra.size()==8))
+ if(f.extra.size()<8 || (mode->number==2 && f.extra.size()==8))
   return MF_E_INVALIDMEDIATYPE;
+ if(mode->number==3) {
+  try {
+   const uint32_t profile_avg=mode3_profile_average_bytes_per_second(
+       f.avg,f.extra.data(),f.extra.size());
+   if(quality_index(f.rate,f.ch,profile_avg)<0) return MF_E_INVALIDMEDIATYPE;
+  } catch(...) { return MF_E_INVALIDMEDIATYPE; }
+ }
  return S_OK;
 }
 inline HRESULT make_type(const Format& f,bool compressed,IMFMediaType** out) {
