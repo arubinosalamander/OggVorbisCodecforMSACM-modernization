@@ -176,7 +176,11 @@ void run_mode3(int argc, CharT** argv) {
             for (std::size_t index = 0; index < records.size(); ++index) {
                 if (explicit_candidate && index != *explicit_candidate && !allow_neighbor) continue;
                 const auto& record = records[index];
-                if (record.sample_rate != input.sample_rate || record.channels != input.channels) continue;
+                if (record.sample_rate != input.sample_rate || record.channels != input.channels) {
+                    if (explicit_candidate && index == *explicit_candidate)
+                        throw ovcm::repair::FormatError("selected table candidate has incompatible sample rate or channel count");
+                    continue;
+                }
                 const std::uint64_t distance = record.average_bytes_per_second > requested_average
                     ? static_cast<std::uint64_t>(record.average_bytes_per_second) - requested_average
                     : static_cast<std::uint64_t>(requested_average) - record.average_bytes_per_second;
