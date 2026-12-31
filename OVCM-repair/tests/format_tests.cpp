@@ -262,7 +262,7 @@ void test_atomic_file_repair() {
     std::filesystem::create_directory(profile_directory);
     const auto blocked_directory_output = dir / "blocked-directory-repaired.wav";
     bool directory_profile_rejected = false;
-    try { repair_mode1_wave_file(input, blocked_directory_output, profile_directory, true); }
+    try { repair_mode1_wave_file(input, blocked_directory_output, profile_directory); }
     catch (const FormatError&) { directory_profile_rejected = true; }
     check(directory_profile_rejected, "directory sidecar destination is rejected during preflight");
     check(!std::filesystem::exists(blocked_directory_output),
@@ -270,13 +270,14 @@ void test_atomic_file_repair() {
     bool existing_output_rejected = false;
     try { repair_mode1_wave_file(input, output, profile_path); }
     catch (const FormatError&) { existing_output_rejected = true; }
-    check(existing_output_rejected, "existing destination is not overwritten by default");
-    repair_mode1_wave_file(input, output, profile_path, true);
+    check(existing_output_rejected, "existing destination is always rejected");
+    const auto repaired_output = dir / "repaired-no-clobber.wav";
+    repair_mode1_wave_file(input, repaired_output, profile_path);
     std::ifstream input_file(input, std::ios::binary);
     const Bytes unchanged(std::istreambuf_iterator<char>(input_file), {});
     input_file.close();
     check(unchanged == source, "source file remains unchanged");
-    std::ifstream output_file(output, std::ios::binary);
+    std::ifstream output_file(repaired_output, std::ios::binary);
     const Bytes repaired(std::istreambuf_iterator<char>(output_file), {});
     output_file.close();
     validate_mode2_wave(repaired);
