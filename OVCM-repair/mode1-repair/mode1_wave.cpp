@@ -1,4 +1,5 @@
 #include "mode1_wave.hpp"
+#include "mode2.hpp"
 #include <algorithm>
 #include <limits>
 namespace ovcm::repair { namespace {
@@ -130,69 +131,23 @@ Mode1Wave parse_mode1_wave(const Bytes& bytes) {
             bytes.begin() + static_cast<std::ptrdiff_t>(begin),
             bytes.begin() + static_cast<std::ptrdiff_t>(end));
     }
-    return result;
-}
 Bytes build_mode2_wave(const Mode1Wave& source) {
     if (source.tag != 0x674fU && source.tag != 0x676fU)
         throw FormatError("Mode 2 writer received a non-Mode 1 source");
-    if (source.version_prefix.size() != 8U || source.profile_bundle.empty() ||
-        source.profile_bundle.size() > 65527U || source.audio_pages.empty())
-        throw FormatError("Mode 1 source is incomplete or exceeds Mode 2 WAVEFORMATEX limits");
-    if (read_u32(source.version_prefix, 0) != 0x20020201U ||
-        read_u32(source.version_prefix, 4) != 0x20011231U)
-        throw FormatError("Mode 2 writer received an unsupported version prefix");
     const Bytes& data_pages = source.data_pages.empty() ? source.audio_pages : source.data_pages;
-    Bytes complete_stream = source.profile_bundle;
-    complete_stream.insert(complete_stream.end(), data_pages.begin(), data_pages.end());
-    const VorbisHeaders verified = parse_vorbis_headers(complete_stream, true);
-    if (!verified.has_terminal_granule || verified.bundle != source.profile_bundle ||
-        verified.sample_rate != source.sample_rate || verified.channels != source.channels)
-        throw FormatError("Mode 2 writer rejected inconsistent headers or audio pages");
-    Bytes extra = source.version_prefix;
-    extra.insert(extra.end(), source.profile_bundle.begin(), source.profile_bundle.end());
-    if ((extra.size() & 1U) != 0) extra.push_back(0);
-    if (extra.size() > std::numeric_limits<std::uint16_t>::max())
-        throw FormatError("Mode 2 WAVEFORMATEX extension exceeds 65535 bytes");
-
-    Bytes fmt;
-    put_u16(fmt, source.tag == 0x674fU ? 0x6750U : 0x6770U);
-    put_u16(fmt, source.channels);
-    put_u32(fmt, source.sample_rate);
-    put_u32(fmt, source.average_bytes_per_second);
-    put_u16(fmt, source.block_align);
-    put_u16(fmt, source.bits_per_sample);
-    put_u16(fmt, static_cast<std::uint16_t>(extra.size()));
-    fmt.insert(fmt.end(), extra.begin(), extra.end());
-
-    Bytes out;
-    append_four(out, "RIFF");
-    put_u32(out, 0);
-    append_four(out, "WAVE");
-    append_chunk(out, "fmt ", fmt);
-    for (const auto& raw : source.ancillary_chunks) {
-        if (raw.size() >= 12U && equal4(raw.data(), "fact") &&
-            read_u32(raw, 4U) == 4U) {
-            // Normalize a legacy/stale fact count to the authoritative
-            // primary-stream EOS granule in the Mode 2 output.
-            Bytes normalized = raw;
-            if (verified.terminal_granule <= std::numeric_limits<std::uint32_t>::max()) {
-                const auto count = static_cast<std::uint32_t>(verified.terminal_granule);
-                for (unsigned i = 0; i < 4U; ++i)
-                    normalized[8U + i] = static_cast<std::uint8_t>(count >> (8U * i));
-                out.insert(out.end(), normalized.begin(), normalized.end());
-            }
-            // If the granule cannot be represented by WAVE fact, omit the
-            // optional chunk rather than writing a truncated value.
-        } else {
-            out.insert(out.end(), raw.begin(), raw.end());
-        }
-    }
-    append_chunk(out, "data", data_pages);
-    if (out.size() < 8U || out.size() - 8U > std::numeric_limits<std::uint32_t>::max())
-        throw FormatError("Mode 2 WAVE output exceeds RIFF 32-bit size");
-    const auto riff_size = static_cast<std::uint32_t>(out.size() - 8U);
-    for (unsigned i = 0; i < 4; ++i)
-        out[4 + i] = static_cast<std::uint8_t>(riff_size >> (8U * i));
+    Mode2WaveSpec spec;
+    spec.output_tag = source.tag == 0x674fU ? 0x6750U : 0x6770U;
+    spec.channels = source.channels;
+    spec.sample_rate = source.sample_rate;
+    spec.average_bytes_per_second = source.average_bytes_per_second;
+    spec.block_align = source.block_align;
+    spec.bits_per_sample = source.bits_per_sample;
+    spec.version_prefix = source.version_prefix;
+    spec.profile_bundle = source.profile_bundle;
+    spec.ogg_data = data_pages;
+    spec.ancillary_chunks = source.ancillary_chunks;
+    return build_mode2_wave_common(spec);
+}));
     return out;
 }
 } // namespace ovcm::repair

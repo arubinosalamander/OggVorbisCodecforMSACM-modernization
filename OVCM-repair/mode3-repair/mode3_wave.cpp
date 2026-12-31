@@ -1,4 +1,5 @@
 #include "mode3_wave.hpp"
+#include "mode2.hpp"
 
 #include <limits>
 #include <vector>
@@ -132,69 +133,23 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
             result.terminal_granule <= std::numeric_limits<std::uint32_t>::max() &&
             *result.fact_sample_count == static_cast<std::uint32_t>(result.terminal_granule);
     }
-    return result;
-}
-
-
-Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
+  Bytes build_mode2_wave_from_mode3(const Mode3WaveInput& input,
                                   const Mode3ProfileCandidate& candidate) {
-    if ((input.tag != 0x6751U && input.tag != 0x6771U) ||
-        candidate.sample_rate != input.sample_rate ||
-        candidate.channels != input.channels ||
-        candidate.nearest_average_bytes_per_second == 0U ||
-        input.version_prefix.size() != 8U ||
-        u32(input.version_prefix, 0) != 0x20020201U ||
-        u32(input.version_prefix, 4) != 0x20011231U)
-        throw FormatError("Mode 3 conversion metadata is inconsistent");
-    const auto profile = parse_vorbis_headers(candidate.bundle, false);
-    if (profile.bundle != candidate.bundle || profile.has_audio_page ||
-        profile.has_terminal_granule || profile.sample_rate != input.sample_rate ||
-        profile.channels != input.channels)
-        throw FormatError("selected Mode 3 profile does not match the input format");
-    const auto audio = validate_ogg_audio_pages(input.ogg_data);
-    if (audio.serial != input.audio_serial ||
-        audio.terminal_granule != input.terminal_granule)
-        throw FormatError("Mode 3 audio stream changed after input validation");
-    if (candidate.bundle.size() > 65527U)
-        throw FormatError("profile bundle is too large for a Mode 2 WAVEFORMATEX extension");
-
-    Bytes extra = input.version_prefix;
-    extra.insert(extra.end(), candidate.bundle.begin(), candidate.bundle.end());
-    if ((extra.size() & 1U) != 0U) extra.push_back(0);
-    if (extra.size() > std::numeric_limits<std::uint16_t>::max())
-        throw FormatError("Mode 2 WAVEFORMATEX extension exceeds 16-bit cbSize");
-
-    Bytes fmt;
-    append_u16(fmt, input.tag == 0x6751U ? 0x6750U : 0x6770U);
-    append_u16(fmt, input.channels);
-    append_u32(fmt, input.sample_rate);
-    append_u32(fmt, candidate.nearest_average_bytes_per_second);
-    append_u16(fmt, 1U);
-    append_u16(fmt, 16U);
-    append_u16(fmt, static_cast<std::uint16_t>(extra.size()));
-    fmt.insert(fmt.end(), extra.begin(), extra.end());
-
-    Bytes output;
-    append_four(output, "RIFF");
-    append_u32(output, 0U);
-    append_four(output, "WAVE");
-    append_riff_chunk(output, "fmt ", fmt);
-    for (const auto& ancillary : input.ancillary_chunks)
-        output.insert(output.end(), ancillary.begin(), ancillary.end());
-    if (input.fact_sample_count.has_value() &&
-        audio.terminal_granule <= std::numeric_limits<std::uint32_t>::max()) {
-        Bytes fact;
-        append_u32(fact, static_cast<std::uint32_t>(audio.terminal_granule));
-        append_riff_chunk(output, "fact", fact);
-    }
-    append_riff_chunk(output, "data", input.ogg_data);
-    if (output.size() < 8U ||
-        output.size() - 8U > std::numeric_limits<std::uint32_t>::max())
-        throw FormatError("Mode 2 output exceeds RIFF size limits");
-    const auto riff_size = static_cast<std::uint32_t>(output.size() - 8U);
-    for (unsigned i = 0; i < 4; ++i)
-        output[4U + i] = static_cast<std::uint8_t>(riff_size >> (8U * i));
-    validate_mode2_wave(output);
+    if (candidate.sample_rate != input.sample_rate ||
+        candidate.channels != input.channels)
+        throw FormatError("selected Mode 3 profile is incompatible with input WAVE");
+    Mode2WaveSpec spec;
+    spec.output_tag = input.tag == 0x6751U ? 0x6750U : 0x6770U;
+    spec.channels = input.channels;
+    spec.sample_rate = input.sample_rate;
+    spec.average_bytes_per_second = candidate.nearest_average_bytes_per_second;
+    spec.version_prefix = input.version_prefix;
+    spec.profile_bundle = candidate.bundle;
+    spec.ogg_data = input.ogg_data;
+    spec.ancillary_chunks = input.ancillary_chunks;
+    spec.add_fact_if_missing = input.fact_sample_count.has_value();
+    return build_mode2_wave_common(spec);
+}
     return output;
 }
 
