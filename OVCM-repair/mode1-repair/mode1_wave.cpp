@@ -41,10 +41,6 @@ bool equal4(const std::uint8_t* p, const char* s) {
            p[3] == static_cast<std::uint8_t>(s[3]);
 }
 } // namespace
-bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept {
-    return sample_rate == 11025U || sample_rate == 22050U ||
-           sample_rate == 44100U || sample_rate == 48000U;
-}
 Mode1Wave parse_mode1_wave(const Bytes& bytes) {
     const RiffDocument riff = RiffDocument::parse(bytes, "WAVE");
     const std::size_t no_parent = static_cast<std::size_t>(-1);

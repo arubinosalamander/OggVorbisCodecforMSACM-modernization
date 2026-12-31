@@ -22,19 +22,8 @@
 namespace ovcm::repair {
 namespace {
 
-std::uint16_t u16(const Bytes& b, std::size_t p) {
-    if (p > b.size() || b.size() - p < 2) throw FormatError("truncated WAVE 16-bit field");
-    return static_cast<std::uint16_t>(
-        static_cast<std::uint16_t>(b[p]) |
-        static_cast<std::uint16_t>(static_cast<std::uint16_t>(b[p + 1]) << 8U));
-}
-std::uint32_t u32(const Bytes& b, std::size_t p) {
-    if (p > b.size() || b.size() - p < 4) throw FormatError("truncated WAVE 32-bit field");
-    return static_cast<std::uint32_t>(b[p]) |
-        (static_cast<std::uint32_t>(b[p + 1]) << 8U) |
-        (static_cast<std::uint32_t>(b[p + 2]) << 16U) |
-        (static_cast<std::uint32_t>(b[p + 3]) << 24U);
-}
+
+
 Bytes read_file(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) throw FormatError("cannot open input or validation file");
@@ -49,33 +38,9 @@ Bytes read_file(const std::filesystem::path& path) {
     if (!file) throw FormatError("could not read complete file");
     return bytes;
 }
-std::vector<std::size_t> root_chunks(const RiffDocument& riff) {
-    std::vector<std::size_t> result;
-    const auto no_parent = static_cast<std::size_t>(-1);
-    for (std::size_t i = 0; i < riff.chunks.size(); ++i)
-        if (riff.chunks[i].parent == no_parent) result.push_back(i);
-    return result;
-}
-void ensure_distinct_paths(const std::filesystem::path& input,
-                           const std::filesystem::path& output) {
-    std::error_code ec;
-    const auto in = std::filesystem::weakly_canonical(input, ec);
-    if (ec) throw FormatError("cannot canonicalize input path");
-    const auto out = std::filesystem::weakly_canonical(output, ec);
-    if (ec) throw FormatError("cannot canonicalize output path");
-    if (in == out) throw FormatError("input and output paths must be different");
-    if (std::filesystem::exists(output, ec) && !ec &&
-        std::filesystem::equivalent(input, output, ec) && !ec)
-        throw FormatError("input and output refer to the same file");
-}
-void preflight_output_path(const std::filesystem::path& output) {
-    std::error_code ec;
-    const bool exists = std::filesystem::exists(output, ec);
-    if (ec) throw FormatError("cannot inspect output destination");
-    if (exists) {
-        throw FormatError("output already exists; overwriting is prohibited");
-    }
-}
+
+
+
 std::filesystem::path temporary_sibling(const std::filesystem::path& output) {
     static std::atomic<std::uint64_t> counter{0};
     std::random_device random;
@@ -177,6 +142,11 @@ void atomic_write_validated(const std::filesystem::path& output,
 }
 
 
+void atomic_write_mode2(const std::filesystem::path& output, const Bytes& bytes) {
+    atomic_write_validated(output, bytes, [](const Bytes& reopened) {
+        validate_mode2_wave(reopened);
+    });
+}
 void atomic_write_mode3(const std::filesystem::path& output, const Bytes& bytes) {
     atomic_write_validated(output, bytes, [](const Bytes& reopened) {
         (void)parse_mode3_wave(reopened);
@@ -193,6 +163,11 @@ Bytes read_wave_file(const std::filesystem::path& input) {
     return read_file(input);
 }
 
+
+void write_mode2_wave_file(const std::filesystem::path& output, const Bytes& mode2_wave) {
+    validate_mode2_wave(mode2_wave);
+    atomic_write_mode2(output, mode2_wave);
+}
 
 void write_mode3_wave_file(const std::filesystem::path& output,
                            const Bytes& mode3_wave) {

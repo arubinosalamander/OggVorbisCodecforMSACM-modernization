@@ -73,6 +73,9 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes,
                                    bool require_audio = false,
                                    std::size_t maximum_bundle_bytes = 1024U * 1024U);
 
+bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept;
+void validate_mode2_wave(const Bytes& bytes);
+
 OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
                                             std::uint32_t padding_serial = 0xffffffffU);
 std::uint32_t ogg_crc(const std::uint8_t* data, std::size_t size);

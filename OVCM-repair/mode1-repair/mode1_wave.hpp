@@ -16,7 +16,6 @@ struct Mode1Wave {
     Bytes data_pages;
     std::vector<Bytes> ancillary_chunks;
 };
-bool is_supported_mode1_sample_rate(std::uint32_t sample_rate) noexcept;
 Mode1Wave parse_mode1_wave(const Bytes& bytes);
 Bytes build_mode2_wave(const Mode1Wave& source);
 } // namespace ovcm::repair
