@@ -61,11 +61,11 @@ void print_usage(std::ostream& out) {
     out << "mode-converter - lossless Mode WAVE converter\n"
         << "Usage:\n"
         << "  mode-converter -m mode1 -i MODE2.wav -o MODE1.wav [--table all|acm|v2] [--candidate N]\n"
-        << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --profile-out FILE [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile DIRECTORY [--table all|acm|v2] [--candidate N]\n"
         << "  mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav\n"
-        << "  mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --profile-out FILE\n"
-        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --profile-in FILE [--table all|acm|v2] [--candidate N]\n"
-        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --profile-in FILE [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile DIRECTORY\n"
+        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile FILE [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile FILE [--table all|acm|v2] [--candidate N]\n"
         << "Mode 3 input requires an exact raw three-header profile sidecar.\n"
         << "Compressed audio is never re-encoded. Existing outputs are never overwritten.\n";
 }
@@ -81,8 +81,8 @@ Arguments parse_arguments(int argc,char** argv) {
         if(o=="-m"||o=="--mode") a.mode=take_value(i,argc,argv,o);
         else if(o=="-i"||o=="--input") a.input=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="-o"||o=="--output") a.output=path_from_utf8(take_value(i,argc,argv,o));
-        else if(o=="--profile-in") a.profile_in=path_from_utf8(take_value(i,argc,argv,o));
-        else if(o=="--profile-out") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="--input_profile"||o=="-ip"||o=="--profile-in") a.profile_in=path_from_utf8(take_value(i,argc,argv,o));
+        else if(o=="--output_profile"||o=="-op"||o=="--profile-out") a.profile_out=path_from_utf8(take_value(i,argc,argv,o));
         else if(o=="--table") {
             const auto v=take_value(i,argc,argv,o);
             if(v=="all") a.table=TableFilter::All;
@@ -109,11 +109,11 @@ Arguments parse_arguments(int argc,char** argv) {
     const bool mode3_input=a.mode=="mode3-to-mode1"||a.mode=="mode3-to-mode2";
     const bool mode3_output=a.mode=="mode3"||a.mode=="mode1-to-mode3";
     if(mode3_input&&a.profile_in.empty())
-        throw FormatError("Mode 3 input requires --profile-in FILE");
+        throw FormatError("Mode 3 input requires --input_profile FILE");
     if(!mode3_input&&!a.profile_in.empty())
         throw FormatError("--profile-in is only valid for Mode 3 input");
     if(mode3_output&&a.profile_out.empty())
-        throw FormatError("Mode 3 output requires --profile-out FILE");
+        throw FormatError("Mode 3 output requires --output_profile DIRECTORY");
     if(!mode3_output&&!a.profile_out.empty())
         throw FormatError("--profile-out is only valid for Mode 3 output");
     return a;
@@ -218,7 +218,7 @@ int run_main(int argc,char** argv) {
     try {
         const Arguments a=parse_arguments(argc,argv);
         if(a.help){print_usage(std::cout);return 0;}
-        const Bytes input=read_wave_file(a.input);
+        const Bytes input=read_wave_file(a.input);\n        const auto profile_sidecar = a.profile_out / "output_profile.vorbis";
         if(a.mode=="mode1-to-mode2") {
             const auto extracted=extract_mode1_wave(input);
             const Bytes output=build_mode2_wave_from_mode1(extracted);
@@ -228,13 +228,13 @@ int run_main(int argc,char** argv) {
         }
         const auto catalog=load_header_profile_catalog();
         if(a.mode=="mode1-to-mode3") {
-            if (a.output.lexically_normal() == a.profile_out.lexically_normal() ||
-                std::filesystem::exists(a.output) || std::filesystem::exists(a.profile_out))
+            if (a.output.lexically_normal() == profile_sidecar.lexically_normal() ||
+                std::filesystem::exists(a.output) || std::filesystem::exists(profile_sidecar))
                 throw FormatError("Mode 3 WAVE or profile sidecar output already exists");
             const auto identified=identify_mode1_wave(input,catalog);
             const auto& selected=select_profile(identified,catalog,a);
             const Bytes output=build_mode3_wave_from_mode2(identified,selected);
-            write_mode3_outputs(a.output, output, a.profile_out, selected.bundle);
+            write_mode3_outputs(a.output, output, profile_sidecar, selected.bundle);
             std::cout<<"Converted Mode 1 to Mode 3 with exact profile sidecar.\n";
             return 0;
         }
@@ -258,11 +258,11 @@ int run_main(int argc,char** argv) {
             const Bytes output=build_mode1_wave_from_mode2(identified,selected);
             write_validated_file(a.output,output,&validate_mode1);
         } else {
-            if (a.output.lexically_normal() == a.profile_out.lexically_normal() ||
-                std::filesystem::exists(a.output) || std::filesystem::exists(a.profile_out))
+            if (a.output.lexically_normal() == profile_sidecar.lexically_normal() ||
+                std::filesystem::exists(a.output) || std::filesystem::exists(profile_sidecar))
                 throw FormatError("Mode 3 WAVE or profile sidecar output already exists");
             const Bytes output=build_mode3_wave_from_mode2(identified,selected);
-            write_mode3_outputs(a.output, output, a.profile_out, selected.bundle);
+            write_mode3_outputs(a.output, output, profile_sidecar, selected.bundle);
         }
         std::cout<<"Converted Mode 2 to "<<(a.mode=="mode1"?"Mode 1":"Mode 3")
                  <<" using "<<selected.table_id<<" profile "<<selected.table_index
