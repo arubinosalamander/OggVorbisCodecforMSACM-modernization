@@ -1,9 +1,12 @@
+#include "mode1_input_adapter.hpp"
 #include "mode1_wave_adapter.hpp"
 #include "mode2_profile_adapter.hpp"
+#include "mode3_input_adapter.hpp"
 #include "mode3_wave_adapter.hpp"
 #include "profile_catalog_adapter.hpp"
 
 #include "file/repair_io.hpp"
+#include "mode2/mode2.hpp"
 #include "ogg/ogg.hpp"
 #include "riff/riff.hpp"
 #include "vorbis/vorbis.hpp"
@@ -17,7 +20,6 @@
 #include <iostream>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -29,211 +31,204 @@ using ovcm::repair::profile::HeaderProfile;
 using ovcm::repair::mode_converter::Mode2ProfileIdentification;
 
 enum class TableFilter { All, AcmV1, UpstreamV2 };
-
 struct Arguments {
     bool help = false;
     std::string mode;
     std::filesystem::path input;
     std::filesystem::path output;
+    std::filesystem::path profile_in;
+    std::filesystem::path profile_out;
     TableFilter table = TableFilter::All;
     std::optional<std::size_t> candidate;
 };
 
 void print_usage(std::ostream& out) {
-    out << "mode-converter - experimental Mode 2 profile converter\n"
+    out << "mode-converter - experimental lossless Mode WAVE converter\n"
         << "Usage:\n"
-        << "  mode-converter -m <mode1|mode3> -i <MODE2.wav> -o <OUTPUT.wav>\n"
-        << "                 [--table <all|acm|v2>] [--candidate <N>]\n\n"
-        << "Modes:\n"
-        << "  mode1    Build a Mode 1/1+ WAVE with generated Vorbis header pages.\n"
-        << "  mode3    Build a Mode 3/3+ WAVE with the raw header profile stripped.\n\n"
-        << "Profile selection:\n"
-        << "  --table all|acm|v2  Search both tables (default), ACM/V1, or upstream V2.\n"
-        << "  --candidate N       Select zero-based profile index within the selected table.\n"
-        << "  A sole exact header match is selected automatically. Multiple exact matches\n"
-        << "  require an explicit table/candidate selection. No audio is re-encoded.\n"
-        << "  Existing output files are never overwritten.\n";
+        << "  mode-converter -m mode1|mode3 -i MODE2.wav -o OUTPUT.wav [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav\n"
+        << "  mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --profile-out FILE\n"
+        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --profile-in FILE [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --profile-in FILE [--table all|acm|v2] [--candidate N]\n"
+        << "Mode 3 input requires an exact raw three-header profile sidecar.\n"
+        << "Compressed audio is never re-encoded. Existing outputs are never overwritten.\n";
 }
-
-std::string take_value(int& index, int argc, char** argv, const std::string& option) {
-    if (index + 1 >= argc) throw FormatError(option + " requires a value");
-    ++index;
-    return argv[index];
+std::string take_value(int& i,int argc,char** argv,const std::string& option) {
+    if(i+1>=argc) throw FormatError(option+" requires a value");
+    return argv[++i];
 }
-
-Arguments parse_arguments(int argc, char** argv) {
-    Arguments args;
-    for (int i = 1; i < argc; ++i) {
-        const std::string option = argv[i];
-        if (option == "-h" || option == "--help") {
-            args.help = true;
-            return args;
-        }
-        if (option == "-m" || option == "--mode") {
-            args.mode = take_value(i, argc, argv, option);
-        } else if (option == "-i" || option == "--input") {
-            args.input = take_value(i, argc, argv, option);
-        } else if (option == "-o" || option == "--output") {
-            args.output = take_value(i, argc, argv, option);
-        } else if (option == "--table") {
-            const std::string value = take_value(i, argc, argv, option);
-            if (value == "all") args.table = TableFilter::All;
-            else if (value == "acm" || value == "v1") args.table = TableFilter::AcmV1;
-            else if (value == "v2") args.table = TableFilter::UpstreamV2;
+Arguments parse_arguments(int argc,char** argv) {
+    Arguments a;
+    for(int i=1;i<argc;++i) {
+        const std::string o=argv[i];
+        if(o=="-h"||o=="--help"){a.help=true;return a;}
+        if(o=="-m"||o=="--mode") a.mode=take_value(i,argc,argv,o);
+        else if(o=="-i"||o=="--input") a.input=take_value(i,argc,argv,o);
+        else if(o=="-o"||o=="--output") a.output=take_value(i,argc,argv,o);
+        else if(o=="--profile-in") a.profile_in=take_value(i,argc,argv,o);
+        else if(o=="--profile-out") a.profile_out=take_value(i,argc,argv,o);
+        else if(o=="--table") {
+            const auto v=take_value(i,argc,argv,o);
+            if(v=="all") a.table=TableFilter::All;
+            else if(v=="acm"||v=="v1") a.table=TableFilter::AcmV1;
+            else if(v=="v2") a.table=TableFilter::UpstreamV2;
             else throw FormatError("--table must be all, acm, v1, or v2");
-        } else if (option == "--candidate") {
-            const std::string value = take_value(i, argc, argv, option);
-            if (value.empty() ||
-                !std::all_of(value.begin(), value.end(),
-                    [](unsigned char ch) { return ch >= '0' && ch <= '9'; }))
+        } else if(o=="--candidate") {
+            const std::string v=take_value(i,argc,argv,o);
+            if(v.empty()||!std::all_of(v.begin(),v.end(),
+                [](unsigned char c){return c>='0'&&c<='9';}))
                 throw FormatError("--candidate must be a non-negative decimal index");
-            std::size_t parsed = 0U;
-            const auto result = std::from_chars(
-                value.data(), value.data() + value.size(), parsed, 10);
-            if (result.ec != std::errc{} || result.ptr != value.data() + value.size())
+            std::size_t n=0;
+            const auto parsed=std::from_chars(v.data(),v.data()+v.size(),n,10);
+            if(parsed.ec!=std::errc{}||parsed.ptr!=v.data()+v.size())
                 throw FormatError("--candidate is outside the supported index range");
-            args.candidate = parsed;
-        } else {
-            throw FormatError("unknown option: " + option);
-        }
+            a.candidate=n;
+        } else throw FormatError("unknown option: "+o);
     }
-    if (args.mode != "mode1" && args.mode != "mode3")
-        throw FormatError("-m must be mode1 or mode3");
-    if (args.input.empty()) throw FormatError("-i MODE2 input is required");
-    if (args.output.empty()) throw FormatError("-o output path is required");
-    return args;
+    const std::vector<std::string> modes={"mode1","mode3","mode1-to-mode2",
+        "mode1-to-mode3","mode3-to-mode1","mode3-to-mode2"};
+    if(std::find(modes.begin(),modes.end(),a.mode)==modes.end())
+        throw FormatError("unsupported -m conversion direction");
+    if(a.input.empty()||a.output.empty()) throw FormatError("-i and -o are required");
+    const bool mode3_input=a.mode=="mode3-to-mode1"||a.mode=="mode3-to-mode2";
+    const bool mode1_to3=a.mode=="mode1-to-mode3";
+    if(mode3_input&&a.profile_in.empty())
+        throw FormatError("Mode 3 input requires --profile-in FILE");
+    if(!mode3_input&&!a.profile_in.empty())
+        throw FormatError("--profile-in is only valid for Mode 3 input");
+    if(mode1_to3&&a.profile_out.empty())
+        throw FormatError("Mode 1 to Mode 3 requires --profile-out FILE");
+    if(!mode1_to3&&!a.profile_out.empty())
+        throw FormatError("--profile-out is only valid for Mode 1 to Mode 3");
+    return a;
 }
-
-bool table_allowed(const std::string& table_id, TableFilter filter) {
-    if (filter == TableFilter::All) return true;
-    if (filter == TableFilter::AcmV1) return table_id == "ACM/V1";
-    return table_id == "upstream V2";
+bool table_allowed(const std::string& id,TableFilter f) {
+    if(f==TableFilter::All) return true;
+    return f==TableFilter::AcmV1?id=="ACM/V1":id=="upstream V2";
 }
-
-const HeaderProfile& select_profile(
-    const Mode2ProfileIdentification& identified,
-    const std::vector<HeaderProfile>& catalog,
-    const Arguments& args) {
+const HeaderProfile& select_profile(const Mode2ProfileIdentification& identified,
+    const std::vector<HeaderProfile>& catalog,const Arguments& a) {
     std::vector<const HeaderProfile*> candidates;
-    for (const auto& match : identified.matches) {
-        if (!table_allowed(match.table_id, args.table)) continue;
-        if (args.candidate && match.table_index != *args.candidate) continue;
-        const auto found = std::find_if(catalog.begin(), catalog.end(),
-            [&](const HeaderProfile& profile) {
-                return profile.table_id == match.table_id &&
-                       profile.table_index == match.table_index;
-            });
-        if (found != catalog.end()) candidates.push_back(&*found);
+    for(const auto& m:identified.matches) {
+        if(!table_allowed(m.table_id,a.table)) continue;
+        if(a.candidate&&m.table_index!=*a.candidate) continue;
+        const auto it=std::find_if(catalog.begin(),catalog.end(),[&](const HeaderProfile& p){
+            return p.table_id==m.table_id&&p.table_index==m.table_index;
+        });
+        if(it!=catalog.end()) candidates.push_back(&*it);
     }
-    if (candidates.empty()) {
-        if (identified.matches.empty())
-            throw FormatError("Mode 2 header bundle has no exact profile-table match");
-        throw FormatError("no exact profile match satisfies --table/--candidate");
-    }
-    if (candidates.size() != 1U) {
-        std::cerr << "Multiple exact profile matches remain; select a table and candidate:\n";
-        for (const HeaderProfile* profile : candidates)
-            std::cerr << "  --table "
-                      << (profile->table_id == "ACM/V1" ? "acm" : "v2")
-                      << " --candidate " << profile->table_index << '\n';
+    if(candidates.empty()) throw FormatError("no exact profile match satisfies --table/--candidate");
+    if(candidates.size()!=1U) {
+        std::cerr<<"Multiple exact profile matches remain; select a table and candidate:\n";
+        for(const auto* p:candidates)
+            std::cerr<<"  --table "<<(p->table_id=="ACM/V1"?"acm":"v2")
+                     <<" --candidate "<<p->table_index<<'\n';
         throw FormatError("profile selection is ambiguous; no output was written");
     }
     return *candidates.front();
 }
-
-const RiffChunk& find_top_level_chunk(const RiffDocument& riff, const char* id) {
-    const auto top = riff.children_of(static_cast<std::size_t>(-1));
-    for (const std::size_t index : top) {
-        if (riff.chunks[index].id_string() == id) return riff.chunks[index];
-    }
-    throw FormatError(std::string("output WAVE is missing ") + id + " chunk");
+const RiffChunk& find_chunk(const RiffDocument& riff,const char* id) {
+    for(const auto index:riff.children_of(static_cast<std::size_t>(-1)))
+        if(riff.chunks[index].id_string()==id) return riff.chunks[index];
+    throw FormatError(std::string("output WAVE is missing ")+id+" chunk");
 }
-
-std::uint16_t read_u16(const Bytes& bytes, std::size_t offset) {
-    if (offset > bytes.size() || bytes.size() - offset < 2U)
-        throw FormatError("truncated output WAVE format field");
-    return static_cast<std::uint16_t>(bytes[offset]) |
-        (static_cast<std::uint16_t>(bytes[offset + 1U]) << 8U);
+std::uint16_t u16(const Bytes& b,std::size_t p) {
+    if(p>b.size()||b.size()-p<2U) throw FormatError("truncated output WAVE format");
+    return static_cast<std::uint16_t>(b[p])|
+        (static_cast<std::uint16_t>(b[p+1U])<<8U);
 }
-std::uint32_t read_u32(const Bytes& bytes, std::size_t offset) {
-    if (offset > bytes.size() || bytes.size() - offset < 4U)
-        throw FormatError("truncated output WAVE format field");
-    return static_cast<std::uint32_t>(bytes[offset]) |
-        (static_cast<std::uint32_t>(bytes[offset + 1U]) << 8U) |
-        (static_cast<std::uint32_t>(bytes[offset + 2U]) << 16U) |
-        (static_cast<std::uint32_t>(bytes[offset + 3U]) << 24U);
+std::uint32_t u32(const Bytes& b,std::size_t p) {
+    if(p>b.size()||b.size()-p<4U) throw FormatError("truncated output WAVE format");
+    return static_cast<std::uint32_t>(b[p])|
+        (static_cast<std::uint32_t>(b[p+1U])<<8U)|
+        (static_cast<std::uint32_t>(b[p+2U])<<16U)|
+        (static_cast<std::uint32_t>(b[p+3U])<<24U);
 }
-
-void validate_mode1_output(const Bytes& bytes) {
-    const RiffDocument riff = RiffDocument::parse(bytes, "WAVE");
-    const RiffChunk& fmt = find_top_level_chunk(riff, "fmt ");
-    const RiffChunk& data = find_top_level_chunk(riff, "data");
-    const std::size_t fp = static_cast<std::size_t>(fmt.payload_offset);
-    const std::uint16_t tag = read_u16(bytes, fp);
-    if ((tag != 0x674fU && tag != 0x676fU) ||
-        read_u16(bytes, fp + 16U) != 8U ||
-        read_u32(bytes, fp + 18U) != 0x20020201U ||
-        read_u32(bytes, fp + 22U) != 0x20011231U)
-        throw FormatError("Mode 1 output WAVEFORMATEX validation failed");
-    const std::size_t begin = static_cast<std::size_t>(data.payload_offset);
-    const std::size_t end = begin + static_cast<std::size_t>(data.payload_size);
-    const Bytes ogg(bytes.begin() + static_cast<std::ptrdiff_t>(begin),
-                    bytes.begin() + static_cast<std::ptrdiff_t>(end));
-    const auto headers = ovcm::repair::parse_vorbis_headers(ogg, true);
-    if (headers.header_packets.size() != 3U || !headers.has_terminal_granule)
-        throw FormatError("Mode 1 output Ogg stream validation failed");
+void validate_mode1(const Bytes& b) {
+    const auto riff=RiffDocument::parse(b,"WAVE");
+    const auto& fmt=find_chunk(riff,"fmt "); const auto& data=find_chunk(riff,"data");
+    const auto p=static_cast<std::size_t>(fmt.payload_offset);
+    const auto tag=u16(b,p);
+    if((tag!=0x674fU&&tag!=0x676fU)||u16(b,p+16U)!=8U||
+       u32(b,p+18U)!=0x20020201U||u32(b,p+22U)!=0x20011231U)
+        throw FormatError("Mode 1 output format validation failed");
+    const auto begin=static_cast<std::size_t>(data.payload_offset);
+    const auto end=begin+static_cast<std::size_t>(data.payload_size);
+    const Bytes ogg(b.begin()+static_cast<std::ptrdiff_t>(begin),
+                    b.begin()+static_cast<std::ptrdiff_t>(end));
+    const auto headers=ovcm::repair::parse_vorbis_headers(ogg,true);
+    if(headers.header_packets.size()!=3U||!headers.has_terminal_granule)
+        throw FormatError("Mode 1 output Ogg validation failed");
 }
-
-void validate_mode3_output(const Bytes& bytes) {
-    const RiffDocument riff = RiffDocument::parse(bytes, "WAVE");
-    const RiffChunk& fmt = find_top_level_chunk(riff, "fmt ");
-    const RiffChunk& data = find_top_level_chunk(riff, "data");
-    const std::size_t fp = static_cast<std::size_t>(fmt.payload_offset);
-    const std::uint16_t tag = read_u16(bytes, fp);
-    if ((tag != 0x6751U && tag != 0x6771U) ||
-        read_u16(bytes, fp + 16U) != 8U ||
-        read_u32(bytes, fp + 18U) != 0x20020201U ||
-        read_u32(bytes, fp + 22U) != 0x20011231U)
-        throw FormatError("Mode 3 output WAVEFORMATEX validation failed");
-    const std::size_t begin = static_cast<std::size_t>(data.payload_offset);
-    const std::size_t end = begin + static_cast<std::size_t>(data.payload_size);
-    const Bytes ogg(bytes.begin() + static_cast<std::ptrdiff_t>(begin),
-                    bytes.begin() + static_cast<std::ptrdiff_t>(end));
+void validate_mode3(const Bytes& b) {
+    const auto riff=RiffDocument::parse(b,"WAVE");
+    const auto& fmt=find_chunk(riff,"fmt "); const auto& data=find_chunk(riff,"data");
+    const auto p=static_cast<std::size_t>(fmt.payload_offset);
+    const auto tag=u16(b,p);
+    if((tag!=0x6751U&&tag!=0x6771U)||u16(b,p+16U)!=8U||
+       u32(b,p+18U)!=0x20020201U||u32(b,p+22U)!=0x20011231U)
+        throw FormatError("Mode 3 output format validation failed");
+    const auto begin=static_cast<std::size_t>(data.payload_offset);
+    const auto end=begin+static_cast<std::size_t>(data.payload_size);
+    const Bytes ogg(b.begin()+static_cast<std::ptrdiff_t>(begin),
+                    b.begin()+static_cast<std::ptrdiff_t>(end));
     (void)ovcm::repair::validate_ogg_audio_pages(ogg);
 }
-
-} // namespace
-
-int main(int argc, char** argv) {
+void validate_mode2(const Bytes& b) { ovcm::repair::validate_mode2_wave(b); }
+}
+int main(int argc,char** argv) {
     using namespace ovcm::repair;
     using namespace ovcm::repair::mode_converter;
     try {
-        const Arguments args = parse_arguments(argc, argv);
-        if (args.help) {
-            print_usage(std::cout);
+        const Arguments a=parse_arguments(argc,argv);
+        if(a.help){print_usage(std::cout);return 0;}
+        const Bytes input=read_wave_file(a.input);
+        if(a.mode=="mode1-to-mode2") {
+            const auto extracted=extract_mode1_wave(input);
+            const Bytes output=build_mode2_wave_from_mode1(extracted);
+            write_validated_file(a.output,output,&validate_mode2);
+            std::cout<<"Converted Mode 1 to Mode 2; compressed audio was not re-encoded.\n";
             return 0;
         }
-
-        const Bytes input = read_wave_file(args.input);
-        const auto catalog = load_header_profile_catalog();
-        const Mode2ProfileIdentification identified =
-            identify_mode2_header_profile(input, catalog);
-        const HeaderProfile& selected = select_profile(identified, catalog, args);
-
-        if (args.mode == "mode1") {
-            const Bytes output = build_mode1_wave_from_mode2(identified, selected);
-            write_validated_file(args.output, output, &validate_mode1_output);
-        } else {
-            const Bytes output = build_mode3_wave_from_mode2(identified, selected);
-            write_validated_file(args.output, output, &validate_mode3_output);
+        const auto catalog=load_header_profile_catalog();
+        if(a.mode=="mode1-to-mode3") {
+            const auto identified=identify_mode1_wave(input,catalog);
+            const auto& selected=select_profile(identified,catalog,a);
+            const Bytes output=build_mode3_wave_from_mode2(identified,selected);
+            write_profile_sidecar_file(a.profile_out,selected.bundle);
+            write_validated_file(a.output,output,&validate_mode3);
+            std::cout<<"Converted Mode 1 to Mode 3 with exact profile sidecar.\n";
+            return 0;
         }
-
-        std::cout << "Converted Mode 2 to " << (args.mode == "mode1" ? "Mode 1" : "Mode 3")
-                  << " using " << selected.table_id << " profile " << selected.table_index
-                  << ". Compressed audio was not re-encoded.\n";
+        if(a.mode=="mode3-to-mode1"||a.mode=="mode3-to-mode2") {
+            const Bytes sidecar=read_wave_file(a.profile_in);
+            const auto identified=identify_mode3_wave_with_profile(input,sidecar,catalog);
+            const auto& selected=select_profile(identified,catalog,a);
+            if(a.mode=="mode3-to-mode1") {
+                const Bytes output=build_mode1_wave_from_mode2(identified,selected);
+                write_validated_file(a.output,output,&validate_mode1);
+            } else {
+                const Bytes output=build_mode2_wave_from_mode3(identified,selected);
+                write_validated_file(a.output,output,&validate_mode2);
+            }
+            std::cout<<"Converted Mode 3 using the supplied exact profile; compressed audio was not re-encoded.\n";
+            return 0;
+        }
+        const auto identified=identify_mode2_header_profile(input,catalog);
+        const auto& selected=select_profile(identified,catalog,a);
+        if(a.mode=="mode1") {
+            const Bytes output=build_mode1_wave_from_mode2(identified,selected);
+            write_validated_file(a.output,output,&validate_mode1);
+        } else {
+            const Bytes output=build_mode3_wave_from_mode2(identified,selected);
+            write_validated_file(a.output,output,&validate_mode3);
+        }
+        std::cout<<"Converted Mode 2 to "<<(a.mode=="mode1"?"Mode 1":"Mode 3")
+                 <<" using "<<selected.table_id<<" profile "<<selected.table_index
+                 <<"; compressed audio was not re-encoded.\n";
         return 0;
-    } catch (const std::exception& error) {
-        std::cerr << "mode-converter: " << error.what() << '\n';
+    } catch(const std::exception& e) {
+        std::cerr<<"mode-converter: "<<e.what()<<'\n';
         return 1;
     }
 }
