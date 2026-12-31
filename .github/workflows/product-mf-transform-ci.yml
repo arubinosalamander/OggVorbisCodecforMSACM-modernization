@@ -9,6 +9,7 @@ on:
     paths:
       - 'mf-transform/**'
       - 'ffmpeg/bridge/**'
+      - 'ffmpeg/tests/**'
       - 'test-data/**'
       - 'src/libogg/**'
       - 'src/libvorbis/**'
