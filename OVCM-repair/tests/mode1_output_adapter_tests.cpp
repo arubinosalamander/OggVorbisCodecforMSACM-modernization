@@ -159,8 +159,14 @@ int main() {
     const Bytes expected_headers = profile::generate_header_pages(selected, 0x10203040U);
     failures += check(parsed.bundle == expected_headers,
                       "Mode 1 output begins with generated profile header pages") ? 0U : 1U;
-    failures += check(parsed.audio_pages.size() == audio_page.size() &&
-                      parsed.data_pages == padding_pages,
+    const std::uint32_t first_audio_sequence = static_cast<std::uint32_t>(
+        parse_vorbis_headers(expected_headers, false).header_page_count);
+    const Bytes rebound_audio_page = make_ogg_page(0x04U, 0x10203040U, first_audio_sequence);
+    Bytes expected_data_pages = padding_pages;
+    expected_data_pages.insert(expected_data_pages.end(),
+        rebound_audio_page.begin(), rebound_audio_page.end());
+    failures += check(parsed.audio_pages == rebound_audio_page &&
+                      parsed.data_pages == expected_data_pages,
                       "audio pages are sequence-rebound while auxiliary padding pages remain intact") ? 0U : 1U;
     if (parsed.audio_pages.size() == audio_page.size()) {
         for (std::size_t i = 0; i < audio_page.size(); ++i) {
