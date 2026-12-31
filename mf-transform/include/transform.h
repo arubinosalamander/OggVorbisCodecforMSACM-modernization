@@ -65,7 +65,8 @@ class Transform final : public IMFTransform {
  LONGLONG next_time=0;
  uint64_t frames=0,compressed_bytes=0;
  Format src{},dst{};
- void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; compressed_bytes=0; next_time=0; if(encode && out) { ComPtr<IMFMediaType> copy; if(SUCCEEDED(out->Clone(&copy))) final_out=copy; } }
+ void reset() { enc.reset(); dec.reset(); pending.clear(); partial.clear(); draining=false; discontinuity=true; frames=0; compressed_bytes=0; next_time=0; }
+ void reset_final_output_type() { if(encode && out) { ComPtr<IMFMediaType> copy; if(SUCCEEDED(out->Clone(&copy))) final_out=copy; } }
  HRESULT init() {
   if(enc || dec) return S_OK;
   if(!in || !out) return MF_E_TRANSFORM_TYPE_NOT_SET;
@@ -197,7 +198,7 @@ public:
  STDMETHODIMP ProcessEvent(DWORD,IMFMediaEvent*) override { return E_NOTIMPL; }
  STDMETHODIMP ProcessMessage(MFT_MESSAGE_TYPE msg,ULONG_PTR) override {
   switch(msg) {
-   case MFT_MESSAGE_COMMAND_FLUSH: reset(); return S_OK;
+   case MFT_MESSAGE_COMMAND_FLUSH: reset(); reset_final_output_type(); return S_OK;
    case MFT_MESSAGE_NOTIFY_BEGIN_STREAMING: case MFT_MESSAGE_NOTIFY_START_OF_STREAM: return S_OK;
    case MFT_MESSAGE_COMMAND_DRAIN:
     if(draining) return S_OK;
