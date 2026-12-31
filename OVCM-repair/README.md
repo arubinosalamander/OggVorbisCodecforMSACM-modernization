@@ -259,3 +259,19 @@ AVI output is a possible future enhancement, not part of the current Repair scop
 If implemented later, AVI output should be a separate remuxing responsibility: preserve compressed video chunks without decoding/re-encoding them, replace or reconstruct the repaired audio stream, and regenerate or consistently update stream headers, RIFF/LIST sizes, interleaving, and indexes. It must write a new file rather than modify the source in place.
 
 Compatibility must not assume that real-world AVI files follow one uniform layout. AVI 1.0 and OpenDML/AVI 2.0 differ, and legacy muxers may vary in index offset conventions, chunk ordering, nested record lists, padding, and header consistency. The implementation should define explicit supported layouts, validate them against real-world samples from multiple muxers, and reject ambiguous or unsupported structures rather than guessing. AVI output is low priority and must not delay current Mode 1/Mode 3 repair work or be included in release packaging without separate qualification.
+
+
+## Module boundaries
+
+The implementation is divided by responsibility and build target:
+
+- `common/riff`: bounded RIFF chunk tree parsing.
+- `common/ogg`: Ogg page framing, CRC, sequence and audio-stream validation.
+- `common/vorbis`: three-header packet/page extraction and profile-bundle validation.
+- `common/mode2`: shared Mode 2 WAVE validation and construction. Both Mode 1 and Mode 3 adapters call this builder.
+- `common/file`: bounded file reads, validated temporary writes, and no-clobber publication.
+- `mode1-repair`: Mode 1 WAVE parsing, classic AVI recovery, and Mode 1 orchestration.
+- `mode3-repair`: Mode 3 WAVE parsing, profile catalog/providers, candidate assessment, and Mode 3 orchestration.
+- `cli`: command-line dispatch only.
+
+Each low-level common responsibility has its own CMake target. The aggregate `ovcm_repair_common` interface target exposes those modules; the Mode 1 and Mode 3 implementations are separate targets that depend on it. The common layer does not depend on either repair mode.
