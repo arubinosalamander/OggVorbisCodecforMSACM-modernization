@@ -114,6 +114,8 @@ Arguments parse_arguments(int argc,char** argv) {
         throw FormatError("--input_profile is only valid for Mode 3 input");
     if(mode3_output&&a.profile_out.empty())
         throw FormatError("Mode 3 output requires --output_profile DIRECTORY");
+    if(mode3_output&&!std::filesystem::is_directory(a.profile_out))
+        throw FormatError("--output_profile directory does not exist");
     if(!mode3_output&&!a.profile_out.empty())
         throw FormatError("--output_profile is only valid for Mode 3 output");
     return a;
