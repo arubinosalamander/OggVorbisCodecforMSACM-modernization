@@ -141,6 +141,7 @@ Mode 3/3+ initially targets RIFF/WAVE. It uses the profile-recovery design forme
 
 - Inspect Mode 3/3+ metadata and use the ACM/V1 table (176 profiles) by default. The current upstream Vorbis table (88 profiles) is exposed as V2 selected with `--table search v2 --candidate N`.
 - Filter by format tag, sample rate, and channel count. Neighboring average-byte-rate candidates are never selected automatically; require both `--allow-neighbor` and an explicit `--candidate N`.
+- If original Mode 3 `data` begins with the three Vorbis header pages, validate and retain that exact profile, then remove those pages from the audio payload before decode and Mode 2 reconstruction. Use table-based candidate recovery only for headerless inputs. A supplied `--input_profile` must match the in-band packet identity.
 - Validate candidates by full external-profile decode and decoded PCM sample count against the terminal granule. Report `structurally-consistent` only; do not treat `fact`, file size, or decoder success as proof of exact profile identity.
 - A sole exact-rate RC3 candidate may be selected automatically as a table-prior choice. Multiple candidates, upstream profiles, and neighboring-rate candidates require explicit selection.
 - Default to writing a Mode 2 WAVE containing the selected complete three-header profile.
