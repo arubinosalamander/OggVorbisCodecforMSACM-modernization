@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.20)
 project(ovcm_repair LANGUAGES CXX)
 
 option(OVCM_REPAIR_BUILD_TESTS "Build Repair core tests" ON)
-option(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER
-       "Build the isolated experimental Mode converter" OFF)
+option(OVCM_REPAIR_BUILD_MODE_CONVERTER
+       "Build the separate Mode Converter product" OFF)
 option(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE
        "Generate and load the preserved product RC3 Mode 3 profile table" OFF)
 option(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE
@@ -267,10 +267,9 @@ if(OVCM_REPAIR_BUILD_TESTS)
     endif()
 endif()
 
-# Experimental converter foundation is opt-in and has no dependency on either
-# Repair command module. These shared profile operations are compiled only
-# when the experimental option is explicitly enabled.
-if(OVCM_REPAIR_BUILD_EXPERIMENTAL_CONVERTER)
+# Mode Converter is a separate product target and has no dependency on either
+# Repair command module. Shared profile operations are built with the converter.
+if(OVCM_REPAIR_BUILD_MODE_CONVERTER)
     if(NOT OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE OR
        NOT OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
         message(FATAL_ERROR
