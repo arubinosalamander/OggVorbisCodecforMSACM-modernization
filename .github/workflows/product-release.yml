@@ -1,5 +1,5 @@
 # PRs run affected product gates; development package qualification also runs test-data validation and full FATE.
-name: PRODUCT - Windows x64 release (MFT, DirectShow, FFmpeg)
+name: PRODUCT - Windows x64 release (MFT, DirectShow, FFmpeg, Repair)
 
 on:
   push:
@@ -412,14 +412,14 @@ jobs:
           Copy-Item upstream/libvorbis/COPYING "$licenses/upstream-libvorbis/COPYING"
           Copy-Item upstream/libvorbis/AUTHORS "$licenses/upstream-libvorbis/AUTHORS"
           @'
-          OVCM Repair is a standalone utility for lossless container/header repair.
-          It supports Mode 1 WAVE/classic AVI to Mode 2 WAVE and Mode 3/3+ WAVE to Mode 2 WAVE.
-          Compressed audio packets are not decoded and re-encoded by Repair.
-          The original source file is never modified; existing output files are never overwritten.
+          This project is a modernization of Ogg Vorbis CODEC for MSACM (vorbis.acm), originally created by H. Mutsuki.
+          Original Ogg Vorbis ACM codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md for the original copyright and distribution declaration.
+          The original README describes vorbis.acm as freeware and permits use, distribution, and reproduction provided the contents are not modified; it separately requires compliance with libVorbis distribution terms. The original README does not name a BSD, MIT, or LGPL license for H. Mutsuki's ACM implementation.
+          LICENSE-project.txt contains the repository's BSD 3-Clause license text and its stated Xiphophorus copyright; it does not replace H. Mutsuki's original codec attribution or the original vorbis.acm distribution declaration.
+          Bundled libogg and libvorbis components retain their RC3-era Xiphophorus license texts and contributor attributions; upstream copies are also included under licenses/upstream-libogg and licenses/upstream-libvorbis.
+          OVCM Repair is a standalone utility for lossless container/header repair. It supports Mode 1 WAVE/classic AVI to Mode 2 WAVE and Mode 3/3+ WAVE to Mode 2 WAVE.
+          Compressed audio packets are not decoded and re-encoded by Repair. The original source file is never modified; existing output files are never overwritten.
           The experimental Mode converter is not included in this package.
-          This project preserves the original Ogg Vorbis CODEC for MSACM (vorbis.acm) attribution.
-          Original codec implementation: Copyright (C)2001 H.Mutsuki. See ORIGINAL-VORBIS-ACM-ATTRIBUTION.md.
-          Bundled RC3-era and upstream libogg/libvorbis license texts are in licenses/.
           The executable requires the Microsoft Visual C++ 2015-2022 Redistributable (x64); it is not bundled.
           '@ | Set-Content -Encoding utf8 "$stage/NOTICE.txt"
           @{
