@@ -393,18 +393,18 @@ void validate_mode2_wave(const Bytes& bytes) {
     if (fmt.payload_size < 26U) throw FormatError("Mode 2 fmt chunk is too short");
     const auto fp = static_cast<std::size_t>(fmt.payload_offset);
     const auto tag = read_u16(bytes, fp);
-    const auto channels = u16(bytes, fp + 2);
+    const auto channels = read_u16(bytes, fp + 2);
     const auto rate = read_u32(bytes, fp + 4);
-    const auto average = u32(bytes, fp + 8);
-    const auto align = u16(bytes, fp + 12);
-    const auto bits = u16(bytes, fp + 14);
-    const auto cb = u16(bytes, fp + 16);
+    const auto average = read_u32(bytes, fp + 8);
+    const auto align = read_u16(bytes, fp + 12);
+    const auto bits = read_u16(bytes, fp + 14);
+    const auto cb = read_u16(bytes, fp + 16);
     if ((tag != 0x6750U && tag != 0x6770U) || channels == 0 || channels > 2 ||
         !is_supported_mode1_sample_rate(rate) || average == 0 || align != 1 || bits != 16 ||
         cb < 10U || (cb & 1U) != 0 || fmt.payload_size != 18U + cb)
         throw FormatError("invalid Mode 2 WAVEFORMATEX");
-    if (u32(bytes, fp + 18) != 0x20020201U ||
-        u32(bytes, fp + 22) != 0x20011231U)
+    if (read_u32(bytes, fp + 18) != 0x20020201U ||
+        read_u32(bytes, fp + 22) != 0x20011231U)
         throw FormatError("unsupported Mode 2 WAVEFORMATEX version prefix");
 
     const auto extra_begin = fp + 26U;
@@ -449,7 +449,7 @@ void validate_mode2_wave(const Bytes& bytes) {
         const auto& fact = riff.chunks[fact_indices.front()];
         if (fact.payload_size != 4U ||
             stream.terminal_granule > std::numeric_limits<std::uint32_t>::max() ||
-            u32(bytes, static_cast<std::size_t>(fact.payload_offset)) !=
+            read_u32(bytes, static_cast<std::size_t>(fact.payload_offset)) !=
                 static_cast<std::uint32_t>(stream.terminal_granule))
             throw FormatError("Mode 2 fact sample count does not match Ogg EOS granule");
     }
