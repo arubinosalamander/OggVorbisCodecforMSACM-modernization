@@ -32,7 +32,7 @@ Bytes padding_page(std::uint8_t flags, std::uint32_t sequence) {
     append_u32(p, 0xffffffffU);
     append_u32(p, sequence);
     append_u32(p, 0U);
-    p.push_back(1U); p.push_back(0U); p.push_back(0U);
+    p.push_back(1U); p.push_back(0U);
     overwrite_u32(p, 22U, ovcm::repair::ogg_crc(p.data(), p.size()));
     return p;
 }
