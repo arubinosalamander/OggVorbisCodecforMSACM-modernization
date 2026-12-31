@@ -3,6 +3,7 @@ name: PRODUCT - Windows x64 release (MFT, DirectShow, FFmpeg, Repair, Mode Conve
 # Keep the coordinated package matrix and final assembly check exercised together.
 # Release qualification: a workflow-file change runs the complete product matrix on development.
 # A workflow-file push intentionally selects the full matrix in detect-changes, enabling a full qualification run without workflow_dispatch API access.
+# VBR WAVE byte-clock/profile separation spans MFT, DirectShow, FFmpeg and package assembly; validate every product together.
 
 on:
   push:
