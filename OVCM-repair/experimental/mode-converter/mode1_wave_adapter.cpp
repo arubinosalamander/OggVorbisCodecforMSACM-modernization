@@ -192,7 +192,9 @@ Bytes build_mode1_wave_from_mode2(
     if (verified.audio_pages != rebound.target_pages)
         throw FormatError("constructed Mode 1 stream changed the primary compressed audio pages");
     if (verified.data_pages != rebound.auxiliary_pages)
-        throw FormatError("constructed Mode 1 stream changed auxiliary padding pages");
+        throw FormatError("constructed Mode 1 stream changed auxiliary padding pages (expected " +
+            std::to_string(rebound.auxiliary_pages.size()) + " bytes, parsed " +
+            std::to_string(verified.data_pages.size()) + " bytes)");
     if (!verified.has_terminal_granule)
         throw FormatError("constructed Mode 1 stream has no terminal granule");
 
