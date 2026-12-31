@@ -2,7 +2,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/experimental/mode-converter/README.md` | Updated: 2026-12-31
 
-**Status: all six directed WAVE conversion paths are implemented in the experimental CLI. Mode 3 outputs require `--profile-out`; Mode 3 inputs require an exact raw three-header sidecar via `--profile-in`. The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52938500647.** Fault-injection coverage verifies cleanup after post-write validation failure. The old unbuilt `converter.cpp` prototype is not used. This module remains independent of normative Repair command modules.
+**Status: all six directed WAVE conversion paths are implemented in the experimental CLI. Mode 3 outputs require `--profile-out`; Mode 3 inputs require an exact raw three-header sidecar via `--profile-in`. The CLI uses the shared validated temporary-file/no-clobber writer. Integration tests exercise all six directions, and an independent decoder qualification test checks decoded PCM frame counts against terminal Ogg granules. Windows/Linux converter-enabled CI passed 19/19 CTest cases in each configuration, and the latest six-job matrix passed in run 52939251985.** Fault-injection coverage verifies cleanup after post-write validation failure. The Mode 1+ input regression verifies auxiliary Ogg pages survive Mode 1 → Mode 2. The old unbuilt `converter.cpp` prototype is not used. This module remains independent of normative Repair command modules.
 
 ## Purpose
 
@@ -36,12 +36,12 @@ The converter changes container placement and Ogg page framing only. It does not
 
 | Direction | Required profile evidence | Planned transformation |
 |---|---|---|
-| Mode 1 → Mode 2 | In-band three-header bundle | Move exact header pages from \`data\` to the Mode 2 \`fmt \` extension; keep audio pages unchanged. |
-| Mode 1 → Mode 3 | In-band three-header bundle | Remove header pages from \`data\`, write Mode 3 metadata, and require \`--profile-out\` for the exact sidecar. |
+| Mode 1 → Mode 2 | In-band three-header bundle | Extract the exact header bundle into the Mode 2 `fmt ` extension; keep post-header Ogg pages unchanged, including auxiliary pages. |
+| Mode 1 → Mode 3 | In-band three-header bundle | Remove header pages from `data`, write Mode 3 metadata, and export the exact selected profile with `--profile-out`. |
 | Mode 2 → Mode 1 | Embedded three-header bundle | Move headers into \`data\`. Rebind header-page serial/sequence/CRC to the audio logical stream when needed; preserve audio packet payloads. |
 | Mode 2 → Mode 3 | Embedded three-header bundle | Remove the embedded bundle, retain audio pages, write Mode 3 metadata, and export the exact profile sidecar with `--profile-out`. |
-| Mode 3 → Mode 1 | Explicit sidecar or uniquely selected candidate | Require full decode and terminal-granule qualification, then prepend validated/rebound header pages to \`data\`. |
-| Mode 3 → Mode 2 | Explicit sidecar or uniquely selected candidate | Require full decode and terminal-granule qualification, then embed the selected bundle in the Mode 2 \`fmt \` extension. |
+| Mode 3 → Mode 1 | Explicit exact profile sidecar | Validate sidecar identity and Ogg structure, then prepend generated/rebound header pages to `data`; independent decoder qualification covers the direction. |
+| Mode 3 → Mode 2 | Explicit exact profile sidecar | Validate sidecar identity and Ogg structure, then embed the selected bundle in the Mode 2 `fmt ` extension; independent decoder qualification covers the direction. |
 
 ### Ogg page rebinding
 
@@ -102,11 +102,11 @@ The common profile functions are present in `common/profile/`:
 
 The profile-table adapter loads 176 ACM/V1 and 88 upstream V2 records through a separate low-level profile-catalog target. The Mode 2 adapter validates Mode 2 WAVE, extracts the raw three-header bundle without the legacy 8-byte prefix, preserves compressed audio pages, and invokes the common identity function.
 
-The Mode 1 adapter builds Mode 1/Mode 1+ WAVE from an explicitly selected exact match. It generates header pages for the audio stream serial, rebinds only primary-stream sequence/CRC fields, and preserves auxiliary padding pages and ancillary RIFF chunks. The Mode 3 adapter removes the raw profile bundle, writes the legacy 8-byte WAVE extension and selected profile average-rate metadata, and leaves compressed/auxiliary Ogg pages byte-for-byte unchanged.
+The Mode 1 output adapter builds Mode 1/Mode 1+ WAVE from an explicitly selected exact match. It generates header pages for the audio stream serial, rebinds only primary-stream sequence/CRC fields, and preserves auxiliary padding pages and ancillary RIFF chunks. The Mode 1 input adapter extracts the complete post-header Ogg suffix, including auxiliary pages; a Mode 1+ regression test verifies that Mode 1 → Mode 2 preserves them byte-for-byte. The Mode 3 adapter removes the raw profile bundle, writes the legacy 8-byte WAVE extension and selected profile average-rate metadata, and leaves compressed/auxiliary Ogg pages byte-for-byte unchanged.
 
 The six-job Windows/Ubuntu Repair CI matrix passed in [run 52906634052](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52906634052). Both converter-foundation configurations passed all 14 CTest cases, including real table catalog loading and Mode 2/Mode 1/Mode 3 adapter tests.
 
-The CLI is built as `mode-converter` when the experimental option is enabled and dispatches all six directed transformations. Mode 3 output requires an exact profile sidecar; Mode 3 input requires one. All six paths are exercised by the CLI integration suite. The independent decoder qualification test generates an upstream Vorbis stream, runs all six transformations, and verifies that decoded PCM frame counts match the terminal Ogg granule. Windows and Ubuntu converter-enabled configurations each passed all 19 CTest cases, and the latest six-job matrix passed in run 52938500647. The injected post-write validation failure test verifies temporary-file cleanup. The old `converter.cpp` prototype remains outside the build graph.
+The CLI is built as `mode-converter` when the experimental option is enabled and dispatches all six directed transformations. Mode 3 output requires an exact profile sidecar; Mode 3 input requires one. All six paths are exercised by the CLI integration suite. The independent decoder qualification test generates an upstream Vorbis stream, runs all six transformations, and verifies that decoded PCM frame counts match the terminal Ogg granule. Windows and Ubuntu converter-enabled configurations each passed all 19 CTest cases, and the latest six-job matrix passed in run 52939251985. The injected post-write validation failure test verifies temporary-file cleanup. The old `converter.cpp` prototype remains outside the build graph.
 
 
 ## Known loss in the unintegrated prototype
