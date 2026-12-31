@@ -88,6 +88,14 @@ class Transform final : public IMFTransform {
    return S_OK;
   } catch(...) { return MF_E_INVALIDMEDIATYPE; }
  }
+ HRESULT finalize_output_rate() {
+  if(!encode || !frames || !compressed_bytes || !dst.rate || !out) return S_OK;
+  if(compressed_bytes>UINT64_MAX/dst.rate) return E_OUTOFMEMORY;
+  const uint64_t numerator=compressed_bytes*dst.rate;
+  const uint64_t average=numerator/frames+(numerator%frames!=0);
+  if(!average || average>UINT32_MAX) return MF_E_INVALIDMEDIATYPE;
+  return out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(average));
+ }
  HRESULT set(bool input,IMFMediaType* t,DWORD flags) {
   if(flags & ~MFT_SET_TYPE_TEST_ONLY) return E_INVALIDARG;
   if(!pending.empty() || enc || dec) return MF_E_TRANSFORM_CANNOT_CHANGE_MEDIATYPE_WHILE_PROCESSING;
@@ -191,10 +199,12 @@ public:
     /* If the drain produced nothing, complete the reset immediately so the
        next ProcessInput is not rejected and does not hit an ended codec. */
     if(pending.empty()) {
+     HRESULT h=finalize_output_rate(); if(FAILED(h)) return h;
      enc.reset();
      dec.reset();
      partial.clear();
      frames=0;
+     compressed_bytes=0;
      discontinuity=true;
      draining=false;
     }
@@ -263,14 +273,7 @@ public:
   if(encode) {
    if(compressed_bytes>UINT64_MAX-emitted_size) return E_OUTOFMEMORY;
    compressed_bytes+=emitted_size;
-   if(draining && frames && compressed_bytes && dst.rate && out) {
-    if(compressed_bytes>UINT64_MAX/dst.rate) return E_OUTOFMEMORY;
-    const uint64_t numerator=compressed_bytes*dst.rate;
-    const uint64_t average=numerator/frames+(numerator%frames!=0);
-    if(!average || average>UINT32_MAX) return E_INVALIDMEDIATYPE;
-    if(FAILED(h=out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
-        UINT32(average)))) return h;
-   }
+   if(draining && FAILED(h=finalize_output_rate())) return h;
   }
   b[0].pSample=s.Detach(); pending.clear();
   /* Drain completion: discard the ended encoder/decoder so a subsequent
