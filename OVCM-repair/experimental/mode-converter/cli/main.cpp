@@ -176,6 +176,23 @@ void validate_mode3(const Bytes& b) {
     (void)ovcm::repair::validate_ogg_audio_pages(ogg);
 }
 void validate_mode2(const Bytes& b) { ovcm::repair::validate_mode2_wave(b); }
+
+void write_mode3_outputs(const std::filesystem::path& wave_path,
+                         const Bytes& wave_bytes,
+                         const std::filesystem::path& profile_path,
+                         const Bytes& profile_bundle) {
+    // Publish the sidecar first, then the WAVE. If WAVE publication fails,
+    // remove the sidecar created by this invocation so callers do not mistake
+    // an incomplete pair for a completed Mode 3 conversion.
+    write_profile_sidecar_file(profile_path, profile_bundle);
+    try {
+        write_validated_file(wave_path, wave_bytes, &validate_mode3);
+    } catch (...) {
+        std::error_code ignored;
+        std::filesystem::remove(profile_path, ignored);
+        throw;
+    }
+}
 }
 int main(int argc,char** argv) {
     using namespace ovcm::repair;
@@ -199,8 +216,7 @@ int main(int argc,char** argv) {
             const auto identified=identify_mode1_wave(input,catalog);
             const auto& selected=select_profile(identified,catalog,a);
             const Bytes output=build_mode3_wave_from_mode2(identified,selected);
-            write_profile_sidecar_file(a.profile_out,selected.bundle);
-            write_validated_file(a.output,output,&validate_mode3);
+            write_mode3_outputs(a.output, output, a.profile_out, selected.bundle);
             std::cout<<"Converted Mode 1 to Mode 3 with exact profile sidecar.\n";
             return 0;
         }
