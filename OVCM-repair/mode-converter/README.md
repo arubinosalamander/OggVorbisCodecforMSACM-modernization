@@ -62,13 +62,13 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 - Mode 3 \`OVM3\` average-rate metadata is a search hint, not a profile fingerprint. It never overrides full decode/granule validation.
 - A Mode 3 input with multiple equally supported candidates requires an explicit \`--candidate N\`; decoder success alone does not establish exact profile identity.
 - A Mode 1/2 to Mode 3 conversion must export the original profile bundle. The Mode 3 WAVE alone cannot carry that setup identity.
-- Mode 3 to Mode 1/2 requires a supplied exact profile sidecar; the CLI does not attempt automatic profile recovery or synthesize headers from average rate.
+- Mode 3 to Mode 1/2 requires a supplied exact profile sidecar. If the original ACM data already contains leading Vorbis headers, their packet identity must match the sidecar and those pages are stripped exactly once; headerless data is also supported. Malformed or mismatched in-band headers are rejected, not treated as absent.
 
 ## Implementation order
 
 1. **Shared profile identification — implemented:** compare exact Identification/Comment/Setup packet payloads. Ogg serial, page sequence, and CRC are framing fields, not profile identity. Return every exact match; zero or multiple matches remain explicit outcomes.
 2. **Shared header generation — implemented:** materialize a selected profile bundle for a target Ogg stream. Rebind serial/sequence/CRC fields; preserve packet payloads, lacing, granule positions, and flags.
-3. **Mode 2 adapter — implemented:** extract the raw three-header bundle from Mode 2 WAVE and identify it against the ACM/V1 and upstream V2 profile tables. Average-byte-rate metadata is not used as a profile fingerprint.
+3. **Mode 2 adapter — implemented:** extract the raw three-header bundle from Mode 2 WAVE and identify it against the ACM/V1 and upstream V2 profile tables. Both historical in-band-header data and normalized headerless data are accepted; in-band pages are checked against the external profile and stripped exactly once. Average-byte-rate metadata is not used as a profile fingerprint.
 4. **Mode 1 adapters — implemented:** the output adapter generates selected profile header pages, binds them to the audio logical stream, renumbers only primary audio pages, and preserves auxiliary padding pages. The input adapter extracts the complete post-header Ogg suffix, including auxiliary pages, for Mode 1 → Mode 2/3.
 5. **Mode 3 adapter — implemented:** strip the raw Mode 2 profile bundle, retain the legacy eight-byte WAVE extension, write the selected profile's average-rate metadata, and preserve compressed/auxiliary Ogg pages byte-for-byte.
 6. **All six CLI directions implemented:** Mode 2 → Mode 1/3, Mode 1 → Mode 2/3, and Mode 3 → Mode 1/2. Mode 3 output always exports the exact selected profile sidecar; Mode 3 input requires that sidecar. All WAVE outputs are reopened and validated from temporary sibling files before no-clobber publication. The CLI integration test exercises all six directions, source immutability, existing-output protection, malformed-input rejection, and temporary cleanup. A separate upstream-decoder test runs all six conversions and checks decoded PCM frame counts against terminal Ogg granules.
@@ -84,7 +84,7 @@ mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --profile-in PROFILE.
 mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --profile-in PROFILE.vorbis --table acm --candidate N
 ```
 
-Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transformations. Mode 3 has no embedded setup bundle, so both Mode 3 output directions export a sidecar and both Mode 3 input directions require it. The sidecar must match an enabled profile table exactly. `--table` and zero-based `--candidate` resolve multiple exact profile matches. `mode-converter` is not an alias for either normative Repair command.
+Mode 2 and Mode 1 inputs carry the profile evidence needed for forward transformations. Mode 3 WAVE metadata does not carry the setup bundle in its format extension, so both Mode 3 output directions export a sidecar and both Mode 3 input directions require it. Original ACM Mode 3 data may nevertheless retain the three setup pages in-band; when present, the converter validates them against the sidecar and strips them once. The sidecar must match an enabled profile table exactly. `--table` and zero-based `--candidate` resolve multiple exact profile matches. `mode-converter` is not an alias for either normative Repair command.
 
 ## Independent qualification
 
