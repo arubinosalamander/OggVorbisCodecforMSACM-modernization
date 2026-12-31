@@ -48,6 +48,31 @@ int parse_stream_index(const std::basic_string<CharT>& value) {
 
 
 template <typename CharT>
+void run_mode1(int argc, CharT** argv, const std::basic_string<CharT>& mode) {
+    std::optional<std::filesystem::path> audio_output, profile_output;
+    int stream = -1;
+    for (int i = 5; i < argc; ++i) {
+        const auto option = ascii_string(std::basic_string<CharT>(argv[i]));
+        if (option == "-o" || option == "--profile-out" || option == "--stream") {
+            if (++i >= argc) throw ovcm::repair::FormatError(option + " requires a value");
+            const auto value = std::basic_string<CharT>(argv[i]);
+            if (option == "-o") audio_output = std::filesystem::path(value);
+            else if (option == "--profile-out") profile_output = std::filesystem::path(value);
+            else stream = parse_stream_index(value);
+        } else throw ovcm::repair::FormatError("unknown Mode 1 option: " + option);
+    }
+    if (!audio_output) throw ovcm::repair::FormatError("Mode 1 requires -o AUDIO-OUTPUT");
+    if (ascii_string(mode) == "mode1") {
+        if (stream != -1) throw ovcm::repair::FormatError("--stream is valid only with mode1-avi");
+        ovcm::repair::repair_mode1_wave_file(argv[4], *audio_output, profile_output);
+        std::cout << "Mode 1 input repaired to Mode 2 WAVE.\\n";
+    } else {
+        ovcm::repair::repair_mode1_avi_file(argv[4], *audio_output, stream, profile_output);
+        std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\\n";
+    }
+}
+
+template <typename CharT>
 void run_mode3(int argc, CharT** argv) {
 #if defined(OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE)
     std::optional<std::filesystem::path> audio_output, input_profile, profile_directory;
@@ -254,51 +279,24 @@ void run_mode3(int argc, CharT** argv) {
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
     const std::wstring usage =
-        L"Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE]\n"
-        L"       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE]\n"
+        L"Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--profile-out FILE]\\n"
+        L"       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--profile-out FILE]\\n"
         L"       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\n";
     if (argc == 2 && (std::wstring(argv[1]) == L"--help" || std::wstring(argv[1]) == L"-h")) {
         std::wcout << usage;
         return 0;
     }
-    if (argc < 4) {
+    if (argc < 2) {
         std::wcerr << usage;
         return 2;
     }
     try {
-        const std::wstring command(argv[1]);
-        if (command == L"-m") {
-            if (argc < 5 || std::wstring(argv[2]) != L"mode3" || std::wstring(argv[3]) != L"-i")
-                throw ovcm::repair::FormatError("expected -m mode3 -i INPUT [ -o OUTPUT ] [OPTIONS]");
-            run_mode3(argc, argv);
-        } else if (command == L"mode1") {
-            std::optional<std::filesystem::path> profile_output;
-            for (int i = 4; i < argc; ++i) {
-                const std::wstring option(argv[i]);
-                if (option == L"--profile-out" && i + 1 < argc)
-                    profile_output = std::filesystem::path(argv[++i]);
-                else throw ovcm::repair::FormatError("unknown or incomplete Mode 1 option");
-            }
-            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
-            std::wcout << L"Mode 1 input repaired to Mode 2 WAVE.\n";
-        } else if (command == L"mode1-avi") {
-            int stream = -1;
-            std::optional<std::filesystem::path> profile_output;
-            for (int i = 4; i < argc; ++i) {
-                const std::wstring option(argv[i]);
-                if (i + 1 < argc && option == L"--stream")
-                    stream = parse_stream_index(std::wstring(argv[++i]));
-                else if (i + 1 < argc && option == L"--profile-out")
-                    profile_output = std::filesystem::path(argv[++i]);
-                else throw ovcm::repair::FormatError("unknown or incomplete AVI option");
-            }
-            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
-            std::wcout << L"Mode 1 AVI repaired to Mode 2 WAVE.\n";
-        } else {
-            std::wcerr << usage;
-            return 2;
-        }
-        return 0;
+        if (argc < 5 || std::wstring(argv[1]) != L"-m" || std::wstring(argv[3]) != L"-i")
+            throw ovcm::repair::FormatError("expected -m MODE -i INPUT [ -o AUDIO-OUTPUT ] [OPTIONS]");
+        const std::wstring mode(argv[2]);
+        if (mode == L"mode3") run_mode3(argc, argv);
+        else if (mode == L"mode1" || mode == L"mode1-avi") run_mode1(argc, argv, mode);
+        else throw ovcm::repair::FormatError("unsupported repair mode");
     } catch (const std::exception& error) {
         std::cerr << "ovcm-repair: " << error.what() << '\n';
         return 1;
@@ -307,51 +305,24 @@ int wmain(int argc, wchar_t** argv) {
 #else
 int main(int argc, char** argv) {
     const std::string usage =
-        "Usage: ovcm-repair mode1 <input.wav> <output.wav> [--profile-out FILE]\n"
-        "       ovcm-repair mode1-avi <input.avi> <output.wav> [--stream N] [--profile-out FILE]\n"
+        "Usage: ovcm-repair -m mode1 -i <input.wav> -o <output.wav> [--profile-out FILE]\\n"
+        "       ovcm-repair -m mode1-avi -i <input.avi> -o <output.wav> [--stream N] [--profile-out FILE]\\n"
         "       ovcm-repair -m mode3 -i <input.wav> [-o output.wav] [--input_profile FILE | --output_profile DIRECTORY] [--table search [ALL|acm|v1|v2]] [--candidate N] [--allow-neighbor] [--max-delta N]\\n";
     if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << usage;
         return 0;
     }
-    if (argc < 4) {
+    if (argc < 2) {
         std::cerr << usage;
         return 2;
     }
     try {
-        const std::string command(argv[1]);
-        if (command == "-m") {
-            if (argc < 5 || std::string(argv[2]) != "mode3" || std::string(argv[3]) != "-i")
-                throw ovcm::repair::FormatError("expected -m mode3 -i INPUT [ -o OUTPUT ] [OPTIONS]");
-            run_mode3(argc, argv);
-        } else if (command == "mode1") {
-            std::optional<std::filesystem::path> profile_output;
-            for (int i = 4; i < argc; ++i) {
-                const std::string option(argv[i]);
-                if (option == "--profile-out" && i + 1 < argc)
-                    profile_output = std::filesystem::path(argv[++i]);
-                else throw ovcm::repair::FormatError("unknown or incomplete Mode 1 option");
-            }
-            ovcm::repair::repair_mode1_wave_file(argv[2], argv[3], profile_output);
-            std::cout << "Mode 1 input repaired to Mode 2 WAVE.\n";
-        } else if (command == "mode1-avi") {
-            int stream = -1;
-            std::optional<std::filesystem::path> profile_output;
-            for (int i = 4; i < argc; ++i) {
-                const std::string option(argv[i]);
-                if (i + 1 < argc && option == "--stream")
-                    stream = parse_stream_index(std::string(argv[++i]));
-                else if (i + 1 < argc && option == "--profile-out")
-                    profile_output = std::filesystem::path(argv[++i]);
-                else throw ovcm::repair::FormatError("unknown or incomplete AVI option");
-            }
-            ovcm::repair::repair_mode1_avi_file(argv[2], argv[3], stream, profile_output);
-            std::cout << "Mode 1 AVI repaired to Mode 2 WAVE.\n";
-        } else {
-            std::cerr << usage;
-            return 2;
-        }
-        return 0;
+        if (argc < 5 || std::string(argv[1]) != "-m" || std::string(argv[3]) != "-i")
+            throw ovcm::repair::FormatError("expected -m MODE -i INPUT [ -o AUDIO-OUTPUT ] [OPTIONS]");
+        const std::string mode(argv[2]);
+        if (mode == "mode3") run_mode3(argc, argv);
+        else if (mode == "mode1" || mode == "mode1-avi") run_mode1(argc, argv, mode);
+        else throw ovcm::repair::FormatError("unsupported repair mode");
     } catch (const std::exception& error) {
         std::cerr << "ovcm-repair: " << error.what() << '\n';
         return 1;
