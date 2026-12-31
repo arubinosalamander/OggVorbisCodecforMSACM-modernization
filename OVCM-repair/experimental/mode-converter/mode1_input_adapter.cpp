@@ -75,22 +75,26 @@ Mode1WaveExtraction extract_mode1_wave(const Bytes& mode1_wave) {
         read_u32(result.version_prefix, 4U) != 0x20011231U)
         throw FormatError("unsupported Mode 1 legacy version prefix");
 
+    Bytes source_ogg;
     for (const std::size_t index : data_indices) {
         const RiffChunk& data = riff.chunks[index];
         const std::size_t begin = static_cast<std::size_t>(data.payload_offset);
         const std::size_t end = begin + static_cast<std::size_t>(data.payload_size);
-        result.ogg_data.insert(result.ogg_data.end(),
+        source_ogg.insert(source_ogg.end(),
             mode1_wave.begin() + static_cast<std::ptrdiff_t>(begin),
             mode1_wave.begin() + static_cast<std::ptrdiff_t>(end));
     }
-    const VorbisHeaders headers = parse_vorbis_headers(result.ogg_data, true);
+    const VorbisHeaders headers = parse_vorbis_headers(source_ogg, true);
     if (!headers.has_terminal_granule ||
         headers.sample_rate != result.sample_rate ||
         headers.channels != result.channels)
         throw FormatError("Mode 1 WAVE metadata does not match its in-band Vorbis stream");
     result.profile_bundle = headers.bundle;
-    if (headers.data_pages != result.ogg_data)
+    Bytes reconstructed = headers.bundle;
+    reconstructed.insert(reconstructed.end(), headers.data_pages.begin(), headers.data_pages.end());
+    if (reconstructed != source_ogg)
         throw FormatError("Mode 1 WAVE contains non-canonical Ogg data ordering");
+    result.ogg_data = headers.data_pages;
 
     for (const std::size_t index : ancillary_indices) {
         const RiffChunk& chunk = riff.chunks[index];
