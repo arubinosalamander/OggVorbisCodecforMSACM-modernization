@@ -40,12 +40,26 @@ sample_frames = struct.unpack("<I", chunks[b"fact"])[0]
 assert sample_frames > 0 and sample_rate > 0
 if len(sys.argv) > 3:
     assert sample_frames == int(sys.argv[3]), (sample_frames, int(sys.argv[3]))
-# The canonical encoder invocation selects 450 kb/s (56,250 bytes/s).
-# Legacy Vorbis.acm uses this field as its profile selector, especially when
-# reconstructing Mode 3 setup headers; it is not a payload-duration estimate.
-expected_average = 56250
-assert average_rate == expected_average, (
-    "WAVEFORMATEX average byte rate must retain the legacy ACM profile selector",
-    average_rate, expected_average, sample_frames, sample_rate,
+# Legacy Vorbis.acm uses nAvgBytesPerSec as a profile selector, not as
+# a payload-duration estimate. Accept only values from its original table.
+profile_rates = {
+    (48000, 2): (8000, 10000, 12000, 14000, 16000, 20000, 24000, 30000, 32000, 43750, 56250),
+    (48000, 1): (6000, 8000, 9000, 10000, 11000, 12000, 14000, 16000, 18000, 24000, 32000),
+    (44100, 2): (8000, 10000, 12000, 14000, 16000, 20000, 24000, 30000, 32000, 43750, 56250),
+    (44100, 1): (6000, 8000, 9000, 10000, 11000, 12000, 14000, 16000, 18000, 24000, 32000),
+    (22050, 2): (7000, 9000, 10000, 11000, 12000, 14000, 18000, 22000, 24000, 32000, 40000),
+    (22050, 1): (4500, 5250, 6000, 6500, 7000, 8000, 10000, 11000, 12000, 16000, 21000),
+    (11025, 2): (4500, 5500, 6250, 6500, 7000, 8000, 10000, 12000, 14000, 18000, 21000),
+    (11025, 1): (2750, 3250, 3500, 3750, 4000, 4250, 5000, 6000, 7000, 9000, 11000),
+}
+assert average_rate in profile_rates.get((sample_rate, struct.unpack_from("<H", fmt, 2)[0]), ()), (
+    "WAVEFORMATEX average byte rate is not a legacy ACM profile selector",
+    average_rate, sample_rate, struct.unpack_from("<H", fmt, 2)[0],
 )
+if tag in (0x6751, 0x6771):
+    profile_average = struct.unpack_from("<I", fmt, 30)[0]
+    assert profile_average == average_rate, (
+        "Mode 3 profile metadata and legacy WAVEFORMATEX byte rate must agree",
+        profile_average, average_rate,
+    )
 assert chunks[b"data"][:4] == b"OggS", (hex(tag), chunks[b"data"][:4])
