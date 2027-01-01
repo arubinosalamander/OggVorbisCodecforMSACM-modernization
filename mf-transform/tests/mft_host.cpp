@@ -95,17 +95,15 @@ int wmain(int argc,wchar_t** argv) {
    auto coded=run(enc.Get(),input,encoder_label.c_str());
    if(coded.empty()) throw E_FAIL;
    check(enc->ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING,0),"encoder end streaming");
-   // The MFT publishes the completed VBR byte clock through its current
-   // output media type after drain. The OVM3 extension keeps the Mode 3 profile.
+   // The legacy ACM profile selector must survive the completed encode.
+   // In particular, Mode 3 uses nAvgBytesPerSec to reconstruct its headers.
    ComPtr<IMFMediaType> final_compressed;
    check(enc->GetOutputCurrentType(0,&final_compressed),"final compressed type");
-   UINT32 rate=0,duration_avg=0;
-   check(final_compressed->GetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,&rate),"compressed rate");
-   check(final_compressed->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,&duration_avg),"final average rate");
-   const UINT64 frames=input.size()/(2*2);
-   const UINT64 expected_avg=(UINT64(coded.size())*rate+frames-1)/frames;
-   if(!duration_avg || duration_avg!=expected_avg) throw E_FAIL;
-   check(dec->SetInputType(0,final_compressed.Get(),0),"normalized compressed input");
+   UINT32 profile_avg=0,final_avg=0;
+   check(compressed->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,&profile_avg),"selected profile average");
+   check(final_compressed->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,&final_avg),"final profile average");
+   if(!profile_avg || final_avg!=profile_avg) throw E_FAIL;
+   check(dec->SetInputType(0,final_compressed.Get(),0),"legacy-compatible compressed input");
    auto decoded=run(dec.Get(),coded,"decoder ProcessInput");
    if(decoded.empty()) throw E_FAIL;
    }
