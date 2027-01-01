@@ -110,3 +110,20 @@ The actual RC3 regeneration check requires a Windows x86 runtime because the gen
 ## Full legacy ACM profile runtime coverage
 
 The historical binary runtime oracle has now been extended beyond the original 44.1 kHz stereo / quality-1 fixture. Windows run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483) passed all 88 profile tuples (four sample rates × mono/stereo × eleven quality values) for all six WAVE tags: 528 historical-binary encodes and 1,056 EOF-drain decodes across 137/4,096 and 4,096/4,096 source/destination buffer pairs. Each decoded stream returned the exact expected PCM frame count, and each encoded Ogg stream had an EOS page with the expected final granule. This closes the deterministic profile-runtime coverage gap. A separate representative truncation check also passed for profile 32 across all six tags and two buffer pairs, returning 0.77932 seconds of partial PCM without decoder failure ([run 52742215001](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52742215001)). These results do not establish arbitrary PCM bitstream equivalence, corrupt-page/CRC recovery, all-profile truncation behavior, or arbitrary-time seek support. See [OVCM codec design](OVCM-CODEC-DESIGN.md) and [Mode 1/2 header oracle](MODE12-HEADER-ORACLE-EXPERIMENT.md).
+
+## Exact legacy profile-selection rule — 2027-01-01 correction
+
+The source-level selection rule is more specific than "use nAvgBytesPerSec":
+
+1. `oggFormatToIndex()` iterates the 88 entries in `aOggFormatIndexToDetail` in their declared order.
+2. It filters by exact sample rate, channel count, and bits per sample.
+3. It computes the signed difference between input `nAvgBytesPerSec` and the table entry, then compares absolute differences.
+4. An exact match terminates the scan immediately.
+5. Otherwise the smallest absolute difference wins. Equal-distance ties do not replace the current entry, so the first matching table entry wins.
+6. The selected table entry's `flQuality` is passed to `vorbis_encode_init_vbr()`. The nominal byte rate is a profile selector, not an ABR target and not a measurement of the encoded payload.
+
+The original decoder's Mode 3/3+ path does not read an `OVM3` private extension. It copies the ordinary legacy WAVEFORMATEX fields, rewrites the tag to Mode 2/2+, calls `oggFormatMakeupExtraByte()`, and seeds Ogg sync with the generated header pages. Therefore the ordinary `nAvgBytesPerSec` value is the input to the old profile reconstruction path. A duration-normalized value can select a different setup.
+
+The immutable reference binary is `legacy/vorbis.acm` (Git blob SHA `b3cbe91134df92b67f1201000778f98724c098a9`, 1,359,872 bytes). The binary and `src/vorbisacm/` source are read-only. A process-local probe may load the binary for observation; it must not rebuild, install, register, or modify the ACM.
+
+The consolidated acceptance matrix, product scope and Repair limitations are in [LEGACY-ACM-COMPATIBILITY-MATRIX.md](LEGACY-ACM-COMPATIBILITY-MATRIX.md).
