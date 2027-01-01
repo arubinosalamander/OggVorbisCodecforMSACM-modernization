@@ -282,19 +282,20 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     for (std::size_t first = 0; first < header_pages.size(); ++first) {
         const auto& bos = header_pages[first];
         if (bos.sequence != 0U || !bos.bos) continue;
-        std::vector<std::size_t> same_serial;
-        for (std::size_t i = first; i < header_pages.size(); ++i)
-            if (header_pages[i].serial == bos.serial)
-                same_serial.push_back(i);
-        if (same_serial.size() != 2U) continue;
-        const auto& second = header_pages[same_serial[1]];
-        if (second.sequence != 1U || second.bos) continue;
-        HeaderCarrier candidate;
-        candidate.serial = bos.serial;
-        candidate.bundle = bos.page;
-        candidate.bundle.insert(candidate.bundle.end(),
-                                second.page.begin(), second.page.end());
-        candidates.push_back(std::move(candidate));
+        for (std::size_t second_index = first + 1U;
+             second_index < header_pages.size(); ++second_index) {
+            const auto& second = header_pages[second_index];
+            if (second.serial != bos.serial ||
+                second.sequence != 1U || second.bos)
+                continue;
+            HeaderCarrier candidate;
+            candidate.serial = bos.serial;
+            candidate.bundle = bos.page;
+            candidate.bundle.insert(candidate.bundle.end(),
+                                    second.page.begin(), second.page.end());
+            candidates.push_back(std::move(candidate));
+            break;
+        }
     }
     if(audio_bytes.size()<27U||!four(audio_bytes,0,"OggS"))
         throw FormatError("selected AVI audio chunks do not begin with an Ogg page");
