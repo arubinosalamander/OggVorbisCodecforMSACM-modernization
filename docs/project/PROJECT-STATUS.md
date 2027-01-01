@@ -11,7 +11,7 @@ Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da
 
 **Normative correction:** compatibility is judged against the immutable original `legacy/vorbis.acm` binary and preserved source behavior. Do not modify, rebuild, patch, install, register, or package the historical ACM. The binary identity is Git blob SHA `b3cbe91134df92b67f1201000778f98724c098a9` (1,359,872 bytes).
 
-The source-level `oggFormatToIndex()` rule is now recorded precisely: filter the 88-entry table by sample rate, channel count and bit depth; select the smallest absolute `nAvgBytesPerSec` difference; stop at an exact match; retain the first table entry on equal-distance ties. The selected profile quality is passed to `vorbis_encode_init_vbr()`. The nominal byte rate is a profile selector, not an ABR target or measured payload byte clock. The old Mode 3/3+ decoder rebuilds Mode 2/2+ setup from ordinary WAVEFORMATEX fields and does not read OVM3.
+The source-level `oggFormatToIndex()` rule is now recorded precisely: filter the 88-entry table by sample rate, channel count and bit depth; select the smallest absolute `nAvgBytesPerSec` difference; stop at an exact match; retain the first table entry on equal-distance ties. The selected profile quality is passed to `vorbis_encode_init_vbr()`. The nominal byte rate is a profile selector, not an ABR target or measured payload byte clock. The old Mode 3/3+ decoder rebuilds Mode 2/2+ setup from ordinary WAVEFORMATEX fields and does not read OVM3. The canonical RIFF wrapper keeps non-PLUS `fact=529200` and the legacy PLUS `fact=9792`; the latter is not the stream duration. Ogg EOS granules/source PCM are the duration authorities.
 
 The four product deliverables are:
 1. MFT/CLI (`mf-transform/`)
