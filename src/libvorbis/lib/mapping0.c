@@ -295,7 +295,11 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
   vorbis_block_internal *vbi=(vorbis_block_internal *)vb->internal;
   int                    n=vb->pcmend;
   int i,j;
+  const int trace = (vi->rate == 48000 && vi->channels == 1);
+  if (trace) fprintf(stderr, "MAP0 pre-window n=%d W=%d lW=%d nW=%d mode=%d modeptr=%p backend=%p\n",
+                     n, vb->W, vb->lW, vb->nW, vb->mode, (void*)mode, (void*)b);
   float *window=b->window[vb->W][vb->lW][vb->nW][mode->windowtype];
+  if (trace) fprintf(stderr, "MAP0 post-window ptr=%p windowtype=%d\n", (void*)window, mode->windowtype);
   int   *nonzero=alloca(sizeof(*nonzero)*vi->channels);
 
   float *work=_vorbis_block_alloc(vb,n*sizeof(*work));
@@ -303,7 +307,6 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
   float global_ampmax=vbi->ampmax;
   float *local_ampmax=alloca(sizeof(*local_ampmax)*vi->channels);
   int blocktype=vbi->blocktype;
-  const int trace = (vi->rate == 48000 && vi->channels == 1);
   if (trace) fprintf(stderr, "MAP0 begin n=%d W=%d blocktype=%d mode=%d\n", n, vb->W, blocktype, vb->mode);
 
   /* we differentiate between short and long block types to help the
