@@ -62,12 +62,14 @@ target_compile_features(vorbis_dshow PRIVATE cxx_std_17)
 target_compile_definitions(vorbis_dshow PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_include_directories(vorbis_dshow PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/../mf-transform/include"
+  "${CMAKE_CURRENT_BINARY_DIR}/../mf-transform/generated"
   "${OGG_SOURCE_DIR}/include" "${VORBIS_SOURCE_DIR}/include"
   "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
 target_link_libraries(vorbis_dshow PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" "${VORBISENC_LIBRARY}" "${VORBIS_LIBRARY}" "${OGG_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid advapi32)
 if(MSVC)
   target_compile_options(vorbis_dshow PRIVATE /W4 /EHsc)
 endif()
+add_dependencies(vorbis_dshow generate_mode3_upstream_header_table)
 set_target_properties(vorbis_dshow PROPERTIES OUTPUT_NAME "vorbis_dshow")
 
 # The ASC_S build is a separate COM filter with its own CLSID and DLL. The
@@ -86,6 +88,7 @@ target_link_libraries(vorbis_dshow_asc_s PRIVATE
 if(MSVC)
   target_compile_options(vorbis_dshow_asc_s PRIVATE /W4 /EHsc)
 endif()
+add_dependencies(vorbis_dshow_asc_s generate_mode3_upstream_header_table)
 set_target_properties(vorbis_dshow_asc_s PROPERTIES OUTPUT_NAME "vorbis_dshow_asc_s")
 
 
