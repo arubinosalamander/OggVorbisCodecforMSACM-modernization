@@ -1,4 +1,4 @@
-# Coordinated release design: three products plus Repair
+# Coordinated release design: four product deliverables
 
 Tags: REL, MNG, SCP, DES, CI, SEC | Owner: `docs/project/RELEASE-DESIGN.md` | Updated: 2026-12-28
 
@@ -6,7 +6,7 @@ Current branch, tag, published-release, and validation state is maintained only 
 
 ## Release package set
 
-Every coordinated release contains exactly four independently downloadable ZIPs, built from the same tagged source commit and architecture: three playback/integration products and one standalone Repair utility.
+Every coordinated release contains exactly four independently downloadable product ZIPs, built from the same tagged source commit and architecture: MFT/CLI, DirectShow, FFmpeg 9.1, and the OVCM Repair package (which contains separate Repair and Mode Converter executables).
 
 | Asset | Product | Required contents |
 |---|---|---|
