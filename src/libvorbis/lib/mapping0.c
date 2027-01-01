@@ -303,6 +303,8 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
   float global_ampmax=vbi->ampmax;
   float *local_ampmax=alloca(sizeof(*local_ampmax)*vi->channels);
   int blocktype=vbi->blocktype;
+  const int trace = (vi->rate == 48000 && vi->channels == 1);
+  if (trace) fprintf(stderr, "MAP0 begin n=%d W=%d blocktype=%d mode=%d\n", n, vb->W, blocktype, vb->mode);
 
   /* we differentiate between short and long block types to help the
      masking engine; the window shapes also matter.
@@ -342,9 +344,11 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
     /* transform the PCM data */
     /* only MDCT right now.... */
     mdct_forward(b->transform[vb->W][0],pcm,pcm);
+    if (trace) fprintf(stderr, "MAP0 mdct ch=%d\n", i);
     
     /* FFT yields more accurate tonal estimation (not phase sensitive) */
     drft_forward(&look->fft_look,fft);
+    if (trace) fprintf(stderr, "MAP0 fft ch=%d\n", i);
     fft[0]*=scale;
     logfft[0]=todB(fft);
     local_ampmax[i]=logfft[0];
@@ -389,6 +393,7 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 
     _analysis_output("mask",seq+i,logmask,n/2,1,0);
     /* perform floor encoding */
+    if (trace) fprintf(stderr, "MAP0 floor-before ch=%d submap=%d\n", i, submap);
     nonzero[i]=look->floor_func[submap]->
       forward(vb,look->floor_look[submap],
 	      mdct,
@@ -397,6 +402,7 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 	      logmax,
 
 	      codedflr);
+    if (trace) fprintf(stderr, "MAP0 floor-after ch=%d nonzero=%d\n", i, nonzero[i]);
 
 
     _vp_remove_floor(look->psy_look[blocktype],
@@ -496,6 +502,7 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 
     for(i=0;i<info->submaps;i++){
       int ch_in_bundle=0;
+      if (trace) fprintf(stderr, "MAP0 residue-class-before submap=%d\n", i);
       qbundle[i]=qbundle[0]+chcounter;
       sobundle[i]=sobundle[0]+chcounter;
       zerobundle[i]=zerobundle[0]+chcounter;
@@ -516,6 +523,7 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 
       classifications[i]=look->residue_func[i]->
 	class(vb,look->residue_look[i],pcmbundle[i],zerobundle[i],chbundle[i]);
+      if (trace) fprintf(stderr, "MAP0 residue-class-after submap=%d\n", i);
     }
 
     /* actual encoding loop; we pack all the iterations to collect
@@ -527,10 +535,12 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
          vector, according residue mapping */
     
       for(j=0;j<info->submaps;j++){
+        if (trace) fprintf(stderr, "MAP0 residue-forward-before submap=%d pass=%d\n", j, i);
 	look->residue_func[j]->
 	  forward(vb,look->residue_look[j],
 		  qbundle[j],sobundle[j],zerobundle[j],chbundle[j],
 		  i,classifications[j],vbi->packet_markers);
+        if (trace) fprintf(stderr, "MAP0 residue-forward-after submap=%d pass=%d\n", j, i);
 	
       }
       i++;
