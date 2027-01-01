@@ -78,3 +78,7 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 - [Mode 3 Repair](../../OVCM-repair/mode3-repair/README.md)
 - [Mode Converter](../../OVCM-repair/mode-converter/README.md)
 - [Local test commands](../project/LOCAL-TEST-COMMANDS.md)
+
+### Product packaging boundary — legacy ACM
+
+`legacy/vorbis.acm` is **not a product dependency and must never be distributed in any of the four product packages**. The only permitted use in product qualification is as a CI-only immutable oracle on an ephemeral Windows runner. `repair-ci.yml` uses isolated process-local probes to generate test inputs and validate Repair output; those probes and the ACM binary are not copied into product staging. The Repair package workflow now inspects `ovcm-repair-x64.zip` and fails if it contains `vorbis.acm`, `acm_encoder_probe.exe`, or `acm_manager_probe.exe`. Keep this exclusion invariant in every packaging workflow and verify each product archive independently.
