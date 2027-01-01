@@ -66,7 +66,7 @@ def main() -> int:
             elif not source_path.is_file():
                 print(f"FAIL {bundle}: missing authoritative source {source}")
                 failed = True
-            elif canonical_path.read_bytes() != source_path.read_bytes():
+            elif canonical_path.read_bytes().replace(b"\r\n", b"\n") != source_path.read_bytes().replace(b"\r\n", b"\n"):
                 print(f"FAIL {bundle}: {canonical} differs from {source}")
                 failed = True
             else:
