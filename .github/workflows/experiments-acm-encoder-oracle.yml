@@ -34,7 +34,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
-      - name: Verify immutable legacy binary and build process-local probes only
+      - name: Verify immutable Vorbis.acm binary and build process-local probes only
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
