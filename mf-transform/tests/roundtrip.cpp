@@ -196,9 +196,7 @@ void profile11_mono_sine_regression() {
   pcm[frame*2U]=static_cast<std::uint8_t>(bits);
   pcm[frame*2U+1U]=static_cast<std::uint8_t>(bits>>8U);
  }
- std::fprintf(stderr,"PROFILE11 before final encoder.push: 48kHz mono q0, pcm_bytes=%zu\n",pcm.size());
  const auto encoded=encoder.push(pcm.data(),pcm.size(),true);
- std::fprintf(stderr,"PROFILE11 after final encoder.push: ogg_bytes=%zu\n",encoded.size());
  require(!encoded.empty(),"48 kHz mono q0 MFT regression produced no Ogg data");
 }
 int main() {
