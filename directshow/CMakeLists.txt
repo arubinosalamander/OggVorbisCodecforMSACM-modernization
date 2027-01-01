@@ -107,7 +107,28 @@ if(BUILD_TESTING)
   # MFT fixture test asserts this rejection explicitly. Mode 1 WAVE coverage
   # remains enabled because its stream begins with BOS.
   # WAVE tests compare normalized seek copies and canonical files against PCM.
-  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi")
+  # Build a private, normalized AVI corpus for DirectShow graph tests.
+  # Mode 2/3 WAVEFORMATEX already carries the Vorbis setup headers, so their
+  # duplicate in-band BOS pages are moved to unindexed JUNK in this copy.
+  # This prevents header bytes from distorting AVI's approximate VBR byte-clock
+  # without changing the committed test-data corpus or product inputs.
+  set(OVCM_TEST_DATA_ROOT "${CMAKE_CURRENT_BINARY_DIR}/ovcm-test-data")
+  file(MAKE_DIRECTORY "${OVCM_TEST_DATA_ROOT}/avi" "${OVCM_TEST_DATA_ROOT}/wav")
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../test-data/avi/ovcm-${tag}.avi"
+                   "${OVCM_TEST_DATA_ROOT}/avi/ovcm-${tag}.avi" COPYONLY)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../test-data/wav/ovcm-${tag}.wav"
+                   "${OVCM_TEST_DATA_ROOT}/wav/ovcm-${tag}.wav" COPYONLY)
+  endforeach()
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../test-data/tools/repair_avi_corpus.py"
+            "${OVCM_TEST_DATA_ROOT}"
+    RESULT_VARIABLE OVCM_AVI_NORMALIZE_RESULT)
+  if(NOT OVCM_AVI_NORMALIZE_RESULT EQUAL 0)
+    message(FATAL_ERROR "Could not normalize the private DirectShow AVI test corpus")
+  endif()
+  set(OVCM_TEST_DATA_DIR "${OVCM_TEST_DATA_ROOT}/avi")
   foreach(tag 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
