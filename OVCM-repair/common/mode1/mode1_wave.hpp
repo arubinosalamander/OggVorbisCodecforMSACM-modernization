@@ -2,6 +2,9 @@
 
 #include "repair_format.hpp"
 
+#include <cstdint>
+#include <vector>
+
 namespace ovcm::repair {
 
 struct Mode1Wave {
