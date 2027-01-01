@@ -5,6 +5,10 @@ on:
     branches: [development]
     paths:
       - 'OVCM-repair/**'
+      - 'test-data/**'
+      - 'legacy/vorbis.acm'
+      - 'experiments/src/vorbisacm/experiments/acm_manager_probe.cpp'
+      - 'experiments/src/vorbisacm/experiments/acm_manager_probe.vcxproj'
       - 'src/vorbisacm/dump.inl'
       - 'experiments/mf-transform/tools/generate_mode3_header_table.py'
       - 'upstream/libogg/**'
@@ -77,3 +81,105 @@ jobs:
             build-repair/CMakeFiles/CMakeError.log
           if-no-files-found: warn
           retention-days: 7
+
+
+  legacy-acm-interop:
+    name: Windows / immutable legacy ACM Repair-output decode
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
+      - name: Verify canonical corpus provenance and immutable ACM identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = 'b3cbe91134df92b67f1201000778f98724c098a9'
+          $actual = (git hash-object -- legacy/vorbis.acm).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw "legacy ACM identity mismatch: $actual" }
+          py -3 test-data/tools/validate_test_data.py test-data
+          if ($LASTEXITCODE -ne 0) { throw "Canonical legacy ACM test corpus validation failed" }
+          $manifest = Get-Content test-data/manifest.json -Raw | ConvertFrom-Json
+          if ($manifest.provenance.legacy_acm_git_blob_sha1 -ne $expected) {
+            throw "Canonical test-data manifest is not attributed to the immutable legacy ACM"
+          }
+      - name: Build Repair executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cmake -S OVCM-repair -B build-repair -A x64 -DOVCM_REPAIR_BUILD_TESTS=ON -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
+          if ($LASTEXITCODE -ne 0) { throw "Repair configure failed" }
+          cmake --build build-repair --config Release --target ovcm-repair --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw "Repair build failed" }
+      - name: Build x86 process-local ACM decoder probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $project = 'experiments/src/vorbisacm/experiments/acm_manager_probe.vcxproj'
+          & msbuild $project /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0
+          if ($LASTEXITCODE -ne 0) { throw "Process-local ACM decoder probe build failed" }
+          if (-not (Test-Path 'experiments/src/vorbisacm/experiments/Release/acm_manager_probe.exe')) {
+            throw "ACM decoder probe executable is missing"
+          }
+      - name: Decode every Repair output with the immutable original ACM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repair = (Resolve-Path 'build-repair/Release/ovcm-repair.exe').Path
+          $probe = (Resolve-Path 'experiments/src/vorbisacm/experiments/Release/acm_manager_probe.exe').Path
+          $legacy = (Resolve-Path 'legacy/vorbis.acm').Path
+          $temp = Join-Path $env:RUNNER_TEMP 'repair-legacy-acm-interop'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+
+          function Assert-LegacyDecode([string]$name, [string]$inputPath) {
+            $pcm = Join-Path $temp "$name.pcm"
+            $replay = Join-Path $temp "$name-replay.pcm"
+            $decoded = Join-Path $temp "$name.wav"
+            & $probe $legacy $inputPath $pcm $replay 'expect-no-restart' 4096 4096 'allow-any-duration'
+            if ($LASTEXITCODE -ne 0) { throw "Immutable ACM rejected Repair output $name" }
+            py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate 44100 --channels 2
+            if ($LASTEXITCODE -ne 0) { throw "Could not wrap decoded PCM for $name" }
+            py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames test-data/wav/input.wav $decoded
+            if ($LASTEXITCODE -ne 0) { throw "Repair output $name failed exact-frame/fidelity comparison" }
+            Write-Host "PASS: immutable legacy ACM decoded $name"
+          }
+
+          $mode1 = Join-Path $temp 'repair-mode1-wave-to-mode2.wav'
+          & $repair -m mode1 -i 'test-data/wav/ovcm-674f.wav' -o $mode1
+          if ($LASTEXITCODE -ne 0) { throw "Mode 1 WAVE Repair failed" }
+          Assert-LegacyDecode 'mode1-wave-to-mode2' $mode1
+
+          $mode1plus = Join-Path $temp 'repair-mode1plus-wave-to-mode2plus.wav'
+          & $repair -m mode1 -i 'test-data/wav/ovcm-676f.wav' -o $mode1plus
+          if ($LASTEXITCODE -ne 0) { throw "Mode 1+ WAVE Repair failed" }
+          Assert-LegacyDecode 'mode1plus-wave-to-mode2plus' $mode1plus
+
+          $mode1avi = Join-Path $temp 'repair-mode1-avi-to-mode2.wav'
+          & $repair -m mode1-avi -i 'test-data/avi/ovcm-674f.avi' -o $mode1avi
+          if ($LASTEXITCODE -ne 0) { throw "Mode 1 classic AVI Repair failed" }
+          Assert-LegacyDecode 'mode1-avi-to-mode2' $mode1avi
+
+          foreach ($tag in @('6751','6771')) {
+            $profiles = Join-Path $temp "profiles-$tag"
+            New-Item -ItemType Directory -Force -Path $profiles | Out-Null
+            $output = Join-Path $temp "repair-$tag-to-mode2.wav"
+            & $repair -m mode3 -i "test-data/wav/ovcm-$tag.wav" -o $output -op $profiles
+            if ($LASTEXITCODE -ne 0) { throw "Mode 3 Repair failed for $tag" }
+            if (-not (Test-Path (Join-Path $profiles 'output_profile.vorbis'))) {
+              throw "Mode 3 Repair did not export the selected profile bundle for $tag"
+            }
+            Assert-LegacyDecode "$tag-to-mode2" $output
+          }
+      - name: Preserve legacy ACM Repair interop diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: repair-immutable-legacy-acm-interop
+          path: |
+            \${{ runner.temp }}/repair-legacy-acm-interop/
+            build-repair/Testing/Temporary/
+          if-no-files-found: warn
+          retention-days: 14
+
