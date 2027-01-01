@@ -142,3 +142,7 @@ The committed test-data/manifest.json is still schema 2 and has no immutable-ACM
 - Mode Converter scope: [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76)
 
 Do not close #77 until all four product columns have evidence or explicit accepted limitations. Do not infer Repair compatibility from its package build or a third-party decoder's success.
+
+### Distribution boundary
+
+The immutable `legacy/vorbis.acm` is an oracle for CI tests only, not a runtime component or redistributable product dependency. The isolated probe executables are also test-only. Product packaging must exclude the binary and probes. The Repair ZIP packaging workflow explicitly checks archive contents and fails on any of these filenames. This check does not replace equivalent exclusion checks for the other three product packages.
