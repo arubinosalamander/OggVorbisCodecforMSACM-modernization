@@ -144,11 +144,9 @@ int wmain(int argc,wchar_t** argv) {
     write_profile_atomic(std::filesystem::path(profile_out),e.headers);
    const uint64_t frames=data.size()/unit;
    require(frames>0 && frames<=UINT32_MAX,"unsupported WAVE sample count");
-   const uint64_t duration_avg=(uint64_t(converted.size())*rate+frames-1)/frames;
-   require(duration_avg>0 && duration_avg<=UINT32_MAX,"duration byte rate overflow");
-   // nAvgBytesPerSec is a container time-to-byte clock here, not the legacy
-   // VBR quality selector. Mode 3 keeps that selector in its OVM3 extension.
-   result=wav(m->tag,ch,rate,uint32_t(duration_avg),extra,converted,uint32_t(frames));
+   // Preserve the original ACM profile selector in WAVEFORMATEX. This is
+   // required by legacy Mode 3 decoders that regenerate setup headers from it.
+   result=wav(m->tag,ch,rate,target,extra,converted,uint32_t(frames));
   }
   std::ofstream f(std::filesystem::path(output),std::ios::binary); require(bool(f),"cannot open output file");
   f.write(reinterpret_cast<const char*>(result.data()),std::streamsize(result.size())); require(bool(f),"cannot write output file");
