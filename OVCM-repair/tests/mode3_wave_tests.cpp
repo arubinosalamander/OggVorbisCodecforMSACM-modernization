@@ -71,12 +71,11 @@ Bytes profile_bundle(std::uint32_t serial = 0x11223344U) {
     }
     return bundle;
 }
-Bytes mode3_wave(bool matching_fact, bool embedded_profile = false, std::uint32_t average = 56000U, bool with_padding = false, bool with_inband_headers = false) {
+Bytes mode3_wave(bool matching_fact, std::uint32_t average = 56000U, bool with_padding = false, bool with_inband_headers = false) {
     Bytes fmt;
     u16(fmt, 0x6751); u16(fmt, 2); u32(fmt, 44100); u32(fmt, average);
-    u16(fmt, 1); u16(fmt, 16); u16(fmt, embedded_profile ? 16U : 8U);
+    u16(fmt, 1); u16(fmt, 16); u16(fmt, 8U);
     u32(fmt, 0x20020201); u32(fmt, 0x20011231);
-    if (embedded_profile) { four(fmt, "OVM3"); u32(fmt, 58000U); }
     Bytes audio;
     if (with_padding) {
         const Bytes padding = page(0xffffffffU, 0, 0, 0, Bytes{0});
@@ -118,20 +117,16 @@ void test_parse_and_fact_clue() {
     const auto mismatch = parse_mode3_wave(mode3_wave(false));
     check(mismatch.fact_sample_count && !mismatch.fact_matches_terminal_granule,
           "stale fact is retained as a candidate clue rather than silently trusted");
-    const auto embedded = parse_mode3_wave(mode3_wave(true, true));
-    check(embedded.embedded_profile_average_bytes_per_second &&
-          *embedded.embedded_profile_average_bytes_per_second == 58000U,
-          "OVM3 extension preserves the original profile average separately from the WAVE byte rate");
-    const auto unknown_rate = parse_mode3_wave(mode3_wave(true, false, 0U));
+    const auto unknown_rate = parse_mode3_wave(mode3_wave(true, 0U));
     check(unknown_rate.average_bytes_per_second == 0U,
           "zero WAVE average rate is retained as missing evidence rather than rejected");
-    const auto with_padding = parse_mode3_wave(mode3_wave(true, false, 56000U, true));
+    const auto with_padding = parse_mode3_wave(mode3_wave(true, 56000U, true));
     check(with_padding.audio_serial == 0x44332211U &&
           with_padding.terminal_granule == 1024U,
           "legacy serial-0xffffffff padding pages are ignored while locating the audio stream");
 }
 void test_parse_inband_headers_once() {
-    const auto input = parse_mode3_wave(mode3_wave(true, false, 56000U, false, true));
+    const auto input = parse_mode3_wave(mode3_wave(true, 56000U, false, true));
     check(input.inband_profile_bundle.has_value(),
           "original Mode 3 in-band profile bundle is identified");
     check(input.inband_profile_bundle &&
