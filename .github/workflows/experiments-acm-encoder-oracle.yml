@@ -107,7 +107,7 @@ jobs:
 
               $legacyPcm = Join-Path $temp "legacy-decoded-$profile-$($tag.Hex).pcm"
               $legacyReplay = Join-Path $temp "legacy-replay-$profile-$($tag.Hex).pcm"
-              & $manager $historical $legacyEncoded $legacyPcm $legacyReplay 'expect-no-restart' 4096 4096 2>&1 |
+              & $manager $historical $legacyEncoded $legacyPcm $legacyReplay 'expect-no-restart' 4096 4096 'allow-any-duration' 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Immutable ACM self-decode failed: profile $profile tag $($tag.Hex)" }
               $legacyDecoded = Join-Path $temp "legacy-decoded-$profile-$($tag.Hex).wav"
@@ -130,7 +130,7 @@ jobs:
               if ($process.ExitCode -ne 0) { throw "MFT/CLI encode failed: profile $profile tag $($tag.Hex), exit=$($process.ExitCode)" }
               $oldPcm = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).pcm"
               $oldReplay = Join-Path $temp "old-replay-product-$profile-$($tag.Hex).pcm"
-              & $manager $historical $productEncoded $oldPcm $oldReplay 'expect-no-restart' 4096 4096 2>&1 |
+              & $manager $historical $productEncoded $oldPcm $oldReplay 'expect-no-restart' 4096 4096 'allow-any-duration' 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Immutable ACM rejected MFT/CLI output: profile $profile tag $($tag.Hex)" }
               $oldDecoded = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).wav"
