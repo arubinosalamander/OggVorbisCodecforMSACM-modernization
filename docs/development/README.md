@@ -26,12 +26,12 @@ Use these tags in document metadata or headings when useful. A document may have
 
 The repository's highest-level engineering objective is to **reproduce the original Vorbis.acm specification and observable behavior faithfully, then use that verified understanding to maintain and improve compatible playback implementations**. This objective governs the investigation and the interpretation of evidence; it does not mean that the historical ACM binary or driver is to be replaced, installed, or shipped.
 
-The work is separated into three related but non-interchangeable tracks:
+The engineering work is separated into three related but non-interchangeable tracks and delivered through four product deliverables:
 
 | Track | Primary objective | Authoritative location | Output and hand-off |
 |---|---|---|---|
 | **Specification reproduction (experiments)** | Reproduce and test the original Vorbis.acm behavior/specification: format/profile selection, Mode 1/2/3 and plus-mode header behavior, packet/page handling, decoding, timing, and edge cases. Use isolated RC3-based source copies and preserved ACM source/data as reference material. | `experiments/` and its experiment-specific tests; detailed findings live in the owning `docs/development/*` design/experiment documents. | Reproducible observations, test oracles, compatibility boundaries, and explicit conclusions. Experiments are not a successor product and do not automatically replace root product code. |
-| **Current product** | Deliver usable playback-compatible modern components based on the RC3 codec baseline, incorporating reviewed fixes and improvements where evidence supports them. | Root `mf-transform/`, `directshow/`, `ffmpeg/`, and shared `src/libogg/`, `src/libvorbis/` sources. | Shipped MFT/CLI, DirectShow, and FFmpeg 9.1 integrations. Product adoption requires a deliberate implementation change and relevant product-level regression evidence. |
+| **Current products (three)** | Deliver playback-compatible modern components based on the RC3 codec baseline. | Root `mf-transform/`, `directshow/`, `ffmpeg/`, and shared `src/libogg/`, `src/libvorbis/`. | MFT/CLI, DirectShow, and FFmpeg 9.1. Each requires old-ACM oracle tests. |
 | **Upstream migration** | Upgrade the codec dependency to current upstream libogg/libvorbis while resolving RC3 compatibility gaps, especially Mode 3/3+ setup/header compatibility. This is more than importing source snapshots. | Repository-level `upstream/` workspace and its adapters/tests. | A separately validated upstream-based compatibility implementation. It remains isolated from the RC3 current-product sources during development; once it passes the complete compatibility and release gates and is explicitly promoted, it is the intended successor release line that replaces the RC3-based product packages. |
 
 The hand-off is evidence-driven:
@@ -40,13 +40,13 @@ The hand-off is evidence-driven:
 2. Classify each finding for the current product as **adopted**, **not applicable**, **deferred**, or **rejected**, with a reason and links to the relevant code/tests. Do not copy experimental code into the product merely because an experiment passes.
 3. Propagate every applicable compatibility finding to both current product and upstream. Keep source trees isolated, but adapt the implementation to each architecture and record separate tests/evidence. Upstream is the future successor product line, not an unrelated parallel product; do not leave a shared fix in the RC3 tree only.
 4. Update `PROJECT-STATUS.md` with only the current state and next actions. Keep detailed experiment logs in their owning documents; archive superseded status snapshots under `history/`.
-5. `OVCM-repair/` is a separate, unshipped repair utility, not a fourth modernization track. The pinned FFmpeg 9.1 source checkout is also distinct from the repository-level `upstream/` tree.
+5. **Four product deliverables are in scope:** MFT/CLI, DirectShow, FFmpeg 9.1, and the OVCM Repair package. The fourth package contains two separate executables: `ovcm-repair.exe` (Repair) and `mode-converter.exe` (Mode Converter); their behaviors and acceptance tests must be tracked separately even though they ship in one ZIP. `OVCM-repair/` is not merely an experiment. The repository-level `upstream/` tree remains the successor codec migration track, not a fifth product. The pinned FFmpeg 9.1 source checkout is distinct from `upstream/`.
 
 ## Canonical document map
 
 | Document | Tags | Canonical responsibility |
 |---|---|---|
-| `../project/PROJECT-STATUS.md` | HND / STS / SCP | One current repository-wide hand-off and verified status snapshot |
+| `LEGACY-ACM-COMPATIBILITY-MATRIX.md` | DES / STS / SCP / TST / CI | Normative legacy ACM oracle contract, four-product scope, Repair assessment and acceptance matrix |\n| `../project/PROJECT-STATUS.md` | HND / STS / SCP | One current repository-wide hand-off and verified status snapshot |
 | `../project/BRANCH-REGISTER.md` | MNG / HND | Branch lifecycle, purpose, successor, retention, and latest pre-/post-merge master backup pointers |
 | `../project/CI-OPERATIONS.md` | CI / MNG | Current CI policy and workflow map |
 | `SEEKING-DESIGN.md` | DES / STS / SCP | Cross-component seeking architecture and known container limits |
