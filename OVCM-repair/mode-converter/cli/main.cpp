@@ -65,9 +65,9 @@ void print_usage(std::ostream& out) {
         << "  mode-converter -m mode3 -i MODE2.wav -o MODE3.wav --output_profile DIRECTORY (-op) [--table all|acm|v2] [--candidate N]\n"
         << "  mode-converter -m mode1-to-mode2 -i MODE1.wav -o MODE2.wav\n"
         << "  mode-converter -m mode1-to-mode3 -i MODE1.wav -o MODE3.wav --output_profile DIRECTORY\n"
-        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav --input_profile FILE (-ip) [--table all|acm|v2] [--candidate N]\n"
-        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav --input_profile FILE (-ip) [--table all|acm|v2] [--candidate N]\n"
-        << "Profile options also accept -ip/-op as short aliases. Mode 3 input requires an exact raw three-header profile sidecar.\n"
+        << "  mode-converter -m mode3-to-mode1 -i MODE3.wav -o MODE1.wav [--input_profile FILE (-ip)] [--table all|acm|v2] [--candidate N]\n"
+        << "  mode-converter -m mode3-to-mode2 -i MODE3.wav -o MODE2.wav [--input_profile FILE (-ip)] [--table all|acm|v2] [--candidate N]\n"
+        << "Profile options also accept -ip/-op as short aliases. Mode 3 input uses embedded headers or the legacy average-byte-rate profile selector; --input_profile may override with exact profile evidence.\n"
         << "Compressed audio is never re-encoded. Existing outputs are never overwritten.\n";
 }
 std::string take_value(int& i,int argc,char** argv,const std::string& option) {
@@ -110,8 +110,6 @@ Arguments parse_arguments(int argc,char** argv) {
     if(a.input.empty()||a.output.empty()) throw FormatError("-i and -o are required");
     const bool mode3_input=a.mode=="mode3-to-mode1"||a.mode=="mode3-to-mode2";
     const bool mode3_output=a.mode=="mode3"||a.mode=="mode1-to-mode3";
-    if(mode3_input&&a.profile_in.empty())
-        throw FormatError("Mode 3 input requires --input_profile FILE");
     if(!mode3_input&&!a.profile_in.empty())
         throw FormatError("--input_profile is only valid for Mode 3 input");
     if(mode3_output&&a.profile_out.empty())
@@ -255,7 +253,8 @@ int run_main(int argc,char** argv) {
             return 0;
         }
         if(a.mode=="mode3-to-mode1"||a.mode=="mode3-to-mode2") {
-            const Bytes sidecar=read_wave_file(a.profile_in);
+            const Bytes sidecar = a.profile_in.empty()
+                ? Bytes{} : read_wave_file(a.profile_in);
             const auto identified=identify_mode3_wave_with_profile(input,sidecar,catalog);
             const auto& selected=select_profile(identified,catalog,a);
             if(a.mode=="mode3-to-mode1") {
