@@ -1,6 +1,8 @@
 # CI and Actions operations policy
 
-Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2026-12-29
+# CI and Actions operations policy
+
+Tags: CI, MNG, SCP | Owner: `docs/project/CI-OPERATIONS.md` | Updated: 2027-01-01
 
 This document defines current CI behavior and policy. It is not a run diary. GitHub Actions is the source of truth for live run state; link relevant run IDs from the project hand-off.
 
@@ -34,10 +36,10 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 
 ## Validation scope
 
-- PRs to `master` use `release.yml` as the sole automatic Windows product-validation coordinator. Its path classifier runs only the affected MFT, DirectShow, and/or FFmpeg package jobs. The FFmpeg Linux runtime matrix remains a separate PR gate for FFmpeg/shared-code/corpus changes.
-- Full upstream FFmpeg FATE is intentionally excluded from routine PR updates. It runs on release tags or explicit manual qualification. Isolated MFT, DirectShow, stream-copy, patch diagnostics, retention audits, and experimental probes are manual-only because their product coverage is already represented in the PR coordinator or they are supplemental diagnostics.
-- No development-branch push workflow performs product validation automatically. Pushes to `development` update the PR head; the PR event is the single automatic validation path. `master` push validation remains for post-integration verification.
-- Canonical test-data regeneration is never inferred from a commit subject or an ordinary test-data edit. The current supported request path is `.github/workflows/product-release.yml` on `development`: dispatch with `refresh_test_data=true`, or update `test-data/legacy-acm-refresh.trigger` to request the same operation through the push classifier. The job builds only the isolated process-local ACM probe, loads the exact immutable `legacy/vorbis.acm`, generates the six compressed WAV fixtures, stream-copy muxes their audio into AVI, validates and commits the corpus, then runs consumer validation. It must not build, install, register, or modify the historical ACM.
+- `.github/workflows/product-release.yml` is the coordinated Windows x64 package/validation workflow. It runs on `development` pushes, PRs to `master`/`development`, and manual dispatch; its path classifier selects MFT/CLI, DirectShow, FFmpeg 9.1, and the combined Repair + Mode Converter package jobs. It also owns the explicit canonical corpus refresh operation.
+- Standalone development-push gates are intentionally scoped: `product-mf-transform-ci.yml` for MFT/CLI, `product-directshow-ci.yml` for DirectShow, `repair-ci.yml` for Repair + Mode Converter, `experiments-acm-encoder-oracle.yml` for immutable ACM oracle tests, and `ffmpeg-linux-runtime-ci.yml` for FFmpeg runtime/container integration. Do not infer that one component's pass validates another product.
+- Manual diagnostics (ACM seek/reset, header regeneration, FFmpeg patch/stream-copy diagnostics, retention audits) are supplemental and are run only to answer a specific unresolved question. Full FFmpeg FATE is manual/tag qualification, not a routine component-push gate.
+- Canonical corpus regeneration is never inferred from an ordinary test-data edit. The supported request path is `.github/workflows/product-release.yml` on `development`: dispatch with `refresh_test_data=true`, or update `test-data/legacy-acm-refresh.trigger` to request the same operation through the push classifier. The job builds only the isolated process-local ACM probe, loads the exact immutable `legacy/vorbis.acm`, encodes six compressed WAV fixtures, stream-copy muxes audio into AVI, validates provenance and hashes, commits the corpus, then starts consumer validation. It must not build, install, register, or modify the historical ACM.
 
 - Documentation-only changes must not trigger product builds.
 - Component-only changes run only the affected component gates. Shared codec/dependency changes run every affected consumer.
@@ -49,7 +51,15 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - Do not infer DirectShow or ACM behavior from FFmpeg CLI/API tests, or vice versa.
 
 
-- The coordinated MFT/CLI gate in `.github/workflows/product-release.yml` builds only the process-local ACM Manager probe and loads the immutable `legacy/vorbis.acm` binary. It decodes the MFT-generated Mode 3 WAVE and requires byte-identical PCM against the MFT decoder output. It must never build `src/vorbisacm/vorbisacm.sln` or use a source-built ACM as the compatibility oracle. Historical ACM source changes and changes to the preserved `legacy/vorbis.acm` do not trigger product package qualification. The one isolated fixture-generation helper `src/vorbisacm/experiments/make_mode3_ovm3_regression.py` is an explicit exception that selects only the DirectShow gate.
+- The coordinated MFT/CLI package gate validates MFT/CLI build, CTest, CLI WAVE encode/decode and COM activation. The separate immutable ACM oracle workflow loads `legacy/vorbis.acm` through process-local ACM Manager registration to test cross-compatibility; it does not use a source-built ACM as the compatibility oracle. The source-built EOF-drain variant is an isolated experiment and must be labelled separately. Never build `src/vorbisacm/vorbisacm.sln` as part of a product package workflow.
+
+## Immutable ACM oracle and EOF behavior
+
+- The oracle is the exact checked-in `legacy/vorbis.acm` binary (Git blob SHA `b3cbe91134df92b67f1201000778f98724c098a9`). Process-local probes may load it with `ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL`; no global registration or installation is permitted.
+- The 88-profile source-built `OVCM_ACM_EOF_DRAIN` experiment is not the immutable binary. Exact-frame results from that variant must not be reported as old-binary decode results.
+- The immutable decoder has observed EOF output differences: 45,632/48,000 frames for one 48-kHz stereo Q=1.0 Mode 1 one-second case (run 53089773110), and 526,912/529,200 for non-PLUS tags in the 12-second 44.1-kHz stereo corpus (run 52735739990). PLUS returned the full count in the latter test.
+- Old-ACM oracle tests must record profile/tag, input frames, Ogg EOS granule, ACM source/destination buffer sizes, returned PCM frames and common-prefix PCM metrics. Do not require every old-ACM decode to equal the Ogg granule; report the difference as observed behavior. A modern product decoder's full-granule output is a separate result, not a replacement for the old-ACM observation.
+- Profile semantics are normative: preserve nominal `nAvgBytesPerSec` as the legacy profile selector; carry sample-frame count in `fact` separately. Duration-normalized diagnostic copies are not valid legacy-profile compatibility fixtures, particularly for Mode 3/3+.
 
 ## Canonical test-data policy
 
@@ -97,10 +107,10 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## PR lifecycle and scope freeze
 
-- PR #19 is the completed historical promotion vehicle for the v0.1.1 three standalone component baseline (before the fourth Repair package was added). For future work, keep new product features, exploratory ACM work, player-specific diagnostics, and unrelated CI experiments scoped to their own PRs.
-- Required automatic checks are the path-filtered `release.yml` Windows product jobs, `ffmpeg-runtime-linux.yml` when FFmpeg/shared-code/corpus paths are changed, and the applicable documentation/static checks. Full FATE and standalone component/diagnostic workflows are not routine PR gates.
+- PR #19 is the completed historical promotion vehicle for the v0.1.1 three standalone component baseline (before the fourth Repair package was added). The current scope is four product deliverables; keep new product features, exploratory ACM work, player-specific diagnostics, and unrelated CI experiments scoped to their owning issues/PRs.
+- Required automatic checks are the path-filtered `product-release.yml` Windows package jobs, `ffmpeg-linux-runtime-ci.yml` when FFmpeg/shared-code/corpus paths change, and the applicable standalone MFT/DirectShow/Repair/immutable-ACM-oracle checks on their documented development-push paths. Full FATE and standalone diagnostics are not routine PR gates.
 - A documentation-only follow-up after product validation must use the `[docs-only]` commit-subject prefix and contain no source, fixtures, workflow, license, or package changes. It skips product package jobs without cancelling an active product run.
-- Corpus refresh is an explicit maintenance operation only. A PR title, commit subject, push, or changed test-data path must never regenerate or commit canonical fixtures.
+- Canonical corpus refresh is the explicit maintenance exception to ordinary test-data immutability. Only `refresh_test_data=true` dispatch or the dedicated `test-data/legacy-acm-refresh.trigger` push request may regenerate and commit the canonical corpus; other test-data changes only validate and consume the committed corpus.
 - Once required checks pass and scope is frozen, stop extending the PR and request human review. Do not merge or publish without explicit authorization.
 
 ## Related documents
