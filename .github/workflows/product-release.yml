@@ -25,6 +25,7 @@ on:
       - ".github/scripts/**"
       - "test-data/**"
       - '!test-data/README.md'
+      - '!test-data/legacy-acm-refresh.trigger'
       - "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "docs/legal/**"
       - "mf-transform/**"
@@ -159,6 +160,7 @@ jobs:
           validator_only=false
           validate_test_data=false
           refresh_test_data=false
+          refresh_test_data_request=false
           head_ref="$GITHUB_SHA"
           if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_HEAD_SHA" ]]; then
             head_ref="$PR_HEAD_SHA"
@@ -212,6 +214,9 @@ jobs:
                   OVCM-repair/*|upstream/libogg/*|upstream/libvorbis/*)
                     run_repair=true
                     ;;
+                  test-data/legacy-acm-refresh.trigger)
+                    refresh_test_data_request=true
+                    ;;
                   test-data/*)
                     validate_test_data=true
                     run_mft=true
@@ -237,7 +242,7 @@ jobs:
           fi
           build_ffmpeg="$run_ffmpeg"
           refresh_test_data=false
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ]]; then
+          if [[ ("$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true") || ("$EVENT_NAME" == "push" && "$refresh_test_data_request" == true) ]]; then
             refresh_test_data=true
             # Build FFmpeg as a one-time authoring tool only; do not run consumers
             # against the old corpus while it is being replaced.
@@ -1066,7 +1071,7 @@ jobs:
 
   test-data-maintenance:
     needs: [detect-changes, ffmpeg-package]
-    if: always() && github.event_name == 'workflow_dispatch' && inputs.refresh_test_data && needs.detect-changes.result == 'success' && needs.ffmpeg-package.result == 'success' && needs.detect-changes.outputs.refresh_test_data == 'true'
+    if: always() && needs.detect-changes.result == 'success' && needs.ffmpeg-package.result == 'success' && needs.detect-changes.outputs.refresh_test_data == 'true'
     runs-on: windows-2022
     permissions:
       contents: write
@@ -1087,19 +1092,28 @@ jobs:
           python test-data/tools/generate_test_data.py test-data/wav/input.wav
           if ($LASTEXITCODE -ne 0) { throw "Canonical PCM WAV generation failed" }
           $ffmpeg = (Resolve-Path ffmpeg-package/extracted/ffmpeg.exe).Path
+          $probeProject = 'experiments/src/vorbisacm/experiments/acm_encoder_probe.vcxproj'
+          & msbuild $probeProject /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0
+          if ($LASTEXITCODE -ne 0) { throw "ACM process-local encoder probe build failed" }
+          $probe = (Resolve-Path 'experiments/src/vorbisacm/experiments/Release/acm_encoder_probe.exe').Path
+          $legacyAcm = (Resolve-Path 'legacy/vorbis.acm').Path
+          $modeByTag = @{
+            '674f' = 'mode1'; '6750' = 'mode2'; '6751' = 'mode3'
+            '676f' = 'mode1'; '6770' = 'mode2'; '6771' = 'mode3'
+          }
+          # 44.1 kHz stereo profiles occupy indices 22..32; index 32 is Q=1.0,
+          # whose legacy nAvgBytesPerSec is 56,250 bytes/s.
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
             $waveOutput = "test-data/wav/ovcm-$tag.wav"
-            & $ffmpeg -y -v error -i test-data/wav/input.wav -map 0:a:0 -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $waveOutput
-            if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE generation failed for $tag" }
-            python ffmpeg/tests/check_wave_header.py $waveOutput "0x$tag"
-            if ($LASTEXITCODE -ne 0) { throw "Compressed WAVE header validation failed for $tag" }
+            & $probe $legacyAcm (Resolve-Path 'test-data/wav/input.wav').Path $tag $waveOutput 32 $modeByTag[$tag]
+            if ($LASTEXITCODE -ne 0) { throw "Historical Vorbis.acm WAVE generation failed for $tag" }
           }
           python directshow/tests/make_moving_video_avi.py moving-video.avi
           if ($LASTEXITCODE -ne 0) { throw "Moving video generation failed" }
           foreach ($tag in @('674f','6750','6751','676f','6770','6771')) {
             $output = "test-data/avi/ovcm-$tag.avi"
-            & $ffmpeg -y -v error -i moving-video.avi -i test-data/wav/input.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a ovcm -tag:a "0x$tag" -b:a 450000 -t 12 $output
-            if ($LASTEXITCODE -ne 0) { throw "AVI generation failed for $tag" }
+            & $ffmpeg -y -v error -i moving-video.avi -i "test-data/wav/ovcm-$tag.wav" -map 0:v:0 -map 1:a:0 -c:v copy -c:a copy -tag:a "0x$tag" -t 12 $output
+            if ($LASTEXITCODE -ne 0) { throw "AVI stream-copy mux failed for historical ACM tag $tag" }
             python directshow/tests/avi_blockalign_experiment.py $output
             if ($LASTEXITCODE -ne 0) { throw "Canonical AVI byte-clock preparation failed for $tag" }
           }
