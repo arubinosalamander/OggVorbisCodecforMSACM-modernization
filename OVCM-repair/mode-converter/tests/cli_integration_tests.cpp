@@ -283,9 +283,9 @@ int main() {
             throw std::runtime_error("failed Mode 3 WAVE publication left an orphan profile sidecar");
 
         if (!run_cli({executable, "-m", "mode3-to-mode1", "-i", mode3_from_mode1,
-                      "-o", mode1_from_mode3, "-ip", profile_sidecar / "output_profile.vorbis",
+                      "-o", mode1_from_mode3,
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
-            throw std::runtime_error("Mode 3 to Mode 1 CLI conversion failed");
+            throw std::runtime_error("sidecar-free Mode 3 to Mode 1 CLI conversion failed");
         if (!run_cli({executable, "-m", "mode3-to-mode2", "-i", mode3_from_mode1,
                       "-o", mode2_from_mode3, "--input_profile", profile_sidecar / "output_profile.vorbis",
                       "--table", "acm", "--candidate", std::to_string(selected->table_index)}))
