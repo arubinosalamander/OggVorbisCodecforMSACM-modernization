@@ -410,15 +410,24 @@ int main(int argc, char** argv) {
         const bool inband_headers = ogg.first_audio_page_bos && ogg.first_packet_is_vorbis_id;
         if (argc == 7) {
             const std::string expected = argv[6];
-            if (expected == "mode1" && (!inband_headers || extra_pages != 0))
-                throw std::runtime_error("Mode 1 must carry headers in-band only");
-            if (expected == "mode2" && (inband_headers || extra_pages != 2))
-                throw std::runtime_error("Mode 2 must carry two header pages in WAVE extra data only");
-            if (expected == "mode3" && (inband_headers || extra_pages != 0))
-                throw std::runtime_error("Mode 3 must reconstruct headers and omit in-band headers");
+            // Historical COggVorbisEncode::Create() derives its mode flags from
+            // the PCM source tag, not the compressed destination tag. In the
+            // normal PCM->ACM path those flags remain clear, so all six tags
+            // retain their in-band BOS/header pages. Mode 2 alone duplicates
+            // the two header pages in WAVEFORMATEX extra data.
+            if (!inband_headers)
+                throw std::runtime_error("all six historical ACM tags must retain in-band Vorbis headers");
+            if (expected == "mode1" && extra_pages != 0)
+                throw std::runtime_error("Mode 1 must carry no duplicate header pages in WAVE extra data");
+            if (expected == "mode2" && extra_pages != 2)
+                throw std::runtime_error("Mode 2 must carry two duplicate header pages in WAVE extra data");
+            if (expected == "mode3" && extra_pages != 0)
+                throw std::runtime_error("Mode 3 must carry no duplicate header pages in WAVE extra data");
             if (expected != "mode1" && expected != "mode2" && expected != "mode3")
                 throw std::runtime_error("unknown expected header layout");
-        } else if (!inband_headers) {
+        }
+        if (extra_pages != expected_extra_pages)
+            throw std::runtime_error("historical ACM WAVEFORMATEX extra-page count disagrees with tag"); else if (!inband_headers) {
             throw std::runtime_error("historical baseline encoder did not emit in-band Vorbis BOS/header pages");
         }
         if (extra_pages != expected_extra_pages)
