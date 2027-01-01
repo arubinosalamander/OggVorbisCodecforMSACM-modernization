@@ -46,7 +46,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - `test-data/**` changes trigger corpus integrity validation and the component consumer matrix. Ordinary component CI consumes the immutable committed corpus and does not regenerate it.
 - Release tags always run all four product deliverables' package/test jobs, FATE, and final package validation. Only after all required jobs succeed does `publish-release` create or update the Draft Release and attach the validated ZIPs; it does not publish the Release. The human operator reviews the Draft and performs the final Publish action.
 - DirectShow tests must not depend on FFmpeg package artifacts.
-- Both standalone DirectShow validation and the coordinated release gate use `ctest --parallel 6`; graph tests use private working copies of the shared fixtures. The private AVI copy moves duplicate Mode 2/3 setup pages to unindexed JUNK so AVI's VBR byte clock measures timed audio pages; canonical `test-data/` files remain unchanged.
+- Both standalone DirectShow validation and the coordinated release gate use `ctest --parallel 6`; graph tests use private working copies of the shared fixtures. The private AVI copy moves duplicate Mode 2/3 and PLUS setup pages to unindexed JUNK so AVI's VBR byte clock measures timed audio pages; canonical `test-data/` files remain unchanged.
 - A test against a temporary normalized WAV is evidence only for that normalized input; it does not establish compatibility with the unchanged canonical file.
 - Do not infer DirectShow or ACM behavior from FFmpeg CLI/API tests, or vice versa.
 
