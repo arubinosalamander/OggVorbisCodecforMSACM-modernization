@@ -8,21 +8,29 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 
 | Workflow | Responsibility |
 |---|---|
-| `.github/workflows/release.yml` | Sole automatic Windows product coordinator for PRs to `master` (only changed components), `master` pushes, and tags; manual dispatch only for a concrete diagnostic or explicit corpus refresh. On a tag, it runs all three package jobs and FATE, validates the complete ZIP set, then creates or updates a Draft GitHub Release with the canonical tag-derived title, `.github/RELEASE_TEMPLATE.md` body, `prerelease: true`, `draft: true`, and all three ZIP assets. |
-| `.github/workflows/mf-transform.yml` | Manual-only isolated MFT/CLI build and tests; automatic PR product coverage is owned by `release.yml` |
-| `.github/workflows/directshow-targeted.yml` | Manual-only isolated DirectShow graph/seek/A/V validation for both baseline `vorbis_dshow.dll` and ASC_S `vorbis_dshow_asc_s.dll`; automatic PR product coverage is owned by `release.yml` |
-| `.github/workflows/ffmpeg-windows-package.yml` | Manual-only isolated FFmpeg Windows package/runtime matrix; automatic package gate is owned by `release.yml` |
-| `.github/workflows/ffmpeg-runtime-linux.yml` | Automatic Linux runtime matrix on relevant PRs targeting `master`, pushes to `master`, and manual dispatch. Development pushes are excluded because PR validation covers those changes; this avoids duplicate runs. |
-| `.github/workflows/ffmpeg-copy.yml` | Manual-only focused FFmpeg stream-copy regression; not a per-commit or PR gate |
-| `.github/workflows/ffmpeg-patch-check.yml` | Manual-only patch application/idempotency and targeted compile diagnostics; PR package build applies and compiles the patch |
-| `.github/workflows/ffmpeg-fate.yml` | Manual-only isolated FATE qualification; automatic FATE is part of release/tag validation |
-| `.github/workflows/docs-check.yml` | Markdown lint and documentation checks on relevant PRs, `master` pushes, and manual dispatch; no duplicate `development` push run |
-| `.github/workflows/tone-validator-self-test.yml` | Validator self-test on relevant PRs, `master` pushes, and manual dispatch; no duplicate `development` push run |
-| `.github/workflows/wav-seek-diagnostics.yml` | Manual-only temporary parser diagnostic copies; not fidelity fixtures |
-| `.github/workflows/actions-history-audit.yml` | Manual-only, read-only workflow-run/artifact retention audit |
-| `.github/workflows/acm-seek-experiment.yml` | Isolated x86 ACM baseline/START build and six-tag direct-DriverProc replay plus PCM-fidelity comparison on manual dispatch only; never registers, installs, or packages a driver |
-| `.github/workflows/legacy-vorbis-header-regeneration.yml` | x86 execution of the preserved RC3 `vorbis.exe` dump generator and exact 88-profile comparisons for Mode 2/2+; supports manual dispatch and a narrow `development` push trigger through `src/vorbisacm/experiments/header-regeneration.trigger`; uploads the generated dump and JSON report without modifying `dump.inl` |
-| `.github/workflows/codeql.yml` | Advanced CodeQL analysis on pushes and pull requests targeting `development` when non-documentation files change; uploads findings to Code Scanning, saves each language's post-processed SARIF as a 30-day Actions Artifact, and on successful development pushes creates deduplicated GitHub Issues for new unaccepted source-file groups |
+| `.github/workflows/product-release.yml` | Coordinated Windows x64 product packaging/validation for MFT/CLI, DirectShow, FFmpeg 9.1, and the combined Repair + Mode Converter ZIP. Path classifier selects affected product jobs; workflow-file/full-dispatch runs all package jobs. Also validates test-data and owns the explicit immutable-ACM corpus refresh path. |
+| `.github/workflows/product-mf-transform-ci.yml` | Standalone MFT/CLI build, CTest, CLI encode/decode matrix and COM activation smoke checks on development pushes/manual dispatch. |
+| `.github/workflows/product-directshow-ci.yml` | Standalone DirectShow graph, seek and A/V synchronization integration checks on development pushes/manual dispatch. |
+| `.github/workflows/ffmpeg-linux-runtime-ci.yml` | FFmpeg 9.1 Linux runtime matrix for WAVE/Wave64/AVI/pipe, seek, presets and fixture fidelity. |
+| `.github/workflows/ffmpeg-windows-test-package.yml` | Manual Windows FFmpeg package/runtime validation; not the canonical release ZIP coordinator. |
+| `.github/workflows/ffmpeg-upstream-fate.yml` | Manual upstream FFmpeg FATE qualification. |
+| `.github/workflows/repair-ci.yml` | Repair + Mode Converter CMake/CTest matrix on Windows and Ubuntu; includes a separate Windows process-local immutable ACM decode gate for Repair-produced Mode 2 outputs. |
+| `.github/workflows/experiments-acm-encoder-oracle.yml` | Historical behavior oracle using the exact immutable `legacy/vorbis.acm`; builds only process-local probes, never builds or installs the ACM source/driver. Runs 88-profile × six-tag encode/decode cross-compatibility checks. |
+| `.github/workflows/experiments-codec-ci.yml` | Isolated RC3 experiment codec/MFT/CLI/FFmpeg bridge regression; not a product build or ACM driver build. |
+| `.github/workflows/experiments-mode3-ci.yml` | Mode 3 header/profile experiment regression using isolated experiment sources and checked-in fixtures. |
+| `.github/workflows/product-acm-seek-diagnostics.yml` | Manual process-local historical ACM seek/reset diagnostics; no global registration or installation. |
+| `.github/workflows/product-legacy-header-regeneration.yml` | Manual/narrow-trigger historical header regeneration diagnostics; outputs reports/artifacts and does not replace preserved source data. |
+| `.github/workflows/upstream-ci.yml` | Isolated upstream libogg/libvorbis build and regression tests; future successor track, not a fifth product. |
+| `.github/workflows/upstream-ffmpeg-ci.yml` | Isolated upstream-backed FFmpeg 9.1 integration runtime tests. |
+| `.github/workflows/docs-validation.yml` | Markdown metadata, archive immutability and local-link checks. |
+| `.github/workflows/security-codeql.yml` | CodeQL analysis for Actions, C/C++ and Python. |
+| `.github/workflows/test-data-tone-validator-self-test.yml` | Tone-validator positive/negative calibration. |
+| `.github/workflows/test-data-wav-seek-diagnostics.yml` | Manual WAVE Parser seek diagnostics using temporary normalized copies; not canonical fixtures. |
+| `.github/workflows/ffmpeg-wav-stream-copy-test.yml` | Manual FFmpeg stream-copy regression diagnostics. |
+| `.github/workflows/ffmpeg-patch-validation.yml` | Manual FFmpeg patch application/idempotency and targeted compile diagnostics. |
+| `.github/workflows/maintenance-actions-retention-audit.yml` | Manual read-only Actions run/artifact retention audit. |
+| `.github/workflows/product-release-recovery.yml` | Manual recovery/diagnostic workflow for product-release orchestration. |
+| `.github/workflows/upstream-release.yml` | Upstream successor package validation/assembly; no automatic promotion to current products. |
 
 ## Validation scope
 
@@ -34,7 +42,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - Documentation-only changes must not trigger product builds.
 - Component-only changes run only the affected component gates. Shared codec/dependency changes run every affected consumer.
 - `test-data/**` changes trigger corpus integrity validation and the component consumer matrix. Ordinary component CI consumes the immutable committed corpus and does not regenerate it.
-- Release tags always run all three package/test jobs, FATE, and final package validation. Only after all required jobs succeed does `publish-release` create or update the Draft Release and attach the validated ZIPs; it does not publish the Release. The human operator reviews the Draft and performs the final Publish action.
+- Release tags always run all four product deliverables' package/test jobs, FATE, and final package validation. Only after all required jobs succeed does `publish-release` create or update the Draft Release and attach the validated ZIPs; it does not publish the Release. The human operator reviews the Draft and performs the final Publish action.
 - DirectShow tests must not depend on FFmpeg package artifacts.
 - Both standalone DirectShow validation and the coordinated release gate use `ctest --parallel 6`; the graph tests are separate processes and read the shared fixture corpus without modifying it.
 - A test against a temporary normalized WAV is evidence only for that normalized input; it does not establish compatibility with the unchanged canonical file.
@@ -74,7 +82,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 ## Security and supply-chain checks
 
 - `.github/workflows/codeql.yml` is the Advanced setup authority on `development`. It runs on pushes to `development` and PRs targeting `development`; both events exclude documentation-only changes with `paths-ignore` (`docs/**`, Markdown files, `LICENSE*`, and `NOTICE*`). A mixed change that includes any non-documentation file still triggers all three language analyses. There is no `master` or scheduled trigger. `github/codeql-action/analyze` uploads findings to Code Scanning and writes its post-processed SARIF to a per-language directory; `actions/upload-artifact` preserves that same SARIF for 30 days. A dependent job on successful `development` pushes runs after analysis, reads open Code Scanning alerts, and creates or updates one open issue per source-file group for all findings. There is no accepted/deferred rule-path exclusion or issue-number allowlist; previously deferred findings are handled by the same per-file workflow as new findings. Findings remain in Code Scanning; the automation does not dismiss or suppress alerts. It uses a narrowly scoped `security-events: read` and `issues: write` token in the issue-creation job. Do not enable Default setup alongside this Advanced workflow.
-- Keep dependency provenance, license/NOTICE staging, and package manifests aligned across all three product ZIPs.
+- Keep dependency provenance, license/NOTICE staging, and package manifests aligned across all four product deliverables (three standalone component ZIPs plus the combined Repair/Mode Converter ZIP).
 - Do not treat a successful build as a license or security audit. Record unverified legal/security questions separately.
 - Vulnerability reporting and supported-version policy live in root `SECURITY.md`; license scope and original ACM attribution live in `docs/legal/`.
 
@@ -89,7 +97,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## PR lifecycle and scope freeze
 
-- PR #19 is the completed historical promotion vehicle for the v0.1.1 three-product baseline. For future work, keep new product features, exploratory ACM work, player-specific diagnostics, and unrelated CI experiments scoped to their own PRs.
+- PR #19 is the completed historical promotion vehicle for the v0.1.1 three standalone component baseline (before the fourth Repair package was added). For future work, keep new product features, exploratory ACM work, player-specific diagnostics, and unrelated CI experiments scoped to their own PRs.
 - Required automatic checks are the path-filtered `release.yml` Windows product jobs, `ffmpeg-runtime-linux.yml` when FFmpeg/shared-code/corpus paths are changed, and the applicable documentation/static checks. Full FATE and standalone component/diagnostic workflows are not routine PR gates.
 - A documentation-only follow-up after product validation must use the `[docs-only]` commit-subject prefix and contain no source, fixtures, workflow, license, or package changes. It skips product package jobs without cancelling an active product run.
 - Corpus refresh is an explicit maintenance operation only. A PR title, commit subject, push, or changed test-data path must never regenerate or commit canonical fixtures.
