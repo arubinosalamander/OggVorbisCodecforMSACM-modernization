@@ -102,12 +102,10 @@ class Transform final : public IMFTransform {
   } catch(...) { return MF_E_INVALIDMEDIATYPE; }
  }
  HRESULT finalize_output_rate() {
-  if(!encode || !frames || !compressed_bytes || !dst.rate || !final_out) return S_OK;
-  if(compressed_bytes>UINT64_MAX/dst.rate) return E_OUTOFMEMORY;
-  const uint64_t numerator=compressed_bytes*dst.rate;
-  const uint64_t average=numerator/frames+(numerator%frames!=0);
-  if(!average || average>UINT32_MAX) return MF_E_INVALIDMEDIATYPE;
-  return final_out->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,UINT32(average));
+  // Legacy ACM treats nAvgBytesPerSec as the codec profile selector. Keep
+  // the value returned by ACM-compatible format enumeration for every mode;
+  // rewriting it from payload size breaks old Mode 3 header reconstruction.
+  return S_OK;
  }
  HRESULT set(bool input,IMFMediaType* t,DWORD flags) {
   if(flags & ~MFT_SET_TYPE_TEST_ONLY) return E_INVALIDARG;
