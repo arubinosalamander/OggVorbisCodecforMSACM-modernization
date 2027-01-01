@@ -413,12 +413,23 @@ static void _preextrapolate_helper(vorbis_dsp_state *v){
 			 order,
 			 work+v->pcm_current-v->centerW,
 			 v->centerW);
-      if(v->vi->rate==48000 && v->vi->channels==1) {
-        bad=0; first=-1;
-        for(j=0;j<v->centerW;j++) if(work[v->pcm_current-v->centerW+j]!=work[v->pcm_current-v->centerW+j]) { if(first<0)first=j; bad++; }
-        fprintf(stderr,"BLOCK LPC predict NaN=%d first=%d firstOut=%g lastOut=%g\\n",
-                bad,first,work[v->pcm_current-v->centerW],work[v->pcm_current-1]);
+      bad=0; first=-1;
+      for(j=0;j<v->centerW;j++) {
+        float predicted=work[v->pcm_current-v->centerW+j];
+        if(!(predicted>=-1.e30f && predicted<=1.e30f)) {
+          if(first<0)first=j;
+          bad++;
+        }
       }
+      if(bad) {
+        /* An unstable LPC extrapolation must not inject NaN/Inf into MDCT.
+           The untouched startup region is silence; restore that safe value. */
+        memset(work+v->pcm_current-v->centerW,0,
+               v->centerW*sizeof(*work));
+      }
+      if(v->vi->rate==48000 && v->vi->channels==1)
+        fprintf(stderr,"BLOCK LPC predict invalid=%d first=%d fallback=%d firstOut=%g lastOut=%g\\n",
+                bad,first,bad!=0,work[v->pcm_current-v->centerW],work[v->pcm_current-1]);
 
       for(j=0;j<v->pcm_current;j++)
 	v->pcm[i][v->pcm_current-j-1]=work[j];
