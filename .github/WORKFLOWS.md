@@ -36,7 +36,7 @@ GitHub Actions discovers workflow YAML files only directly under `.github/workfl
 | `ffmpeg-patch-validation.yml` | Validate patch application/idempotency and compile checks for pinned FFmpeg |
 | `ffmpeg-wav-stream-copy-test.yml` | OVCM WAV stream-copy regression |
 | `ffmpeg-linux-runtime-ci.yml` | Linux runtime integration and canonical fixture validation |
-| `ffmpeg-windows-test-package.yml` | Windows fixture-bearing CI package; not a release asset |
+| `ffmpeg-windows-test-package.yml` | Windows fixture-bearing CI package and immutable Vorbis.acm acceptance of FFmpeg-produced output for all six legacy tags on relevant `development` pushes; not a release asset |
 | `ffmpeg-upstream-fate.yml` | Manual full upstream FATE qualification |
 
 ## Repository quality and maintenance
