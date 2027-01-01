@@ -853,22 +853,38 @@ void _vp_compute_mask(vorbis_look_psy *p,
     if (trace) fprintf(stderr, "PSY bark-noise-2-end\n");
 
     for(i=0;i<n;i++)work[i]=logmdct[i]-work[i];
+    if (trace) fprintf(stderr, "PSY median-ready work0=%g work127=%g\\n", work[0], work[n-1]);
 
     /* work[i] holds the median line (.5), logmask holds the upper
        envelope line (1.) */
     _analysis_output("noisemedian",seq,work,n,1,0);
+    if (trace) fprintf(stderr, "PSY median-output-done\\n");
 
     for(i=0;i<n;i++)logmask[i]+=work[i];
+    if (trace) fprintf(stderr, "PSY envelope-sum-done\\n");
     _analysis_output("noiseenvelope",seq,logmask,n,1,0);
+    if (trace) fprintf(stderr, "PSY envelope-output-done\\n");
     for(i=0;i<n;i++)logmask[i]-=work[i];
+    if (trace) fprintf(stderr, "PSY envelope-restore-done\\n");
 
+    if (trace) {
+      int min_db=INT_MAX, max_db=INT_MIN;
+      for(i=0;i<n;i++) {
+        int value=(int)(logmask[i]+.5f);
+        if(value<min_db)min_db=value;
+        if(value>max_db)max_db=value;
+      }
+      fprintf(stderr, "PSY compand-index-range min=%d max=%d levels=%d\\n", min_db, max_db, NOISE_COMPAND_LEVELS);
+    }
     for(i=0;i<n;i++){
       int dB=logmask[i]+.5;
       if(dB>=NOISE_COMPAND_LEVELS)dB=NOISE_COMPAND_LEVELS-1;
       logmask[i]= work[i]+p->vi->noisecompand[dB]+p->noiseoffset[i]+bitrate_noise_offset;
       if(logmask[i]>p->vi->noisemaxsupp)logmask[i]=p->vi->noisemaxsupp;
     }
+    if (trace) fprintf(stderr, "PSY compand-apply-done\\n");
     _analysis_output("noise",seq,logmask,n,1,0);
+    if (trace) fprintf(stderr, "PSY noise-done\\n");
     if (trace) fprintf(stderr, "PSY noise-done\n");
 
   }else{
