@@ -3,6 +3,7 @@
 #include "profile/header_profile.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace ovcm::repair::mode_converter {
@@ -16,6 +17,7 @@ struct Mode2ProfileExtraction {
     Bytes profile_bundle;
     Bytes ogg_audio_pages;
     std::vector<Bytes> ancillary_chunks;
+    std::optional<std::uint32_t> fact_sample_count;
 };
 
 struct Mode2ProfileIdentification {
