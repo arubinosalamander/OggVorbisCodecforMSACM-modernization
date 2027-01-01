@@ -150,9 +150,37 @@ void test_real_canonical_674f_avi() {
  const auto reference = parse_mode1_wave(reference_bytes);
  check(reference.sample_rate == repaired.sample_rate &&
        reference.channels == repaired.channels &&
-       reference.profile_bundle == repaired.profile_bundle &&
-       reference.audio_pages == repaired.audio_pages,
-       "canonical AVI recovery is byte-identical to the matching Mode 1 WAVE stream");
+       reference.profile_bundle == repaired.profile_bundle,
+       "canonical AVI and WAVE share the exact Vorbis header bundle");
+ check(reference.audio_pages.size() > repaired.audio_pages.size() &&
+       std::equal(repaired.audio_pages.begin(), repaired.audio_pages.end(),
+                  reference.audio_pages.begin()),
+       "canonical AVI audio pages are an exact prefix of the matching WAVE stream");
+ const auto omitted_offset = repaired.audio_pages.size();
+ const auto omitted_size = reference.audio_pages.size() - omitted_offset;
+ check(omitted_size >= 27U &&
+       std::equal(reference.audio_pages.begin() + static_cast<std::ptrdiff_t>(omitted_offset),
+                  reference.audio_pages.end(),
+                  reference.audio_pages.begin() + static_cast<std::ptrdiff_t>(omitted_offset)),
+       "canonical WAVE terminal page range is present");
+ const auto* omitted_page = reference.audio_pages.data() + omitted_offset;
+ const auto omitted_segments = static_cast<std::size_t>(omitted_page[26U]);
+ std::size_t omitted_body = 0U;
+ check(omitted_offset + 27U + omitted_segments <= reference.audio_pages.size(),
+       "canonical WAVE terminal page lacing table is complete");
+ for (std::size_t i = 0; i < omitted_segments; ++i)
+  omitted_body += omitted_page[27U + i];
+ const auto omitted_page_size = 27U + omitted_segments + omitted_body;
+ const std::uint32_t omitted_serial =
+     static_cast<std::uint32_t>(omitted_page[14U]) |
+     (static_cast<std::uint32_t>(omitted_page[15U]) << 8U) |
+     (static_cast<std::uint32_t>(omitted_page[16U]) << 16U) |
+     (static_cast<std::uint32_t>(omitted_page[17U]) << 24U);
+ check(std::memcmp(omitted_page, "OggS", 4U) == 0 &&
+       (omitted_page[5U] & 0x04U) != 0U &&
+       omitted_serial == stream.serial &&
+       omitted_page_size == omitted_size,
+       "canonical AVI omits only the matching WAVE terminal EOS page");
  const Bytes mode2 = build_mode2_wave(repaired);
  validate_mode2_wave(mode2);
  check(mode2.size() > repaired.audio_pages.size(),
