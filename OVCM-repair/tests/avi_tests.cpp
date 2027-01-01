@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -158,11 +159,7 @@ void test_real_canonical_674f_avi() {
        "canonical AVI audio pages are an exact prefix of the matching WAVE stream");
  const auto omitted_offset = repaired.audio_pages.size();
  const auto omitted_size = reference.audio_pages.size() - omitted_offset;
- check(omitted_size >= 27U &&
-       std::equal(reference.audio_pages.begin() + static_cast<std::ptrdiff_t>(omitted_offset),
-                  reference.audio_pages.end(),
-                  reference.audio_pages.begin() + static_cast<std::ptrdiff_t>(omitted_offset)),
-       "canonical WAVE terminal page range is present");
+ check(omitted_size >= 27U, "canonical WAVE terminal page range is present");
  const auto* omitted_page = reference.audio_pages.data() + omitted_offset;
  const auto omitted_segments = static_cast<std::size_t>(omitted_page[26U]);
  std::size_t omitted_body = 0U;
