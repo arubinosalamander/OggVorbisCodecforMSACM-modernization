@@ -119,9 +119,13 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Immutable ACM PCM/frame check failed: profile $profile tag $($tag.Hex)" }
 
               $productEncoded = Join-Path $temp "product-encoded-$profile-$($tag.Hex).wav"
-              & $product -e -i $input -o $productEncoded -m $tag.Mode -q $quality 2>&1 |
-                Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "MFT/CLI encode failed: profile $profile tag $($tag.Hex)" }
+              $stdout = Join-Path $temp "cli-$profile-$($tag.Hex).stdout"
+              $stderr = Join-Path $temp "cli-$profile-$($tag.Hex).stderr"
+              $process = Start-Process -FilePath $product -ArgumentList @('-e','-i',$input,'-o',$productEncoded,'-m',$tag.Mode,'-q',"$quality") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+              "MFT/CLI encode exit=$($process.ExitCode) profile=$profile tag=$($tag.Hex)" | Tee-Object -FilePath $results -Append
+              if (Test-Path $stdout) { Get-Content $stdout | Tee-Object -FilePath $results -Append }
+              if (Test-Path $stderr) { Get-Content $stderr | Tee-Object -FilePath $results -Append }
+              if ($process.ExitCode -ne 0) { throw "MFT/CLI encode failed: profile $profile tag $($tag.Hex), exit=$($process.ExitCode)" }
               $oldPcm = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).pcm"
               $oldReplay = Join-Path $temp "old-replay-product-$profile-$($tag.Hex).pcm"
               & $manager $historical $productEncoded $oldPcm $oldReplay 'expect-no-restart' 4096 4096 2>&1 |
