@@ -29,7 +29,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - PRs to `master` use `release.yml` as the sole automatic Windows product-validation coordinator. Its path classifier runs only the affected MFT, DirectShow, and/or FFmpeg package jobs. The FFmpeg Linux runtime matrix remains a separate PR gate for FFmpeg/shared-code/corpus changes.
 - Full upstream FFmpeg FATE is intentionally excluded from routine PR updates. It runs on release tags or explicit manual qualification. Isolated MFT, DirectShow, stream-copy, patch diagnostics, retention audits, and experimental probes are manual-only because their product coverage is already represented in the PR coordinator or they are supplemental diagnostics.
 - No development-branch push workflow performs product validation automatically. Pushes to `development` update the PR head; the PR event is the single automatic validation path. `master` push validation remains for post-integration verification.
-- Canonical test-data regeneration is never inferred from a commit subject or a PR update. It requires manually dispatching `release.yml` with `refresh_test_data=true`; the maintenance job then validates, commits the complete corpus, and explicitly dispatches a separate consumer-validation run.
+- Canonical test-data regeneration is never inferred from a commit subject or an ordinary test-data edit. The current supported request path is `.github/workflows/product-release.yml` on `development`: dispatch with `refresh_test_data=true`, or update `test-data/legacy-acm-refresh.trigger` to request the same operation through the push classifier. The job builds only the isolated process-local ACM probe, loads the exact immutable `legacy/vorbis.acm`, generates the six compressed WAV fixtures, stream-copy muxes their audio into AVI, validates and commits the corpus, then runs consumer validation. It must not build, install, register, or modify the historical ACM.
 
 - Documentation-only changes must not trigger product builds.
 - Component-only changes run only the affected component gates. Shared codec/dependency changes run every affected consumer.
@@ -102,3 +102,13 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 - [Development document taxonomy](../development/README.md)
 - [Release design](RELEASE-DESIGN.md)
 - [Release procedure](../../RELEASING.md)
+
+
+## Legacy ACM oracle and four-product test-data policy
+
+- The immutable oracle is `legacy/vorbis.acm` (Git blob SHA `b3cbe91134df92b67f1201000778f98724c098a9`). CI may compile an isolated process-local probe, but it must only load this exact binary. It must never build `src/vorbisacm`, alter the binary, register the driver globally, or package it.
+- Canonical compressed WAV fixtures are ACM-authored. AVI audio is stream-copy muxed from those WAVs; any audio re-encode invalidates the legacy-oracle provenance.
+- Manifest evidence must include tag, ACM format/profile index, nominal `nAvgBytesPerSec`, input/output SHA-256, WAVE extra bytes, Ogg page inventory, terminal granule, fact count, and probe/tool identity.
+- Four product gates are distinct: MFT/CLI, DirectShow, FFmpeg 9.1, and the Repair package. The Repair ZIP contains separate Repair and Mode Converter executables; each needs its own behavioral tests.
+- A product build, modern self-round-trip, upstream libvorbis decode, or package assembly pass is not proof of compatibility with the legacy ACM. Cross-decode/acceptance and PCM/frame-count evidence must be attached to the owning issue and [compatibility matrix](../development/LEGACY-ACM-COMPATIBILITY-MATRIX.md).
+- Repair-specific acceptance must feed Mode 1 WAVE/classic AVI -> Mode 2 and Mode 3/3+ -> Mode 2 outputs to the actual immutable ACM decoder. Structural validation and third-party decoder success alone are insufficient.
