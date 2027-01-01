@@ -26,7 +26,7 @@ int main() {
         const auto recovered = parse_mode1_avi(avi_bytes);
         Bytes complete = recovered.profile_bundle;
         complete.insert(complete.end(), recovered.audio_pages.begin(), recovered.audio_pages.end());
-        const auto stream = parse_vorbis_headers(complete, true);
+        const auto stream = parse_vorbis_headers(complete, true, 1024U * 1024U, true);
 
         Mode3WaveInput input;
         input.sample_rate = recovered.sample_rate;
@@ -134,7 +134,7 @@ int main() {
         Bytes plus_avi_complete = plus_avi.profile_bundle;
         plus_avi_complete.insert(plus_avi_complete.end(),
                                  plus_avi.data_pages.begin(), plus_avi.data_pages.end());
-        const auto plus_avi_stream = parse_vorbis_headers(plus_avi_complete, true);
+        const auto plus_avi_stream = parse_vorbis_headers(plus_avi_complete, true, 1024U * 1024U, true);
         Mode3WaveInput plus_avi_input;
         plus_avi_input.sample_rate = plus_avi.sample_rate;
         plus_avi_input.channels = plus_avi.channels;
