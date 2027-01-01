@@ -266,9 +266,13 @@ def main() -> int:
     probe_source = repo_root / "experiments" / "src" / "vorbisacm" / "experiments" / "acm_encoder_probe.cpp"
     if not legacy_binary.is_file() or not probe_source.is_file():
         raise ValueError("legacy ACM binary or process-local authoring probe source is missing")
-    def git_blob_sha1(path: Path) -> str:
-        content = path.read_bytes().replace(b"\r\n", b"\n")
-        return hashlib.sha1(f"blob {len(content)}\0".encode("ascii") + content).hexdigest()
+    def git_blob_sha1(path: Path, *, text_file: bool = False) -> str:
+        # Git blob identity is byte-exact. Normalize checkout line endings only
+        # for known text sources; never rewrite immutable binary artifacts.
+        content = path.read_bytes()
+        if text_file:
+            content = content.replace(b"\\r\\n", b"\\n")
+        return hashlib.sha1(f"blob {len(content)}\\0".encode("ascii") + content).hexdigest()
     legacy_blob = git_blob_sha1(legacy_binary)
     expected_legacy_blob = "b3cbe91134df92b67f1201000778f98724c098a9"
     if legacy_blob != expected_legacy_blob:
@@ -281,7 +285,7 @@ def main() -> int:
                   "quality": 1.0,
                   "nominal_nAvgBytesPerSec": 56250,
                   "pcm_source_sha256": hashlib.sha256(pcm).hexdigest(),
-                  "encoder_probe_source_git_blob_sha1": git_blob_sha1(probe_source),
+                  "encoder_probe_source_git_blob_sha1": git_blob_sha1(probe_source, text_file=True),
                   "audio_authoring": "process-local ACM Manager; no ACM rebuild/install/register",
                   "avi_audio_mux": "stream copy from ACM-authored compressed WAV; no audio re-encode"
               },
