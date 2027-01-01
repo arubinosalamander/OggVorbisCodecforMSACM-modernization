@@ -122,7 +122,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           cmake -S OVCM-repair -B build-repair -A x64 -DOVCM_REPAIR_BUILD_TESTS=ON -DOVCM_REPAIR_ENABLE_MODE3_RC3_TABLE=ON -DOVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABLE=ON
           if ($LASTEXITCODE -ne 0) { throw "Repair configure failed" }
-          cmake --build build-repair --config Release --target ovcm-repair --parallel 4
+          cmake --build build-repair --config Release --target ovcm-repair mode-converter --parallel 4
           if ($LASTEXITCODE -ne 0) { throw "Repair build failed" }
       - name: Decode every Repair output with the immutable original ACM
         shell: pwsh
@@ -191,6 +191,82 @@ jobs:
             }
             Assert-LegacyDecode "$tag-to-mode2" $output
           }
+      - name: Qualify all six Mode Converter directions with immutable Vorbis.acm
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $converter = (Resolve-Path 'build-repair/Release/mode-converter.exe').Path
+          $artifacts = (Resolve-Path 'experiments/src/vorbisacm/experiments/artifacts').Path
+          $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
+          $probe = Join-Path $artifacts 'acm_manager_probe.exe'
+          $legacy = (Resolve-Path 'legacy/vorbis.acm').Path
+          $pcmSource = (Resolve-Path 'test-data/wav/input.wav').Path
+          $temp = Join-Path $env:RUNNER_TEMP 'mode-converter-immutable-vorbis-acm'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+
+          $mode1Input = Join-Path $temp 'source-mode1-674f.wav'
+          $mode2Input = Join-Path $temp 'source-mode2-6750.wav'
+          $mode3Input = Join-Path $temp 'source-mode3-6751.wav'
+          foreach ($fixture in @(
+            @{ Tag = '674f'; Path = $mode1Input; Layout = 'mode1' },
+            @{ Tag = '6750'; Path = $mode2Input; Layout = 'mode2' },
+            @{ Tag = '6751'; Path = $mode3Input; Layout = 'mode3' }
+          )) {
+            & $encoder $legacy $pcmSource $fixture.Tag $fixture.Path 32 $fixture.Layout
+            if ($LASTEXITCODE -ne 0) { throw "Vorbis.acm fixture authoring failed for $($fixture.Tag)" }
+          }
+
+          function Assert-ModeConverterOutput([string]$name, [string]$wavePath) {
+            $pcm = Join-Path $temp "$name.pcm"
+            $replay = Join-Path $temp "$name-replay.pcm"
+            $decoded = Join-Path $temp "$name-decoded.wav"
+            & $probe $legacy $wavePath $pcm $replay 'expect-no-restart' 4096 4096 'allow-any-duration'
+            if ($LASTEXITCODE -ne 0) { throw "Vorbis.acm rejected Mode Converter output $name" }
+            if (-not (Test-Path $pcm) -or (Get-Item $pcm).Length -eq 0) {
+              throw "Vorbis.acm returned no PCM for Mode Converter output $name"
+            }
+            py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate 44100 --channels 2
+            if ($LASTEXITCODE -ne 0) { throw "Could not wrap Vorbis.acm PCM for $name" }
+            py -3 test-data/tools/compare_pcm_fidelity.py $pcmSource $decoded
+            if ($LASTEXITCODE -ne 0) { throw "Vorbis.acm PCM-prefix fidelity check failed for $name" }
+            Write-Host "PASS: immutable Vorbis.acm decoded Mode Converter output $name"
+          }
+
+          $out12 = Join-Path $temp 'mode1-to-mode2.wav'
+          & $converter -m mode1-to-mode2 -i $mode1Input -o $out12
+          if ($LASTEXITCODE -ne 0) { throw 'Mode 1 -> Mode 2 conversion failed' }
+          Assert-ModeConverterOutput 'mode1-to-mode2' $out12
+
+          $profile13 = Join-Path $temp 'profile-mode1-to-mode3'
+          New-Item -ItemType Directory -Force -Path $profile13 | Out-Null
+          $out13 = Join-Path $temp 'mode1-to-mode3.wav'
+          & $converter -m mode1-to-mode3 -i $mode1Input -o $out13 --output_profile $profile13 --table acm --candidate 32
+          if ($LASTEXITCODE -ne 0) { throw 'Mode 1 -> Mode 3 conversion failed' }
+          Assert-ModeConverterOutput 'mode1-to-mode3' $out13
+
+          $out21 = Join-Path $temp 'mode2-to-mode1.wav'
+          & $converter -m mode1 -i $mode2Input -o $out21 --table acm --candidate 32
+          if ($LASTEXITCODE -ne 0) { throw 'Mode 2 -> Mode 1 conversion failed' }
+          Assert-ModeConverterOutput 'mode2-to-mode1' $out21
+
+          $profile23 = Join-Path $temp 'profile-mode2-to-mode3'
+          New-Item -ItemType Directory -Force -Path $profile23 | Out-Null
+          $out23 = Join-Path $temp 'mode2-to-mode3.wav'
+          & $converter -m mode3 -i $mode2Input -o $out23 --output_profile $profile23 --table acm --candidate 32
+          if ($LASTEXITCODE -ne 0) { throw 'Mode 2 -> Mode 3 conversion failed' }
+          Assert-ModeConverterOutput 'mode2-to-mode3' $out23
+
+          $sidecar = Join-Path $profile23 'output_profile.vorbis'
+          if (-not (Test-Path $sidecar)) { throw 'Mode 2 -> Mode 3 did not export output_profile.vorbis' }
+          $out31 = Join-Path $temp 'mode3-to-mode1.wav'
+          & $converter -m mode3-to-mode1 -i $mode3Input -o $out31 --input_profile $sidecar --table acm --candidate 32
+          if ($LASTEXITCODE -ne 0) { throw 'Mode 3 -> Mode 1 conversion failed' }
+          Assert-ModeConverterOutput 'mode3-to-mode1' $out31
+
+          $out32 = Join-Path $temp 'mode3-to-mode2.wav'
+          & $converter -m mode3-to-mode2 -i $mode3Input -o $out32 --input_profile $sidecar --table acm --candidate 32
+          if ($LASTEXITCODE -ne 0) { throw 'Mode 3 -> Mode 2 conversion failed' }
+          Assert-ModeConverterOutput 'mode3-to-mode2' $out32
       - name: Preserve legacy ACM Repair interop diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
