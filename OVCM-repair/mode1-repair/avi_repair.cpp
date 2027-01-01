@@ -342,7 +342,7 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     } else {
         reconstructed = audio_bytes; // headers may already be indexed as audio chunks
     }
-    const auto parsed=parse_vorbis_headers(reconstructed,true);
+    const auto parsed=parse_vorbis_headers(reconstructed, true, 1024U * 1024U, true);
     if(parsed.sample_rate!=format.sample_rate||parsed.channels!=format.channels)
         throw FormatError("AVI strf format does not match recovered Vorbis Identification Header");
     if(!parsed.has_terminal_granule)throw FormatError("AVI audio stream has no terminal Ogg EOS page");
