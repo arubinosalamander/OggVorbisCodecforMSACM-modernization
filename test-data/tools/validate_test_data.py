@@ -205,8 +205,11 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
         chunks[name] = data[body:body+size]
     fmt = chunks.get(b"fmt ")
     payload = chunks.get(b"data")
+    fact = chunks.get(b"fact")
     if fmt is None or payload is None or len(fmt) < 18:
         raise ValueError(f"{path}: missing/short fmt or data chunk")
+    if fact is None or len(fact) != 4 or struct.unpack("<I", fact)[0] != 529200:
+        raise ValueError(f"{path}: expected fact sample count 529200 from the canonical 12-second PCM source")
     tag, channels, sample_rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", fmt)
     if tag != expected_tag or channels != 2 or sample_rate != 44100 or bits != 16:
         raise ValueError(f"{path}: unexpected WAVE format tag={tag:#06x}, channels={channels}, rate={sample_rate}, bits={bits}")
