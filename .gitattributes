@@ -4,3 +4,6 @@ upstream/libogg/COPYING text eol=lf
 upstream/libogg/AUTHORS text eol=lf
 upstream/libvorbis/COPYING text eol=lf
 upstream/libvorbis/AUTHORS text eol=lf
+
+# Immutable ACM reference is binary; never apply text/EOL conversion.
+legacy/vorbis.acm -text
