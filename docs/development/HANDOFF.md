@@ -53,16 +53,15 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 - Mode 1 WAVE -> Mode 2 preserves in-band header pages and compressed audio pages, adding the exact header bundle to WAVEFORMATEX extra data. Mode 1+ carries auxiliary padding; fact normalization uses the primary audio EOS granule.
 - Classic AVI input is deliberately bounded to one `hdrl`, one `movi`, and classic `idx1` with supported offset conventions. OpenDML and multiple `movi` segments are rejected.
 - Mode 3/3+ -> Mode 2 uses exact in-band headers when present; otherwise candidate-table recovery is structural evidence only. A successful decode and matching granule do not prove exact original profile identity. The output's ordinary WAVEFORMATEX `nAvgBytesPerSec` must identify the legacy profile.
-- The old-ACM Repair interop workflow passed five output paths in run 53093388381. It generates temporary ACM-authored inputs on the CI runner; the product does not bundle or depend on the ACM. Mode Converter old-ACM output acceptance remains open.
-- Mode Converter's six directed WAVE transformations have CLI/CTest and representative upstream-decoder coverage. That does not prove immutable old-ACM acceptance.
+- Repair's five supported output paths and all six Mode Converter directions passed immutable Vorbis.acm decode and common-prefix PCM checks in [run 53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340). Mode Converter's Mode 2 → Mode 1 and Mode 3 → Mode 1 outputs returned 526,912/529,200 frames (−2,288); the other four directions returned 529,200 frames. This is representative 44.1-kHz stereo / profile-32 evidence, not exhaustive all-profile qualification.
+- The Mode Converter six-direction immutable Vorbis.acm acceptance gate is now closed for the tested 44.1-kHz stereo / profile-32 corpus. The CLI remains packet-preserving and does not re-encode.
 
 ## Immediate work — execute in this order
 
-1. Complete FFmpeg output acceptance through the immutable Vorbis.acm decoder: decode the six-tag historical fixture set and test Vorbis.acm acceptance of FFmpeg-produced outputs where the container/profile path supports it.
-2. Complete Repair acceptance through the actual immutable Vorbis.acm decoder for Mode 1 WAVE/classic AVI → Mode 2 and Mode 3/3+ WAVE → Mode 2 outputs; compare PCM and frame/granule observations without assuming exact frame-count parity.
-3. Complete Mode Converter Vorbis.acm output acceptance for each supported direction. Keep the six-direction packet-preservation tests as separate evidence.
-4. Update the compatibility matrix and Issues #75–77 with these remaining adapter-level gates and the successful coordinated package evidence. Do not mark all compatibility acceptance complete merely because package assembly passed.
-5. Keep release publication separate. Do not merge, tag, modify `master`, or alter the immutable `legacy/vorbis.acm` without separate authorization.
+1. Complete the FFmpeg output acceptance run against immutable Vorbis.acm for all six tags. A first attempt on Windows Server 2025 failed before test execution because the pinned Windows SDK 10.0.22621.0 was unavailable; the workflow was moved to Windows Server 2022 and rerun as [run 53129069269](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53129069269).
+2. If any FFmpeg tag fails or returns zero PCM outside the matching Vorbis.acm-authored baseline, inspect the per-tag WAVE metadata and probe log before changing codec behavior.
+3. Update the compatibility matrix and Issues #75–77 with the final FFmpeg oracle result. Do not mark all compatibility acceptance complete solely because package assembly passed.
+4. Keep release publication separate. Do not merge, tag, modify `master`, or alter the immutable `legacy/vorbis.acm` without separate authorization.
 
 ## Tracking and references
 
