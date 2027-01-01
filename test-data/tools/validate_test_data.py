@@ -309,7 +309,8 @@ def main() -> int:
     else:
         recorded = json.loads(manifest.read_text(encoding="utf-8"))
         if recorded != report:
-            raise ValueError("manifest.json does not match current test-data files; update it deliberately")
+            mismatches = [key for key in sorted(set(recorded) | set(report)) if recorded.get(key) != report.get(key)]
+            raise ValueError("manifest.json differs in sections: " + ", ".join(mismatches) + "; update it deliberately")
     print(json.dumps(report, indent=2))
     return 0
 
