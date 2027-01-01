@@ -167,7 +167,7 @@ int main(int argc, char** argv)
     if (argc != 6 && argc != 7 && argc != 8 && argc != 9)
     {
         std::cerr << "Usage: acm_manager_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> "
-                     "<expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes] [allow-truncated|allow-partial]\n";
+                     "<expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes] [allow-truncated|allow-partial|allow-any-duration]\n";
         return 2;
     }
 
@@ -195,8 +195,9 @@ int main(int argc, char** argv)
         const std::string output_policy = argc == 9 ? std::string(argv[8]) : std::string();
         const bool allow_truncated = output_policy == "allow-truncated";
         const bool allow_partial = output_policy == "allow-partial";
-        if (argc == 9 && !allow_truncated && !allow_partial)
-            throw std::runtime_error("ninth argument must be allow-truncated or allow-partial");
+        const bool allow_any_duration = output_policy == "allow-any-duration";
+        if (argc == 9 && !allow_truncated && !allow_partial && !allow_any_duration)
+            throw std::runtime_error("ninth argument must be allow-truncated, allow-partial, or allow-any-duration");
         if (source_chunk_bytes == 0 || source_chunk_bytes > 65536u)
             throw std::runtime_error("chunk-bytes must be in the range 1..65536");
         if (requested_destination_bytes == 0 || requested_destination_bytes > 65536u)
@@ -267,7 +268,10 @@ int main(int argc, char** argv)
             stream, header, source_buffer, destination_buffer, wave, source_chunk_bytes);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
-        if (allow_truncated) {
+        if (allow_any_duration) {
+            if (duration < 0.1)
+                throw std::runtime_error("expected a non-empty complete decode, duration: " + std::to_string(duration));
+        } else if (allow_truncated) {
             if (duration < 0.1 || duration >= 0.95)
                 throw std::runtime_error("expected a partial truncated-stream decode, duration: " + std::to_string(duration));
         } else if (allow_partial) {
