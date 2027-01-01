@@ -1,6 +1,12 @@
 # Original ACM seek variants (experimental)
 
-This directory contains an opt-in experiment for the preserved legacy ACM source. It is not a supported product, is not part of release CI, and must never overwrite or install `legacy/vorbis.acm`.
+This directory contains opt-in experiments for the preserved legacy ACM source and process-local probes. The modified legacy-driver experiments are not supported products and are not built by product CI. The process-local probes (`acm_encoder_probe` and `acm_manager_probe`) are used by the immutable-binary compatibility and Repair-output CI gates; they load the exact root `legacy/vorbis.acm` (Git blob `b3cbe91134df92b67f1201000778f98724c098a9`) without rebuilding, installing, globally registering, or modifying it. No experimental ACM driver is shipped.
+
+## Immutable-binary product compatibility probes
+
+`build_encoder_oracle.ps1` builds only the x86 process-local encoder/decoder probe executables. It verifies the canonical root `legacy/vorbis.acm` Git blob identity before building; it does not build the historical ACM source or driver. The probes use `ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL` and remove the ACM Manager registration before exit.
+
+The product compatibility workflow `.github/workflows/experiments-acm-encoder-oracle.yml` exercises the 88 profile table × six tags, testing immutable ACM output through the modern MFT/CLI decoder and modern MFT/CLI output through the immutable ACM decoder. The Repair CI uses the same probes to generate temporary legacy-authored Mode 1/1+ and Mode 3/3+ inputs, run Repair, and ask the immutable ACM to decode each Mode 2 output. These are product qualification tests of the immutable historical binary; they do not turn the experimental source or probes into products.
 
 ## The two builds
 
