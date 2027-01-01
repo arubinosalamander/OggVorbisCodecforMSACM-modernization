@@ -42,7 +42,6 @@ on:
       - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
-      - "src/vorbisacm/**"
       - "OVCM-repair/CMakeLists.txt"
       # The Repair README is shipped in its ZIP; requalify the archive when its status changes.
       - "OVCM-repair/README.md"
@@ -65,7 +64,6 @@ on:
       - ".github/workflows/product-release.yml"
       - ".gitattributes"
       - "experiments/src/**"
-      - "legacy/vorbis.acm"
       - ".github/workflows/ffmpeg-upstream-fate.yml"
       - ".github/workflows/ffmpeg-linux-runtime-ci.yml"
       - ".github/workflows/ffmpeg-patch-validation.yml"
@@ -199,9 +197,6 @@ jobs:
                     ;;
                   src/libogg/*|src/libvorbis/*|mf-transform/include/*)
                     shared_changed=true
-                    ;;
-                  src/vorbisacm/*)
-                    run_mft=true
                     ;;
                   .github/workflows/product-mf-transform-ci.yml|mf-transform/*)
                     run_mft=true
@@ -358,7 +353,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "MFT/CLI canonical WAVE decode failed: $($item.Tag)" }
             python test-data/tools/validate_pcm_output.py $fixtureDecoded
           }
-      - name: Build and test the legacy ACM Mode 3 OVM3 profile reconstruction
+      - name: Verify MFT Mode 3 output with the preserved legacy ACM binary
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -367,33 +362,23 @@ jobs:
           $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild/Current/Bin/MSBuild.exe' | Select-Object -First 1
           if (-not $msbuild) { throw 'MSBuild was not found' }
           $env:PATH = "$(Split-Path $msbuild);$env:PATH"
-          $compat = Join-Path $env:RUNNER_TEMP 'legacy-msvc-compat'
-          New-Item -ItemType Directory -Force -Path $compat | Out-Null
-          Set-Content -Path (Join-Path $compat 'typeinfo.h') -Value "#pragma once`n#include <typeinfo>" -Encoding ascii
-          $env:CL = "/I$compat"
-          $solution = (Resolve-Path 'src/vorbisacm/vorbisacm.sln').Path
-          & $msbuild $solution /m /p:Configuration=Release /p:Platform=x86 /p:OVCM_ACM_EXPERIMENT=true /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0 /verbosity:minimal
-          if ($LASTEXITCODE -ne 0) { throw "Updated legacy ACM build failed: $LASTEXITCODE" }
           $probeProject = (Resolve-Path 'src/vorbisacm/experiments/acm_manager_probe.vcxproj').Path
           & $msbuild $probeProject /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0 /verbosity:minimal
           if ($LASTEXITCODE -ne 0) { throw "ACM Manager probe build failed: $LASTEXITCODE" }
-          New-Item -ItemType Directory -Force -Path 'artifacts/mode3-acm-compat' | Out-Null
-          py -3 src/vorbisacm/experiments/make_mode3_ovm3_regression.py test-data/wav/ovcm-6751.wav artifacts/mode3-acm-compat/ovcm-6751-ovm3-mismatch.wav
-          if ($LASTEXITCODE -ne 0) { throw 'Could not create the OVM3 profile/byte-clock mismatch fixture' }
           $probe = (Resolve-Path 'src/vorbisacm/experiments/Release/acm_manager_probe.exe').Path
-          $driver = (Resolve-Path 'src/vorbisacm/Release/vorbis.acm').Path
-          $reference = (Resolve-Path 'test-data/wav/ovcm-6751.wav').Path
-          $variant = (Resolve-Path 'artifacts/mode3-acm-compat/ovcm-6751-ovm3-mismatch.wav').Path
-          $referencePcm = 'artifacts/mode3-acm-compat/reference.pcm'
-          $variantPcm = 'artifacts/mode3-acm-compat/ovm3-decoded.pcm'
-          & $probe $driver $reference $referencePcm 'artifacts/mode3-acm-compat/reference-replay.pcm' 'expect-no-restart' 4096 4096
-          if ($LASTEXITCODE -ne 0) { throw 'ACM reference Mode 3 decode failed' }
-          & $probe $driver $variant $variantPcm 'artifacts/mode3-acm-compat/ovm3-replay.pcm' 'expect-no-restart' 4096 4096
-          if ($LASTEXITCODE -ne 0) { throw 'ACM OVM3 Mode 3 decode failed' }
-          $referenceHash = (Get-FileHash $referencePcm -Algorithm SHA256).Hash
-          $variantHash = (Get-FileHash $variantPcm -Algorithm SHA256).Hash
-          if ($referenceHash -ne $variantHash) { throw "OVM3 profile reconstruction changed decoded PCM: reference=$referenceHash variant=$variantHash" }
-          Write-Host "OVM3 Mode 3 ACM compatibility passed: PCM SHA256=$variantHash"
+          $driver = (Resolve-Path 'legacy/vorbis.acm').Path
+          $encoded = (Resolve-Path 'mft-test-6751.wav').Path
+          $legacyPcm = 'legacy-acm-mode3.pcm'
+          $legacyReplay = 'legacy-acm-mode3-replay.pcm'
+          $mftPcm = 'mft-mode3-decoded.pcm'
+          & $probe $driver $encoded $legacyPcm $legacyReplay 'expect-no-restart' 4096 4096
+          if ($LASTEXITCODE -ne 0) { throw 'Preserved legacy/vorbis.acm could not decode the MFT Mode 3 output' }
+          py -3 -c "import sys,wave; w=wave.open(sys.argv[1],'rb'); open(sys.argv[2],'wb').write(w.readframes(w.getnframes()))" 'mft-test-6751-decoded.wav' $mftPcm
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the MFT Mode 3 PCM reference' }
+          $legacyHash = (Get-FileHash $legacyPcm -Algorithm SHA256).Hash
+          $mftHash = (Get-FileHash $mftPcm -Algorithm SHA256).Hash
+          if ($legacyHash -ne $mftHash) { throw "Legacy ACM/MFT Mode 3 PCM mismatch: legacy=$legacyHash MFT=$mftHash" }
+          Write-Host "Preserved legacy ACM Mode 3 compatibility passed: PCM SHA256=$legacyHash"
       - name: Stage clean MFT/CLI package
         shell: pwsh
         run: |
