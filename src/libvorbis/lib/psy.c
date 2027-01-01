@@ -831,19 +831,26 @@ void _vp_compute_mask(vorbis_look_psy *p,
                      n, p->total_octave_lines);
 
   float *seed=alloca(sizeof(*seed)*p->total_octave_lines);
+  if (trace) fprintf(stderr, "PSY seed-alloc seed=%p count=%ld vi=%p noisemask=%d fixed=%d\n", (void*)seed, p->total_octave_lines, (void*)p->vi, p->vi->noisemaskp, p->vi->noisewindowfixed);
   for(i=0;i<p->total_octave_lines;i++)seed[i]=NEGINF;
+  if (trace) fprintf(stderr, "PSY seed-init-done bark0=%ld bark1=%ld\n", p->bark[0], p->bark[1]);
 
   /* noise masking */
   if(p->vi->noisemaskp){
     float *work=alloca(n*sizeof(*work));
+    if (trace) fprintf(stderr, "PSY noise-work=%p n=%d\n", (void*)work, n);
 
+    if (trace) fprintf(stderr, "PSY bark-noise-1-begin\n");
     bark_noise_hybridmp(n,p->bark,logmdct,logmask,
 			140.,-1);
+    if (trace) fprintf(stderr, "PSY bark-noise-1-end\n");
 
     for(i=0;i<n;i++)work[i]=logmdct[i]-logmask[i];
 
+    if (trace) fprintf(stderr, "PSY bark-noise-2-begin\n");
     bark_noise_hybridmp(n,p->bark,work,logmask,0.,
 			p->vi->noisewindowfixed);
+    if (trace) fprintf(stderr, "PSY bark-noise-2-end\n");
 
     for(i=0;i<n;i++)work[i]=logmdct[i]-work[i];
 
