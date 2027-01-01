@@ -18,7 +18,6 @@
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
-#include <stdio.h>
 #include "vorbis/codec.h"
 #include "codec_internal.h"
 
@@ -779,9 +778,6 @@ static void bark_noise_hybridmp(int n,const long *b,
         double a=(ya*x2a-xya*xa)*denom;
         double b=(na*xya-xa*ya)*denom;
         va=a+b*i;
-        if(n==128 && va!=va)
-          fprintf(stderr,"PSY bark-NaN i=%ld offset=%g fixed=%d na=%g det=%g xa=%g ya=%g x2a=%g xya=%g hi=%ld lo=%ld\\n",
-                  i,offset,fixed,na,determinant,xa,ya,x2a,xya,hi,lo);
       }
       if(va<0.)va=0.;
 
@@ -828,73 +824,44 @@ void _vp_compute_mask(vorbis_look_psy *p,
 		      float bitrate_noise_offset){
   int i,n=p->n;
   static int seq=0;
-  const int trace = (n == 128);
-  if (trace) fprintf(stderr, "PSY mask-begin p=%p vi=%p tonecurves=%p ath=%p bark=%p noiseoffset=%p n=%d octaves=%d\n",
-                     (void*)p, (void*)p->vi, (void*)p->tonecurves,
-                     (void*)p->ath, (void*)p->bark, (void*)p->noiseoffset,
-                     n, p->total_octave_lines);
 
   float *seed=alloca(sizeof(*seed)*p->total_octave_lines);
-  if (trace) fprintf(stderr, "PSY seed-alloc seed=%p count=%ld vi=%p noisemask=%d fixed=%d\n", (void*)seed, p->total_octave_lines, (void*)p->vi, p->vi->noisemaskp, p->vi->noisewindowfixed);
   for(i=0;i<p->total_octave_lines;i++)seed[i]=NEGINF;
-  if (trace) fprintf(stderr, "PSY seed-init-done bark0=%ld bark1=%ld\n", p->bark[0], p->bark[1]);
 
   /* noise masking */
   if(p->vi->noisemaskp){
     float *work=alloca(n*sizeof(*work));
-    if (trace) fprintf(stderr, "PSY noise-work=%p n=%d\n", (void*)work, n);
 
-    if (trace) fprintf(stderr, "PSY bark-noise-1-begin\n");
     bark_noise_hybridmp(n,p->bark,logmdct,logmask,
 			140.,-1);
-    if (trace) fprintf(stderr, "PSY bark-noise-1-end\n");
 
     for(i=0;i<n;i++)work[i]=logmdct[i]-logmask[i];
 
-    if (trace) fprintf(stderr, "PSY bark-noise-2-begin\n");
     bark_noise_hybridmp(n,p->bark,work,logmask,0.,
 			p->vi->noisewindowfixed);
-    if (trace) fprintf(stderr, "PSY bark-noise-2-end\n");
 
     for(i=0;i<n;i++)work[i]=logmdct[i]-work[i];
-    if (trace) fprintf(stderr, "PSY median-ready work0=%g work127=%g\n", work[0], work[n-1]);
 
     /* work[i] holds the median line (.5), logmask holds the upper
        envelope line (1.) */
     _analysis_output("noisemedian",seq,work,n,1,0);
-    if (trace) fprintf(stderr, "PSY median-output-done\n");
 
     for(i=0;i<n;i++)logmask[i]+=work[i];
-    if (trace) fprintf(stderr, "PSY envelope-sum-done\n");
     _analysis_output("noiseenvelope",seq,logmask,n,1,0);
-    if (trace) fprintf(stderr, "PSY envelope-output-done\n");
     for(i=0;i<n;i++)logmask[i]-=work[i];
-    if (trace) fprintf(stderr, "PSY envelope-restore-done\n");
 
-    if (trace) {
-      int min_db=999999, max_db=-999999;
-      for(i=0;i<n;i++) {
-        int value=(int)(logmask[i]+.5f);
-        if(value<min_db)min_db=value;
-        if(value>max_db)max_db=value;
-      }
-      fprintf(stderr, "PSY compand-index-range min=%d max=%d levels=%d\n", min_db, max_db, NOISE_COMPAND_LEVELS);
-    }
     for(i=0;i<n;i++){
       int dB=logmask[i]+.5;
       if(dB>=NOISE_COMPAND_LEVELS)dB=NOISE_COMPAND_LEVELS-1;
       logmask[i]= work[i]+p->vi->noisecompand[dB]+p->noiseoffset[i]+bitrate_noise_offset;
       if(logmask[i]>p->vi->noisemaxsupp)logmask[i]=p->vi->noisemaxsupp;
     }
-    if (trace) fprintf(stderr, "PSY compand-apply-done\n");
     _analysis_output("noise",seq,logmask,n,1,0);
-    if (trace) fprintf(stderr, "PSY noise-done\n");
 
   }else{
     for(i=0;i<n;i++)logmask[i]=NEGINF;
   }
 
-  if (trace) fprintf(stderr, "PSY before-ath\n");
   /* set the ATH (floating below localmax, not global max by a
      specified att) */
   if(p->vi->ath){
@@ -907,10 +874,8 @@ void _vp_compute_mask(vorbis_look_psy *p,
     }
   }
 
-  if (trace) fprintf(stderr, "PSY before-tone\n");
   /* tone masking */
   seed_loop(p,(const float ***)p->tonecurves,logfft,logmask,seed,global_specmax);
-  if (trace) fprintf(stderr, "PSY after-tone\n");
   max_seeds(p,seed,logmask);
 
   /* doing this here is clean, but we need to find a faster way to do
