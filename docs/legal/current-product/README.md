@@ -17,7 +17,7 @@ current-product/
     └── AUTHORS
 ```
 
-## Common files in all three current-product ZIPs
+## Common files in all four current-product ZIPs
 
 | ZIP path | Canonical source |
 |---|---|
@@ -40,6 +40,10 @@ current-product/
 - `LICENSE-FFmpeg-LGPLv2.1.txt` — FFmpeg's `COPYING.LGPLv2.1`.
 - `FFmpeg-README.md` and `FFmpeg-LICENSE.md` — FFmpeg's own accompanying license/source information.
 - `MSYS2-RUNTIME-LICENSES.txt` and `licenses/msys2/<package>/...` — inventory and license texts discovered for every bundled MSYS2 runtime package.
+
+**OVCM Repair package (Repair + Mode Converter)**
+- Includes the six common RC3/project notice files above.
+- Includes the upstream libogg/libvorbis notices from `docs/legal/upstream/` because the provider-enabled Repair package builds against those vendored upstream sources.
 
 The four codec files preserve the RC3-era Xiphophorus COPYING and AUTHORS notices. They must not be replaced with the newer upstream notices. The project-level `LICENSE` is byte-identical to the root `LICENSE`; the attribution document preserves the original ACM declaration and explicitly records the unresolved modification/distribution permission question.
 
