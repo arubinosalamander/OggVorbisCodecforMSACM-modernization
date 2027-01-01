@@ -121,7 +121,9 @@ jobs:
               $productEncoded = Join-Path $temp "product-encoded-$profile-$($tag.Hex).wav"
               $stdout = Join-Path $temp "cli-$profile-$($tag.Hex).stdout"
               $stderr = Join-Path $temp "cli-$profile-$($tag.Hex).stderr"
+              if ($profile -eq 11 -and $tag.Hex -eq '674f') { $env:OVCM_TRACE_ENCODER = '1' }
               $process = Start-Process -FilePath $product -ArgumentList @('-e','-i',$input,'-o',$productEncoded,'-m',$tag.Mode,'-q',"$quality") -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+              Remove-Item Env:OVCM_TRACE_ENCODER -ErrorAction SilentlyContinue
               "MFT/CLI encode exit=$($process.ExitCode) profile=$profile tag=$($tag.Hex)" | Tee-Object -FilePath $results -Append
               if (Test-Path $stdout) { Get-Content $stdout | Tee-Object -FilePath $results -Append }
               if (Test-Path $stderr) { Get-Content $stderr | Tee-Object -FilePath $results -Append }
