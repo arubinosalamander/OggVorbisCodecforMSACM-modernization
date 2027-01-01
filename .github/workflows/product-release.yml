@@ -1080,6 +1080,7 @@ jobs:
         with:
           ref: development
           fetch-depth: 0
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-vorbis-ffmpeg-x64
