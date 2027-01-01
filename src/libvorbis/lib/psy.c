@@ -868,7 +868,7 @@ void _vp_compute_mask(vorbis_look_psy *p,
     if (trace) fprintf(stderr, "PSY envelope-restore-done\\n");
 
     if (trace) {
-      int min_db=INT_MAX, max_db=INT_MIN;
+      int min_db=999999, max_db=-999999;
       for(i=0;i<n;i++) {
         int value=(int)(logmask[i]+.5f);
         if(value<min_db)min_db=value;
