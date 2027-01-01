@@ -58,7 +58,8 @@ assert average_rate in profile_rates.get((sample_rate, struct.unpack_from("<H", 
     "WAVEFORMATEX average byte rate is not a legacy ACM profile selector",
     average_rate, sample_rate, struct.unpack_from("<H", fmt, 2)[0],
 )
-if tag in (0x6751, 0x6771):
+if tag in (0x6751, 0x6771) and cb == 16:
+    # Compare the optional OVM3 hint only when the extension is present.
     profile_average = struct.unpack_from("<I", fmt, 30)[0]
     assert profile_average == average_rate, (
         "Mode 3 profile metadata and legacy WAVEFORMATEX byte rate must agree",
