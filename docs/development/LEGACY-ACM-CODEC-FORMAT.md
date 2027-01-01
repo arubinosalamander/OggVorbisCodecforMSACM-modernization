@@ -31,6 +31,10 @@ The source-level reason for the duplicate Mode 2/3 headers is now known. The nor
 
 The “plus” forms add pseudo-CBR padding; they do not change the audio encoder into ABR/CBR. For new WAVE output, the project recommends Mode 2+ (`0x6770`) as the default: it retains the in-band headers, carries the duplicate header pages in WAVEFORMATEX extra data, and its padding improves nominal byte-clock alignment in the tested legacy WAVE fixtures. Mode 2 (`0x6750`) is the non-PLUS alternative. This is a project recommendation, not a historical claim that the original codec declared Mode 2+ the only normative tag.
 
+## RIFF fact metadata is separate from the codec profile
+
+The RIFF `fact` chunk is container-wrapper metadata; it is not an input to the legacy 88-profile lookup. The canonical 12-second corpus has a legacy `fact` value of 529,200 for non-PLUS tags and 9,792 for PLUS tags. The PLUS value is not the decoded PCM frame count or the stream duration. Use the Ogg EOS granule and the source PCM frame count for duration/fidelity checks. Preserve the observed PLUS fact value when regenerating the canonical legacy fixture corpus; do not "correct" it to 529,200 as part of an ACM compatibility refresh.
+
 ## Mode 3 header reconstruction and the fixed dump
 
 During decode, `PrepareHeader()` makes the setup available before audio synthesis:
