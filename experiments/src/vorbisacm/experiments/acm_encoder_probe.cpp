@@ -90,9 +90,11 @@ static void write_file(const std::string& path, const std::vector<uint8_t>& byte
 static void write_ovcm_wave(
     const std::string& path,
     const std::vector<uint8_t>& format,
-    const std::vector<uint8_t>& data) {
-    if (format.size() < sizeof(WAVEFORMATEX) || data.size() > UINT32_MAX - 128)
-        throw std::runtime_error("invalid output WAVE sizes");
+    const std::vector<uint8_t>& data,
+    uint32_t sample_frames) {
+    if (format.size() < sizeof(WAVEFORMATEX) ||
+        data.size() > UINT32_MAX - 128 || sample_frames == 0)
+        throw std::runtime_error("invalid output WAVE sizes/sample count");
 
     std::vector<uint8_t> out;
     append_bytes(out, reinterpret_cast<const uint8_t*>("RIFF"), 4);
@@ -102,6 +104,9 @@ static void write_ovcm_wave(
     append_bytes(out, format.data(), format.size());
     if (format.size() & 1)
         out.push_back(0);
+    append_bytes(out, reinterpret_cast<const uint8_t*>("fact"), 4);
+    append_u32(out, 4);
+    append_u32(out, sample_frames);
     append_bytes(out, reinterpret_cast<const uint8_t*>("data"), 4);
     append_u32(out, static_cast<uint32_t>(data.size()));
     append_bytes(out, data.data(), data.size());
@@ -387,7 +392,10 @@ int main(int argc, char** argv) {
             throw std::runtime_error("PCM fixture does not match selected ACM profile index");
         const std::vector<uint8_t> encoded =
             encode(driver, source, input.data, format);
-        write_ovcm_wave(output_path, format, encoded);
+        const size_t expected_frames = input.data.size() / source.nBlockAlign;
+        if (expected_frames > UINT32_MAX)
+            throw std::runtime_error("PCM fixture exceeds the WAVE fact sample-count limit");
+        write_ovcm_wave(output_path, format, encoded, static_cast<uint32_t>(expected_frames));
 
         const auto* output_wfx =
             reinterpret_cast<const WAVEFORMATEX*>(format.data());
@@ -399,7 +407,6 @@ int main(int argc, char** argv) {
         const OggSummary ogg = inspect_audio_ogg(encoded);
         const size_t expected_extra_pages =
             (tag == 0x6750 || tag == 0x6770) ? 2u : 0u;
-        const size_t expected_frames = input.data.size() / source.nBlockAlign;
         const bool inband_headers = ogg.first_audio_page_bos && ogg.first_packet_is_vorbis_id;
         if (argc == 7) {
             const std::string expected = argv[6];
