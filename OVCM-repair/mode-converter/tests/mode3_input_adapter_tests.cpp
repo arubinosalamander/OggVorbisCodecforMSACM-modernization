@@ -65,7 +65,9 @@ int main() {
     const Bytes mode2=build_mode2_wave_common(spec);
     const auto identified=identify_mode2_header_profile(mode2,catalog);
     const Bytes mode3=build_mode3_wave_from_mode2(identified,*it);
-    const auto from_mode3=identify_mode3_wave_with_profile(mode3,it->bundle,catalog);
+    const auto from_mode3=identify_mode3_wave_with_profile(mode3,Bytes{},catalog);
+    if (from_mode3.input.profile_bundle.size() != 0U)
+        throw std::runtime_error("sidecar-free Mode 3 input unexpectedly acquired an embedded profile");
     const Bytes rebuilt_mode2=build_mode2_wave_from_mode3(from_mode3,*it);
     validate_mode2_wave(rebuilt_mode2);
     const Bytes rebuilt_mode1=build_mode1_wave_from_mode2(from_mode3,*it);
@@ -140,6 +142,6 @@ int main() {
             original_mode1_headers.audio_pages == inband_audio;
     }
     if (!original_mode1_matches) return 4;
-    std::cout<<"Mode 3 sidecar-backed Mode 1/Mode 2 adapters passed\n";
+    std::cout<<"Mode 3 sidecar-free and sidecar-backed Mode 1/Mode 2 adapters passed\n";
     return 0;
 }
