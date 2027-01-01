@@ -13,7 +13,6 @@ struct Mode3WaveInput {
     std::uint16_t channels = 0;
     std::uint32_t sample_rate = 0;
     std::uint32_t average_bytes_per_second = 0;
-    std::optional<std::uint32_t> embedded_profile_average_bytes_per_second;
     Bytes version_prefix;
     // Historical ACM Mode 3 files may carry their exact setup headers in-band.
     // When present, these pages are validated against the selected profile and
