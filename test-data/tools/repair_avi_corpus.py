@@ -91,9 +91,9 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
             data = data[:idx_pos] + new_chunk_header + new_index + suffix
             struct.pack_into("<I", data, 4, len(data)-8)
         audio_remaining = [x for x in audio if x[1] not in header_positions]
-    elif tag in ("6750", "6751"):
-        # Modes 2/3 provide decoder setup out-of-band through WAVEFORMATEX.
-        # Mode 2 embeds setup pages; Mode 3 carries compact profile metadata.
+    elif tag in ("6750", "6751", "6770", "6771"):
+        # Modes 2/3 and PLUS variants provide decoder setup out-of-band through WAVEFORMATEX.
+        # Mode 2/2+ embed setup pages; Mode 3/3+ carry compact profile metadata.
         # The first two in-band BOS pages are duplicate transport headers,
         # not timed audio. The decoder skips them, but AVI byte-clock timing
         # still counts them unless they are unindexed in the private fixture.
