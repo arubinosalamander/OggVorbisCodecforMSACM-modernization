@@ -339,6 +339,15 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
     _analysis_output("pcm",seq+i,pcm,n,0,0);
 
     /* window the PCM data */
+    if (trace) {
+      int bad_pcm=0, bad_window=0, first_pcm=-1, first_window=-1;
+      for(j=0;j<n;j++) {
+        if(pcm[j]!=pcm[j]) { if(first_pcm<0)first_pcm=j; bad_pcm++; }
+        if(window[j]!=window[j]) { if(first_window<0)first_window=j; bad_window++; }
+      }
+      fprintf(stderr,"MAP0 mdct-input pcm0=%g pcmLast=%g window0=%g windowLast=%g badPcm=%d firstPcm=%d badWindow=%d firstWindow=%d\\n",
+              pcm[0],pcm[n-1],window[0],window[n-1],bad_pcm,first_pcm,bad_window,first_window);
+    }
     for(j=0;j<n;j++)
       fft[j]=pcm[j]*=window[j];
     
