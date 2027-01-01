@@ -206,7 +206,8 @@ Bytes build_mode2_wave_common(const Mode2WaveSpec& spec) {
         }
         output.insert(output.end(), raw.begin(), raw.end());
     }
-    if (spec.add_fact_if_missing && !fact_written &&
+    if ((spec.output_tag == 0x6770U || spec.add_fact_if_missing) &&
+        !fact_written &&
         audio.terminal_granule <= std::numeric_limits<std::uint32_t>::max()) {
         Bytes fact;
         append_u32(fact, static_cast<std::uint32_t>(audio.terminal_granule));
