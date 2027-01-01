@@ -53,6 +53,40 @@ jobs:
           $ErrorActionPreference = 'Stop'
           py -3 src/vorbisacm/experiments/compare_dump_headers.py --baseline src/vorbisacm/dump.inl --generated artifacts/header-regeneration/dump.generated.inl --report artifacts/header-regeneration/rc3-header-comparison.json
           if ($LASTEXITCODE -ne 0) { throw "RC3 header comparison failed: $LASTEXITCODE" }
+      - name: Build the updated legacy ACM driver and process-local probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compat = Join-Path $env:RUNNER_TEMP 'legacy-msvc-compat'
+          New-Item -ItemType Directory -Force -Path $compat | Out-Null
+          Set-Content -Path (Join-Path $compat 'typeinfo.h') -Value "#pragma once`n#include <typeinfo>" -Encoding ascii
+          $env:CL = "/I$compat"
+          .\\src\\vorbisacm\\experiments\\build_seek_variants.ps1
+      - name: Create a Mode 3 fixture with a distinct VBR byte clock and OVM3 profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'artifacts/mode3-acm-compat' | Out-Null
+          py -3 src/vorbisacm/experiments/make_mode3_ovm3_regression.py test-data/wav/ovcm-6751.wav artifacts/mode3-acm-compat/ovcm-6751-ovm3-mismatch.wav
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the OVM3 profile/byte-clock mismatch fixture' }
+      - name: Verify the ACM decoder restores the OVM3 profile instead of using the byte clock
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $probe = (Resolve-Path 'src/vorbisacm/experiments/artifacts/acm_manager_probe.exe').Path
+          $driver = (Resolve-Path 'src/vorbisacm/experiments/artifacts/baseline/vorbis.acm').Path
+          $reference = (Resolve-Path 'test-data/wav/ovcm-6751.wav').Path
+          $variant = (Resolve-Path 'artifacts/mode3-acm-compat/ovcm-6751-ovm3-mismatch.wav').Path
+          $referencePcm = 'artifacts/mode3-acm-compat/reference.pcm'
+          $variantPcm = 'artifacts/mode3-acm-compat/ovm3-decoded.pcm'
+          & $probe $driver $reference $referencePcm 'artifacts/mode3-acm-compat/reference-replay.pcm' 'expect-no-restart' 4096 4096
+          if ($LASTEXITCODE -ne 0) { throw 'ACM reference Mode 3 decode failed' }
+          & $probe $driver $variant $variantPcm 'artifacts/mode3-acm-compat/ovm3-replay.pcm' 'expect-no-restart' 4096 4096
+          if ($LASTEXITCODE -ne 0) { throw 'ACM OVM3 Mode 3 decode failed' }
+          $referenceHash = (Get-FileHash $referencePcm -Algorithm SHA256).Hash
+          $variantHash = (Get-FileHash $variantPcm -Algorithm SHA256).Hash
+          if ($referenceHash -ne $variantHash) { throw "OVM3 profile reconstruction changed decoded PCM: reference=$referenceHash variant=$variantHash" }
+          Write-Host "OVM3 Mode 3 ACM compatibility passed: PCM SHA256=$variantHash"
       - name: Preserve regenerated dump and comparison report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
