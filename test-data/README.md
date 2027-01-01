@@ -50,12 +50,12 @@ Only use the explicit maintenance operation when intentionally replacing canonic
 
 1. Generate PCM: `python test-data/tools/generate_test_data.py test-data/wav/input.wav`.
 2. Generate the video-only source AVI: `python directshow/tests/make_moving_video_avi.py moving-video.avi`.
-3. Use the pinned FFmpeg 9.1 authoring build to create six compressed WAVs in `test-data/wav/`.
-4. Create six video+audio AVIs in `test-data/avi/`. After each AVI encode, run `python directshow/tests/avi_blockalign_experiment.py test-data/avi/ovcm-<tag>.avi`; this prepares the AVI byte clock and accounts for redundant Mode-1 setup chunks.
+3. Build only the process-local `acm_encoder_probe` (do not build `src/vorbisacm`), then use the immutable `legacy/vorbis.acm` binary to encode each tag from `wav/input.wav`. For the canonical 44.1 kHz stereo Q=1.0 profile, use ACM format index 32. Require the probe's mode-layout, EOS, and final-granule checks to pass for all six tags.
+4. Create six video+audio AVIs in `test-data/avi/` by stream-copy muxing each ACM-generated compressed WAV with the video-only source. Do not re-encode the audio. After each mux, run `python directshow/tests/avi_blockalign_experiment.py test-data/avi/ovcm-<tag>.avi` to prepare only the AVI byte clock and account for redundant Mode-1 setup chunks.
 5. Run `python test-data/tools/validate_test_data.py test-data --write-manifest`, then run it again without `--write-manifest`.
-6. Run the FFmpeg, MF/CLI, and DirectShow consumers against the committed files. Review changed tags, durations, frame counts, and checksums before committing the corpus.
+6. Run the FFmpeg, MF/CLI, and DirectShow consumers against the committed files. Review changed tags, durations, frame counts, and checksums before accepting the corpus.
 
-The only supported maintenance path is to manually dispatch `.github/workflows/release.yml` from the `development` branch with `refresh_test_data=true`. A commit subject, PR title, push, or changed path cannot activate corpus regeneration. The workflow builds pinned FFmpeg as an authoring tool, generates both fixture groups, validates them, writes the manifest, commits the complete corpus, and starts a separate consumer-validation run.
+The supported maintenance path is `.github/workflows/product-release.yml` on `development`. Dispatch it with `refresh_test_data=true`, or update `test-data/legacy-acm-refresh.trigger` to request the same refresh through the push path. The workflow builds the probe only, uses the exact committed `legacy/vorbis.acm`, generates all six compressed WAVs, stream-copy muxes their audio into the AVI fixtures, validates them, writes the manifest, commits the corpus, and starts consumer validation. It must never rebuild, install, register globally, or modify the historical ACM driver.
 
 ## Validation boundaries
 
