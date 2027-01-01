@@ -2,7 +2,7 @@
 
 Updated: 2027-01-01  
 Active branch: `development`  
-Snapshot checked against branch head `af1b8c9be9996c1261768d6e3c9fd6c842a7c8de` before this hand-off update. Re-check the live branch HEAD before resuming.  
+Snapshot checked against code head `be24957e636294209128db9e094e254f93d2ba9e` before this hand-off update; documentation-only updates followed. Re-check the live branch HEAD before resuming.  
 `master` remains unchanged. No PR merge, tag, or GitHub Release is authorized.
 
 ## Normative objective
@@ -43,7 +43,7 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 - **Mode 3 experiment CI — resolved:** [run 53120761906](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53120761906) passed both the isolated MFT/codec job and the separate DirectShow graph job. Its DirectShow suite passed 49/49 graph tests plus 12/12 A/V-sync tests after the experiment CMake was updated to use the same private AVI normalization.
 - **Repair / Mode Converter package:** [run 53119699171](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119699171) passed the combined Repair package job. The standalone Repair matrix [run 53117665561](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53117665561) also passed.
 - **FFmpeg 9.1:** Linux runtime integration [run 53120761907](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53120761907) passed. Windows FATE and FFmpeg package jobs in coordinated release run 53119699171 also passed.
-- **Coordinated package validation:** [run 53119699171](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119699171) passed MFT/CLI, Repair, FFmpeg FATE and FFmpeg package jobs, but DirectShow used the pre-fix setup and failed; assembly therefore failed because the DirectShow artifact was absent. [run 53119718982](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119718982) is currently building the corrected DirectShow package only. Incremental change detection skipped unchanged package jobs, so a single-run four-product assembly validation is still required.
+- **Coordinated package validation:** [run 53119699171](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119699171) passed MFT/CLI, Repair, FFmpeg FATE and FFmpeg package jobs, but DirectShow used the pre-fix setup and failed; assembly therefore failed because the DirectShow artifact was absent. [run 53119718982](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119718982) is validating the corrected DirectShow package only. The AVI normalizer was then made idempotent and extended to Mode 2+/3+ fixtures; [full matrix run 53121623536](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53121623536) is pending with all four product package jobs selected.
 - Vorbis.acm decoder frame-count differences remain observations; non-empty output is compared over the common PCM prefix. Do not claim exact frame-count parity for every profile.
 - No release was published; `master`, tags, and `legacy/vorbis.acm` remain untouched.
 
@@ -58,7 +58,7 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 ## Immediate work — execute in this order
 
 1. Poll [Mode 3 experiment run 53120761906](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53120761906) and confirm the DirectShow graph job completes after the experiment CMake fixture-normalization fix.
-2. Poll [coordinated package run 53119718982](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119718982). Confirm MFT/CLI, DirectShow, FFmpeg 9.1/FATE, and combined Repair + Mode Converter package jobs complete.
+2. Poll [full matrix run 53121623536](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53121623536). Confirm MFT/CLI, DirectShow, FFmpeg 9.1/FATE, and combined Repair + Mode Converter package jobs complete in the same run.
 3. Inspect each resulting product ZIP and verify it excludes `vorbis.acm`, `acm_encoder_probe.exe`, and `acm_manager_probe.exe`. The ACM binary and probes are CI-only and must never be shipped.
 4. If a package or test fails, fix the failing component and rerun the relevant gate; do not stop at reporting the failure.
 5. Update [PROJECT-STATUS.md](../project/PROJECT-STATUS.md), [CHMEMO.md](CHMEMO.md), the compatibility matrix, [CI-OPERATIONS.md](../project/CI-OPERATIONS.md), and Issues [#75](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75), [#76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), [#77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77) with actual run IDs, commit hashes and verified outcomes.
