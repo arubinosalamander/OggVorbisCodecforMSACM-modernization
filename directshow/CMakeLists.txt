@@ -112,6 +112,7 @@ if(BUILD_TESTING)
   # duplicate in-band BOS pages are moved to unindexed JUNK in this copy.
   # This prevents header bytes from distorting AVI's approximate VBR byte-clock
   # without changing the committed test-data corpus or product inputs.
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
   set(OVCM_TEST_DATA_ROOT "${CMAKE_CURRENT_BINARY_DIR}/ovcm-test-data")
   file(MAKE_DIRECTORY "${OVCM_TEST_DATA_ROOT}/avi" "${OVCM_TEST_DATA_ROOT}/wav")
   foreach(tag 674f 6750 6751 676f 6770 6771)
@@ -144,7 +145,6 @@ if(BUILD_TESTING)
 
   # The canonical 674f AVI retains Mode-1 BOS/header pages as unindexed JUNK.
   # Build a separate fixture that restores those exact pages to indexed audio.
-  find_package(Python3 COMPONENTS Interpreter REQUIRED)
   set(OVCM_MODE1_RESTORED_AVI "${CMAKE_CURRENT_BINARY_DIR}/mode1-restored/ovcm-674f-restored.avi")
   add_test(NAME directshow_prepare_mode1_avi
     COMMAND "${Python3_EXECUTABLE}"
