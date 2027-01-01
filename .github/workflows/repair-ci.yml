@@ -92,18 +92,29 @@ jobs:
         with:
           fetch-depth: 0
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
-      - name: Verify canonical corpus provenance and immutable ACM identity
+      - name: Verify immutable ACM binary and raw PCM source
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $expected = 'b3cbe91134df92b67f1201000778f98724c098a9'
           $actual = (git hash-object -- legacy/vorbis.acm).Trim()
           if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw "legacy ACM identity mismatch: $actual" }
-          py -3 test-data/tools/validate_test_data.py test-data
-          if ($LASTEXITCODE -ne 0) { throw "Canonical legacy ACM test corpus validation failed" }
-          $manifest = Get-Content test-data/manifest.json -Raw | ConvertFrom-Json
-          if ($manifest.provenance.legacy_acm_git_blob_sha1 -ne $expected) {
-            throw "Canonical test-data manifest is not attributed to the immutable legacy ACM"
+          if (-not (Test-Path 'test-data/wav/input.wav')) { throw "PCM source fixture is missing" }
+          Write-Host "Using immutable legacy ACM blob $actual and canonical PCM input; no manifest dependency for this isolated interop job."
+      - name: Build process-local ACM encoder and decoder probes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compat = Join-Path $env:RUNNER_TEMP 'msvc-legacy-headers'
+          New-Item -ItemType Directory -Force -Path $compat | Out-Null
+          '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
+          $env:CL = '/I' + '"' + $compat + '"'
+          .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Process-local ACM probe build failed" }
+          foreach ($name in @('acm_encoder_probe.exe','acm_manager_probe.exe')) {
+            if (-not (Test-Path (Join-Path 'experiments/src/vorbisacm/experiments/artifacts' $name))) {
+              throw "Missing process-local probe: $name"
+            }
           }
       - name: Build Repair executable
         shell: pwsh
@@ -113,25 +124,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Repair configure failed" }
           cmake --build build-repair --config Release --target ovcm-repair --parallel 4
           if ($LASTEXITCODE -ne 0) { throw "Repair build failed" }
-      - name: Build x86 process-local ACM decoder probe
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $project = 'experiments/src/vorbisacm/experiments/acm_manager_probe.vcxproj'
-          & msbuild $project /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0
-          if ($LASTEXITCODE -ne 0) { throw "Process-local ACM decoder probe build failed" }
-          if (-not (Test-Path 'experiments/src/vorbisacm/experiments/Release/acm_manager_probe.exe')) {
-            throw "ACM decoder probe executable is missing"
-          }
       - name: Decode every Repair output with the immutable original ACM
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $repair = (Resolve-Path 'build-repair/Release/ovcm-repair.exe').Path
-          $probe = (Resolve-Path 'experiments/src/vorbisacm/experiments/Release/acm_manager_probe.exe').Path
+          $artifacts = (Resolve-Path 'experiments/src/vorbisacm/experiments/artifacts').Path
+          $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
+          $probe = Join-Path $artifacts 'acm_manager_probe.exe'
           $legacy = (Resolve-Path 'legacy/vorbis.acm').Path
+          $pcmSource = (Resolve-Path 'test-data/wav/input.wav').Path
           $temp = Join-Path $env:RUNNER_TEMP 'repair-legacy-acm-interop'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
+
+          $mode1Input = Join-Path $temp 'legacy-674f.wav'
+          $mode1plusInput = Join-Path $temp 'legacy-676f.wav'
+          $mode3Input = Join-Path $temp 'legacy-6751.wav'
+          $mode3plusInput = Join-Path $temp 'legacy-6771.wav'
+          foreach ($fixture in @(
+            @{ Tag = '674f'; Path = $mode1Input; Layout = 'mode1' },
+            @{ Tag = '676f'; Path = $mode1plusInput; Layout = 'mode1' },
+            @{ Tag = '6751'; Path = $mode3Input; Layout = 'mode3' },
+            @{ Tag = '6771'; Path = $mode3plusInput; Layout = 'mode3' }
+          )) {
+            & $encoder $legacy $pcmSource $fixture.Tag $fixture.Path 32 $fixture.Layout
+            if ($LASTEXITCODE -ne 0) { throw "Immutable ACM fixture authoring failed for tag $($fixture.Tag)" }
+          }
 
           function Assert-LegacyDecode([string]$name, [string]$inputPath) {
             $pcm = Join-Path $temp "$name.pcm"
@@ -147,12 +165,12 @@ jobs:
           }
 
           $mode1 = Join-Path $temp 'repair-mode1-wave-to-mode2.wav'
-          & $repair -m mode1 -i 'test-data/wav/ovcm-674f.wav' -o $mode1
+          & $repair -m mode1 -i $mode1Input -o $mode1
           if ($LASTEXITCODE -ne 0) { throw "Mode 1 WAVE Repair failed" }
           Assert-LegacyDecode 'mode1-wave-to-mode2' $mode1
 
           $mode1plus = Join-Path $temp 'repair-mode1plus-wave-to-mode2plus.wav'
-          & $repair -m mode1 -i 'test-data/wav/ovcm-676f.wav' -o $mode1plus
+          & $repair -m mode1 -i $mode1plusInput -o $mode1plus
           if ($LASTEXITCODE -ne 0) { throw "Mode 1+ WAVE Repair failed" }
           Assert-LegacyDecode 'mode1plus-wave-to-mode2plus' $mode1plus
 
@@ -165,7 +183,8 @@ jobs:
             $profiles = Join-Path $temp "profiles-$tag"
             New-Item -ItemType Directory -Force -Path $profiles | Out-Null
             $output = Join-Path $temp "repair-$tag-to-mode2.wav"
-            & $repair -m mode3 -i "test-data/wav/ovcm-$tag.wav" -o $output -op $profiles
+            $mode3Source = if ($tag -eq '6751') { $mode3Input } else { $mode3plusInput }
+            & $repair -m mode3 -i $mode3Source -o $output -op $profiles
             if ($LASTEXITCODE -ne 0) { throw "Mode 3 Repair failed for $tag" }
             if (-not (Test-Path (Join-Path $profiles 'output_profile.vorbis'))) {
               throw "Mode 3 Repair did not export the selected profile bundle for $tag"
