@@ -1,6 +1,7 @@
 #include "mode3_input_adapter.hpp"
 
 #include "mode3/mode3_wave.hpp"
+#include "mode2/mode2.hpp"
 
 namespace ovcm::repair::mode_converter {
 
