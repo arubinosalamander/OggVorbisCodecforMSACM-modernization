@@ -596,7 +596,13 @@ jobs:
             $mode3Fixture = 'build-dshow/wav-ovm3/ovcm-6751-ovm3-mismatch.wav'
             py -3 src/vorbisacm/experiments/make_mode3_ovm3_regression.py test-data/wav/ovcm-6751.wav $mode3Fixture
             if ($LASTEXITCODE -ne 0) { throw 'Could not create the Mode 3 OVM3 DirectShow regression fixture' }
-            $graphProbe = (Resolve-Path 'build-dshow/Release/directshow_graph_seek.exe').Path
+            $graphProbeCandidates = @(
+              'build-dshow/directshow_graph_seek.exe',
+              'build-dshow/Release/directshow_graph_seek.exe'
+            )
+            $graphProbePath = $graphProbeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if (-not $graphProbePath) { throw 'Could not locate the DirectShow graph probe executable in the Ninja or Visual Studio output directory' }
+            $graphProbe = (Resolve-Path $graphProbePath).Path
             & $graphProbe (Resolve-Path $mode3Fixture).Path '0x6751' '--wav-decode-only' '--reference' (Resolve-Path 'test-data/wav/input.wav').Path
             if ($LASTEXITCODE -ne 0) { $testExit = $LASTEXITCODE }
           }
