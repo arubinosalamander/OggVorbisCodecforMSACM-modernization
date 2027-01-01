@@ -94,8 +94,8 @@ if(BUILD_TESTING)
   # AVI tests consume the immutable corpus. WAVE tests compare both duration-normalized seek copies and unchanged canonical files against the source PCM.
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   # Use a private AVI corpus copy with duplicate Mode 2/3 setup pages removed
-  # from the AVI byte clock. Mode 2 embeds setup pages in WAVEFORMATEX; Mode 3
-  # uses compact profile metadata. Canonical test-data files remain untouched.
+  # from the AVI byte clock. Mode 2/2+ embed setup pages in WAVEFORMATEX; Mode
+  # 3/3+ use compact profile metadata. Canonical test-data files remain untouched.
   set(OVCM_TEST_DATA_ROOT "${CMAKE_CURRENT_BINARY_DIR}/ovcm-test-data")
   file(MAKE_DIRECTORY "${OVCM_TEST_DATA_ROOT}/avi" "${OVCM_TEST_DATA_ROOT}/wav")
   foreach(tag 674f 6750 6751 676f 6770 6771)
