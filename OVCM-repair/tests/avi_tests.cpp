@@ -143,7 +143,7 @@ void test_real_canonical_674f_avi() {
        "canonical AVI recovers both unindexed header pages exactly");
  Bytes complete = repaired.profile_bundle;
  complete.insert(complete.end(), repaired.audio_pages.begin(), repaired.audio_pages.end());
- const auto stream = parse_vorbis_headers(complete, true);
+ const auto stream = parse_vorbis_headers(complete, true, 1024U * 1024U, true);
  check(stream.has_terminal_granule && stream.audio_offset == repaired.profile_bundle.size(),
        "canonical AVI indexed audio pages continue the recovered header stream");
  const Bytes reference_bytes = read_fixture(root / "test-data" / "wav" / "ovcm-674f.wav");
