@@ -40,6 +40,9 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - A test against a temporary normalized WAV is evidence only for that normalized input; it does not establish compatibility with the unchanged canonical file.
 - Do not infer DirectShow or ACM behavior from FFmpeg CLI/API tests, or vice versa.
 
+
+- The coordinated MFT/CLI gate in `.github/workflows/product-release.yml` builds only the process-local ACM Manager probe and loads the immutable `legacy/vorbis.acm` binary. It decodes the MFT-generated Mode 3 WAVE and requires byte-identical PCM against the MFT decoder output. It must never build `src/vorbisacm/vorbisacm.sln` or use a source-built ACM as the compatibility oracle. Changes under `src/vorbisacm/**` and changes to the preserved `legacy/vorbis.acm` do not trigger product package qualification.
+
 ## Canonical test-data policy
 
 The shared corpus contains `wav/input.wav`, six compressed WAVE fixtures, six video+audio AVI fixtures, and `manifest.json`. Every consumer reads the committed files unchanged.
