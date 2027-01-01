@@ -4,7 +4,7 @@ Updated: 2027-01-01
 Active branch: `development`  
 Next coordinated release target: **v0.2.0** (selected by operator; not a tag or publication authorization)  
 Release title convention: `OVCM-M — vX.Y.Z — Release subtitle`; the product workflow validates the title format on package runs and checks tag/version equality before release. The provisional v0.2.0 title is in `.github/RELEASE_TITLE.txt` and remains subject to release-preparation approval.  
-Compatibility-test implementation baseline represented by this hand-off: `d3e0bd7a5c5cf101e13c616653d330d9e5aa7e0f` (expanded root and isolated-experiment PCM regression corpus; CI pending)  
+Compatibility investigation snapshot: 2027-01-01; the live branch HEAD and current CI evidence are maintained in [HANDOFF.md](../development/HANDOFF.md).  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
 ## Legacy ACM oracle and four-product qualification — 2027-01-01
@@ -28,6 +28,23 @@ Canonical compressed test-data regeneration from the exact legacy binary is requ
 The earlier duration-normalized `nAvgBytesPerSec` proposal is not a valid default for legacy-compatible WAVE. The old ACM ignores OVM3 and uses the ordinary WAVEFORMATEX field for Mode 3 setup reconstruction. The previous CHMEMO assertion that the historical ACM decoder had been changed to parse OVM3 is withdrawn; current preserved `src/vorbisacm/decode.cpp` has no OVM3 handling. Any claim based on a rebuilt/modified ACM must not be used as immutable-binary evidence.
 
 All four product columns remain open until each has old-ACM oracle tests and documented fixture/run provenance. See [HANDOFF.md](../development/HANDOFF.md).
+
+### Actual immutable ACM decode and current four-product CI — 2027-01-01
+
+**Do not conflate the immutable binary with the source-built EOF-drain experiment.** Run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483) used the immutable binary for 528 encodes, but its 1,056 exact-frame decoder tests used a separately source-built `OVCM_ACM_EOF_DRAIN` variant. Those decode checks are not proof of immutable-binary output.
+
+The actual immutable binary was exercised through process-local ACM Manager registration in [run 53089773110](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089773110). For profile index 10 (48-kHz stereo, Q=1.0), Mode 1 (`0x674f`), one-second input, the Ogg EOS granule was 48,000 frames but the old decoder returned 45,632 frames (−2,368). The MFT/CLI decoder returned 48,000. The run failed because the test incorrectly required old ACM to return the entire Ogg granule; the old decoder did return PCM. An earlier 12-second immutable-binary observation [52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990) recorded 526,912/529,200 frames for non-PLUS tags and 529,200/529,200 for PLUS. The old decoder's EOF output is therefore not a fixed truncation ratio. Record profile, tag, duration, source/destination buffer sizes, decoded frames and common-prefix PCM metrics. Do not replace this result with the source-built EOF-drain variant.
+
+Current product checks:
+- MFT/CLI [53089972480](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972480): Windows build, CTest, six-tag CLI matrix, COM smoke and packaging passed. The immutable EOF difference remains open.
+- DirectShow [53089972462](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972462): compilation passed; graph registration/integration was still running at last poll.
+- FFmpeg [53089972503](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972503): stopped at fixture validation because old `ovcm-676f.wav` has a noncanonical `fact` count; runtime tests did not execute.
+- Repair [53089972525](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972525): four Windows/Ubuntu build+CTest configurations passed. The new old-ACM interop job stopped at the same pre-refresh corpus validation; it did not build Repair or decode any Repair output.
+
+The committed `test-data/manifest.json` remains schema 2 without immutable-ACM provenance. Corpus refresh was requested by commit [90b4790](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/90b479093618e9e600009da3f591be5cc35a1898); [product-release run 53090802599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53090802599) was building the pinned FFmpeg authoring package at last poll. Its test-data-maintenance job had not started yet. Separate consumer workflows that validate the old corpus can fail during this refresh request; that is not evidence that the maintenance job itself failed.
+
+The schema-3 validator, manifest provenance fields and Repair interop job are implemented. The actual fixture regeneration, manifest commit, and consumer reruns remain pending. Keep all four product compatibility claims open until the refreshed corpus is committed and old-ACM oracle evidence is recorded.
+
 
 ## Highest-level objective
 
