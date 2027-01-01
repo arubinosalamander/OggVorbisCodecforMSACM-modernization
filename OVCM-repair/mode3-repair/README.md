@@ -110,6 +110,7 @@ ovcm-repair -m mode3 -i INPUT.wav --table search v2 --candidate N
 - No `-o`, no `--input_profile`: discover a profile and write the canonical bundle to the default profile destination beside the input.
 - `--output_profile DIRECTORY`: change the directory used for the recovered profile bundle. It does not request audio output.
 - `-o OUTPUT.wav` without `--input_profile`: discover the profile, write the canonical profile bundle to its configured destination, and additionally create packet-preserving Mode 2 WAVE.
+- `-o OUTPUT.wav` without `--input_profile`: use exact in-band headers when present, otherwise resolve through the legacy `nAvgBytesPerSec` profile selector; if ambiguous or unavailable, fail with a request for `--input_profile`.
 - `-o OUTPUT.wav --input_profile PROFILE.vorbis`: validate and use the supplied profile to create packet-preserving Mode 2 WAVE. Do not also export a recovered profile.
 - `--input_profile` without `-o` is an error. Supplying both `--input_profile` and `--output_profile` is an error. These rules make the audio-output trigger explicit and prevent input/output profile option confusion.
 
@@ -119,7 +120,7 @@ ovcm-repair -m mode3 -i INPUT.wav --table search v2 --candidate N
 - Reject input/output paths that resolve to the same file, including aliases detectable through canonicalization or filesystem identity.
 - Validate all inputs, profile bundles, candidate selection, destination paths, and destination nonexistence before creating any output.
 - For multiple outputs, prepare temporary files and publish them only after all output content has been produced and validated. On failure, remove only temporary files created by this invocation; never remove or modify pre-existing files.
-- A profile supplied through `--input_profile` must exist and pass full bundle validation (framing, page CRCs, header ordering, and compatibility with the input WAVE) before Mode 2 output is attempted.
+- A profile supplied through `--input_profile` must exist and pass full bundle validation (framing, page CRCs, header ordering, and compatibility with the input WAVE) before Mode 2 output is attempted. The sidecar is not mandatory when the in-band headers or legacy `nAvgBytesPerSec` selector already identify a unique profile.
 - A valid profile proves structural validity and compatibility, not that it was the user's intended profile. Never reinterpret a successful profile input as a request to export a profile.
 - Search mode disables `-o`. A successful search writes only the canonical profile bundle. A unique structurally consistent candidate is required; zero or multiple qualifying candidates are errors. `--candidate N` is zero-based within each selected table. `ALL` skips a table when N is outside that table's range. `--max-delta N` searches all profiles within the requested average-byte-rate distance; with `--candidate N`, it bounds neighboring candidates when `--allow-neighbor` is also supplied. Decode/granule agreement is not proof of exact setup identity.
 
