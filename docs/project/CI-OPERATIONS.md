@@ -41,7 +41,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - Do not infer DirectShow or ACM behavior from FFmpeg CLI/API tests, or vice versa.
 
 
-- The coordinated MFT/CLI gate in `.github/workflows/product-release.yml` builds only the process-local ACM Manager probe and loads the immutable `legacy/vorbis.acm` binary. It decodes the MFT-generated Mode 3 WAVE and requires byte-identical PCM against the MFT decoder output. It must never build `src/vorbisacm/vorbisacm.sln` or use a source-built ACM as the compatibility oracle. Changes under `src/vorbisacm/**` and changes to the preserved `legacy/vorbis.acm` do not trigger product package qualification.
+- The coordinated MFT/CLI gate in `.github/workflows/product-release.yml` builds only the process-local ACM Manager probe and loads the immutable `legacy/vorbis.acm` binary. It decodes the MFT-generated Mode 3 WAVE and requires byte-identical PCM against the MFT decoder output. It must never build `src/vorbisacm/vorbisacm.sln` or use a source-built ACM as the compatibility oracle. Historical ACM source changes and changes to the preserved `legacy/vorbis.acm` do not trigger product package qualification. The one isolated fixture-generation helper `src/vorbisacm/experiments/make_mode3_ovm3_regression.py` is an explicit exception that selects only the DirectShow gate.
 
 ## Canonical test-data policy
 
