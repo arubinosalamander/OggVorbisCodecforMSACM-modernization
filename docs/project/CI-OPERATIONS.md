@@ -59,7 +59,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 - The 88-profile source-built `OVCM_ACM_EOF_DRAIN` experiment is not the immutable binary. Exact-frame results from that variant must not be reported as old-binary decode results.
 - The immutable decoder has observed EOF output differences: 45,632/48,000 frames for one 48-kHz stereo Q=1.0 Mode 1 one-second case (run 53089773110), and 526,912/529,200 for non-PLUS tags in the 12-second 44.1-kHz stereo corpus (run 52735739990). PLUS returned the full count in the latter test.
 - Old-ACM oracle tests must record profile/tag, input frames, Ogg EOS granule, ACM source/destination buffer sizes, returned PCM frames and common-prefix PCM metrics. Do not require every old-ACM decode to equal the Ogg granule; report the difference as observed behavior. A modern product decoder's full-granule output is a separate result, not a replacement for the old-ACM observation.
-- Profile semantics are normative: preserve nominal `nAvgBytesPerSec` as the legacy profile selector; carry sample-frame count in `fact` separately. Duration-normalized diagnostic copies are not valid legacy-profile compatibility fixtures, particularly for Mode 3/3+.
+- Profile semantics are normative: preserve nominal `nAvgBytesPerSec` as the legacy profile selector. The canonical RIFF wrapper has tag-dependent `fact` values (non-PLUS 529,200; PLUS 9,792), and PLUS `fact` is not a duration measurement. Duration-normalized diagnostic copies are not valid legacy-profile compatibility fixtures, particularly for Mode 3/3+.
 
 ## Canonical test-data policy
 
@@ -67,7 +67,7 @@ The shared corpus contains `wav/input.wav`, six compressed WAVE fixtures, six vi
 
 DirectShow WAVE Parser diagnostics may create temporary copies under the build directory with `nAvgBytesPerSec` normalized against a trustworthy PCM duration. Never write those copies back into `test-data/` or package them as canonical fixtures.
 
-Only the explicit `refresh_test_data` maintenance path may regenerate the corpus. It builds the process-local ACM encoder probe but does not build or install the ACM driver; the probe loads the exact immutable `legacy/vorbis.acm` binary to encode all six compressed-WAVE fixtures. The pinned FFmpeg build is used only to stream-copy those ACM-produced audio streams into the video-bearing AVI fixtures. Validate RIFF/Ogg structure, legacy profile byte rates, `fact` sample counts, and hashes; update the manifest; commit the complete corpus; and start a fresh consumer-validation run. Never rebuild, modify, or replace `legacy/vorbis.acm`, and never remove the previous corpus until the replacement has passed validation.
+Only the explicit `refresh_test_data` maintenance path may regenerate the corpus. It builds the process-local ACM encoder probe but does not build or install the ACM driver; the probe loads the exact immutable `legacy/vorbis.acm` binary to encode all six compressed-WAVE fixtures. The pinned FFmpeg build is used only to stream-copy those ACM-produced audio streams into the video-bearing AVI fixtures. Validate RIFF/Ogg structure, legacy profile byte rates, tag-specific legacy `fact` values, and hashes; update the manifest; commit the complete corpus; and start a fresh consumer-validation run. Never rebuild, modify, or replace `legacy/vorbis.acm`, and never remove the previous corpus until the replacement has passed validation.
 
 ## Build and dependency cache policy
 
@@ -80,7 +80,7 @@ Only the explicit `refresh_test_data` maintenance path may regenerate the corpus
 
 ## Triggers, concurrency and run history
 
-- Lifecycle policy: PR updates run path-filtered acceptance checks, not every available diagnostic. Manual-only workflows are invoked only to answer a specific unresolved question or to perform explicit maintenance. Full FATE is a release/manual qualification gate, not a routine PR gate.
+- Lifecycle policy: PR updates run the path-filtered coordinated release checks; `development` pushes also run the scoped standalone component gates and the product-release coordinator where paths match. Neither event runs every available diagnostic. Manual-only workflows are invoked only to answer a specific unresolved question or to perform explicit maintenance. Full FATE is a release/manual qualification gate, not a routine component-push gate.
 - A PR is not considered complete merely because optional/manual diagnostics are green. Its completion gate is: affected automatic PR checks pass, no unresolved product regression remains, the PR scope is frozen, and a human reviewer approves the promotion. Do not keep adding unrelated work after those conditions are met.
 
 - Workflows listening to both `push` and `pull_request` key concurrency by the PR head repository/branch. This prevents the same branch update from compiling twice for push and PR synchronize events.
