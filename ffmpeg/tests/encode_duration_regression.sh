@@ -17,7 +17,7 @@ while read -r suffix mode; do
   encoded="$OUT/encoded-$suffix.wav"
   decoded="$OUT/decoded-$suffix.wav"
   "$FFMPEG" -hide_banner -y -loglevel error -i "$INPUT" -map 0:a:0 \
-    -c:a ovcm -m "$mode" "$encoded"
+    -c:a ovcm -m "$mode" -q:a 5 "$encoded"
   python3 ffmpeg/tests/check_wave_header.py "$encoded" "$expected_tag" 705600
   "$FFMPEG" -hide_banner -y -loglevel error -i "$encoded" -map 0:a:0 \
     -c:a pcm_s16le "$decoded"
