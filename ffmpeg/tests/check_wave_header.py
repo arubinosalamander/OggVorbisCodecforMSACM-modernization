@@ -27,14 +27,8 @@ assert len(fmt) == 18 + cb and cb >= 8, (len(fmt), cb)
 if tag in (0x6750, 0x6770):
     assert cb > 8 and fmt[26:30] == b"OggS", (hex(tag), cb, fmt[26:30])
 elif tag in (0x6751, 0x6771):
-    # The legacy Mode 3 WAVE header may carry only the 8-byte version
-    # prefix. The optional 8-byte OVM3 hint is present only in some
-    # normalized/Repair outputs; absence is not malformed.
-    assert cb in (8, 16), (hex(tag), cb)
-    if cb == 16:
-        assert fmt[26:30] == b"OVM3", (hex(tag), cb, fmt[26:30])
-        profile_average = struct.unpack_from("<I", fmt, 30)[0]
-        assert profile_average > 0, ("invalid Mode 3 profile hint", profile_average)
+    # Mode 3 carries only the legacy eight-byte version prefix.
+    assert cb == 8, (hex(tag), cb)
 else:
     assert cb == 8, (hex(tag), cb)
 assert b"fact" in chunks and len(chunks[b"fact"]) == 4, "missing compressed-WAVE sample count"
@@ -58,11 +52,4 @@ assert average_rate in profile_rates.get((sample_rate, struct.unpack_from("<H", 
     "WAVEFORMATEX average byte rate is not a legacy ACM profile selector",
     average_rate, sample_rate, struct.unpack_from("<H", fmt, 2)[0],
 )
-if tag in (0x6751, 0x6771) and cb == 16:
-    # Compare the optional OVM3 hint only when the extension is present.
-    profile_average = struct.unpack_from("<I", fmt, 30)[0]
-    assert profile_average == average_rate, (
-        "Mode 3 profile metadata and legacy WAVEFORMATEX byte rate must agree",
-        profile_average, average_rate,
-    )
 assert chunks[b"data"][:4] == b"OggS", (hex(tag), chunks[b"data"][:4])
