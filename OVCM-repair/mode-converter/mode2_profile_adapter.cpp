@@ -145,8 +145,11 @@ void validate_mode2_profile_selection(
             return match.table_id == selected_profile.table_id &&
                    match.table_index == selected_profile.table_index;
         });
-    if (!selected_match)
-        throw FormatError("selected profile is not one of the Mode 2 exact matches");
+    if (!identified.matches.empty() && !selected_match)
+        throw FormatError("selected profile is not one of the exact profile matches");
+    if (identified.matches.empty() &&
+        selected_profile.bundle != input.profile_bundle)
+        throw FormatError("selected profile does not match the embedded Mode 2 profile");
     if (selected_profile.sample_rate != input.sample_rate ||
         selected_profile.channels != input.channels ||
         selected_profile.average_bytes_per_second == 0U)
