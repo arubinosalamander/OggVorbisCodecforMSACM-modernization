@@ -1,5 +1,7 @@
 # Mode 1 Repair
 
+**Legacy ACM acceptance status:** structural and upstream-decoder tests are not proof of old-ACM compatibility. The dedicated process-local old-ACM test now covers Mode 1 WAVE and classic AVI to Mode 2 output, but the initial run stopped at pre-refresh test-data validation; the actual output decode is still pending. The canonical test corpus must first be regenerated from immutable `legacy/vorbis.acm`.
+
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
 
 **Status: Mode 1 WAVE/classic AVI recovery and its mode-owned CLI handler are implemented. The latest Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395) passed all four Windows/Ubuntu core and provider-plus-Converter jobs. The combined package workflow [52973210386](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210386) built both executables and passed package assembly validation. This is not a published release.**
