@@ -7,11 +7,11 @@
 
 The highest-level engineering objective is to **faithfully reproduce the original Vorbis.acm specification and observable codec behavior**, then use verified findings to maintain and improve compatible playback implementations. The preserved ACM driver and binary remain historical/reference material; this objective does not mean replacing, installing, or shipping a new ACM driver.
 
-Development is separated into three tracks: `experiments/` reproduces and tests the original behavior; the root MFT/CLI, DirectShow, and FFmpeg 9.1 trees are the RC3-based current products; and repository-level `upstream/` upgrades libogg/libvorbis while resolving RC3 compatibility gaps. The tracks are related but are not interchangeable. See the [canonical development-track definitions](docs/development/README.md#project-objective-and-development-tracks).
+Development is separated into three tracks: `experiments/` reproduces and tests the original behavior; the root MFT/CLI, DirectShow, FFmpeg 9.1, and OVCM Repair package are the RC3-based current product deliverables; and repository-level `upstream/` upgrades libogg/libvorbis while resolving RC3 compatibility gaps. The tracks are related but are not interchangeable. See the [canonical development-track definitions](docs/development/README.md#project-objective-and-development-tracks).
 
-This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops three Windows x64 modernization products: Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1 integration. A separate standalone OVCM Repair utility is distributed alongside those products; it is not a codec or playback component.
+This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops four Windows x64 modernization product deliverables: Media Foundation Transform/CLI, DirectShow, FFmpeg 9.1 integration, and the OVCM Repair package. The fourth package contains two distinct utilities, `ovcm-repair.exe` and `mode-converter.exe`; Repair is a utility product rather than a codec/playback component.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md), and Repair/Mode Converter under [`OVCM-repair/`](OVCM-repair/README.md).
 
 Windows x64 release packages are published as assets of GitHub Releases. Download the latest published version from [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
 
@@ -24,7 +24,7 @@ When opening this repository, read [Project status and hand-off](docs/project/PR
 - [Documentation index](docs/README.md) — document ownership, dependencies, and package inclusion rules.
 - [Project status and next actions](docs/project/PROJECT-STATUS.md) — current cross-component status and validation evidence.
 - [Branch register](docs/project/BRANCH-REGISTER.md) — current live branches and their purposes.
-- [Release design](docs/project/RELEASE-DESIGN.md) — coordinated three-package release architecture and branch integration requirements.
+- [Release design](docs/project/RELEASE-DESIGN.md) — coordinated four-package release architecture and branch integration requirements.
 - [Release checklist](RELEASING.md) — operator-facing release gates.
 - [CI operations](docs/project/CI-OPERATIONS.md) — workflow, artifact and run-history policy.
 - [Local test command reference](docs/project/LOCAL-TEST-COMMANDS.md) — consolidated build, CTest, CLI, FFmpeg, and DirectShow commands.
@@ -96,7 +96,7 @@ The coordinated release workflow is maintained from `development`; the target re
 - `vorbis-ffmpeg-x64.zip`
 - `ovcm-repair-x64.zip` — standalone Mode 1/Mode 3 to Mode 2 Repair utility
 
-Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone; Repair-only changes run the standalone Repair build/test/package gate. Shared libogg/libvorbis and shared decoder-header changes run all affected components. All three components consume the committed WAV/AVI corpus in `test-data/`; they do not generate test inputs from another component's build. Changes under `test-data/` trigger independent corpus validation and all four consumer test suites. The corpus is regenerated only through the explicit `refresh_test_data` maintenance workflow. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all four package/test jobs and publish only after the complete gate succeeds.
+Branch and pull-request CI selects jobs by changed component: FFmpeg-only changes run FFmpeg build/tests and FATE without rebuilding DirectShow or MFT/CLI; DirectShow-only changes run DirectShow alone; MFT-only changes run MFT/CLI alone; Repair-only changes run the standalone Repair build/test/package gate. Shared libogg/libvorbis and shared decoder-header changes run all affected components. All four product deliverables consume the committed WAV/AVI corpus in `test-data/`; they do not generate test inputs from another component's build. Changes under `test-data/` trigger independent corpus validation and all four product test suites. The corpus is regenerated only through the explicit `refresh_test_data` maintenance workflow. AssemblyCheck validates only the ZIPs produced by the selected jobs. Release-tag builds always run all four package/test jobs and publish only after the complete gate succeeds.
 
 See [RELEASE-DESIGN.md](docs/project/RELEASE-DESIGN.md) for required package boundaries, manifests, licenses, and publication gating.
 
