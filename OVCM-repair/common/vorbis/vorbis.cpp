@@ -60,11 +60,9 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
             // The legacy Mode 1+ padding stream consists of zero-length packets,
             // one per page. Its BOS page is sequence 0; following pages are
             // sequential and carry no BOS/continuation/EOS flags.
-            // The auxiliary stream is multiplexed with the primary stream.
-            // Its BOS/zero-packet pages may occur between the three Vorbis
-            // header packets; only require that the primary BOS was first.
-            if (first_page)
-                throw FormatError("auxiliary Ogg padding page precedes the primary BOS page");
+            // Ogg multiplexing permits either logical stream's BOS page
+            // to appear first. Preserve the auxiliary stream independently;
+            // the primary stream still validates its own BOS and sequence.
             if (segment_count != 1U)
                 throw FormatError("auxiliary Ogg padding page has an unexpected segment count");
             if (bytes[pos + 27U] != 0U)
