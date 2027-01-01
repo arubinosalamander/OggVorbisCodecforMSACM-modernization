@@ -17,7 +17,8 @@ bool equal4(const std::uint8_t* p,const char* s) { return p[0]==static_cast<std:
 
 }
 VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
-                                   std::size_t maximum_bundle_bytes) {
+                                   std::size_t maximum_bundle_bytes,
+                                   bool allow_container_terminated_stream) {
     if (bytes.empty()) throw FormatError("Ogg input is empty");
     VorbisHeaders result;
     std::size_t pos = 0;
@@ -25,6 +26,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
     bool first_page = true;
     bool packet_open = false;
     bool saw_eos = false;
+    std::uint64_t last_primary_granule = std::numeric_limits<std::uint64_t>::max();
     bool padding_stream_started = false;
     bool padding_sequence_exhausted = false;
     std::uint32_t expected_padding_sequence = 0;
@@ -91,6 +93,7 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
         }
         if (saw_eos)
             throw FormatError("primary Ogg pages follow the target EOS page");
+        last_primary_granule = read_u64(bytes, pos + 6U);
         if (first_page) {
             if ((flags & 0x02U) == 0 || (flags & 0x01U) != 0 || sequence != 0)
                 throw FormatError("first Ogg page is not a valid BOS page");
@@ -180,6 +183,15 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
     }
     if (first_page || header_packets != 3U || packet_open)
         throw FormatError("Ogg stream does not contain exactly three complete leading Vorbis headers");
+    // Classic AVI muxers can terminate the indexed audio chunk sequence
+    // without writing an Ogg EOS flag. In that container-specific case the
+    // final primary page granule is the stream's terminal sample landmark.
+    if (allow_container_terminated_stream && !result.has_terminal_granule) {
+        if (last_primary_granule == std::numeric_limits<std::uint64_t>::max())
+            throw FormatError("container-terminated Ogg stream has no final primary granule");
+        result.terminal_granule = last_primary_granule;
+        result.has_terminal_granule = true;
+    }
     if (require_audio && !result.has_audio_page)
         throw FormatError("Ogg stream has no audio page after Vorbis headers");
     if (result.bundle.empty()) throw FormatError("Vorbis header pages were not captured");
