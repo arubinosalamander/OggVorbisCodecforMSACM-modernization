@@ -51,11 +51,6 @@ int vorbis_analysis(vorbis_block *vb, ogg_packet *op){
   if(vb->W &&ci->modes>1)mode=1;
   type=ci->map_type[ci->mode_param[mode]->mapping];
   vb->mode=mode;
-  if (vi->rate == 48000 && vi->channels == 1)
-    fprintf(stderr, "ANALYSIS dispatch mode=%d type=%d modes=%d mapping=%d modeptr=%p backend=%p\n",
-            mode, type, ci->modes, ci->mode_param[mode]->mapping,
-            (void*)b->mode[mode], (void*)b);
-
   /* Encode frame mode, pre,post windowsize, then dispatch */
   oggpack_write(&vb->opb,mode,b->modebits);
   if(vb->W){
