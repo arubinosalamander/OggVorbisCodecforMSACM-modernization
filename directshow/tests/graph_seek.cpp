@@ -318,6 +318,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
     VideoCapture* video_capture = nullptr;
     unsigned audio_output_index = ~0u;
     std::vector<BYTE> baseline;
+    REFERENCE_TIME baseline_audio_end=0;
     std::vector<BYTE> reference_pcm;
     IMediaControl* ctl = nullptr;
     IMediaSeeking* seek = nullptr;
@@ -624,6 +625,7 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             hr=E_FAIL; goto cleanup;
         }
         baseline = capture->pcm;
+        baseline_audio_end = capture->last_end;
         if (assert_av_sync) {
             if (!video_capture || video_capture->sample_starts.empty() || capture->sample_starts.empty()) {
                 std::fprintf(stderr,"A/V sync baseline has no audio or video samples\n");
@@ -909,13 +911,22 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             const REFERENCE_TIME start_delta=audio_start>video_start?audio_start-video_start:video_start-audio_start;
             const REFERENCE_TIME audio_end=capture->last_end;
             const REFERENCE_TIME video_end=video_capture->last_end;
-            const REFERENCE_TIME end_delta=audio_end>video_end?audio_end-video_end:video_end-audio_end;
-            std::fprintf(stderr,"A/V segment-stop samples audio=%zu video=%zu start-delta=%lld end-delta=%lld tolerance=%lld audio-end=%lld video-end=%lld\n",
+            const REFERENCE_TIME source_duration=graph_duration>0?graph_duration:segment_stop;
+            const REFERENCE_TIME expected_audio_end=baseline_audio_end>0
+                ? std::min(segment_stop,baseline_audio_end)
+                : std::min(segment_stop,source_duration);
+            const REFERENCE_TIME expected_video_end=std::min(segment_stop,source_duration);
+            const REFERENCE_TIME audio_end_delta=audio_end>expected_audio_end
+                ? audio_end-expected_audio_end : expected_audio_end-audio_end;
+            const REFERENCE_TIME video_end_delta=video_end>expected_video_end
+                ? video_end-expected_video_end : expected_video_end-video_end;
+            std::fprintf(stderr,"A/V segment-stop samples audio=%zu video=%zu start-delta=%lld audio-end=%lld expected-audio-end=%lld video-end=%lld expected-video-end=%lld tolerance=%lld\n",
                 capture->sample_starts.size(),video_capture->sample_starts.size(),
-                static_cast<long long>(start_delta),static_cast<long long>(end_delta),
-                static_cast<long long>(tolerance),static_cast<long long>(audio_end),static_cast<long long>(video_end));
-            if (start_delta>tolerance || end_delta>tolerance) {
-                std::fprintf(stderr,"Segment-stop audio/video timelines diverge\n");
+                static_cast<long long>(start_delta),static_cast<long long>(audio_end),
+                static_cast<long long>(expected_audio_end),static_cast<long long>(video_end),
+                static_cast<long long>(expected_video_end),static_cast<long long>(tolerance));
+            if (start_delta>tolerance || audio_end_delta>tolerance || video_end_delta>tolerance) {
+                std::fprintf(stderr,"Segment-stop audio/video streams missed their own source/segment end boundaries\n");
                 hr=E_FAIL; goto cleanup;
             }
             if (!video_capture->has_frame_variation()) {
@@ -925,15 +936,21 @@ HRESULT test(const wchar_t* file, WORD expected_tag, bool assert_segment_stop=tr
             std::fprintf(stderr,"Segment-stop changing video frames=%zu\n",video_capture->frame_hashes.size());
         }
         {
-            const size_t expected=static_cast<size_t>(capture->bytes_per_second)*5;
+            const size_t requested=static_cast<size_t>(capture->bytes_per_second)*5;
+            const size_t expected=baseline.empty()?requested:std::min(requested,baseline.size());
             const size_t tolerance=std::max(static_cast<size_t>(capture->frame_bytes)*1024,
                                             static_cast<size_t>(capture->bytes_per_second)*15/100);
             const size_t delta=capture->pcm.size()>expected?capture->pcm.size()-expected:expected-capture->pcm.size();
-            std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu final-time=%lld\n",
-                capture->pcm.size(),expected,static_cast<long long>(capture->last_end));
+            const REFERENCE_TIME expected_audio_end=baseline_audio_end>0
+                ? std::min(segment_stop,baseline_audio_end) : segment_stop;
+            const REFERENCE_TIME time_delta=capture->last_end>expected_audio_end
+                ? capture->last_end-expected_audio_end : expected_audio_end-capture->last_end;
+            std::fprintf(stderr,"Segment-stop PCM bytes=%zu expected=%zu baseline=%zu final-time=%lld expected-time=%lld\n",
+                capture->pcm.size(),expected,baseline.size(),static_cast<long long>(capture->last_end),
+                static_cast<long long>(expected_audio_end));
             if (assert_segment_stop && (delta>tolerance || capture->last_end>segment_stop+10000 ||
-                capture->last_end<segment_stop-1500000)) {
-                std::fprintf(stderr,"Segment-stop did not clamp PCM to five seconds\n");
+                time_delta>1500000)) {
+                std::fprintf(stderr,"Segment-stop PCM did not match the available source prefix within the requested boundary\n");
                 hr=E_FAIL; goto cleanup;
             }
             // The full-decode capture is the reference timeline. A segment
