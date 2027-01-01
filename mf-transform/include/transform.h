@@ -31,13 +31,8 @@ inline HRESULT read_type(IMFMediaType* t,bool compressed,Format& f) {
  }
  if(f.extra.size()<8 || (mode->number==2 && f.extra.size()==8))
   return MF_E_INVALIDMEDIATYPE;
- if(mode->number==3) {
-  try {
-   const uint32_t profile_avg=mode3_profile_average_bytes_per_second(
-       f.avg,f.extra.data(),f.extra.size());
-   if(quality_index(f.rate,f.ch,profile_avg)<0) return MF_E_INVALIDMEDIATYPE;
-  } catch(...) { return MF_E_INVALIDMEDIATYPE; }
- }
+ if(mode->number==3 && quality_index(f.rate,f.ch,f.avg)<0)
+  return MF_E_INVALIDMEDIATYPE;
  return S_OK;
 }
 inline HRESULT make_type(const Format& f,bool compressed,IMFMediaType** out) {
