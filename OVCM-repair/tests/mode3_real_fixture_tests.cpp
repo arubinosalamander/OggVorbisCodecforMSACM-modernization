@@ -188,7 +188,7 @@ bool run_mode3_cli(const std::filesystem::path& input,
     const std::filesystem::path executable(OVCM_REPAIR_CLI_PATH);
     std::vector<std::string> arguments{
         executable.string(), "-m", "mode3", "-i", input.string()};
-    if (force_search || !sidecar.has_value()) {
+    if (force_search) {
         arguments.push_back("--table");
         arguments.push_back("search");
         arguments.push_back("acm");
