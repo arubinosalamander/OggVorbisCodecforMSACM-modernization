@@ -1,11 +1,33 @@
 # Project status and hand-off
 
-Updated: 2026-12-31  
+Updated: 2027-01-01  
 Active branch: `development`  
 Next coordinated release target: **v0.2.0** (selected by operator; not a tag or publication authorization)  
 Release title convention: `OVCM-M — vX.Y.Z — Release subtitle`; the product workflow validates the title format on package runs and checks tag/version equality before release. The provisional v0.2.0 title is in `.github/RELEASE_TITLE.txt` and remains subject to release-preparation approval.  
 Compatibility-test implementation baseline represented by this hand-off: `d3e0bd7a5c5cf101e13c616653d330d9e5aa7e0f` (expanded root and isolated-experiment PCM regression corpus; CI pending)  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
+
+## Legacy ACM oracle and four-product qualification — 2027-01-01
+
+**Normative correction:** compatibility is judged against the immutable original `legacy/vorbis.acm` binary and preserved source behavior. Do not modify, rebuild, patch, install, register, or package the historical ACM. The binary identity is Git blob SHA `b3cbe91134df92b67f1201000778f98724c098a9` (1,359,872 bytes).
+
+The source-level `oggFormatToIndex()` rule is now recorded precisely: filter the 88-entry table by sample rate, channel count and bit depth; select the smallest absolute `nAvgBytesPerSec` difference; stop at an exact match; retain the first table entry on equal-distance ties. The selected profile quality is passed to `vorbis_encode_init_vbr()`. The nominal byte rate is a profile selector, not an ABR target or measured payload byte clock. The old Mode 3/3+ decoder rebuilds Mode 2/2+ setup from ordinary WAVEFORMATEX fields and does not read OVM3.
+
+The four product deliverables are:
+1. MFT/CLI (`mf-transform/`)
+2. DirectShow (`directshow/`)
+3. FFmpeg 9.1 (`ffmpeg/`)
+4. OVCM Repair package (`ovcm-repair.exe` and the separate `mode-converter.exe` in one ZIP; Repair and Converter have independent qualification scopes).
+
+Canonical engineering record: [Legacy ACM compatibility matrix](../development/LEGACY-ACM-COMPATIBILITY-MATRIX.md). Live umbrella tracking: [Issue #77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77). Package/Repair tracking: [#75](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75); Converter tracking: [#76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76).
+
+**Repair status is not yet legacy-ACM qualified.** Current Repair tests prove bounded RIFF/Ogg parsing, page/profile preservation, no-clobber behavior and selected upstream-decoder acceptance. They do not yet prove that Mode 1 WAVE/classic AVI -> Mode 2 or Mode 3/3+ -> Mode 2 outputs are accepted and decoded correctly by the actual immutable ACM binary. Mode 3 candidate decode/granule agreement is structural consistency, not exact profile identity. Classic AVI support remains limited to a single `hdrl`, one `movi`, and classic `idx1`; OpenDML/multiple `movi` are rejected.
+
+Canonical compressed test-data regeneration from the exact legacy binary is requested through the development workflow. Do not treat the request trigger as evidence that regeneration, validation, or manifest commit has completed. Verify the Actions run and resulting fixture hashes before marking it complete.
+
+The earlier duration-normalized `nAvgBytesPerSec` proposal is not a valid default for legacy-compatible WAVE. The old ACM ignores OVM3 and uses the ordinary WAVEFORMATEX field for Mode 3 setup reconstruction. The previous CHMEMO assertion that the historical ACM decoder had been changed to parse OVM3 is withdrawn; current preserved `src/vorbisacm/decode.cpp` has no OVM3 handling. Any claim based on a rebuilt/modified ACM must not be used as immutable-binary evidence.
+
+All four product columns remain open until each has old-ACM oracle tests and documented fixture/run provenance. See [HANDOFF.md](../development/HANDOFF.md).
 
 ## Highest-level objective
 
