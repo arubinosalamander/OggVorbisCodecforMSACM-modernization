@@ -1,0 +1,121 @@
+# Legacy ACM compatibility contract and four-product qualification matrix
+
+Tags: DES, STS, SCP, TST, CI | Owner: `docs/development/LEGACY-ACM-COMPATIBILITY-MATRIX.md` | Updated: 2027-01-01
+
+## Normative compatibility rule
+
+The observable behavior of the preserved original `legacy/vorbis.acm` is the compatibility oracle. A modern component is correct only when it reproduces the relevant legacy behavior for the same format/profile/input contract. A modern implementation's internal consistency, its own encoder/decoder round-trip, or agreement with another modern component is not a substitute for this oracle.
+
+The historical ACM driver and source are immutable reference material. Never modify, rebuild, patch, install, register, or package them as part of product remediation. Build only isolated process-local probes that load the exact checked-in binary. Do not modify `master`, publish a release, or create/move tags without separate authorization.
+
+Binary identity:
+- File: `legacy/vorbis.acm`
+- Git blob SHA-1: `b3cbe91134df92b67f1201000778f98724c098a9`
+- Size: 1,359,872 bytes
+- Historical source references: `src/vorbisacm/codec.cpp`, `src/vorbisacm/encode.cpp`, `src/vorbisacm/decode.cpp`; these are read-only behavioral evidence, not a build target.
+
+## Confirmed behavior from source inspection
+
+### Profile selection
+
+`oggFormatToIndex()` in `src/vorbisacm/codec.cpp` scans the 88-entry `aOggFormatIndexToDetail` table. It first filters by sample rate, channel count, and bits per sample, then chooses the entry with the smallest absolute difference between the input `nAvgBytesPerSec` and the table entry. An exact match stops the scan. Equal-distance ties retain the first matching entry in table order. If no entry matches the rate/channel/bit-depth tuple, the initialized index-zero fallback remains; callers must not treat unsupported tuples as valid.
+
+The selected table entry supplies the Vorbis quality value used by `COggVorbisEncode::Create()`. The encoder calls `vorbis_encode_init_vbr()`; the nominal average byte rate is a profile-selection key, not an ABR target and not a measurement of the resulting payload.
+
+Consequences for compatibility:
+- Preserve the nominal profile selector wherever a legacy ACM consumer uses it.
+- Do not replace it with `ceil(compressed_bytes * sample_rate / pcm_frames)` merely because that value estimates duration.
+- When recovering a Mode 3 profile, implement the historical nearest-entry and first-on-tie rule if the goal is to reproduce ACM selection. A Repair tool may reject ambiguous/corrupt cases conservatively, but must not silently claim that a neighboring profile is the original one.
+- The exact selected profile identity, not a modern codec's computed bitrate, determines Mode 3 setup reconstruction.
+
+### Header layouts and decode initialization
+
+The normal PCM-to-ACM encoder path sets its mode flags from the PCM source tag. Therefore the apparent Mode 2/Mode 3 header-suppression branch in `encode.cpp` is not activated by the normal encode call. Historical binary observations and source control flow agree that all six tags emit in-band Vorbis headers.
+
+- Mode 1/1+: decoder initializes from the in-band Ogg stream.
+- Mode 2/2+: decoder seeds Ogg sync from the WAVEFORMATEX extra bytes (the legacy version prefix plus the duplicated header pages); the in-band headers are also present and consumed/skipped through the normal stream path.
+- Mode 3/3+: decoder copies the incoming legacy WAVE format fields, changes the tag to Mode 2/2+, calls `oggFormatMakeupExtraByte()`, and seeds the generated header pages. That reconstruction uses the legacy format fields, including `nAvgBytesPerSec`; the original ACM decoder does not inspect a modern private `OVM3` extension.
+- PLUS variants are pseudo-CBR: Vorbis audio remains VBR; a separate padding logical stream may be emitted. Padding is not audio and must not be passed to Vorbis synthesis.
+
+### Limits and source-level caveats
+
+Source inspection explains intended paths but does not prove every runtime edge case. The old decoder's state machine, partial-buffer handling, stream-reset behavior, and seeking limitations require separate oracle experiments. In particular, do not claim arbitrary-time seek correctness from header availability or a successful sequential decode.
+
+## Product scope: four products
+
+The four supported product deliverables are:
+
+1. **MFT/CLI** — Media Foundation Transform plus `vorbis.exe` command-line interface, under `mf-transform/`.
+2. **DirectShow** — source/parser and decoder filters, under `directshow/`.
+3. **FFmpeg 9.1** — external FFmpeg integration/patch set, under `ffmpeg/`.
+4. **OVCM Repair package** — `ovcm-repair.exe` (two repair paths) and the distinct `mode-converter.exe`, shipped together in one `ovcm-repair-x64.zip`. Repair and Converter remain separate executables and acceptance scopes, but the combined package is the fourth product deliverable.
+
+The repository-level `upstream/` codec migration is a successor implementation track, not a fifth product. `experiments/` is the specification-reproduction/oracle track, not a product. The historical ACM is not a product.
+
+## Product qualification matrix
+
+| Product | Supported responsibility | Legacy-oracle evidence required | Current evidence / limit |
+|---|---|---|---|
+| MFT/CLI | Encode/decode all six WAVE tags; MFT media-type negotiation and streaming; CLI WAVE I/O and profile options | Compare produced headers/profile metadata with legacy ACM; decode legacy-ACM-produced fixtures; compare PCM sample count and bounded PCM fidelity; include fragmented buffers, EOS, reset, malformed/truncated input | Existing six-tag tests and profile-table comparisons are useful, but self-round-trip does not prove legacy parity. The current Mode 3 byte-rate rule is being corrected to retain the legacy profile selector. Latest CI must be polled and recorded. |
+| DirectShow | Decode all six tags through graph/parser/filter path; AVI/WAVE source integration and seeking behavior | Use legacy-ACM-authored canonical files; compare graph output PCM to ACM decode; test each tag, PLUS padding, stream boundaries, graph stop/run, seeking/reposition and EOS | Existing graph and seek tests cover selected fixtures. They do not prove every legacy file/player combination or arbitrary seek semantics. |
+| FFmpeg 9.1 | Encode/decode all six tags and mux/demux WAVE, Wave64, AVI, pipes | Legacy ACM fixture decode through FFmpeg; compare selected profile identity and WAVEFORMATEX fields; verify FFmpeg-created output is accepted by ACM; verify AVI/WAVE muxers do not overwrite the legacy profile selector | Existing Linux runtime matrix and header checks cover multiple containers, but they need the profile-table oracle and old-ACM cross-decode assertions, not duration-derived byte-rate assumptions. |
+| Repair package | Mode 1 WAVE/classic AVI → Mode 2 WAVE; Mode 3/3+ WAVE → Mode 2 WAVE; preserve compressed pages; Mode Converter's six directed WAVE transformations | Validate repair output with the exact old ACM decoder, not only libvorbis; for Mode 3 use the exact legacy-selected setup; verify decoded PCM against original/legacy decode; confirm source immutability and output format metadata | Existing Repair CI verifies structural parsing, packet preservation and upstream decoder acceptance on bounded fixtures. It does **not yet prove old ACM acceptance/PCM parity**. Classic AVI `idx1` only; OpenDML/multiple movi unsupported. Mode 3 automatic selection is explicitly provisional where profile identity is ambiguous. |
+
+## Repair behavioral assessment
+
+### Mode 1 Repair
+
+Implementation path:
+- Parse RIFF/WAVE, require one 26-byte Mode 1 `fmt ` chunk, supported tag/rate/channel/16-bit format, `block_align=1`, and the legacy 8-byte version prefix.
+- Concatenate top-level `data` chunks, validate Ogg CRC/page sequencing/serial/EOS and the three Vorbis headers, then split header pages from following pages.
+- Construct Mode 2/2+ WAVE by embedding the exact header-page bundle in WAVEFORMATEX extra data and preserving compressed post-header pages.
+- Mode 1+ treats the historical `fact` value as advisory and normalizes the output fact count to the primary audio EOS granule. Auxiliary padding pages are preserved in data and must not be decoded as audio.
+- The filesystem path rejects overwrite/same-path destinations, writes a temporary sibling, reopens and validates it, then publishes without clobbering.
+
+Classic AVI input path uses a single `hdrl`, one `movi`, and classic `idx1` layout with supported offset conventions. OpenDML indexes and multiple `movi` segments are rejected. This is not general AVI repair.
+
+### Mode 3 Repair
+
+Implementation path:
+- Parse Mode 3/3+ WAVEFORMATEX, the legacy version prefix, optional OVM3 metadata, and the Ogg data pages.
+- If in-band headers are present, preserve and use that exact three-header bundle; otherwise enumerate candidate profile bundles from the selected table providers.
+- Candidate assessment decodes audio and compares decoded frame count with terminal Ogg granule. This proves structural consistency, not exact profile identity.
+- Ambiguous candidates are rejected rather than silently guessed. A single exact-rate ACM/V1 table candidate is a conservative table prior, not cryptographic/profile identity proof.
+- Optional Mode 2 output embeds the selected profile bundle and sets `nAvgBytesPerSec` from the selected candidate, so a legacy Mode 2 decoder can reconstruct the same setup if the candidate is indeed the original one.
+- The output path must be validated by the original ACM decoder before Repair can be called legacy-compatible.
+
+Important risk to resolve: Mode 3 WAVE parsing accepts an OVM3 extension, but the preserved ACM decoder ignores it and selects setup from the ordinary WAVEFORMATEX profile fields. If an input's ordinary `nAvgBytesPerSec` was normalized away from the true legacy selector, Repair must rely on trustworthy embedded profile metadata or explicit user-supplied profile evidence, and must write the selected legacy profile value into the Mode 2 output. It must not claim that nearest-rate recovery proves the original profile.
+
+### Mode Converter
+
+Mode Converter performs only packet-preserving container/header transformations among Mode 1, 2 and 3 WAVE forms. It does not decode/re-encode as an implicit fallback. All six directed paths have CLI and CTest coverage; representative upstream decoder qualification is not a substitute for ACM acceptance. Mode 3 inputs/outputs require explicit exact profile sidecar handling as documented in its README.
+
+## Required test-data provenance
+
+- `test-data/wav/input.wav` is deterministic PCM source material.
+- Canonical compressed `test-data/wav/ovcm-<tag>.wav` files must be encoded by the exact immutable `legacy/vorbis.acm` through an isolated process-local ACM probe.
+- Canonical `test-data/avi/ovcm-<tag>.avi` files must contain those exact compressed audio bytes via stream-copy muxing; do not re-encode audio during AVI assembly.
+- Record source binary Git blob SHA, PCM input SHA-256, tag, ACM format index/profile, WAVE `nAvgBytesPerSec`, extra bytes, Ogg page inventory, terminal granule, fact count, output SHA-256, and probe/tool versions in the manifest.
+- A fixture generated by modern FFmpeg/MFT is a modern-product test vector, not the legacy oracle corpus. Store it separately and label its provenance.
+- Never overwrite the legacy oracle corpus with unverified generated files.
+
+## Cross-product acceptance gates
+
+A compatibility claim requires:
+1. The fixture provenance is known and immutable.
+2. The old ACM selection rule and selected profile are known.
+3. Each product's output/input path is tested against the same oracle fixture.
+4. Decoded sample counts agree with the Ogg terminal granule and expected PCM frame count.
+5. PCM comparison uses documented tolerances and separately reports exact byte equality where expected.
+6. Buffer fragmentation/EOS and malformed/truncated boundaries are covered for streaming products.
+7. Container mux/demux tests verify the legacy profile selector is preserved rather than replaced by a duration-derived value.
+8. Unsupported paths (for example OpenDML AVI) are explicitly rejected and documented.
+9. CI evidence, commit SHA, fixture SHA, and issue state are linked in PROJECT-STATUS and the owning issue.
+
+## Live work tracking
+
+- Umbrella compatibility qualification: [Issue #77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77)
+- Repair/package scope: [Issue #75](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75)
+- Mode Converter scope: [Issue #76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76)
+
+Do not close #77 until all four product columns have evidence or explicit accepted limitations. Do not infer Repair compatibility from its package build or a third-party decoder's success.
