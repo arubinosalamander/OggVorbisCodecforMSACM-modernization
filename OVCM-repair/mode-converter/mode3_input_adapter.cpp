@@ -23,13 +23,6 @@ std::uint32_t read_u32(const Bytes& b, std::size_t p) {
         (static_cast<std::uint32_t>(b[p + 2U]) << 16U) |
         (static_cast<std::uint32_t>(b[p + 3U]) << 24U);
 }
-bool four(const Bytes& b, std::size_t p, const char* id) {
-    return p <= b.size() && b.size() - p >= 4U &&
-        b[p] == static_cast<std::uint8_t>(id[0]) &&
-        b[p + 1U] == static_cast<std::uint8_t>(id[1]) &&
-        b[p + 2U] == static_cast<std::uint8_t>(id[2]) &&
-        b[p + 3U] == static_cast<std::uint8_t>(id[3]);
-}
 }
 
 Mode2ProfileIdentification identify_mode3_wave_with_profile(
@@ -75,7 +68,7 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
         read_u16(mode3_wave, fp + 14U) != 16U)
         throw FormatError("unsupported or malformed Mode 3 WAVEFORMATEX");
     const std::uint16_t extra = read_u16(mode3_wave, fp + 16U);
-    if ((extra != 8U && extra != 16U) || fmt.payload_size != 18U + extra)
+    if (extra != 8U || fmt.payload_size != 18U + extra)
         throw FormatError("unsupported Mode 3 WAVEFORMATEX extension");
     result.input.version_prefix.assign(
         mode3_wave.begin() + static_cast<std::ptrdiff_t>(fp + 18U),
@@ -83,9 +76,6 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
     if (read_u32(result.input.version_prefix, 0U) != 0x20020201U ||
         read_u32(result.input.version_prefix, 4U) != 0x20011231U)
         throw FormatError("unsupported Mode 3 legacy version prefix");
-    if (extra == 16U && (!four(mode3_wave, fp + 26U, "OVM3") ||
-                         read_u32(mode3_wave, fp + 30U) == 0U))
-        throw FormatError("invalid Mode 3 profile hint extension");
 
     for (const std::size_t index : data_indices) {
         const RiffChunk& data = riff.chunks[index];
