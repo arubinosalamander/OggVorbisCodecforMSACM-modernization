@@ -25,7 +25,6 @@ on:
       - ".github/scripts/**"
       - "test-data/**"
       - '!test-data/README.md'
-      - '!test-data/legacy-acm-refresh.trigger'
       - "docs/legal/ORIGINAL-VORBIS-ACM-ATTRIBUTION.md"
       - "docs/legal/**"
       - "mf-transform/**"
@@ -242,7 +241,7 @@ jobs:
           fi
           build_ffmpeg="$run_ffmpeg"
           refresh_test_data=false
-          if [[ ("$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true") || ("$EVENT_NAME" == "push" && "$refresh_test_data_request" == true) ]]; then
+          if [[ ( "$EVENT_NAME" == "workflow_dispatch" && "${{ inputs.refresh_test_data }}" == "true" ) || ( "$EVENT_NAME" == "push" && "$refresh_test_data_request" == true ) ]]; then
             refresh_test_data=true
             # Build FFmpeg as a one-time authoring tool only; do not run consumers
             # against the old corpus while it is being replaced.
