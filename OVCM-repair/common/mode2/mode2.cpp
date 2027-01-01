@@ -134,10 +134,15 @@ void validate_mode2_wave(const Bytes& bytes) {
     if (fact_indices.size() > 1U) throw FormatError("Mode 2 WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
-        if (fact.payload_size != 4U ||
-            stream.terminal_granule > std::numeric_limits<std::uint32_t>::max() ||
-            read_u32(bytes, static_cast<std::size_t>(fact.payload_offset)) !=
-                static_cast<std::uint32_t>(stream.terminal_granule))
+        if (fact.payload_size != 4U)
+            throw FormatError("Mode 2 fact chunk must contain one 32-bit sample count");
+        // Mode 2+ (0x6770) preserves the legacy fact value as advisory
+        // metadata; historical files may not match the Ogg EOS granule.
+        // Keep the stricter equality check for base Mode 2 (0x6750).
+        if (tag == 0x6750U &&
+            (stream.terminal_granule > std::numeric_limits<std::uint32_t>::max() ||
+             read_u32(bytes, static_cast<std::size_t>(fact.payload_offset)) !=
+                 static_cast<std::uint32_t>(stream.terminal_granule)))
             throw FormatError("Mode 2 fact sample count does not match Ogg EOS granule");
     }
 }
