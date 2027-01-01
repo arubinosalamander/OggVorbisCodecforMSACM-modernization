@@ -58,7 +58,7 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 
 ## Immediate work — execute in this order
 
-1. Complete the FFmpeg output acceptance run against immutable Vorbis.acm for all six tags. A first attempt on Windows Server 2025 failed before test execution because the pinned Windows SDK 10.0.22621.0 was unavailable; the workflow was moved to Windows Server 2022 and rerun as [run 53129069269](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53129069269).
+1. Complete the FFmpeg output acceptance run against immutable Vorbis.acm for all six tags. A first attempt on Windows Server 2025 failed before test execution because the pinned Windows SDK 10.0.22621.0 was unavailable. The workflow was moved to Windows Server 2022; run 53129069269 was cancelled while a follow-up fixed the scratch-directory path, and the current full retry is [run 53129391385](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53129391385). The process-local ACM probes compiled successfully on the Windows Server 2022 runner; the FFmpeg build and six-tag acceptance are in progress.
 2. If any FFmpeg tag fails or returns zero PCM outside the matching Vorbis.acm-authored baseline, inspect the per-tag WAVE metadata and probe log before changing codec behavior.
 3. Update the compatibility matrix and Issues #75–77 with the final FFmpeg oracle result. Do not mark all compatibility acceptance complete solely because package assembly passed.
 4. Keep release publication separate. Do not merge, tag, modify `master`, or alter the immutable `legacy/vorbis.acm` without separate authorization.
