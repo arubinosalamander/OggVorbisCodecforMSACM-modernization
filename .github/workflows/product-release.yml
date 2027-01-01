@@ -42,6 +42,7 @@ on:
       - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
+      - "src/vorbisacm/experiments/make_mode3_ovm3_regression.py"
       - "OVCM-repair/CMakeLists.txt"
       # The Repair README is shipped in its ZIP; requalify the archive when its status changes.
       - "OVCM-repair/README.md"
@@ -90,6 +91,7 @@ on:
       - "!ffmpeg/upstream/README.md"
       - "src/libogg/**"
       - "src/libvorbis/**"
+      - "src/vorbisacm/experiments/make_mode3_ovm3_regression.py"
       - "OVCM-repair/CMakeLists.txt"
       - "OVCM-repair/README.md"
       - "OVCM-repair/cli/**"
@@ -197,6 +199,9 @@ jobs:
                     ;;
                   src/libogg/*|src/libvorbis/*|mf-transform/include/*)
                     shared_changed=true
+                    ;;
+                  src/vorbisacm/experiments/make_mode3_ovm3_regression.py)
+                    run_directshow=true
                     ;;
                   .github/workflows/product-mf-transform-ci.yml|mf-transform/*)
                     run_mft=true
