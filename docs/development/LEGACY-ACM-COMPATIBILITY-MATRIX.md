@@ -34,7 +34,7 @@ The normal PCM-to-ACM encoder path sets its mode flags from the PCM source tag. 
 
 - Mode 1/1+: decoder initializes from the in-band Ogg stream.
 - Mode 2/2+: decoder seeds Ogg sync from the WAVEFORMATEX extra bytes (the legacy version prefix plus the duplicated header pages); the in-band headers are also present and consumed/skipped through the normal stream path.
-- Mode 3/3+: decoder copies the incoming legacy WAVE format fields, changes the tag to Mode 2/2+, calls `oggFormatMakeupExtraByte()`, and seeds the generated header pages. That reconstruction uses the legacy format fields, including `nAvgBytesPerSec`; the original ACM decoder does not inspect a modern private `OVM3` extension.
+- Mode 3/3+: decoder copies the incoming legacy WAVE format fields, changes the tag to Mode 2/2+, calls `oggFormatMakeupExtraByte()`, and seeds the generated header pages. That reconstruction uses the legacy format fields, including `nAvgBytesPerSec`.
 - PLUS variants are pseudo-CBR: Vorbis audio remains VBR; a separate padding logical stream may be emitted. Padding is not audio and must not be passed to Vorbis synthesis.
 
 ### Limits and source-level caveats
@@ -83,14 +83,14 @@ Classic AVI input path uses a single `hdrl`, one `movi`, and classic `idx1` layo
 ### Mode 3 Repair
 
 Implementation path:
-- Parse Mode 3/3+ WAVEFORMATEX, the legacy version prefix, optional OVM3 metadata, and the Ogg data pages.
+- Parse Mode 3/3+ WAVEFORMATEX, the legacy version prefix, and the Ogg data pages.
 - If in-band headers are present, preserve and use that exact three-header bundle; otherwise enumerate candidate profile bundles from the selected table providers.
 - Candidate assessment decodes audio and compares decoded frame count with terminal Ogg granule. This proves structural consistency, not exact profile identity.
 - Ambiguous candidates are rejected rather than silently guessed. A single exact-rate ACM/V1 table candidate is a conservative table prior, not cryptographic/profile identity proof.
 - Optional Mode 2 output embeds the selected profile bundle and sets `nAvgBytesPerSec` from the selected candidate, so a legacy Mode 2 decoder can reconstruct the same setup if the candidate is indeed the original one.
 - The output path must be validated by the original ACM decoder before Repair can be called legacy-compatible.
 
-Important risk to resolve: Mode 3 WAVE parsing accepts an OVM3 extension, but the preserved ACM decoder ignores it and selects setup from the ordinary WAVEFORMATEX profile fields. If an input's ordinary `nAvgBytesPerSec` was normalized away from the true legacy selector, Repair must rely on trustworthy embedded profile metadata or explicit user-supplied profile evidence, and must write the selected legacy profile value into the Mode 2 output. It must not claim that nearest-rate recovery proves the original profile.
+Mode 3 does not carry a separate profile identifier in its WAVE extension. The ordinary `nAvgBytesPerSec` field is the legacy profile selector. Repair must recover the profile through validated decode/granule assessment or explicit profile evidence; it must not infer exact identity from nearest-rate matching alone.
 
 ### Mode Converter
 
