@@ -173,3 +173,11 @@ Mode 3 candidate matching does not validate every WAVE header field or prove tha
 ## Module ownership
 
 Mode 3-specific code owns Mode 3 WAVE interpretation, profile catalogs/providers, candidate search and decode assessment. RIFF parsing, Ogg validation, Vorbis header/profile-bundle handling, Mode 2 WAVE construction/validation, and safe file publication are shared modules. Mode 3 does not own the Mode 2 writer; it supplies validated metadata and the selected profile to the common builder in `common/mode2`.
+
+## Legacy ACM compatibility is not yet proven
+
+The preserved ACM's Mode 3 decoder ignores the private `OVM3` extension. It reconstructs Mode 2/2+ setup from the ordinary WAVEFORMATEX fields, including `nAvgBytesPerSec`, using the historical nearest-profile lookup. Consequently, an OVM3 embedded profile average can be useful to Repair as metadata, but the Mode 2 output must write the selected legacy profile value into the ordinary `nAvgBytesPerSec` field.
+
+The current candidate tests use decoder success and terminal-granule agreement to establish structural consistency. The implementation explicitly records that this does not prove exact setup identity. A sole exact-rate ACM/V1 candidate is a conservative table prior, not a proof. A neighboring-rate candidate, an ambiguous candidate set, or a file with an untrusted/normalized average rate must not be presented as recovered with certainty.
+
+Required test: feed the Mode 2 output to the exact immutable `legacy/vorbis.acm` binary through a process-local decoder probe; compare decoded PCM sample count and content against the legacy oracle. Until that passes, Mode 3 Repair output compatibility remains unverified. See [the four-product compatibility matrix](../../docs/development/LEGACY-ACM-COMPATIBILITY-MATRIX.md) and [Issue #77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77).
