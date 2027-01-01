@@ -210,8 +210,8 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
     tag, channels, sample_rate, avg, align, bits, cb = struct.unpack_from("<HHIIHHH", fmt)
     if tag != expected_tag or channels != 2 or sample_rate != 44100 or bits != 16:
         raise ValueError(f"{path}: unexpected WAVE format tag={tag:#06x}, channels={channels}, rate={sample_rate}, bits={bits}")
-    if align != 1 or avg <= 0 or cb != len(fmt)-18:
-        raise ValueError(f"{path}: invalid legacy compressed WAVEFORMATEX")
+    if align != 1 or avg != 56250 or cb != len(fmt)-18:
+        raise ValueError(f"{path}: expected the legacy ACM 44.1 kHz stereo Q=1.0 profile (nAvgBytesPerSec=56250, nBlockAlign=1) and a valid cbSize")
     if tag in (0x6750, 0x6770):
         if cb <= 8 or fmt[26:30] != b"OggS":
             raise ValueError(f"{path}: expected embedded Mode-2 Ogg extra data")
