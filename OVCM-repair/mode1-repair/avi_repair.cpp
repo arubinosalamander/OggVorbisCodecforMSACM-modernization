@@ -267,9 +267,34 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     }
     if(audio_bytes.size()<27U||!four(audio_bytes,0,"OggS"))
         throw FormatError("selected AVI audio chunks do not begin with an Ogg page");
-    const auto audio_serial=u32(audio_bytes,14);
-    const auto audio_sequence=u32(audio_bytes,18);
-    const bool headers_already_indexed=audio_sequence==0U&&(audio_bytes[5]&0x02U)!=0;
+    // The Mode 1+ auxiliary padding logical stream uses serial 0xffffffff
+    // and may contribute its BOS page before the primary Vorbis BOS page.
+    // Identify the selected stream from the first non-padding page rather
+    // than assuming the first physical page belongs to the primary stream.
+    std::size_t primary_page_offset = 0U;
+    while (primary_page_offset < audio_bytes.size()) {
+        if (audio_bytes.size() - primary_page_offset < 27U ||
+            !four(audio_bytes, primary_page_offset, "OggS"))
+            throw FormatError("selected AVI audio chunks contain a truncated Ogg page");
+        const auto segments = static_cast<std::size_t>(audio_bytes[primary_page_offset + 26U]);
+        if (segments > audio_bytes.size() - primary_page_offset - 27U)
+            throw FormatError("selected AVI audio chunks contain a truncated Ogg lacing table");
+        std::size_t body_size = 0U;
+        for (std::size_t i = 0; i < segments; ++i)
+            body_size += audio_bytes[primary_page_offset + 27U + i];
+        const auto page_size = 27U + segments + body_size;
+        if (page_size > audio_bytes.size() - primary_page_offset)
+            throw FormatError("selected AVI audio chunks contain a truncated Ogg page body");
+        if (u32(audio_bytes, primary_page_offset + 14U) != 0xffffffffU)
+            break;
+        primary_page_offset += page_size;
+    }
+    if (primary_page_offset == audio_bytes.size())
+        throw FormatError("selected AVI audio chunks contain no primary Vorbis stream page");
+    const auto audio_serial=u32(audio_bytes,primary_page_offset+14U);
+    const auto audio_sequence=u32(audio_bytes,primary_page_offset+18U);
+    const bool headers_already_indexed=
+        audio_sequence==0U&&(audio_bytes[primary_page_offset+5U]&0x02U)!=0;
     std::vector<std::size_t> matching_candidates;
     for(const auto& candidate:candidates)
         if(candidate.second==audio_serial)matching_candidates.push_back(candidate.first);
