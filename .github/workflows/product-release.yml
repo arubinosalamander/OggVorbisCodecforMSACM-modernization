@@ -511,7 +511,11 @@ jobs:
           Compress-Archive -Path "$stage/*" -DestinationPath ovcm-repair-x64.zip
           python .github/scripts/verify_repair_package.py ovcm-repair-x64.zip
           if ($LASTEXITCODE -ne 0) { throw "Repair ZIP contains forbidden CI-only ACM files" }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path 'ovcm-repair-x64.zip').Path)
+          try {
+            $forbidden = @($zip.Entries | Where-Object {
+              $_.FullName -match '(^|/)(vorbis\.acm|acm_encoder_probe\.exe|acm_manager_probe\.exe)      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-ovcm-repair-x64
           path: ovcm-repair-x64.zip
