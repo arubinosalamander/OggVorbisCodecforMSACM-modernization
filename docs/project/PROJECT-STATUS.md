@@ -251,5 +251,5 @@ The previous 41 KB status document is preserved verbatim as [PROJECT-STATUS-ARCH
 ## Product workflow uses the preserved ACM oracle (2027-01-01)
 
 - Updated `.github/workflows/product-release.yml` on `development` in commit `eba89e460f4f7355c9ffe29edfc1f5590a5a74d1`. The MFT/CLI gate no longer builds the historical ACM solution or creates a modified Mode 3 fixture. It builds only the process-local ACM Manager probe, loads `legacy/vorbis.acm`, decodes the MFT-generated Mode 3 output, and compares its PCM byte-for-byte with the MFT decoder output.
-- Removed `src/vorbisacm/**` and `legacy/vorbis.acm` from product-workflow path triggers and removed the ACM-source-to-MFT classifier mapping. ACM source/experiment work no longer invokes product package qualification. The preserved binary remains unchanged.
+- Removed the broad `src/vorbisacm/**` and `legacy/vorbis.acm` product-workflow triggers and removed the ACM-source-to-MFT classifier mapping. The sole exception is the isolated Mode 3 fixture generator, which explicitly selects only the DirectShow gate; historical ACM implementation changes do not trigger product package qualification. The preserved binary remains unchanged.
 - Workflow execution has not yet been run for this commit; the new Windows probe/PCM comparison is pending CI verification.
