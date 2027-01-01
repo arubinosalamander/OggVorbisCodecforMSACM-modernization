@@ -126,8 +126,19 @@ bool table_allowed(const std::string& id,TableFilter f) {
     if(f==TableFilter::All) return true;
     return f==TableFilter::AcmV1?id=="ACM/V1":id=="upstream V2";
 }
-const HeaderProfile& select_profile(const Mode2ProfileIdentification& identified,
+HeaderProfile select_profile(const Mode2ProfileIdentification& identified,
     const std::vector<HeaderProfile>& catalog,const Arguments& a) {
+    // Mode 2 embeds the canonical raw header bundle. That embedded bundle,
+    // not membership in a local profile catalog, is authoritative.
+    if (a.mode == "mode1" || a.mode == "mode3") {
+        HeaderProfile embedded;
+        embedded.table_id = "embedded Mode 2 profile";
+        embedded.sample_rate = identified.input.sample_rate;
+        embedded.channels = static_cast<std::uint8_t>(identified.input.channels);
+        embedded.average_bytes_per_second = identified.input.average_bytes_per_second;
+        embedded.bundle = identified.input.profile_bundle;
+        return embedded;
+    }
     std::vector<const HeaderProfile*> candidates;
     std::vector<Bytes> candidate_bundles;
     for(const auto& m:identified.matches) {
