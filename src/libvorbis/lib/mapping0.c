@@ -347,7 +347,11 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
     /* transform the PCM data */
     /* only MDCT right now.... */
     mdct_forward(b->transform[vb->W][0],pcm,pcm);
-    if (trace) fprintf(stderr, "MAP0 mdct ch=%d\n", i);
+    if (trace) {
+      int bad=0, first=-1;
+      for(j=0;j<n;j++) if(pcm[j]!=pcm[j]) { if(first<0)first=j; bad++; }
+      fprintf(stderr, "MAP0 mdct ch=%d first=%g last=%g nan=%d first_nan=%d\\n", i, pcm[0], pcm[n-1], bad, first);
+    }
     
     /* FFT yields more accurate tonal estimation (not phase sensitive) */
     drft_forward(&look->fft_look,fft);
@@ -382,6 +386,11 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 
     for(j=0;j<n/2;j++)
       logmdct[j]=todB(mdct+j);
+    if (trace) {
+      int bad=0, first=-1;
+      for(j=0;j<n/2;j++) if(logmdct[j]!=logmdct[j]) { if(first<0)first=j; bad++; }
+      fprintf(stderr, "MAP0 logmdct first=%g last=%g nan=%d first_nan=%d\\n", logmdct[0], logmdct[n/2-1], bad, first);
+    }
     _analysis_output("mdct",seq+i,logmdct,n/2,1,0);
 
 
