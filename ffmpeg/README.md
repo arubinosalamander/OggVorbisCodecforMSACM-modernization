@@ -180,7 +180,7 @@ Encode a WAV file as OVCM in a WAV container with the safe presets:
 ffmpeg.exe -i input.wav -c:a ovcm encoded.wav
 ```
 
-When encoding, omitted mode and quality options select **Mode 2+** (`0x6770`) and legacy ACM quality **q=5**. FFmpeg prints both preset decisions at `info` log level. The quality preset is resolved through the legacy 88-profile table for the input sample rate and channel count; it is not a generic Vorbis quality value. Supported input PCM formats are 11.025, 22.05, 44.1 and 48 kHz, mono or stereo.
+When encoding, omitted mode and quality options select **Mode 2+** (`0x6770`) and legacy ACM quality **q=5**. FFmpeg prints both preset decisions at `info` log level. The quality preset is resolved through the legacy 88-profile table for the input sample rate and channel count; it is not a generic Vorbis quality value. The selected profile's nominal `nAvgBytesPerSec` is preserved in WAVE metadata as the legacy profile key; it is not replaced with a measured payload-duration rate. Sample-frame duration belongs in the RIFF `fact` chunk. Supported input PCM formats are 11.025, 22.05, 44.1 and 48 kHz, mono or stereo.
 
 Override either preset explicitly:
 
