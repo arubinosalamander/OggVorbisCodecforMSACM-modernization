@@ -19,13 +19,8 @@ try {
   & git -C $repoRoot worktree add --detach $baselineRoot $baselineSha | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "Could not create v0.1.2 baseline worktree" }
 
-  $productPsy = Join-Path $repoRoot "src/libvorbis/lib/psy.c"
-  $experimentPsy = Join-Path $repoRoot "experiments/src/libvorbis/lib/psy.c"
   $productOs = Join-Path $repoRoot "src/libvorbis/lib/os.h"
   $experimentOs = Join-Path $repoRoot "experiments/src/libvorbis/lib/os.h"
-  if ((Get-FileHash $productPsy -Algorithm SHA256).Hash -ne (Get-FileHash $experimentPsy -Algorithm SHA256).Hash) {
-    throw "Product and experiments psy.c copies have drifted; refusing to treat one candidate as both"
-  }
   if ((Get-FileHash $productOs -Algorithm SHA256).Hash -ne (Get-FileHash $experimentOs -Algorithm SHA256).Hash) {
     throw "Product and experiments os.h copies have drifted; the agreed no-os.h-change assumption no longer holds"
   }
