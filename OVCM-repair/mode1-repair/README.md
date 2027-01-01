@@ -4,7 +4,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
 
-**Status: Mode 1 WAVE/classic AVI recovery and its mode-owned CLI handler are implemented. The latest Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395) passed all four Windows/Ubuntu core and provider-plus-Converter jobs. The combined package workflow [52973210386](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210386) built both executables and passed package assembly validation. This is not a published release.**
+**Status (2027-01-01):** Mode 1 WAVE/classic AVI recovery and its CLI handler are implemented. Standard Repair build+CTest passed all four Windows/Ubuntu configurations in [run 53089972525](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972525). The immutable-ACM Mode 1 WAVE/AVI output-decode job has not yet reached the decoder: its initial preflight used a faulty PLUS `fact` assumption, now corrected, and the schema-3 corpus refresh remains pending. Old-ACM acceptance is not yet verified.
 
 ## Purpose
 
