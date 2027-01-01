@@ -36,7 +36,7 @@ The historical ACM format table defines 88 profiles:
 - Quality: 0.0 through 1.0 in steps of 0.1 (11 values).
 - Sample representation at the ACM boundary: signed 16-bit PCM.
 
-The selected profile is identified by sample rate, channel count, bit depth, and nominal `nAvgBytesPerSec`. The original `oggFormatToIndex()` scans the 88-entry table, chooses the smallest absolute byte-rate difference within the matching sample-rate/channel/bit-depth group, stops on an exact match, and keeps the first table entry on equal-distance ties. The selected table quality is passed to VBR initialization. The nominal byte-rate field is not an ABR target or measured payload rate; it is a compatibility-critical profile selector, especially for Mode 3/3+ setup reconstruction.
+The selected profile is identified by sample rate, channel count, bit depth, and nominal `nAvgBytesPerSec`. The original `oggFormatToIndex()` scans the 88-entry table, chooses the smallest absolute byte-rate difference within the matching sample-rate/channel/bit-depth group, stops on an exact match, and keeps the first table entry on equal-distance ties. The selected table quality is passed to VBR initialization. The nominal byte-rate field is not an ABR target or measured payload rate; it is a compatibility-critical profile selector, especially for Mode 3/3+ setup reconstruction. The RIFF `fact` chunk carries the decoded sample-frame count separately. Writers must preserve the selected profile's `nAvgBytesPerSec` and must not back-patch it with a measured compressed-payload duration rate.
 
 The original encoder uses Vorbis VBR quality initialization. The nominal byte-rate table is not an ABR target. Actual encoded size varies with the audio content.
 
