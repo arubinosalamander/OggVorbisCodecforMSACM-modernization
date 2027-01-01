@@ -19,7 +19,7 @@ This document defines current CI behavior and policy. It is not a run diary. Git
 | `.github/workflows/repair-ci.yml` | Repair + Mode Converter CMake/CTest matrix on Windows and Ubuntu; includes a separate Windows process-local immutable ACM decode gate for Repair-produced Mode 2 outputs. |
 | `.github/workflows/experiments-acm-encoder-oracle.yml` | Historical behavior oracle using the exact immutable `legacy/vorbis.acm`; builds only process-local probes, never builds or installs the ACM source/driver. Runs 88-profile × six-tag encode/decode cross-compatibility checks. |
 | `.github/workflows/experiments-codec-ci.yml` | Isolated RC3 experiment codec/MFT/CLI/FFmpeg bridge regression; not a product build or ACM driver build. |
-| `.github/workflows/experiments-mode3-ci.yml` | Mode 3 header/profile experiment regression using isolated experiment sources and checked-in fixtures; also runs when `directshow/**` changes because it builds the shared DirectShow graph tests. |
+| `.github/workflows/experiments-mode3-ci.yml` | Mode 3 header/profile experiment regression plus its separate isolated DirectShow graph build; both DirectShow CMake configurations use private normalized AVI copies. Triggers on `experiments/**`, `directshow/**`, and `test-data/**`. |
 | `.github/workflows/product-acm-seek-diagnostics.yml` | Manual process-local historical ACM seek/reset diagnostics; no global registration or installation. |
 | `.github/workflows/product-legacy-header-regeneration.yml` | Manual/narrow-trigger historical header regeneration diagnostics; outputs reports/artifacts and does not replace preserved source data. |
 | `.github/workflows/upstream-ci.yml` | Isolated upstream libogg/libvorbis build and regression tests; future successor track, not a fifth product. |
