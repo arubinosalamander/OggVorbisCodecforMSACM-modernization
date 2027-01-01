@@ -73,7 +73,10 @@ Bytes build_mode2_wave_from_mode3(
     spec.sample_rate = identified.input.sample_rate;
     spec.average_bytes_per_second = selected_profile.average_bytes_per_second;
     spec.version_prefix = identified.input.version_prefix;
-    spec.profile_bundle = selected_profile.bundle;
+    // Preserve the exact in-band header pages when present. The selected
+    // catalog profile is used only when the Mode 3 WAVE has no in-band bundle.
+    spec.profile_bundle = identified.input.profile_bundle.empty()
+        ? selected_profile.bundle : identified.input.profile_bundle;
     spec.ogg_data = identified.input.ogg_audio_pages;
     spec.ancillary_chunks = identified.input.ancillary_chunks;
     spec.add_fact_if_missing = identified.input.fact_sample_count.has_value();
