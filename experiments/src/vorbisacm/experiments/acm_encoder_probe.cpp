@@ -395,7 +395,13 @@ int main(int argc, char** argv) {
         const size_t expected_frames = input.data.size() / source.nBlockAlign;
         if (expected_frames > UINT32_MAX)
             throw std::runtime_error("PCM fixture exceeds the WAVE fact sample-count limit");
-        write_ovcm_wave(output_path, format, encoded, static_cast<uint32_t>(expected_frames));
+        // Preserve the checked-in legacy corpus' fact convention: PLUS tags
+        // carry 9792, while non-PLUS tags carry the full PCM sample count.
+        // The PLUS fact value is not the stream duration; the Ogg EOS granule
+        // and the source PCM fixture are the duration authorities.
+        const uint32_t fact_count = (tag == 0x676f || tag == 0x6770 || tag == 0x6771)
+            ? 9792u : static_cast<uint32_t>(expected_frames);
+        write_ovcm_wave(output_path, format, encoded, fact_count);
 
         const auto* output_wfx =
             reinterpret_cast<const WAVEFORMATEX*>(format.data());
