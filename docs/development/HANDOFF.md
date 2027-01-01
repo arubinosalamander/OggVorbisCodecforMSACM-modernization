@@ -2,56 +2,77 @@
 
 Updated: 2027-01-01  
 Active branch: `development`  
-Current branch head at hand-off: `60a617def63f253ea6605baca1864efaee11be23`  
+Snapshot checked against branch head `032949e0b5214489f6f98132101006bb0cc3f164` before this hand-off update. Re-check the live branch HEAD before resuming.  
 `master` remains unchanged. No PR merge, tag, or GitHub Release is authorized.
 
 ## Normative objective
 
-The immutable `legacy/vorbis.acm` binary and preserved source behavior are the compatibility oracle. Modern implementation behavior is not the reference. Do not modify, rebuild, install, register, or package the historical ACM.
+The immutable `legacy/vorbis.acm` binary and preserved `src/vorbisacm/` source behavior are the compatibility oracle. Modern implementations must be judged against relevant legacy behavior, not their own round trips or assumptions. Never modify, rebuild, patch, install, register, or package the historical ACM. The immutable binary Git blob SHA-1 is `b3cbe91134df92b67f1201000778f98724c098a9`.
 
-The exact compatibility contract and per-product test matrix are in [LEGACY-ACM-COMPATIBILITY-MATRIX.md](LEGACY-ACM-COMPATIBILITY-MATRIX.md). This matrix is normative for current scope.
+The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRIX.md](LEGACY-ACM-COMPATIBILITY-MATRIX.md). The matrix owns detailed per-product evidence; this hand-off owns the immediate next actions.
 
 ## Four product deliverables
 
 1. **MFT/CLI** — `mf-transform/`
 2. **DirectShow** — `directshow/`
 3. **FFmpeg 9.1** — `ffmpeg/`
-4. **OVCM Repair package** — separate `ovcm-repair.exe` and `mode-converter.exe` executables in one `ovcm-repair-x64.zip`. Track Repair and Converter qualification separately.
+4. **OVCM Repair package** — one `ovcm-repair-x64.zip` containing distinct `ovcm-repair.exe` and `mode-converter.exe`. Repair and Converter have independent acceptance scopes.
 
 `experiments/` is the historical behavior/oracle track, not a product. `upstream/` is the successor codec migration track, not a fifth product.
 
-## Confirmed legacy rules
+## Confirmed profile and format rules
 
-- 88 historical profiles. Selection filters sample rate, channels and bit depth, then chooses the nearest absolute `nAvgBytesPerSec`; exact match stops; equal-distance ties keep the first table entry.
-- The selected profile quality feeds `vorbis_encode_init_vbr()`; nominal byte rate is not an ABR target or measured payload rate.
-- Normal PCM-to-ACM encode emits in-band headers for all six tags.
-- Mode 2/2+ decode seeds Ogg sync from WAVEFORMATEX extra bytes.
-- Mode 3/3+ decode regenerates Mode 2/2+ setup from ordinary WAVEFORMATEX fields; old ACM does not parse OVM3.
-- PLUS is a separate pseudo-CBR padding logical stream, not audio.
+- 88 historical profiles. `oggFormatToIndex()` filters sample rate, channels and bits per sample, then selects the smallest absolute difference from nominal `nAvgBytesPerSec`; exact match stops; equal-distance ties keep the first table entry.
+- The selected table quality is passed to `vorbis_encode_init_vbr()`. Nominal `nAvgBytesPerSec` is a profile selector, not an ABR target or measured payload byte clock.
+- Preserve the selected profile rate in legacy-compatible WAVE metadata. The RIFF `fact` chunk carries sample-frame count separately.
+- Normal PCM-to-ACM encoding emits in-band BOS and all three Vorbis headers for all six tags. Mode 2/2+ additionally duplicates two header pages in WAVEFORMATEX extra data.
+- Mode 2/2+ decode initializes from WAVEFORMATEX extra data. Mode 3/3+ rebuilds Mode 2/2+ setup from ordinary WAVEFORMATEX fields and the selected legacy profile; old ACM does not read OVM3.
+- PLUS is pseudo-CBR padding in a separate logical stream, not audio.
 
-## Repair assessment
+## Immutable decoder observation: do not conflate binaries
 
-- Mode 1 WAVE/classic AVI -> Mode 2 WAVE preserves the header bundle and compressed data pages; Mode 1+ normalizes fact count to primary EOS granule.
-- Classic AVI parsing is limited to a single `hdrl`, one `movi`, classic `idx1` and supported offset conventions. OpenDML and multiple `movi` segments are rejected.
-- Mode 3/3+ -> Mode 2 selects a candidate header bundle and writes its profile byte rate. Successful third-party decode plus terminal-granule agreement is structural consistency, not proof of exact original profile identity.
-- Repair currently lacks proof that its output is accepted and decoded correctly by the actual immutable ACM binary. Add a process-local ACM decoder oracle before claiming Repair is compatible.
-- Mode Converter is packet-preserving across six WAVE directions; representative modern-decoder tests do not prove old-ACM acceptance.
+- Actual immutable-binary run [53089773110](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089773110): profile 10 (48-kHz stereo, Q=1.0), Mode 1, one-second input had Ogg EOS granule 48,000; the old ACM returned 45,632 PCM frames (−2,368), while MFT/CLI returned 48,000. The run failed because the test incorrectly required the old ACM output to equal the Ogg granule; the decoder did return PCM.
+- Actual immutable-binary run [52735739990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52735739990): in the 12-second 44.1-kHz stereo corpus, non-PLUS old-ACM decode returned 526,912/529,200 frames; PLUS returned 529,200/529,200.
+- Run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483) used the immutable binary for 528 encodes, but the 1,056 exact-frame decodes used a separately source-built `OVCM_ACM_EOF_DRAIN` variant. Do not cite those decode results as immutable-binary behavior.
+- The cause and duration/tag/buffer dependence of the immutable decoder's EOF output remain open. Oracle tests now compare common decoded prefixes and report frame deltas separately; do not silently normalize away the difference.
 
-## Immediate work
+## Latest product/CI snapshot
 
-1. Poll latest CI and fixture-refresh workflow; do not assume `test-data` regeneration has completed.
-2. Record exact fixture provenance and hashes. Canonical compressed WAVs must be encoded by immutable `legacy/vorbis.acm`; AVI audio must be stream-copy muxed.
-3. Add/enable process-local decoder oracle tests for Repair Mode 1->2 and Mode 3->2 outputs.
-4. Validate all four product columns against the same legacy corpus; retain product-specific limitations.
-5. Update PROJECT-STATUS, CHMEMO, the compatibility reference, and Issues #75–#77 with actual run IDs and test results.
-6. Keep unverified claims marked pending. Do not release, merge, tag, or modify `master`.
+- **MFT/CLI:** [run 53089972480](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972480) passed Windows build, CTest, six-tag CLI encode/decode, COM smoke and packaging. It does not close the immutable-ACM EOF difference.
+- **DirectShow:** [run 53089972462](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972462) compiled successfully; graph registration/integration was still in progress at last poll.
+- **FFmpeg:** [run 53089972503](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972503) failed at fixture preflight because the old `ovcm-676f.wav` does not have the required 529,200-frame `fact` count. FFmpeg runtime tests did not run.
+- **Repair:** [run 53089972525](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972525) passed all four Windows/Ubuntu build+CTest configurations. The new immutable-ACM interop job stopped at the same corpus preflight; no Repair output was passed to the old decoder.
+- **Canonical corpus refresh:** request commit [90b479093618e9e600009da3f591be5cc35a1898](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/90b479093618e9e600009da3f591be5cc35a1898) triggered [product-release run 53090802599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53090802599). At last poll the FFmpeg authoring package job was still running; the test-data-maintenance job had not yet started. The separate FFmpeg Linux and experiments release validators still fail on the old pre-refresh corpus; that does not mean the refresh job itself failed.
+- The committed `test-data/manifest.json` remains schema 2 and does not prove legacy ACM provenance. Do not call the corpus regenerated until schema 3, immutable binary identity, profile metadata, fact counts, AVI stream-copy provenance and all fixture hashes are committed.
 
-## Tracking
+## Repair behavioral assessment
+
+- Mode 1 WAVE -> Mode 2 preserves in-band header pages and compressed audio pages, adding the exact header bundle to WAVEFORMATEX extra data. Mode 1+ carries auxiliary padding; fact normalization uses the primary audio EOS granule.
+- Classic AVI input is deliberately bounded to one `hdrl`, one `movi`, and classic `idx1` with supported offset conventions. OpenDML and multiple `movi` segments are rejected.
+- Mode 3/3+ -> Mode 2 uses exact in-band headers when present; otherwise candidate-table recovery is structural evidence only. A successful decode and matching granule do not prove exact original profile identity. The output's ordinary WAVEFORMATEX `nAvgBytesPerSec` must identify the legacy profile.
+- The old-ACM Repair interop workflow is implemented, but its first run stopped before Repair build/output decode because the committed corpus is pre-refresh. No Repair legacy-compatibility claim is currently justified.
+- Mode Converter's six directed WAVE transformations have CLI/CTest and representative upstream-decoder coverage. That does not prove immutable old-ACM acceptance.
+
+## Immediate work — execute in this order
+
+1. Poll [product-release run 53090802599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53090802599). Confirm the FFmpeg authoring package and test-data-maintenance job complete.
+2. Verify the committed schema-3 manifest and every fixture hash. Confirm each of six compressed WAVs was encoded by the exact immutable binary at profile index 32 and each AVI audio stream was stream-copy muxed from its matching WAV. If maintenance fails, fix the authoring/validator mismatch and rerun the explicit refresh path.
+3. After the new corpus commit, poll all four product gates and the immutable ACM oracle. Treat each failure by its actual failing step; do not conflate stale-corpus preflight failures with product runtime failures.
+4. Complete actual old-ACM decode checks for Repair Mode 1 WAVE, Mode 1+ WAVE, classic AVI, Mode 3 and Mode 3+. Compare common-prefix PCM, record output frames and granule delta, and retain the diagnostics artifact.
+5. Complete old-ACM acceptance for Mode Converter's supported output paths separately from Repair.
+6. Update [PROJECT-STATUS.md](../project/PROJECT-STATUS.md), [CHMEMO.md](CHMEMO.md), the compatibility matrix, [CI-OPERATIONS.md](../project/CI-OPERATIONS.md), product references, and Issues [#75](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75), [#76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), [#77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77) with actual commit hashes, run IDs and verified outcomes.
+7. Keep all unverified items pending. Do not release, merge, tag, modify `master`, or alter the immutable ACM.
+
+## Tracking and references
 
 - [Four-product compatibility matrix](LEGACY-ACM-COMPATIBILITY-MATRIX.md)
 - [Issue #77 — legacy ACM oracle and four-product qualification](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77)
 - [Issue #75 — Repair package integration](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75)
 - [Issue #76 — Mode Converter qualification](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76)
+- [Legacy ACM codec/WAVE behavior](LEGACY-ACM-CODEC-FORMAT.md)
+- [OVCM codec design](OVCM-CODEC-DESIGN.md)
+- [OVCM user-facing codec reference](../OVCM-CODEC-REFERENCE.md)
+- [Japanese codec reference](../OVCM-CODEC-REFERENCE.ja.md)
 - [OVCM Repair overview](../../OVCM-repair/README.md)
 - [Mode 1 Repair](../../OVCM-repair/mode1-repair/README.md)
 - [Mode 3 Repair](../../OVCM-repair/mode3-repair/README.md)
