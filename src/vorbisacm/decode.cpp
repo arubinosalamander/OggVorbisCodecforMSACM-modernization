@@ -9,6 +9,23 @@
 #include "decode.h"
 #include "resource.h"
 
+// Mode 3 stores the legacy quality-profile selector in the OVM3 extension.
+// nAvgBytesPerSec is the measured VBR container byte clock and must not be
+// used to reconstruct the legacy Vorbis setup headers when OVM3 is present.
+static DWORD GetMode3ProfileAverage(const WAVEFORMATEX* format)
+{
+	if(!format) return 0;
+	if(format->cbSize < 16) return format->nAvgBytesPerSec;
+	const BYTE* extra = reinterpret_cast<const BYTE*>(format) + sizeof(WAVEFORMATEX);
+	if(memcmp(extra + 8, "OVM3", 4) != 0) return format->nAvgBytesPerSec;
+	const DWORD profileAverage =
+		DWORD(extra[12]) |
+		(DWORD(extra[13]) << 8) |
+		(DWORD(extra[14]) << 16) |
+		(DWORD(extra[15]) << 24);
+	return profileAverage ? profileAverage : format->nAvgBytesPerSec;
+}
+
 #pragma warning(push,1)
 #include "vorbis/codec.h"
 #include "vorbis/vorbisenc.h"
@@ -215,6 +232,10 @@ LRESULT COggVorbisDecode::PrepareHeader(LPACMDRVSTREAMINSTANCE padsi, LPACMDRVST
 				pwfx->wFormatTag = WAVE_FORMAT_VORBIS2;
 			}
 			pwfx->cbSize = OGGWAVEFORMATMAXEXTRABYTES;
+			// New OVCM files keep the profile identity in OVM3 because
+			// nAvgBytesPerSec now describes the actual VBR payload duration.
+			// Older files without OVM3 retain the original avg-based behavior.
+			pwfx->nAvgBytesPerSec = GetMode3ProfileAverage(padsi->pwfxSrc);
 			oggFormatMakeupExtraByte(pwfx);
 			DWORD cbSize = HMC::GetFormatSize(pwfx)-sizeof(OGGWAVEFORMAT);
 			LPBYTE pbDst = (LPBYTE)ogg_sync_buffer(&oy,cbSize);
