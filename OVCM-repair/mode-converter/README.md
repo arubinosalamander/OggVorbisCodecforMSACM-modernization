@@ -61,7 +61,6 @@ If an audio page begins with a continued packet, or the header/audio boundary ca
 ### Metadata and identity rules
 
 - Preserve sample rate, channels, legacy version prefix, codec average-byte-rate metadata, and safe ancillary WAVE chunks.
-- Mode 3 \`OVM3\` average-rate metadata is a search hint, not a profile fingerprint. It never overrides full decode/granule validation.
 - A Mode 3 input with multiple equally supported candidates requires an explicit \`--candidate N\`; decoder success alone does not establish exact profile identity.
 - A Mode 1/2 to Mode 3 conversion must export the original profile bundle. The Mode 3 WAVE alone cannot carry that setup identity.
 - Mode 3 to Mode 1/2 requires a supplied exact profile sidecar at `DIRECTORY/output_profile.vorbis`. If the original ACM data already contains leading Vorbis headers, their packet identity must match the sidecar and those pages are stripped exactly once; headerless data is also supported. Malformed or mismatched in-band headers are rejected, not treated as absent.
