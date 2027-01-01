@@ -91,6 +91,43 @@ def repair(path: Path, wave_path: Path, tag: str) -> None:
             data = data[:idx_pos] + new_chunk_header + new_index + suffix
             struct.pack_into("<I", data, 4, len(data)-8)
         audio_remaining = [x for x in audio if x[1] not in header_positions]
+    elif tag in ("6750", "6751"):
+        # Modes 2/3 carry their three Vorbis setup headers in WAVEFORMATEX.
+        # The matching BOS pages in the AVI data are duplicate transport
+        # headers, not timed audio. Leaving them indexed charges their bytes
+        # against AVI's byte-clock and makes a five-second segment stop end
+        # early (the decoder correctly skips these packets and emits no PCM).
+        if junk:
+            raise ValueError(f"{path}: unexpected JUNK chunks: {len(junk)}")
+        if len(audio) < 3 or any(data[x[2]:x[2]+4] != b"OggS" for x in audio[:2]):
+            raise ValueError(f"{path}: expected two leading duplicate Vorbis header pages")
+        header_chunks = audio[:2]
+        for _, pos, _, _ in header_chunks:
+            data[pos:pos+4] = b"JUNK"
+        header_positions = {x[1] for x in header_chunks}
+        kept_entries = []
+        idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
+        if idx_size % 16:
+            raise ValueError(f"{path}: malformed idx1")
+        removed = 0
+        for pos in range(idx_body, idx_body+idx_size, 16):
+            entry = bytes(data[pos:pos+16])
+            offset = struct.unpack_from("<I", entry, 8)[0]
+            absolute = movi[2] + offset
+            if entry[0:4][2:4] == b"wb" and absolute in header_positions:
+                removed += 1
+                continue
+            kept_entries.append((offset, entry))
+        if removed != len(header_positions):
+            raise ValueError(f"{path}: expected to remove both duplicate header index entries")
+        kept_entries.sort(key=lambda item: item[0])
+        new_index = b"".join(entry for _, entry in kept_entries)
+        new_chunk_header = bytearray(data[idx_pos:idx_pos+8])
+        struct.pack_into("<I", new_chunk_header, 4, len(new_index))
+        suffix = data[idx_pos+8+idx_size:]
+        data = data[:idx_pos] + new_chunk_header + new_index + suffix
+        struct.pack_into("<I", data, 4, len(data)-8)
+        audio_remaining = [x for x in audio if x[1] not in header_positions]
     else:
         if junk:
             raise ValueError(f"{path}: unexpected JUNK chunks: {len(junk)}")
