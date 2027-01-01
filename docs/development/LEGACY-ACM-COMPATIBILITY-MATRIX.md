@@ -133,7 +133,7 @@ Actual immutable-binary observations:
 
 ### Corpus status
 
-The committed test-data/manifest.json is still schema 2 and has no immutable-ACM provenance block. The six compressed WAV/AVI fixtures have **not yet been proven** to originate from the immutable binary. The schema-3 validator and maintenance workflow are in place, but corpus regeneration, validation and manifest commit remain pending. Do not mark any product's legacy-fixture test as complete until the regenerated manifest and hashes are committed.
+The committed test-data/manifest.json is still schema 2 and has no immutable-ACM provenance block. The six compressed WAV/AVI fixtures have **not yet been proven** to originate from the immutable binary. The schema-3 validator and maintenance workflow are in place, but corpus regeneration, validation and manifest commit remain pending. The legacy WAVE wrapper convention is tag-dependent: non-PLUS `fact=529200`; PLUS `fact=9792` (not the true 12-second frame count). The Ogg EOS granule/source PCM are the duration authorities. Do not mark any product's legacy-fixture test as complete until the regenerated manifest and hashes are committed.
 
 ## Live work tracking
 
