@@ -120,3 +120,11 @@ The Mode 1 WAVE and AVI file workflows now preflight every requested output dest
 ## Module ownership
 
 Mode 1-specific code is limited to Mode 1 WAVE interpretation, AVI stream/header recovery, and Mode 1 repair orchestration. RIFF parsing, Ogg validation, Vorbis header/profile-bundle handling, Mode 2 WAVE construction/validation, and safe file publication are shared modules. In particular, Mode 2 WAVE construction is not owned by Mode 1: both Mode 1 and Mode 3 call the common builder in `common/mode2`.
+
+## Legacy ACM output verification boundary
+
+Mode 1 Repair's Mode 2 output structurally embeds the exact recovered three-header Ogg-page bundle and preserves compressed post-header pages. The current tests also verify upstream libvorbis decode and granule agreement for representative fixtures. Those checks do not prove that the immutable historical ACM accepts the generated Mode 2 WAVEFORMATEX or produces the expected PCM.
+
+Required legacy-oracle qualification remains open: decode the Mode 2 output using the exact `legacy/vorbis.acm` binary in a process-local probe; compare output PCM/sample count against the original ACM-authored source and Ogg EOS granule. Run this for Mode 1 WAVE and supported classic AVI input, including Mode 1+ auxiliary padding. The AVI parser supports only classic `idx1` layouts with one `movi`; OpenDML and multiple `movi` are intentionally rejected.
+
+See [the four-product compatibility matrix](../../docs/development/LEGACY-ACM-COMPATIBILITY-MATRIX.md) and [Issue #77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77).
