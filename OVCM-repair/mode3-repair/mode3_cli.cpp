@@ -147,6 +147,8 @@ void run_mode3(int argc, CharT** argv) {
         }
         selected_candidate.sample_rate = parsed.sample_rate;
         selected_candidate.channels = parsed.channels;
+        selected_candidate.nearest_average_bytes_per_second =
+            input.average_bytes_per_second;
         selected_candidate.bundle = parsed.bundle;
         const auto decoded = ovcm::repair::decode_mode3_candidate(input, selected_candidate);
         if (!decoded.success || !decoded.matches_terminal_granule)
