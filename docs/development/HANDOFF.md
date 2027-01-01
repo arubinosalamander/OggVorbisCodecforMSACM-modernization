@@ -26,7 +26,7 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 - The selected table quality is passed to `vorbis_encode_init_vbr()`. Nominal `nAvgBytesPerSec` is a profile selector, not an ABR target or measured payload byte clock.
 - Preserve the selected profile rate in legacy-compatible WAVE metadata. The canonical corpus wrapper uses `fact=529200` for non-PLUS and the legacy `fact=9792` for PLUS (not the actual 12-second count); Ogg EOS granules/source PCM are the duration authorities.
 - Normal PCM-to-ACM encoding emits in-band BOS and all three Vorbis headers for all six tags. Mode 2/2+ additionally duplicates two header pages in WAVEFORMATEX extra data.
-- Mode 2/2+ decode initializes from WAVEFORMATEX extra data. Mode 3/3+ rebuilds Mode 2/2+ setup from ordinary WAVEFORMATEX fields and the selected legacy profile; old ACM does not read OVM3.
+- Mode 2/2+ decode initializes from WAVEFORMATEX extra data. Mode 3/3+ rebuilds Mode 2/2+ setup from ordinary WAVEFORMATEX fields and the selected legacy profile.
 - PLUS is pseudo-CBR padding in a separate logical stream, not audio.
 
 ## Immutable decoder observation: do not conflate binaries
