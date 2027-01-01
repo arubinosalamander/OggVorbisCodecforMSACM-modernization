@@ -48,7 +48,7 @@ jobs:
           '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
           $env:CL = '/I' + '"' + $compat + '"'
           .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
-          "Verified immutable ACM blob $actual; no ACM driver build/install/register was performed."
+          "Verified Vorbis.acm blob $actual; no ACM driver build/install/register was performed."
       - name: Build current MFT/CLI decoder and encoder
         shell: pwsh
         run: |
@@ -103,7 +103,7 @@ jobs:
               $productDecoded = Join-Path $temp "product-decoded-$profile-$($tag.Hex).wav"
               & $product -d -i $legacyEncoded -o $productDecoded 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "MFT/CLI decoder rejected immutable ACM output: profile $profile tag $($tag.Hex)" }
+              if ($LASTEXITCODE -ne 0) { throw "MFT/CLI decoder rejected Vorbis.acm output: profile $profile tag $($tag.Hex)" }
               py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $productDecoded 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "MFT/CLI decode fidelity/frame check failed: profile $profile tag $($tag.Hex)" }
