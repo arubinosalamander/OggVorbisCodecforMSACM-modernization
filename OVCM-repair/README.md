@@ -271,3 +271,13 @@ Each low-level common responsibility has its own CMake target. The aggregate `ov
 ## Module-boundary refactor verification — 2026-12-31
 
 Repair workflow [52898991039](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52898991039) passed all four matrix jobs: Windows 2022 and Ubuntu, each in core and Mode 3 provider-enabled configurations. This verifies the module split and CLI relocation at source/build/test level; it is not release qualification.
+
+## Legacy ACM compatibility status
+
+The Repair package is the fourth product deliverable. It contains two separate executables: `ovcm-repair.exe` (Mode 1 and Mode 3 Repair) and `mode-converter.exe` (six directed WAVE transformations). They share common parsing/profile/output modules but have separate command surfaces and qualification criteria.
+
+The normative reference is the immutable `legacy/vorbis.acm`, not a modern decoder. Current Repair CI proves bounded parser behavior, page/profile preservation, no-clobber output, and upstream decoder acceptance on checked-in fixtures. It does **not yet prove** that Repair-produced Mode 2 WAVE is accepted and decoded correctly by the actual legacy ACM binary. Do not describe Repair as fully legacy-compatible until a process-local ACM decoder probe verifies Mode 1 WAVE -> Mode 2, classic AVI -> Mode 2, and Mode 3/3+ -> Mode 2 outputs against legacy ACM PCM and sample counts.
+
+Mode 3 candidate decode success and terminal-granule agreement establish structural consistency only; they do not prove exact profile identity. The historical ACM ignores the private OVM3 extension and reconstructs setup from ordinary WAVEFORMATEX fields. The Mode 2 output must carry the selected legacy profile's `nAvgBytesPerSec` value. Ambiguous or unverified candidates must remain explicitly provisional.
+
+See [the compatibility matrix](../docs/development/LEGACY-ACM-COMPATIBILITY-MATRIX.md) and [Issue #77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77).
