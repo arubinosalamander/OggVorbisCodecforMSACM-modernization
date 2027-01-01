@@ -49,7 +49,7 @@ The shared corpus contains `wav/input.wav`, six compressed WAVE fixtures, six vi
 
 DirectShow WAVE Parser diagnostics may create temporary copies under the build directory with `nAvgBytesPerSec` normalized against a trustworthy PCM duration. Never write those copies back into `test-data/` or package them as canonical fixtures.
 
-Only the explicit `refresh_test_data` maintenance path may regenerate the corpus. It must use the pinned FFmpeg authoring build, regenerate all expected files, validate RIFF/Ogg structure and hashes, update the manifest, commit the complete corpus, and start a fresh consumer-validation run. Never remove the previous corpus until the replacement has passed validation.
+Only the explicit `refresh_test_data` maintenance path may regenerate the corpus. It builds the process-local ACM encoder probe but does not build or install the ACM driver; the probe loads the exact immutable `legacy/vorbis.acm` binary to encode all six compressed-WAVE fixtures. The pinned FFmpeg build is used only to stream-copy those ACM-produced audio streams into the video-bearing AVI fixtures. Validate RIFF/Ogg structure, legacy profile byte rates, `fact` sample counts, and hashes; update the manifest; commit the complete corpus; and start a fresh consumer-validation run. Never rebuild, modify, or replace `legacy/vorbis.acm`, and never remove the previous corpus until the replacement has passed validation.
 
 ## Build and dependency cache policy
 
