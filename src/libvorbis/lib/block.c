@@ -397,13 +397,27 @@ static void _preextrapolate_helper(vorbis_dsp_state *v){
 	work[j]=v->pcm[i][v->pcm_current-j-1];
       
       /* prime as above */
-      vorbis_lpc_from_data(work,lpc,v->pcm_current-v->centerW,order);
+      {
+        float lpc_error=vorbis_lpc_from_data(work,lpc,v->pcm_current-v->centerW,order);
+        if(v->vi->rate==48000 && v->vi->channels==1) {
+          int bad=0,first=-1;
+          for(int k=0;k<order;k++) if(lpc[k]!=lpc[k]) { if(first<0)first=k; bad++; }
+          fprintf(stderr,"BLOCK LPC fit error=%g coeffNaN=%d first=%d pcm_current=%ld center=%ld\\n",
+                  lpc_error,bad,first,v->pcm_current,v->centerW);
+        }
+      }
       
       /* run the predictor filter */
       vorbis_lpc_predict(lpc,work+v->pcm_current-v->centerW-order,
 			 order,
 			 work+v->pcm_current-v->centerW,
 			 v->centerW);
+      if(v->vi->rate==48000 && v->vi->channels==1) {
+        int bad=0,first=-1;
+        for(j=0;j<v->centerW;j++) if(work[v->pcm_current-v->centerW+j]!=work[v->pcm_current-v->centerW+j]) { if(first<0)first=j; bad++; }
+        fprintf(stderr,"BLOCK LPC predict NaN=%d first=%d firstOut=%g lastOut=%g\\n",
+                bad,first,work[v->pcm_current-v->centerW],work[v->pcm_current-1]);
+      }
 
       for(j=0;j<v->pcm_current;j++)
 	v->pcm[i][v->pcm_current-j-1]=work[j];
