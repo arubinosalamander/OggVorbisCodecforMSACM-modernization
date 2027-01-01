@@ -61,6 +61,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path $compat | Out-Null
           Set-Content -Path (Join-Path $compat 'typeinfo.h') -Value "#pragma once`n#include <typeinfo>" -Encoding ascii
           $env:CL = "/I$compat"
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild/Current/Bin/MSBuild.exe' | Select-Object -First 1
+          if (-not $msbuild) { throw 'MSBuild was not found' }
+          $env:PATH = "$(Split-Path $msbuild);$env:PATH"
           .\\src\\vorbisacm\\experiments\\build_seek_variants.ps1
       - name: Create a Mode 3 fixture with a distinct VBR byte clock and OVM3 profile
         shell: pwsh
