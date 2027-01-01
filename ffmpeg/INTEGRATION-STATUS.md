@@ -1,6 +1,6 @@
 # FFmpeg integration status
 
-Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2026-12-30
+Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updated: 2027-01-01
 
 ## Current implementation
 
@@ -16,6 +16,12 @@ Tags: STS / SCP / BLD / TST / CI | Owner: `ffmpeg/INTEGRATION-STATUS.md` | Updat
 - FFmpeg 9.1 is pinned to immutable upstream commit `74e4393595cf2b5857f0da925c4e0dd74ea306e`.
 - `ffmpeg/patches/n9.1/` contains only OVCM-owned integration patches and patch tooling. The upstream FFmpeg source is not vendored into the repository: Linux and Windows restore a bare Git object cache keyed by the exact commit, then create clean worktrees. Compiler outputs are reused through ccache.
 - The Windows package workflow also restores the MSYS2 package environment and FFmpeg compiler cache. Configure, linking, packaging, and tests still run; unchanged compilation units are reused.
+
+### Legacy profile metadata — current normative rule
+
+The encoder resolves the requested mode/quality to the original 88-profile table and sets `AVCodecContext.bit_rate` from that profile. The WAVE muxer must retain the resulting nominal `nAvgBytesPerSec`; it is the legacy profile selector, not a measured payload-duration byte clock. Do not post-process seekable WAVE headers to replace it with `data_size / duration`. The `fact` field is separate wrapper metadata (canonical corpus: 529,200 for non-PLUS, 9,792 for PLUS; PLUS fact is not the true duration). Mode 3/3+ OVM3 metadata is supplemental; the original ACM ignores it and reconstructs setup from the ordinary WAVEFORMATEX fields.
+
+The repository-wide immutable ACM oracle has observed tag/profile/duration-dependent EOF frame differences (45,632/48,000 for one tested one-second Mode 1 case; see [compatibility matrix](../docs/development/LEGACY-ACM-COMPATIBILITY-MATRIX.md)). This is not an FFmpeg runtime pass/fail result. FFmpeg's own cross-compatibility against immutable ACM remains part of the four-product oracle scope; its current runtime gate is blocked by pre-refresh corpus validation.
 
 ## Historical validation results (exact source revisions listed)
 
