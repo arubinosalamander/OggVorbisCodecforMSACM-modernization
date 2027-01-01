@@ -120,3 +120,9 @@ Implementation and qualification were tracked separately from normative Repair i
 ## Unified profile CLI options
 
 Both Repair and Mode Converter use `--input_profile FILE` / `-ip FILE` for profile input and `--output_profile DIRECTORY` / `-op DIRECTORY` for profile output. The output directory must already exist; the sidecar is written as `output_profile.vorbis`. The former `--profile-in` and `--profile-out` spellings remain accepted by Mode Converter as compatibility aliases, but new scripts should use the unified names. Repair accepts the unified names and short aliases. In Mode 1 Repair, legacy `--profile-out FILE` continues to accept a file path; canonical `--output_profile DIRECTORY` / `-op DIRECTORY` writes `output_profile.vorbis` in an existing directory.
+
+## Legacy ACM qualification boundary
+
+The six directed transformations are currently qualified for packet/header preservation and representative upstream-decoder acceptance. This is not equivalent to proving that the immutable legacy ACM accepts every output. In particular, Mode 3 output must carry the legacy profile selector expected by the old decoder, and Mode 3 input requires exact profile evidence; a sidecar is not automatically proof that the old ACM would select the same setup.
+
+The six conversion directions need old-ACM cross-decode checks wherever the resulting WAVE tag is supported by the historical ACM. Until those checks pass, retain the current bounded qualification statement. See [the four-product compatibility matrix](../../docs/development/LEGACY-ACM-COMPATIBILITY-MATRIX.md) and [Issue #77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77).
