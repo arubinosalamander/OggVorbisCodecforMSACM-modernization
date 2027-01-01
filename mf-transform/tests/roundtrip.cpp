@@ -90,19 +90,43 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
  collect_movi_audio(b,movi+12,movi_end,audio_id,audio);
  require(!audio.empty(),"AVI audio chunks not found");
  const Mode* mode=find_mode(tag); require(mode!=nullptr,"unknown OVCM AVI tag");
- // The 674f corpus AVI starts at Ogg page sequence 2 and omits the three
- // in-band Mode 1 headers. The legacy ACM decoder cannot decode that stream:
- // Mode 1 setup must come from the original BOS pages, never synthesized.
+ // Identify the first primary Vorbis page, not merely the first physical
+ // Ogg page: Mode 1+ may place its auxiliary serial -1 BOS page first.
+ // The 674f corpus AVI omits the primary BOS/header pages and begins at
+ // primary sequence 2; that headerless Mode 1 path must be rejected.
  if(mode->number==1) {
-  const auto& first=audio.front();
-  require(first.size>=28 && std::memcmp(b.data()+first.offset,"OggS",4)==0,
-          "Mode 1 AVI does not begin with an Ogg page");
-  if((b[first.offset+5]&0x02)==0) {
-   require(tag==0x674f,"Mode 1+ AVI fixture unexpectedly lacks BOS headers");
+  bool primary_page_found=false;
+  bool primary_bos=false;
+  for(const auto& chunk:audio) {
+   for(size_t pos=0;pos+27<=chunk.size;) {
+    const size_t page_offset=chunk.offset+pos;
+    require(std::memcmp(b.data()+page_offset,"OggS",4)==0,
+            "Mode 1 AVI contains an invalid Ogg page");
+    const size_t segments=b[page_offset+26];
+    require(pos+27+segments<=chunk.size,
+            "Mode 1 AVI Ogg lacing table is truncated");
+    size_t body=0;
+    for(size_t i=0;i<segments;++i) body+=b[page_offset+27+i];
+    const size_t page_size=27+segments+body;
+    require(pos+page_size<=chunk.size,"Mode 1 AVI Ogg page is truncated");
+    if(avi_u32(b,page_offset+14)!=0xffffffffU) {
+     primary_page_found=true;
+     primary_bos=(b[page_offset+5]&0x02U)!=0;
+     break;
+    }
+    pos+=page_size;
+   }
+   if(primary_page_found) break;
+  }
+  require(primary_page_found,"Mode 1 AVI has no primary Vorbis page");
+  if(!primary_bos) {
+   require(tag==0x674f,"Mode 1+ AVI fixture unexpectedly lacks primary BOS headers");
    Decoder invalid_mode1(rate,channels,{});
    bool rejected=false;
-   try { (void)invalid_mode1.push(b.data()+first.offset,first.size); }
-   catch(const std::exception&) { rejected=true; }
+   try {
+    for(const auto& chunk:audio)
+     (void)invalid_mode1.push(b.data()+chunk.offset,chunk.size);
+   } catch(const std::exception&) { rejected=true; }
    require(rejected,"Mode 1 accepted AVI input without its original BOS headers");
    std::printf("AVI fixture 674f: rejected missing in-band BOS headers per legacy contract\n");
    return;
