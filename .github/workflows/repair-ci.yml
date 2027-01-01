@@ -178,7 +178,7 @@ jobs:
         with:
           name: repair-immutable-legacy-acm-interop
           path: |
-            \${{ runner.temp }}/repair-legacy-acm-interop/
+            ${{ runner.temp }}/repair-legacy-acm-interop/
             build-repair/Testing/Temporary/
           if-no-files-found: warn
           retention-days: 14
