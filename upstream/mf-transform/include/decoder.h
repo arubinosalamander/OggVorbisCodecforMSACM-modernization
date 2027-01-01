@@ -1,6 +1,7 @@
 #pragma once
 #include "encoder.h"
 #include <cmath>
+#include <string>
 namespace vorbis_mf {
 class Decoder {
  ogg_sync_state sync{}; ogg_stream_state stream{};
@@ -58,7 +59,17 @@ class Decoder {
     // A normal stream must begin with BOS. After a seek, however, the
     // initial Vorbis headers are already installed and the first page may
     // be any later page in the same logical stream.
-    require(headers==3 || ogg_page_bos(&pg)!=0,"missing BOS");
+    if(headers!=3 && ogg_page_bos(&pg)==0) {
+     const uint32_t sequence=uint32_t(pg.header[18]) |
+       (uint32_t(pg.header[19])<<8) | (uint32_t(pg.header[20])<<16) |
+       (uint32_t(pg.header[21])<<24);
+     throw std::runtime_error("missing BOS: serial="+std::to_string(uint32_t(serial))+
+       " flags="+std::to_string(unsigned(pg.header[5]))+
+       " sequence="+std::to_string(sequence)+
+       " headers="+std::to_string(headers)+
+       " rate="+std::to_string(rate)+" channels="+std::to_string(channels)+
+       " seek_preroll="+std::to_string(seek_preroll_));
+    }
     require(ogg_stream_init(&stream,serial)==0,"stream init"); stream_ok=true;
     audio_serial_=serial;
     // The three Vorbis headers are installed out-of-band for modes 2/3.
