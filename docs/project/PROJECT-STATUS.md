@@ -246,3 +246,10 @@ The previous 41 KB status document is preserved verbatim as [PROJECT-STATUS-ARCH
 - Repair and Mode Converter now share canonical profile option names: `--input_profile FILE` / `-ip FILE` and `--output_profile DIRECTORY` / `-op DIRECTORY`. The canonical output bundle is named `output_profile.vorbis` inside an existing directory. Mode 3 Repair defaults the output directory to the input file's directory when `--output_profile` is omitted; Mode 1 Repair exports only when requested. Mode Converter requires an output directory for Mode 3 output and a profile file for Mode 3 input.
 - Compatibility aliases remain: Mode Converter accepts `--profile-in FILE` and `--profile-out FILE`; Mode 1 Repair accepts `--profile-out FILE`. New commands should use the canonical options. The legacy `--profile-out FILE` aliases retain their explicit-file semantics.
 - The unified option changes passed Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395). The combined package workflow [52973210386](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210386) built/tested both executables and passed package assembly validation. No GitHub Release or tag was created.
+
+
+## Product workflow uses the preserved ACM oracle (2027-01-01)
+
+- Updated `.github/workflows/product-release.yml` on `development` in commit `eba89e460f4f7355c9ffe29edfc1f5590a5a74d1`. The MFT/CLI gate no longer builds the historical ACM solution or creates a modified Mode 3 fixture. It builds only the process-local ACM Manager probe, loads `legacy/vorbis.acm`, decodes the MFT-generated Mode 3 output, and compares its PCM byte-for-byte with the MFT decoder output.
+- Removed `src/vorbisacm/**` and `legacy/vorbis.acm` from product-workflow path triggers and removed the ACM-source-to-MFT classifier mapping. ACM source/experiment work no longer invokes product package qualification. The preserved binary remains unchanged.
+- Workflow execution has not yet been run for this commit; the new Windows probe/PCM comparison is pending CI verification.
