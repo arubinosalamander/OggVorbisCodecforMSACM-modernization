@@ -144,6 +144,47 @@ int main() {
                           "selected table profile generates a valid target header stream") ? 0U : 1U;
     }
 
+    // Mode 2+ fact is advisory legacy metadata: accept 9,792 even when
+    // the Ogg EOS granule differs. Base Mode 2 retains the equality check.
+    Mode2WaveSpec fact_spec;
+    fact_spec.output_tag = 0x6770U;
+    fact_spec.channels = rc3->channels;
+    fact_spec.sample_rate = rc3->sample_rate;
+    fact_spec.average_bytes_per_second = rc3->average_bytes_per_second;
+    fact_spec.version_prefix = version_prefix;
+    fact_spec.profile_bundle = rc3->bundle;
+    fact_spec.ogg_data = audio;
+    Bytes plus_fact_wave = build_mode2_wave_common(fact_spec);
+    const Bytes fact_signature{'f','a','c','t'};
+    const auto plus_fact = std::search(plus_fact_wave.begin(), plus_fact_wave.end(),
+        fact_signature.begin(), fact_signature.end());
+    if (plus_fact == plus_fact_wave.end())
+        throw std::runtime_error("Mode 2+ regression fixture has no fact chunk");
+    overwrite_u32(plus_fact_wave,
+        static_cast<std::size_t>(std::distance(plus_fact_wave.begin(), plus_fact)) + 8U,
+        9792U);
+    try {
+        validate_mode2_wave(plus_fact_wave);
+    } catch (const FormatError& error) {
+        std::cerr << "Mode 2+ advisory fact regression failed: " << error.what() << '\\n';
+        ++failures;
+    }
+
+    fact_spec.output_tag = 0x6750U;
+    Bytes base_fact_wave = build_mode2_wave_common(fact_spec);
+    const auto base_fact = std::search(base_fact_wave.begin(), base_fact_wave.end(),
+        fact_signature.begin(), fact_signature.end());
+    if (base_fact == base_fact_wave.end())
+        throw std::runtime_error("base Mode 2 regression fixture has no fact chunk");
+    overwrite_u32(base_fact_wave,
+        static_cast<std::size_t>(std::distance(base_fact_wave.begin(), base_fact)) + 8U,
+        9792U);
+    bool base_fact_rejected = false;
+    try { validate_mode2_wave(base_fact_wave); }
+    catch (const FormatError&) { base_fact_rejected = true; }
+    failures += check(base_fact_rejected,
+        "base Mode 2 still rejects a fact count that differs from Ogg EOS") ? 0U : 1;
+
     if (failures != 0U) {
         std::cerr << failures << " Mode 2 profile adapter test(s) failed\n";
         return 1;
