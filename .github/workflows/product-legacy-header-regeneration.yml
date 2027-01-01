@@ -100,7 +100,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: legacy-vorbis-rc3-header-regeneration
-          path: artifacts/header-regeneration/
+          name: legacy-vorbis-acm-mode3-compat-test-build
+          path: |
+            artifacts/header-regeneration/
+            artifacts/mode3-acm-compat/
+            src/vorbisacm/Release/vorbis.acm
+            src/vorbisacm/experiments/Release/acm_manager_probe.exe
           if-no-files-found: warn
           retention-days: 14
