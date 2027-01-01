@@ -4,7 +4,7 @@
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-31
 
-**Status: profile discovery, table-indexed search, candidate assessment, canonical profile-bundle output, and optional packet-preserving Mode 2 WAVE output are implemented. The latest Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395) passed all four Windows/Ubuntu core and provider-plus-Converter jobs. The combined package workflow [52973210386](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210386) built both executables and passed package assembly validation. Broader real-file/profile coverage and formal release publication remain outside this validation.**
+**Status (2027-01-01):** profile discovery, table-indexed search, candidate assessment, canonical profile-bundle output, and optional packet-preserving Mode 2 WAVE output are implemented. Standard Repair build+CTest passed all four Windows/Ubuntu configurations in [run 53089972525](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972525). The immutable-ACM Mode 3/3+ output-decode job has not yet reached the decoder: its initial preflight used a faulty PLUS `fact` assumption, now corrected, and the schema-3 corpus refresh remains pending. A structurally consistent candidate is not proof of exact original profile identity; old-ACM acceptance is not yet verified.
 
 ## Canonical profile-bundle interoperability
 
