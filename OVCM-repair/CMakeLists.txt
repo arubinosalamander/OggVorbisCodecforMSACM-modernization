@@ -334,6 +334,8 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABL
 
         add_executable(ovcm_mode2_profile_adapter_tests
             mode-converter/tests/mode2_profile_adapter_tests.cpp)
+        target_compile_definitions(ovcm_mode2_profile_adapter_tests PRIVATE
+            OVCM_REPAIR_REPO_ROOT="${OVCM_REPAIR_REPO_ROOT}")
         target_link_libraries(ovcm_mode2_profile_adapter_tests PRIVATE
             ovcm_mode_converter)
         add_test(NAME ovcm_mode2_profile_adapter_tests
