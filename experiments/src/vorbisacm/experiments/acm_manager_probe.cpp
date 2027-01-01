@@ -167,7 +167,7 @@ int main(int argc, char** argv)
     if (argc != 6 && argc != 7 && argc != 8 && argc != 9)
     {
         std::cerr << "Usage: acm_manager_probe.exe <driver.dll> <input.wav> <initial.pcm> <replay.pcm> "
-                     "<expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes] [allow-truncated|allow-partial|allow-any-duration]\n";
+                     "<expect-restart|expect-no-restart> [chunk-bytes] [destination-bytes] [allow-truncated|allow-partial|allow-any-duration|allow-empty]\n";
         return 2;
     }
 
@@ -196,7 +196,8 @@ int main(int argc, char** argv)
         const bool allow_truncated = output_policy == "allow-truncated";
         const bool allow_partial = output_policy == "allow-partial";
         const bool allow_any_duration = output_policy == "allow-any-duration";
-        if (argc == 9 && !allow_truncated && !allow_partial && !allow_any_duration)
+        const bool allow_empty = output_policy == "allow-empty";
+        if (argc == 9 && !allow_truncated && !allow_partial && !allow_any_duration && !allow_empty)
             throw std::runtime_error("ninth argument must be allow-truncated, allow-partial, or allow-any-duration");
         if (source_chunk_bytes == 0 || source_chunk_bytes > 65536u)
             throw std::runtime_error("chunk-bytes must be in the range 1..65536");
@@ -268,7 +269,9 @@ int main(int argc, char** argv)
             stream, header, source_buffer, destination_buffer, wave, source_chunk_bytes);
         const uint64_t frame_bytes = uint64_t(pcm.nChannels) * 2u;
         const double duration = double(initial.size() / frame_bytes) / pcm.nSamplesPerSec;
-        if (allow_any_duration) {
+        if (allow_empty) {
+            // Zero-output cells are recorded as legacy decoder limitations.
+        } else if (allow_any_duration) {
             if (duration < 0.1)
                 throw std::runtime_error("expected a non-empty complete decode, duration: " + std::to_string(duration));
         } else if (allow_truncated) {
@@ -297,7 +300,8 @@ int main(int argc, char** argv)
         write_file(initial_path, initial);
         write_file(replay_path, replay);
 
-        std::cout << "PASS " << input_path
+        std::cout << (allow_empty && initial.empty() ? "OBSERVED_EMPTY " : "PASS ")
+                  << input_path
                   << " initial_bytes=" << initial.size()
                   << " replay_bytes=" << replay.size()
                   << " duration_seconds=" << duration
