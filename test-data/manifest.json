@@ -4,10 +4,10 @@
     "encoder": "immutable legacy/vorbis.acm",
     "legacy_acm_git_blob_sha1": "b3cbe91134df92b67f1201000778f98724c098a9",
     "profile_index": 32,
-    "quality": 1.0,
+    "quality": 1,
     "nominal_nAvgBytesPerSec": 56250,
     "pcm_source_sha256": "3d4fad86dd037c9762cb65107519e03d93e83d2984f4eac9aaeab2aeab800fb5",
-    "encoder_probe_source_git_blob_sha1": "286d9e3e101c78760a941e276fd5c1363f8efe8c",
+    "encoder_probe_source_git_blob_sha1": "915e21d219e32874155d9c92624820ada601c44e",
     "audio_authoring": "process-local ACM Manager; no ACM rebuild/install/register",
     "avi_audio_mux": "stream copy from ACM-authored compressed WAV; no audio re-encode"
   },
@@ -19,24 +19,6 @@
     "bytes": 2116844
   },
   "compressed_wav": {
-    "674f": {
-      "tag": "0x674f",
-      "channels": 2,
-      "sample_rate": 44100,
-      "bits_per_sample": 16,
-      "nAvgBytesPerSec": 56250,
-      "nBlockAlign": 1,
-      "cbSize": 8,
-      "extra_data_sha256": "b8be469be4c4caf2bcc16694b499ccae38948b4dfb5a2cba513d838027570955",
-      "fact_value": 529200,
-      "ogg_pages": 518,
-      "ogg_logical_streams": 2,
-      "ogg_eos_granules": {
-        "0": 529200
-      },
-      "compressed_bytes": 169241,
-      "bytes": 169308
-    },
     "6750": {
       "tag": "0x6750",
       "channels": 2,
@@ -73,24 +55,6 @@
       "compressed_bytes": 169241,
       "bytes": 169308
     },
-    "676f": {
-      "tag": "0x676f",
-      "channels": 2,
-      "sample_rate": 44100,
-      "bits_per_sample": 16,
-      "nAvgBytesPerSec": 56250,
-      "nBlockAlign": 1,
-      "cbSize": 8,
-      "extra_data_sha256": "b8be469be4c4caf2bcc16694b499ccae38948b4dfb5a2cba513d838027570955",
-      "fact_value": 9792,
-      "ogg_pages": 18706,
-      "ogg_logical_streams": 2,
-      "ogg_eos_granules": {
-        "0": 529200
-      },
-      "compressed_bytes": 678505,
-      "bytes": 678572
-    },
     "6770": {
       "tag": "0x6770",
       "channels": 2,
@@ -126,26 +90,45 @@
       },
       "compressed_bytes": 678505,
       "bytes": 678572
-    }
-  },
-  "avi": {
+    },
     "674f": {
       "tag": "0x674f",
       "channels": 2,
       "sample_rate": 44100,
       "bits_per_sample": 16,
-      "duration_seconds": 11.948,
-      "audio_chunks": 672080,
-      "video_frames": 300,
-      "video_sha256": "44675747b0ea3063f40546c581146568d1a234fe32883db9c13c3f2702a1c3d5",
-      "unindexed_header_chunks": 2,
-      "header_bytes": 3497,
-      "timed_audio_bytes": 164529,
-      "ogg_pages": 517,
+      "nAvgBytesPerSec": 56250,
+      "nBlockAlign": 1,
+      "cbSize": 8,
+      "extra_data_sha256": "b8be469be4c4caf2bcc16694b499ccae38948b4dfb5a2cba513d838027570955",
+      "fact_value": 529200,
+      "ogg_pages": 518,
       "ogg_logical_streams": 2,
-      "ogg_eos_granules": {},
-      "bytes": 20635344
+      "ogg_eos_granules": {
+        "0": 529200
+      },
+      "compressed_bytes": 169241,
+      "bytes": 169308
     },
+    "676f": {
+      "tag": "0x676f",
+      "channels": 2,
+      "sample_rate": 44100,
+      "bits_per_sample": 16,
+      "nAvgBytesPerSec": 56250,
+      "nBlockAlign": 1,
+      "cbSize": 8,
+      "extra_data_sha256": "b8be469be4c4caf2bcc16694b499ccae38948b4dfb5a2cba513d838027570955",
+      "fact_value": 9792,
+      "ogg_pages": 18706,
+      "ogg_logical_streams": 2,
+      "ogg_eos_granules": {
+        "0": 529200
+      },
+      "compressed_bytes": 678505,
+      "bytes": 678572
+    }
+  },
+  "avi": {
     "6750": {
       "tag": "0x6750",
       "channels": 2,
@@ -180,23 +163,6 @@
       "ogg_eos_granules": {},
       "bytes": 20635376
     },
-    "676f": {
-      "tag": "0x676f",
-      "channels": 2,
-      "sample_rate": 44100,
-      "bits_per_sample": 16,
-      "duration_seconds": 11.926,
-      "audio_chunks": 670812,
-      "video_frames": 300,
-      "video_sha256": "44675747b0ea3063f40546c581146568d1a234fe32883db9c13c3f2702a1c3d5",
-      "unindexed_header_chunks": 0,
-      "header_bytes": 0,
-      "timed_audio_bytes": 673958,
-      "ogg_pages": 18586,
-      "ogg_logical_streams": 2,
-      "ogg_eos_granules": {},
-      "bytes": 21110828
-    },
     "6770": {
       "tag": "0x6770",
       "channels": 2,
@@ -216,6 +182,40 @@
     },
     "6771": {
       "tag": "0x6771",
+      "channels": 2,
+      "sample_rate": 44100,
+      "bits_per_sample": 16,
+      "duration_seconds": 11.926,
+      "audio_chunks": 670812,
+      "video_frames": 300,
+      "video_sha256": "44675747b0ea3063f40546c581146568d1a234fe32883db9c13c3f2702a1c3d5",
+      "unindexed_header_chunks": 0,
+      "header_bytes": 0,
+      "timed_audio_bytes": 673958,
+      "ogg_pages": 18586,
+      "ogg_logical_streams": 2,
+      "ogg_eos_granules": {},
+      "bytes": 21110828
+    },
+    "674f": {
+      "tag": "0x674f",
+      "channels": 2,
+      "sample_rate": 44100,
+      "bits_per_sample": 16,
+      "duration_seconds": 11.948,
+      "audio_chunks": 672080,
+      "video_frames": 300,
+      "video_sha256": "44675747b0ea3063f40546c581146568d1a234fe32883db9c13c3f2702a1c3d5",
+      "unindexed_header_chunks": 2,
+      "header_bytes": 3497,
+      "timed_audio_bytes": 164529,
+      "ogg_pages": 517,
+      "ogg_logical_streams": 2,
+      "ogg_eos_granules": {},
+      "bytes": 20635344
+    },
+    "676f": {
+      "tag": "0x676f",
       "channels": 2,
       "sample_rate": 44100,
       "bits_per_sample": 16,
