@@ -80,7 +80,7 @@ jobs:
         shell: pwsh
         run: |
           $base = "$pwd/external/Windows-classic-samples/Samples/Win7Samples/multimedia/directshow/baseclasses"
-          cmake -S upstream -B build-upstream-dshow -A x64 -DBUILD_TESTING=ON -DOVCM_BUILD_MFT=OFF -DOVCM_BUILD_DIRECTSHOW=ON "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
+          cmake -S upstream -B build-upstream-dshow -A x64 -DBUILD_TESTING=ON -DOVCM_BUILD_MFT=ON -DOVCM_BUILD_DIRECTSHOW=ON "-DDIRECTSHOW_BASECLASSES_SOURCE_DIR=$base"
       - name: Build upstream DirectShow
         run: cmake --build build-upstream-dshow --config Release
       - name: Run upstream DirectShow tests
