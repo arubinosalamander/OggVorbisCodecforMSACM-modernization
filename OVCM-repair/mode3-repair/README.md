@@ -1,5 +1,7 @@
 # Mode 3 legacy profile repair utility
 
+**Legacy ACM acceptance status:** a successful candidate decode and matching Ogg granule establish structural consistency, not exact original profile identity. The old ACM ignores the private OVM3 extension and reconstructs setup from the ordinary WAVEFORMATEX profile selector. The dedicated process-local old-ACM test for Mode 3/3+ to Mode 2 is implemented but has not yet reached the decoder because canonical test-data preflight failed.
+
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-31
 
 **Status: profile discovery, table-indexed search, candidate assessment, canonical profile-bundle output, and optional packet-preserving Mode 2 WAVE output are implemented. The latest Repair CI [52973210395](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210395) passed all four Windows/Ubuntu core and provider-plus-Converter jobs. The combined package workflow [52973210386](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52973210386) built both executables and passed package assembly validation. Broader real-file/profile coverage and formal release publication remain outside this validation.**
