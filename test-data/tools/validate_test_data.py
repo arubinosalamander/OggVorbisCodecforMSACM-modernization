@@ -271,8 +271,8 @@ def main() -> int:
         # for known text sources; never rewrite immutable binary artifacts.
         content = path.read_bytes()
         if text_file:
-            content = content.replace(b"\\r\\n", b"\\n")
-        return hashlib.sha1(f"blob {len(content)}\\0".encode("ascii") + content).hexdigest()
+            content = content.replace(b"\r\n", b"\n")
+        return hashlib.sha1(f"blob {len(content)}\0".encode("ascii") + content).hexdigest()
     legacy_blob = git_blob_sha1(legacy_binary)
     expected_legacy_blob = "b3cbe91134df92b67f1201000778f98724c098a9"
     if legacy_blob != expected_legacy_blob:
