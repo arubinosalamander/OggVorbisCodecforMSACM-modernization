@@ -1,11 +1,13 @@
 #include "mode2/mode2.hpp"
 #include "mode2_profile_adapter.hpp"
+#include "mode1_wave_adapter.hpp"
 #include "profile/header_generation.hpp"
 #include "profile_catalog_adapter.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -136,6 +138,17 @@ int main() {
             identify_mode2_header_profile(wave, catalog);
         failures += check(has_match(identified.matches, *selected),
                           "Mode 2 header profile resolves to its source table/index") ? 0U : 1U;
+
+        // The embedded three-header bundle is authoritative even when it
+        // is absent from the enabled profile catalog.
+        const std::vector<profile::HeaderProfile> empty_catalog;
+        const auto embedded_only = identify_mode2_header_profile(wave, empty_catalog);
+        profile::HeaderProfile embedded_profile = *selected;
+        embedded_profile.table_id = "embedded";
+        const Bytes mode1_without_catalog =
+            build_mode1_wave_from_mode2(embedded_only, embedded_profile);
+        failures += check(!mode1_without_catalog.empty(),
+            "Mode 2 to Mode 1 conversion does not require profile-table membership") ? 0U : 1;
 
         const Bytes generated = profile::generate_header_pages(*selected, 0x55667788U);
         const VorbisHeaders generated_headers = parse_vorbis_headers(generated, false);
