@@ -295,12 +295,14 @@ int main() {
         const auto mode2_from_mode3_extracted = extract_mode2_profile(read_bytes(mode2_from_mode3));
         const bool mode1_to_mode2_profile_ok =
             mode2_from_mode1_extracted.profile_bundle == mode1_extracted.profile_bundle;
+        const auto mode1_audio_info =
+            parse_vorbis_headers(mode1_extracted.ogg_data, true);
         const bool mode1_to_mode2_audio_ok =
-            mode2_from_mode1_extracted.ogg_audio_pages == mode1_extracted.ogg_data;
+            mode2_from_mode1_extracted.ogg_audio_pages == mode1_audio_info.audio_pages;
         const bool mode3_to_mode2_profile_ok =
             mode2_from_mode3_extracted.profile_bundle == selected->bundle;
         const bool mode3_to_mode2_audio_ok =
-            mode2_from_mode3_extracted.ogg_audio_pages == mode1_extracted.ogg_data;
+            mode2_from_mode3_extracted.ogg_audio_pages == mode1_audio_info.audio_pages;
         const bool mode3_to_mode1_exact_ok =
             read_bytes(mode1_from_mode3) == read_bytes(mode1);
         const bool exported_sidecar_ok =
