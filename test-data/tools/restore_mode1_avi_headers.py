@@ -159,10 +159,23 @@ def restore(source: Path, destination: Path) -> None:
     if len(candidate_groups) != 1 or len(audio) < 1:
         raise ValueError(f"expected one preserved Mode-1 header-page group; found {len(candidate_groups)}")
     header_chunks, header_pages = candidate_groups[0]
-    first_audio = page_info(bytes(data[audio[0][2]:audio[0][2] + audio[0][3]]))
-    if (first_audio[1] != header_pages[0][1] or first_audio[2] != 2 or
-            first_audio[0] & 0x02 or header_chunks[-1][1] >= audio[0][1]):
-        raise ValueError("first indexed audio page does not follow the preserved Mode-1 headers")
+    first_primary_audio = None
+    first_primary_info = None
+    for chunk in audio:
+        if chunk[3] < 27 or data[chunk[2]:chunk[2] + 4] != b"OggS":
+            continue
+        info = page_info(bytes(data[chunk[2]:chunk[2] + chunk[3]]))
+        if info[1] == header_pages[0][1] and info[2] == 2:
+            first_primary_audio = chunk
+            first_primary_info = info
+            break
+    if first_primary_audio is None:
+        raise ValueError("first primary Vorbis audio page (sequence 2) was not found")
+    # Auxiliary padding logical streams may have their own BOS page before
+    # the primary Vorbis stream. Only the primary stream follows seq 0/1.
+    if (first_primary_info[0] & 0x02 or
+            header_chunks[-1][1] >= first_primary_audio[1]):
+        raise ValueError("primary audio page does not follow the preserved Mode-1 headers")
 
     idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
     if idx_size % 16:
