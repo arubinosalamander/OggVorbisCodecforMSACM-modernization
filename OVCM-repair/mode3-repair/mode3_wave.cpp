@@ -20,15 +20,6 @@ std::uint32_t u32(const Bytes& bytes, std::size_t offset) {
         (static_cast<std::uint32_t>(bytes[offset + 2]) << 16U) |
         (static_cast<std::uint32_t>(bytes[offset + 3]) << 24U);
 }
-bool four(const Bytes& bytes, std::size_t offset, const char* value) {
-    return offset <= bytes.size() && bytes.size() - offset >= 4U &&
-        bytes[offset] == static_cast<std::uint8_t>(value[0]) &&
-        bytes[offset + 1] == static_cast<std::uint8_t>(value[1]) &&
-        bytes[offset + 2] == static_cast<std::uint8_t>(value[2]) &&
-        bytes[offset + 3] == static_cast<std::uint8_t>(value[3]);
-}
-
-
 }
 
 Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
@@ -69,7 +60,7 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     const auto block_align = u16(bytes, offset + 12U);
     const auto bits_per_sample = u16(bytes, offset + 14U);
     const auto extra_size = u16(bytes, offset + 16U);
-    if ((extra_size != 8U && extra_size != 16U) ||
+    if (extra_size != 8U ||
         fmt.payload_size != 18U + extra_size ||
         (result.tag != 0x6751U && result.tag != 0x6771U) ||
         (result.channels != 1U && result.channels != 2U) ||
@@ -82,15 +73,6 @@ Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
     if (u32(result.version_prefix, 0) != 0x20020201U ||
         u32(result.version_prefix, 4) != 0x20011231U)
         throw FormatError("Mode 3 WAVE has an unsupported legacy version prefix");
-    if (extra_size == 16U) {
-        if (!four(bytes, offset + 26U, "OVM3"))
-            throw FormatError("Mode 3 WAVE has an unknown 8-byte format extension");
-        const auto profile_average = u32(bytes, offset + 30U);
-        if (profile_average == 0U)
-            throw FormatError("Mode 3 WAVE embedded profile average is zero");
-        result.embedded_profile_average_bytes_per_second = profile_average;
-    }
-
     for (const auto index : data_indices) {
         const auto& chunk = riff.chunks[index];
         const auto begin = static_cast<std::size_t>(chunk.payload_offset);
