@@ -233,7 +233,7 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
             "bits_per_sample": bits, "nAvgBytesPerSec": avg, "nBlockAlign": align,
             "cbSize": cb, "extra_data_sha256": hashlib.sha256(fmt[18:]).hexdigest(),
-            "fact_sample_count": struct.unpack("<I", fact)[0],
+            "fact_value": struct.unpack("<I", fact)[0],
             "ogg_pages": ogg["pages"], "ogg_logical_streams": ogg["logical_streams"],
             "ogg_eos_granules": ogg["eos_granules"],
             "compressed_bytes": len(payload), "bytes": len(data)}
