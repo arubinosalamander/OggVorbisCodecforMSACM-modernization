@@ -6,6 +6,9 @@ Tags: DES, SCP, TST | Owner: `OVCM-repair/README.md` | Updated: 2026-12-31
 
 ## Product boundary
 
+
+**Legacy ACM isolation:** `legacy/vorbis.acm` is a CI-only compatibility oracle. It is never linked into, installed with, or shipped in Repair or Mode Converter. The Repair interop job loads the exact immutable binary only inside a temporary GitHub Actions runner to author test inputs and decode Repair outputs. The release staging step copies only the two product executables, documentation, and license material; it now inspects the ZIP and fails if `vorbis.acm`, `acm_encoder_probe.exe`, or `acm_manager_probe.exe` appears. This is test infrastructure, not a product runtime dependency.
+
 The Repair utility and Mode Converter are distinct executables under `OVCM-repair/`. They share common format/profile modules but keep their mode-specific command implementations separate. Both executables are included in the same `ovcm-repair-x64.zip` release package. Repair reads source files without modifying them and writes new outputs only.
 
 ```text
