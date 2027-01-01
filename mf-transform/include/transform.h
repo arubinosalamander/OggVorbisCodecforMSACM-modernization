@@ -89,10 +89,7 @@ class Transform final : public IMFTransform {
    const Format& c=encode?dst:src;
    Mode m=*find_mode(uint16_t(c.tag));
    if(encode) {
-    const uint32_t profile_avg=m.number==3
-        ? mode3_profile_average_bytes_per_second(c.avg,c.extra.data(),c.extra.size())
-        : c.avg;
-    enc=std::make_unique<Encoder>(c.rate,c.ch,profile_avg,m);
+    enc=std::make_unique<Encoder>(c.rate,c.ch,c.avg,m);
    }
    else {
     Bytes hdr=decoder_headers(m,c.rate,c.ch,c.avg,c.extra.data(),c.extra.size());
