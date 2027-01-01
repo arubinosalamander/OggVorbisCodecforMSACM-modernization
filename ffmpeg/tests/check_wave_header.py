@@ -28,7 +28,11 @@ if tag in (0x6750, 0x6770):
     assert cb > 8 and fmt[26:30] == b"OggS", (hex(tag), cb, fmt[26:30])
 elif tag in (0x6751, 0x6771):
     assert cb == 16 and fmt[26:30] == b"OVM3", (hex(tag), cb, fmt[26:30])
-    assert struct.unpack_from("<I", fmt, 30)[0] > 0
+    profile_average = struct.unpack_from("<I", fmt, 30)[0]
+    assert profile_average == average_rate == 56250, (
+        "Mode 3 profile metadata and legacy WAVEFORMATEX byte rate must agree",
+        profile_average, average_rate,
+    )
 else:
     assert cb == 8, (hex(tag), cb)
 assert b"fact" in chunks and len(chunks[b"fact"]) == 4, "missing compressed-WAVE sample count"
