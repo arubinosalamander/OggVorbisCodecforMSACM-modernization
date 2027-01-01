@@ -14,7 +14,7 @@ namespace vorbis_mf {
 using Bytes=std::vector<uint8_t>;
 inline void require(bool ok,const char* msg) { if(!ok) throw std::runtime_error(msg); }
 inline void encoder_trace(const char* stage,unsigned rate,unsigned channels,uint32_t avg,int quality=-1) {
- if(std::getenv("OVCM_TRACE_ENCODER")) std::fprintf(stderr,"OVCM-ENCODER %s rate=%u channels=%u avg=%u quality_index=%d\\n",stage,rate,channels,avg,quality);
+ if(std::getenv("OVCM_TRACE_ENCODER")) std::fprintf(stderr,"OVCM-ENCODER %s rate=%u channels=%u avg=%u quality_index=%d\n",stage,rate,channels,avg,quality);
 }
 inline void append(Bytes& b,const void* p,size_t n) {
  if(n) { auto q=static_cast<const uint8_t*>(p); b.insert(b.end(),q,q+n); }
