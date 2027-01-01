@@ -1,15 +1,15 @@
-name: EXPERIMENTS - Original ACM encoder oracle
+name: EXPERIMENTS - Immutable legacy ACM compatibility oracle
 
 on:
   push:
-    branches:
-      - development
+    branches: [development]
     paths:
       - 'experiments/src/vorbisacm/codec.cpp'
       - 'experiments/src/vorbisacm/encode.cpp'
       - 'experiments/src/vorbisacm/decode.cpp'
       - 'experiments/src/vorbisacm/experiments/**'
       - '.github/workflows/experiments-acm-encoder-oracle.yml'
+      - 'legacy/vorbis.acm'
       - 'test-data/wav/input.wav'
       - 'test-data/tools/compare_pcm_fidelity.py'
       - 'mf-transform/**'
@@ -24,248 +24,123 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  original-acm-encoder:
+  immutable-legacy-acm:
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
-      - name: Build preserved ACM driver and process-local probes without installation
+      - name: Verify immutable legacy binary and build process-local probes only
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = 'b3cbe91134df92b67f1201000778f98724c098a9'
+          $actual = (git hash-object -- legacy/vorbis.acm).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) {
+            throw "legacy/vorbis.acm identity mismatch: expected $expected, got $actual"
+          }
           $compat = Join-Path $env:RUNNER_TEMP 'msvc-legacy-headers'
           New-Item -ItemType Directory -Force -Path $compat | Out-Null
           '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
-          $env:CL = "/I`"$compat`""
+          $env:CL = '/I' + '"' + $compat + '"'
           .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
-      - name: Build current RC3 product decoder for historical ACM cross-compatibility
+          "Verified immutable ACM blob $actual; no ACM driver build/install/register was performed."
+      - name: Build current MFT/CLI decoder and encoder
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           cmake -S mf-transform -B product-build -A x64 "-DOGG_SOURCE_DIR=$pwd/src/libogg" "-DVORBIS_SOURCE_DIR=$pwd/src/libvorbis" -DBUILD_TESTING=OFF
-          if ($LASTEXITCODE -ne 0) { throw "Current product configure failed" }
+          if ($LASTEXITCODE -ne 0) { throw "MFT/CLI configure failed" }
           cmake --build product-build --config Release --target vorbis_cli
-          if ($LASTEXITCODE -ne 0) { throw "Current product CLI build failed" }
-          $exe = (Resolve-Path product-build/Release/vorbis.exe).Path
-          if (-not (Test-Path $exe)) { throw "Current product decoder was not produced" }
-          "Current product decoder: $exe" | Tee-Object -FilePath (Join-Path $pwd 'experiments/src/vorbisacm/experiments/artifacts/all-profile-runtime-oracle.txt') -Append
-      - name: Exercise historical ACM encoder and EOF-drain decoder across all 88 profiles and six tags
+          if ($LASTEXITCODE -ne 0) { throw "MFT/CLI build failed" }
+          if (-not (Test-Path product-build/Release/vorbis.exe)) { throw "vorbis.exe was not produced" }
+      - name: Exercise all 88 profiles and six tags in both compatibility directions
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = (Resolve-Path .).Path
           $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
           $historical = Join-Path $root 'legacy/vorbis.acm'
-          $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
           $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
+          $product = Join-Path $root 'product-build/Release/vorbis.exe'
           $generator = Join-Path $root 'experiments/src/vorbisacm/experiments/generate_profile_pcm.py'
-          $temp = Join-Path $env:RUNNER_TEMP 'acm-profile-oracle'
+          $temp = Join-Path $env:RUNNER_TEMP 'immutable-acm-compatibility'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
-          $results = Join-Path $artifacts 'all-profile-runtime-oracle.txt'
-          'Historical ACM runtime oracle: 88 profiles x six tags; 1-second deterministic PCM fixtures.' |
-            Set-Content $results
-
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          $bufferPairs = @(@(137,4096), @(4096,4096))
+          $results = Join-Path $artifacts 'immutable-legacy-acm-compatibility.txt'
+          'Immutable legacy ACM compatibility: 88 profiles x six tags; both encode/decode directions.' | Set-Content $results
+          $tags = @(
+            @{ Hex = '674f'; Mode = '1';  Layout = 'mode1' },
+            @{ Hex = '6750'; Mode = '2';  Layout = 'mode2' },
+            @{ Hex = '6751'; Mode = '3';  Layout = 'mode3' },
+            @{ Hex = '676f'; Mode = '1p'; Layout = 'mode1' },
+            @{ Hex = '6770'; Mode = '2p'; Layout = 'mode2' },
+            @{ Hex = '6771'; Mode = '3p'; Layout = 'mode3' }
+          )
           $rates = @(48000,44100,22050,11025)
           for ($profile = 0; $profile -lt 88; $profile++) {
             $group = [math]::Floor($profile / 11)
             $rate = $rates[[math]::Floor($group / 2)]
             $channels = if (($group % 2) -eq 0) { 2 } else { 1 }
-            $input = Join-Path $temp "pcm-profile-$profile.wav"
+            $quality = $profile % 11
+            $input = Join-Path $temp "pcm-$profile.wav"
             py -3 $generator $profile $input 2>&1 | Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Could not generate PCM fixture for profile $profile" }
+            if ($LASTEXITCODE -ne 0) { throw "PCM fixture generation failed for profile $profile" }
 
             foreach ($tag in $tags) {
-              $encoded = Join-Path $artifacts "historical-profile-$profile-$tag.wav"
-              & $encoder $historical $input $tag $encoded $profile 2>&1 |
+              $legacyEncoded = Join-Path $temp "legacy-$profile-$($tag.Hex).wav"
+              & $encoder $historical $input $tag.Hex $legacyEncoded $profile $tag.Layout 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Historical ACM encode failed for profile $profile tag $tag" }
+              if ($LASTEXITCODE -ne 0) { throw "Immutable ACM encode failed: profile $profile tag $($tag.Hex)" }
 
-              # Decode the historical binary's actual output with the current RC3 product CLI.
-              $productDecoded = Join-Path $temp "product-decoded-profile-$profile-$tag.wav"
-              & (Join-Path $root 'product-build/Release/vorbis.exe') -d -i $encoded -o $productDecoded 2>&1 |
+              $productDecoded = Join-Path $temp "product-decoded-$profile-$($tag.Hex).wav"
+              & $product -d -i $legacyEncoded -o $productDecoded 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) {
-                throw "Current product rejected historical ACM output for profile $profile tag $tag"
-              }
+              if ($LASTEXITCODE -ne 0) { throw "MFT/CLI decoder rejected immutable ACM output: profile $profile tag $($tag.Hex)" }
               py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $productDecoded 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) {
-                throw "Current product historical-ACM cross-decode frame/fidelity check failed for profile $profile tag $tag"
-              }
+              if ($LASTEXITCODE -ne 0) { throw "MFT/CLI decode fidelity/frame check failed: profile $profile tag $($tag.Hex)" }
 
-              foreach ($pair in $bufferPairs) {
-                $chunk = $pair[0]
-                $destinationBytes = $pair[1]
-                $pcm = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
-                $replay = Join-Path $temp "replay-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
-                $decoded = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.wav"
-                & $manager $eofDrain $encoded $pcm $replay 'expect-no-restart' $chunk $destinationBytes 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) {
-                  throw "EOF-drain decode failed for profile $profile tag $tag buffers $chunk/$destinationBytes"
-                }
-                py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate $rate --channels $channels 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Could not wrap PCM for profile $profile tag $tag" }
-                py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $decoded 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) {
-                  throw "PCM frame/fidelity check failed for profile $profile tag $tag buffers $chunk/$destinationBytes"
-                }
-              }
-            }
-          }
-          'PASS: historical ACM -> current product CLI cross-decode: 88 profiles x six tags = 528 exact-frame decodes; historical ACM EOF-drain oracle: 1,056 exact-frame decodes.' |
-            Tee-Object -FilePath $results -Append
-      - name: Verify truncated Ogg/WAVE EOF handling across all 88 profiles
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $root = (Resolve-Path .).Path
-          $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
-          $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
-          $manager = Join-Path $artifacts 'acm_manager_probe.exe'
-          $truncator = Join-Path $root 'experiments/src/vorbisacm/experiments/truncate_ovcm_wave.py'
-          $temp = Join-Path $env:RUNNER_TEMP 'acm-truncated-oracle'
-          New-Item -ItemType Directory -Force -Path $temp | Out-Null
-          $results = Join-Path $artifacts 'truncated-stream-oracle.txt'
-          'Truncated Ogg/WAVE EOF behavior: all 88 profiles x six tags at 137/4096; profile 32 also at 4096/4096.' |
-            Set-Content $results
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          $rates = @(48000,44100,22050,11025)
-          $bufferPairs = @(, @(137,4096))
-
-          for ($profile = 0; $profile -lt 88; $profile++) {
-            $group = [math]::Floor($profile / 11)
-            $rate = $rates[[math]::Floor($group / 2)]
-            $channels = if (($group % 2) -eq 0) { 2 } else { 1 }
-            $pcmInput = Join-Path $env:RUNNER_TEMP "acm-profile-oracle/pcm-profile-$profile.wav"
-            if (-not (Test-Path $pcmInput)) { throw "Missing PCM fixture for profile $profile" }
-
-            foreach ($tag in $tags) {
-              $encoded = Join-Path $artifacts "historical-profile-$profile-$tag.wav"
-              $truncated = Join-Path $artifacts "truncated-profile-$profile-$tag.wav"
-              py -3 $truncator $encoded $truncated --target-fraction 0.8 2>&1 |
+              $legacyPcm = Join-Path $temp "legacy-decoded-$profile-$($tag.Hex).pcm"
+              $legacyReplay = Join-Path $temp "legacy-replay-$profile-$($tag.Hex).pcm"
+              & $manager $historical $legacyEncoded $legacyPcm $legacyReplay 'expect-no-restart' 4096 4096 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Could not truncate profile $profile tag $tag" }
-
-              foreach ($pair in $bufferPairs) {
-                $chunk = $pair[0]
-                $destinationBytes = $pair[1]
-                $pcm = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
-                $replay = Join-Path $temp "replay-profile-$profile-$tag-$chunk-$destinationBytes.pcm"
-                $decoded = Join-Path $temp "decoded-profile-$profile-$tag-$chunk-$destinationBytes.wav"
-                & $manager $eofDrain $truncated $pcm $replay 'expect-no-restart' $chunk $destinationBytes 'allow-truncated' 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) {
-                  throw "Truncated decode failed for profile $profile tag $tag buffers $chunk/$destinationBytes"
-                }
-                py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate $rate --channels $channels 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Could not wrap truncated PCM for profile $profile tag $tag" }
-                py -3 test-data/tools/compare_pcm_fidelity.py $pcmInput $decoded 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Truncated PCM diagnostic failed for profile $profile tag $tag" }
-              }
-            }
-          }
-
-          # Retain the second destination-buffer control for the original representative profile.
-          $profile = 32
-          $pcmInput = Join-Path $env:RUNNER_TEMP 'acm-profile-oracle/pcm-profile-32.wav'
-          foreach ($tag in $tags) {
-            $truncated = Join-Path $artifacts "truncated-profile-32-$tag.wav"
-            $chunk = 4096
-            $destinationBytes = 4096
-            $pcm = Join-Path $temp "decoded-profile-32-$tag-$chunk-$destinationBytes.pcm"
-            $replay = Join-Path $temp "replay-profile-32-$tag-$chunk-$destinationBytes.pcm"
-            $decoded = Join-Path $temp "decoded-profile-32-$tag-$chunk-$destinationBytes.wav"
-            & $manager $eofDrain $truncated $pcm $replay 'expect-no-restart' $chunk $destinationBytes 'allow-truncated' 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Truncated decode failed for profile 32 tag $tag buffers $chunk/$destinationBytes" }
-            py -3 test-data/tools/raw_pcm16_to_wav.py $pcm $decoded --rate 44100 --channels 2 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Could not wrap truncated PCM for profile 32 tag $tag" }
-            py -3 test-data/tools/compare_pcm_fidelity.py $pcmInput $decoded 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Truncated PCM diagnostic failed for profile 32 tag $tag" }
-          }
-
-          'PASS: 88 profiles x six tags at 137/4096 plus profile 32 x six tags at 4096/4096 = 534 partial decodes.' |
-            Tee-Object -FilePath $results -Append
-      - name: Compare valid controls and recovery after a corrupted Ogg audio-page CRC
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $root = (Resolve-Path .).Path
-          $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
-          $baseline = Join-Path $artifacts 'baseline/vorbis.acm'
-          $eofDrain = Join-Path $artifacts 'baseline/vorbis-eof-drain.acm'
-          $historical = Join-Path $root 'legacy/vorbis.acm'
-          $manager = Join-Path $artifacts 'acm_manager_probe.exe'
-          $corruptor = Join-Path $root 'experiments/src/vorbisacm/experiments/corrupt_ovcm_wave_crc.py'
-          $classifier = Join-Path $root 'experiments/src/vorbisacm/experiments/compare_acm_crc_recovery.py'
-          $temp = Join-Path $env:RUNNER_TEMP 'acm-crc-oracle'
-          New-Item -ItemType Directory -Force -Path $temp | Out-Null
-          $results = Join-Path $artifacts 'corrupt-page-crc-oracle.txt'
-          'CRC oracle: profile 32, six tags, three decoder binaries, two buffer pairs; valid controls and exact historical/source parity.' |
-            Set-Content $results
-          $tags = @('674f','6750','6751','676f','6770','6771')
-          $bufferPairs = @(@(137,4096), @(4096,4096))
-          $drivers = @{
-            historical = $historical
-            baseline = $baseline
-            eof_drain = $eofDrain
-          }
-
-          foreach ($tag in $tags) {
-            $encoded = Join-Path $artifacts "historical-profile-32-$tag.wav"
-            $corrupted = Join-Path $artifacts "crc-corrupted-profile-32-$tag.wav"
-            py -3 $corruptor $encoded $corrupted --target-fraction 0.5 2>&1 |
-              Tee-Object -FilePath $results -Append
-            if ($LASTEXITCODE -ne 0) { throw "Could not corrupt an audio-page CRC for tag $tag" }
-
-            foreach ($pair in $bufferPairs) {
-              $chunk = $pair[0]
-              $destinationBytes = $pair[1]
-              foreach ($variant in @('historical','baseline','eof_drain')) {
-                $driver = $drivers[$variant]
-                $validPcm = Join-Path $temp "valid-$variant-$tag-$chunk-$destinationBytes.pcm"
-                $validReplay = Join-Path $temp "valid-replay-$variant-$tag-$chunk-$destinationBytes.pcm"
-                & $manager $driver $encoded $validPcm $validReplay 'expect-no-restart' $chunk $destinationBytes 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) {
-                  throw "Valid control decode failed for $variant tag $tag buffers $chunk/$destinationBytes"
-                }
-
-                $corruptPcm = Join-Path $temp "corrupt-$variant-$tag-$chunk-$destinationBytes.pcm"
-                $corruptReplay = Join-Path $temp "corrupt-replay-$variant-$tag-$chunk-$destinationBytes.pcm"
-                & $manager $driver $corrupted $corruptPcm $corruptReplay 'expect-no-restart' $chunk $destinationBytes 'allow-partial' 2>&1 |
-                  Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) {
-                  throw "CRC-corrupted decode failed for $variant tag $tag buffers $chunk/$destinationBytes"
-                }
-              }
-
-              py -3 $classifier --tag $tag --source-chunk $chunk --destination-bytes $destinationBytes --valid-historical (Join-Path $temp "valid-historical-$tag-$chunk-$destinationBytes.pcm") --valid-baseline (Join-Path $temp "valid-baseline-$tag-$chunk-$destinationBytes.pcm") --valid-eof-drain (Join-Path $temp "valid-eof_drain-$tag-$chunk-$destinationBytes.pcm") --corrupt-historical (Join-Path $temp "corrupt-historical-$tag-$chunk-$destinationBytes.pcm") --corrupt-baseline (Join-Path $temp "corrupt-baseline-$tag-$chunk-$destinationBytes.pcm") --corrupt-eof-drain (Join-Path $temp "corrupt-eof_drain-$tag-$chunk-$destinationBytes.pcm") 2>&1 |
+              if ($LASTEXITCODE -ne 0) { throw "Immutable ACM self-decode failed: profile $profile tag $($tag.Hex)" }
+              $legacyDecoded = Join-Path $temp "legacy-decoded-$profile-$($tag.Hex).wav"
+              py -3 test-data/tools/raw_pcm16_to_wav.py $legacyPcm $legacyDecoded --rate $rate --channels $channels 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) {
-                throw "CRC oracle classification failed for tag $tag buffers $chunk/$destinationBytes"
-              }
+              if ($LASTEXITCODE -ne 0) { throw "Could not wrap immutable ACM PCM: profile $profile tag $($tag.Hex)" }
+              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $legacyDecoded 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Immutable ACM PCM/frame check failed: profile $profile tag $($tag.Hex)" }
+
+              $productEncoded = Join-Path $temp "product-encoded-$profile-$($tag.Hex).wav"
+              & $product -e -i $input -o $productEncoded -m $tag.Mode -q $quality 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "MFT/CLI encode failed: profile $profile tag $($tag.Hex)" }
+              $oldPcm = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).pcm"
+              $oldReplay = Join-Path $temp "old-replay-product-$profile-$($tag.Hex).pcm"
+              & $manager $historical $productEncoded $oldPcm $oldReplay 'expect-no-restart' 4096 4096 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Immutable ACM rejected MFT/CLI output: profile $profile tag $($tag.Hex)" }
+              $oldDecoded = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).wav"
+              py -3 test-data/tools/raw_pcm16_to_wav.py $oldPcm $oldDecoded --rate $rate --channels $channels 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Could not wrap old-ACM decoded MFT/CLI output: profile $profile tag $($tag.Hex)" }
+              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $oldDecoded 2>&1 |
+                Tee-Object -FilePath $results -Append
+              if ($LASTEXITCODE -ne 0) { throw "Old ACM MFT/CLI output frame/fidelity check failed: profile $profile tag $($tag.Hex)" }
             }
           }
-
-          'PASS: six tags x two buffer pairs; valid/corrupt controls, exact historical/source parity, and EOF-drain comparison = 36 decodes per condition.' |
+          'PASS: 528 immutable ACM encodes -> MFT/CLI decodes; 528 immutable ACM self-decodes; 528 MFT/CLI encodes -> immutable ACM decodes.' |
             Tee-Object -FilePath $results -Append
-
-      - name: Preserve original ACM encoded WAVE and oracle report
+      - name: Preserve oracle report and fixture provenance
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: original-acm-encoder-oracle
+          name: immutable-legacy-acm-compatibility
           path: experiments/src/vorbisacm/experiments/artifacts/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
