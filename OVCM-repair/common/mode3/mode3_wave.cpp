@@ -1,0 +1,114 @@
+#include "mode3_wave.hpp"
+#include "mode3/mode3_wave.hpp"
+#include "mode2/mode2.hpp"
+
+#include <limits>
+#include <vector>
+
+namespace ovcm::repair {
+namespace {
+std::uint16_t u16(const Bytes& bytes, std::size_t offset) {
+    if (offset > bytes.size() || bytes.size() - offset < 2U)
+        throw FormatError("truncated Mode 3 WAVE 16-bit field");
+    return static_cast<std::uint16_t>(bytes[offset] |
+        (static_cast<std::uint16_t>(bytes[offset + 1]) << 8U));
+}
+std::uint32_t u32(const Bytes& bytes, std::size_t offset) {
+    if (offset > bytes.size() || bytes.size() - offset < 4U)
+        throw FormatError("truncated Mode 3 WAVE 32-bit field");
+    return static_cast<std::uint32_t>(bytes[offset]) |
+        (static_cast<std::uint32_t>(bytes[offset + 1]) << 8U) |
+        (static_cast<std::uint32_t>(bytes[offset + 2]) << 16U) |
+        (static_cast<std::uint32_t>(bytes[offset + 3]) << 24U);
+}
+}
+
+Mode3WaveInput parse_mode3_wave(const Bytes& bytes) {
+    const auto riff = RiffDocument::parse(bytes, "WAVE");
+    const auto roots = riff.children_of(static_cast<std::size_t>(-1));
+    std::size_t fmt_index = static_cast<std::size_t>(-1);
+    std::vector<std::size_t> data_indices;
+    std::vector<std::size_t> fact_indices;
+    Mode3WaveInput result;
+    for (const auto index : roots) {
+        const auto& chunk = riff.chunks[index];
+        if (chunk.id_string() == "fmt ") {
+            if (fmt_index != static_cast<std::size_t>(-1))
+                throw FormatError("Mode 3 WAVE contains multiple fmt chunks");
+            fmt_index = index;
+        } else if (chunk.id_string() == "data") {
+            data_indices.push_back(index);
+        } else if (chunk.id_string() == "fact") {
+            fact_indices.push_back(index);
+        } else {
+            const auto begin = static_cast<std::size_t>(chunk.header_offset);
+            const auto end = static_cast<std::size_t>(chunk.padded_end);
+            result.ancillary_chunks.emplace_back(
+                bytes.begin() + static_cast<std::ptrdiff_t>(begin),
+                bytes.begin() + static_cast<std::ptrdiff_t>(end));
+        }
+    }
+    if (fmt_index == static_cast<std::size_t>(-1) || data_indices.empty())
+        throw FormatError("Mode 3 WAVE is missing fmt or data");
+    const auto& fmt = riff.chunks[fmt_index];
+    if (fmt.payload_size < 26U)
+        throw FormatError("Mode 3 WAVE fmt is shorter than WAVEFORMATEX plus the 8-byte legacy prefix");
+    const auto offset = static_cast<std::size_t>(fmt.payload_offset);
+    result.tag = u16(bytes, offset);
+    result.channels = u16(bytes, offset + 2U);
+    result.sample_rate = u32(bytes, offset + 4U);
+    result.average_bytes_per_second = u32(bytes, offset + 8U);
+    const auto block_align = u16(bytes, offset + 12U);
+    const auto bits_per_sample = u16(bytes, offset + 14U);
+    const auto extra_size = u16(bytes, offset + 16U);
+    if (extra_size != 8U ||
+        fmt.payload_size != 18U + extra_size ||
+        (result.tag != 0x6751U && result.tag != 0x6771U) ||
+        (result.channels != 1U && result.channels != 2U) ||
+        !is_supported_mode1_sample_rate(result.sample_rate) ||
+        block_align != 1U ||
+        bits_per_sample != 16U)
+        throw FormatError("unsupported or malformed Mode 3 WAVEFORMATEX");
+    result.version_prefix.assign(bytes.begin() + static_cast<std::ptrdiff_t>(offset + 18U),
+                                 bytes.begin() + static_cast<std::ptrdiff_t>(offset + 26U));
+    if (u32(result.version_prefix, 0) != 0x20020201U ||
+        u32(result.version_prefix, 4) != 0x20011231U)
+        throw FormatError("Mode 3 WAVE has an unsupported legacy version prefix");
+    for (const auto index : data_indices) {
+        const auto& chunk = riff.chunks[index];
+        const auto begin = static_cast<std::size_t>(chunk.payload_offset);
+        const auto end = static_cast<std::size_t>(chunk.payload_offset + chunk.payload_size);
+        result.ogg_data.insert(result.ogg_data.end(),
+            bytes.begin() + static_cast<std::ptrdiff_t>(begin),
+            bytes.begin() + static_cast<std::ptrdiff_t>(end));
+    }
+    const auto inband_headers =
+        parse_leading_vorbis_headers_if_present(result.ogg_data);
+    if (inband_headers) {
+        if (inband_headers->sample_rate != result.sample_rate ||
+            inband_headers->channels != result.channels)
+            throw FormatError("Mode 3 in-band Vorbis headers do not match WAVE format metadata");
+        result.inband_profile_bundle = inband_headers->bundle;
+        result.ogg_data.erase(result.ogg_data.begin(),
+            result.ogg_data.begin() +
+                static_cast<std::ptrdiff_t>(inband_headers->bundle.size()));
+    }
+    const auto audio = validate_ogg_audio_pages(result.ogg_data);
+    result.audio_serial = audio.serial;
+    result.terminal_granule = audio.terminal_granule;
+
+    if (fact_indices.size() > 1U)
+        throw FormatError("Mode 3 WAVE contains multiple fact chunks");
+    if (!fact_indices.empty()) {
+        const auto& fact = riff.chunks[fact_indices.front()];
+        if (fact.payload_size != 4U)
+            throw FormatError("Mode 3 WAVE fact chunk must contain one 32-bit sample count");
+        result.fact_sample_count = u32(bytes, static_cast<std::size_t>(fact.payload_offset));
+        result.fact_matches_terminal_granule =
+            result.terminal_granule <= std::numeric_limits<std::uint32_t>::max() &&
+            *result.fact_sample_count == static_cast<std::uint32_t>(result.terminal_granule);
+    }
+    return result;
+}
+
+} // namespace ovcm::repair
