@@ -130,7 +130,7 @@ void validate_mode2_wave(const Bytes& bytes) {
     }
     // The external profile may use a different Ogg serial from the audio
     // transport stream. Validate the normalized audio pages independently.
-    const auto stream = validate_ogg_audio_pages(audio_without_headers);
+    const auto stream = validate_ogg_audio_pages(audio_without_headers, 0xffffffffU, true);
     if (fact_indices.size() > 1U) throw FormatError("Mode 2 WAVE contains multiple fact chunks");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
@@ -160,7 +160,7 @@ Bytes build_mode2_wave_common(const Mode2WaveSpec& spec) {
         profile.channels != spec.channels)
         throw FormatError("Mode 2 profile bundle does not match output format");
 
-    const auto audio = validate_ogg_audio_pages(spec.ogg_data);
+    const auto audio = validate_ogg_audio_pages(spec.ogg_data, 0xffffffffU, true);
     Bytes extra = spec.version_prefix;
     extra.insert(extra.end(), spec.profile_bundle.begin(), spec.profile_bundle.end());
     if ((extra.size() & 1U) != 0U) extra.push_back(0);
