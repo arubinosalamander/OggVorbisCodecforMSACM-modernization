@@ -180,8 +180,28 @@ void avi_fixture_test(uint16_t expected_tag, const char* path) {
 }
 }
 
+void profile11_mono_sine_regression() {
+ const Mode* mode=find_mode(0x674f);
+ require(mode!=nullptr,"Mode 1 profile lookup failed");
+ Encoder encoder(48000,1,6000,*mode);
+ Bytes pcm(48000U*2U);
+ for(unsigned frame=0;frame<48000U;++frame) {
+  const double t=static_cast<double>(frame)/48000.0;
+  const double frequency=173.0+11.0*2.7;
+  const double value=10500.0*std::sin(6.283185307179586*frequency*t)+
+                     2100.0*std::sin(6.283185307179586*frequency*2.03*t);
+  const auto sample=static_cast<std::int16_t>(std::max(-32768.0,
+      std::min(32767.0,std::round(value))));
+  const auto bits=static_cast<std::uint16_t>(sample);
+  pcm[frame*2U]=static_cast<std::uint8_t>(bits);
+  pcm[frame*2U+1U]=static_cast<std::uint8_t>(bits>>8U);
+ }
+ const auto encoded=encoder.push(pcm.data(),pcm.size(),true);
+ require(!encoded.empty(),"48 kHz mono q0 MFT regression produced no Ogg data");
+}
 int main() {
  try {
+  profile11_mono_sine_regression();
   for (const auto& fixture : {std::pair<uint16_t,const char*>{0x674f,"test-data/avi/ovcm-674f.avi"},
        {0x6750,"test-data/avi/ovcm-6750.avi"}, {0x6751,"test-data/avi/ovcm-6751.avi"},
        {0x676f,"test-data/avi/ovcm-676f.avi"}, {0x6770,"test-data/avi/ovcm-6770.avi"},
