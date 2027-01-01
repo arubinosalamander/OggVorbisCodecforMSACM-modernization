@@ -1,4 +1,5 @@
 #include "mode2/mode2.hpp"
+#include "repair_io.hpp"
 #include "mode2_profile_adapter.hpp"
 #include "mode1_wave_adapter.hpp"
 #include "profile/header_generation.hpp"
@@ -6,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -156,6 +158,11 @@ int main() {
                           generated_headers.header_packets.size() == 3U,
                           "selected table profile generates a valid target header stream") ? 0U : 1U;
     }
+
+    const Bytes real_mode2_plus_fixture = read_wave_file(
+        std::filesystem::path(OVCM_REPAIR_REPO_ROOT) /
+        "test-data/wav/ovcm-6770.wav");
+    validate_mode2_wave(real_mode2_plus_fixture);
 
     // Mode 2+ fact is advisory legacy metadata: accept 9,792 even when
     // the Ogg EOS granule differs. Base Mode 2 retains the equality check.
