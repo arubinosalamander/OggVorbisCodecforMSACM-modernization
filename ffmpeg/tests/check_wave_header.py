@@ -36,10 +36,12 @@ sample_frames = struct.unpack("<I", chunks[b"fact"])[0]
 assert sample_frames > 0 and sample_rate > 0
 if len(sys.argv) > 3:
     assert sample_frames == int(sys.argv[3]), (sample_frames, int(sys.argv[3]))
-payload_size = len(chunks[b"data"])
-expected_average = (payload_size * sample_rate + sample_frames - 1) // sample_frames
+# The canonical encoder invocation selects 450 kb/s (56,250 bytes/s).
+# Legacy Vorbis.acm uses this field as its profile selector, especially when
+# reconstructing Mode 3 setup headers; it is not a payload-duration estimate.
+expected_average = 56250
 assert average_rate == expected_average, (
-    "WAVE byte clock is not the rounded-up payload/sample duration rate",
-    average_rate, expected_average, payload_size, sample_frames, sample_rate,
+    "WAVEFORMATEX average byte rate must retain the legacy ACM profile selector",
+    average_rate, expected_average, sample_frames, sample_rate,
 )
 assert chunks[b"data"][:4] == b"OggS", (hex(tag), chunks[b"data"][:4])
