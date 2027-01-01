@@ -179,7 +179,7 @@ int main() {
     try {
         validate_mode2_wave(plus_fact_wave);
     } catch (const FormatError& error) {
-        std::cerr << "Mode 2+ advisory fact regression failed: " << error.what() << '\\n';
+        std::cerr << "Mode 2+ advisory fact regression failed: " << error.what() << '\n';
         ++failures;
     }
 
