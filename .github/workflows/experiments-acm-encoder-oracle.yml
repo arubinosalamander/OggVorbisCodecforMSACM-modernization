@@ -11,6 +11,8 @@ on:
       - '.github/workflows/experiments-acm-encoder-oracle.yml'
       - 'legacy/vorbis.acm'
       - 'test-data/wav/input.wav'
+      - 'test-data/wav/ovcm-*.wav'
+      - 'test-data/manifest.json'
       - 'test-data/tools/compare_pcm_fidelity.py'
       - 'mf-transform/**'
       - 'src/libogg/**'
@@ -70,7 +72,7 @@ jobs:
           $temp = Join-Path $env:RUNNER_TEMP 'immutable-acm-compatibility'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
           $results = Join-Path $artifacts 'immutable-legacy-acm-compatibility.txt'
-          'Immutable legacy ACM compatibility: 88 profiles x six tags; both encode/decode directions.' | Set-Content $results
+          'Immutable legacy ACM compatibility: 88 profiles x six tags; both encode/decode directions. Legacy decode frame counts are recorded, not forced to equal the Ogg granule: historical EOF output is buffer/tag dependent.' | Set-Content $results
           $tags = @(
             @{ Hex = '674f'; Mode = '1';  Layout = 'mode1' },
             @{ Hex = '6750'; Mode = '2';  Layout = 'mode2' },
@@ -112,7 +114,7 @@ jobs:
               py -3 test-data/tools/raw_pcm16_to_wav.py $legacyPcm $legacyDecoded --rate $rate --channels $channels 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Could not wrap immutable ACM PCM: profile $profile tag $($tag.Hex)" }
-              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $legacyDecoded 2>&1 |
+              py -3 test-data/tools/compare_pcm_fidelity.py $input $legacyDecoded 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Immutable ACM PCM/frame check failed: profile $profile tag $($tag.Hex)" }
 
@@ -129,12 +131,12 @@ jobs:
               py -3 test-data/tools/raw_pcm16_to_wav.py $oldPcm $oldDecoded --rate $rate --channels $channels 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Could not wrap old-ACM decoded MFT/CLI output: profile $profile tag $($tag.Hex)" }
-              py -3 test-data/tools/compare_pcm_fidelity.py --require-exact-frames $input $oldDecoded 2>&1 |
+              py -3 test-data/tools/compare_pcm_fidelity.py $input $oldDecoded 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Old ACM MFT/CLI output frame/fidelity check failed: profile $profile tag $($tag.Hex)" }
             }
           }
-          'PASS: 528 immutable ACM encodes -> MFT/CLI decodes; 528 immutable ACM self-decodes; 528 MFT/CLI encodes -> immutable ACM decodes.' |
+          'PASS: 528 immutable ACM encodes -> MFT/CLI decodes; 528 immutable ACM self-decodes; 528 MFT/CLI encodes -> immutable ACM decodes. Old-ACM frame counts and PCM-prefix fidelity are recorded as observations.' |
             Tee-Object -FilePath $results -Append
       - name: Preserve oracle report and fixture provenance
         if: always()
