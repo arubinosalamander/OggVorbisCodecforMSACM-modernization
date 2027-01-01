@@ -80,7 +80,8 @@ def validate_ogg_stream(data: bytes, label: str) -> dict:
         raise ValueError(f"{label}: no Ogg logical streams found")
     return {"pages": pages, "logical_streams": len(streams),
             "eos_streams": sum(not state["open"] for state in streams.values()),
-            "page_counts": {str(serial): state["pages"] for serial, state in streams.items()}}
+            "page_counts": {str(serial): state["pages"] for serial, state in streams.items()},
+            "eos_granules": {str(serial): state["granule"] for serial, state in streams.items() if not state["open"]}}
 
 
 def inspect_avi(path: Path, expected_tag: int) -> dict:
@@ -222,9 +223,14 @@ def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
         raise ValueError(f"{path}: unexpected WAVEFORMATEX extra data size {cb}")
     if len(payload) < 64 or payload[:4] != b"OggS":
         raise ValueError(f"{path}: compressed WAVE data does not begin with an Ogg page")
-    validate_ogg_stream(payload, f"{path}: compressed WAVE Ogg stream")
+    ogg = validate_ogg_stream(payload, f"{path}: compressed WAVE Ogg stream")
     return {"tag": f"0x{tag:04x}", "channels": channels, "sample_rate": sample_rate,
-            "bits_per_sample": bits, "compressed_bytes": len(payload), "bytes": len(data)}
+            "bits_per_sample": bits, "nAvgBytesPerSec": avg, "nBlockAlign": align,
+            "cbSize": cb, "extra_data_sha256": hashlib.sha256(fmt[18:]).hexdigest(),
+            "fact_sample_count": struct.unpack("<I", fact)[0],
+            "ogg_pages": ogg["pages"], "ogg_logical_streams": ogg["logical_streams"],
+            "ogg_eos_granules": ogg["eos_granules"],
+            "compressed_bytes": len(payload), "bytes": len(data)}
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
@@ -249,7 +255,31 @@ def main() -> int:
         pcm = wav.readframes(wav.getnframes())
         if not pcm or not any(pcm):
             raise ValueError("canonical WAV is empty or silent")
-    report = {"schema": 2, "wav": {**info, "bytes": wav_path.stat().st_size},
+    repo_root = Path(__file__).resolve().parents[2]
+    legacy_binary = repo_root / "legacy" / "vorbis.acm"
+    probe_source = repo_root / "experiments" / "src" / "vorbisacm" / "experiments" / "acm_encoder_probe.cpp"
+    if not legacy_binary.is_file() or not probe_source.is_file():
+        raise ValueError("legacy ACM binary or process-local authoring probe source is missing")
+    def git_blob_sha1(path: Path) -> str:
+        content = path.read_bytes()
+        return hashlib.sha1(f"blob {len(content)}\0".encode("ascii") + content).hexdigest()
+    legacy_blob = git_blob_sha1(legacy_binary)
+    expected_legacy_blob = "b3cbe91134df92b67f1201000778f98724c098a9"
+    if legacy_blob != expected_legacy_blob:
+        raise ValueError(f"immutable legacy ACM binary identity mismatch: {legacy_blob}")
+    report = {"schema": 3,
+              "provenance": {
+                  "encoder": "immutable legacy/vorbis.acm",
+                  "legacy_acm_git_blob_sha1": legacy_blob,
+                  "profile_index": 32,
+                  "quality": 1.0,
+                  "nominal_nAvgBytesPerSec": 56250,
+                  "pcm_source_sha256": hashlib.sha256(pcm).hexdigest(),
+                  "encoder_probe_source_git_blob_sha1": git_blob_sha1(probe_source),
+                  "audio_authoring": "process-local ACM Manager; no ACM rebuild/install/register",
+                  "avi_audio_mux": "stream copy from ACM-authored compressed WAV; no audio re-encode"
+              },
+              "wav": {**info, "bytes": wav_path.stat().st_size},
               "compressed_wav": {}, "avi": {}, "sha256": {}}
     for tag in TAGS:
         wave_path = root / "wav" / f"ovcm-{tag}.wav"
