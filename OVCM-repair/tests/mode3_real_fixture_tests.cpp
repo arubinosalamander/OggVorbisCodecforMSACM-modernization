@@ -226,8 +226,7 @@ void verify_fixture(const std::filesystem::path& path,
     const Bytes source = read_fixture(path);
     const auto input = parse_mode3_wave(source);
     const std::uint32_t requested_average =
-        input.embedded_profile_average_bytes_per_second.value_or(
-            input.average_bytes_per_second);
+        input.average_bytes_per_second;
     const std::uint32_t maximum_distance = requested_average == 0U
         ? std::numeric_limits<std::uint32_t>::max() : 10000U;
 
