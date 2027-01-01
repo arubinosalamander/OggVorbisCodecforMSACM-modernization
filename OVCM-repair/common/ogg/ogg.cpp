@@ -15,13 +15,15 @@ bool equal4(const std::uint8_t* p,const char* s) { return p[0]==static_cast<std:
 
 }
 OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
-                                            std::uint32_t padding_serial) {
+                                            std::uint32_t padding_serial,
+                                            bool allow_container_termination) {
     if (data.empty()) throw FormatError("Ogg audio data is empty");
     std::size_t position = 0;
     bool target_found = false;
     bool target_page_seen = false;
     bool packet_open = false;
     bool eos = false;
+    std::uint64_t last_granule = std::numeric_limits<std::uint64_t>::max();
     std::uint32_t target_serial = 0;
     std::uint32_t expected_sequence = 0;
     OggAudioStreamInfo result;
@@ -77,6 +79,7 @@ OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
             target_page_seen = true;
             for (std::size_t i = 0; i < segment_count; ++i)
                 packet_open = data[position + 27U + i] == 255U;
+            last_granule = read_u64(data, position + 6U);
             if ((flags & 0x04U) != 0) {
                 if (packet_open)
                     throw FormatError("Ogg EOS ends with an incomplete packet");
@@ -89,8 +92,15 @@ OggAudioStreamInfo validate_ogg_audio_pages(const Bytes& data,
         }
         position += page_size;
     }
-    if (!target_found || !eos)
+    if (!target_found || (!eos && !allow_container_termination))
         throw FormatError("Ogg data has no complete target audio stream with EOS");
+    if (!eos) {
+        if (packet_open)
+            throw FormatError("container-terminated Ogg audio ends with an incomplete packet");
+        if (last_granule == std::numeric_limits<std::uint64_t>::max())
+            throw FormatError("container-terminated Ogg audio has no final primary granule");
+        result.terminal_granule = last_granule;
+    }
     result.serial = target_serial;
     return result;
 }
