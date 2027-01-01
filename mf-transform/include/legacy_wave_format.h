@@ -7,7 +7,6 @@
 #define OVCM_MODE3_USE_DYNAMIC_HEADERS 0
 #endif
 
-#include <cstring>
 
 namespace vorbis_mf {
 
@@ -26,30 +25,9 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
         append(extra, encoder.headers.data(), encoder.headers.size());
         if (extra.size() & 1)
             extra.push_back(0);
-    } else if (mode.number == 3) {
-        // Legacy Mode 3 consumers reconstruct setup headers from
-        // WAVEFORMATEX.nAvgBytesPerSec; keep the original profile selector.
-        append(extra, "OVM3", 4);
-        put32(extra, average_bytes_per_second);
     }
     require(extra.size() <= 65535, "extra too large");
     return extra;
-}
-
-inline uint32_t mode3_profile_average_bytes_per_second(
-    uint32_t average_bytes_per_second, const uint8_t* extra,
-    size_t extra_size) {
-    if (extra && extra_size >= 10 &&
-        extra[8] == 'O' && extra[9] == 'V') {
-        require(extra_size >= 16 &&
-                std::memcmp(extra + 8, "OVM3", 4) == 0,
-                "truncated or invalid Mode 3 profile metadata");
-        return uint32_t(extra[12]) |
-            (uint32_t(extra[13]) << 8) |
-            (uint32_t(extra[14]) << 16) |
-            (uint32_t(extra[15]) << 24);
-    }
-    return average_bytes_per_second;
 }
 
 inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
@@ -84,9 +62,7 @@ inline Bytes decoder_headers(Mode mode, unsigned rate, unsigned channels,
     if (mode.number == 3) {
         // Fixed RC3 dump.inl table is the shipping default. Dynamic RC3
         // generation is retained as an explicit comparison option.
-        const uint32_t profile_average =
-            mode3_profile_average_bytes_per_second(
-                average_bytes_per_second, extra, extra_size);
+        const uint32_t profile_average = average_bytes_per_second;
         if (!use_dynamic_mode3_headers) {
             const LegacyMode3HeaderView view = find_legacy_mode3_header(
                 rate, channels, profile_average, mode.plus);
