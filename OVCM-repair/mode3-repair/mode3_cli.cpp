@@ -153,7 +153,7 @@ void run_mode3(int argc, CharT** argv) {
             throw ovcm::repair::FormatError("--input_profile failed decode/granule validation: " + decoded.error);
     } else {
         const std::uint32_t requested_average =
-            input.embedded_profile_average_bytes_per_second.value_or(input.average_bytes_per_second);
+            input.average_bytes_per_second;
         if (input.inband_profile_bundle) {
             selected_candidate.sample_rate = input.sample_rate;
             selected_candidate.channels = static_cast<std::uint8_t>(input.channels);
