@@ -11,7 +11,7 @@ Development is separated into three tracks: `experiments/` reproduces and tests 
 
 This repository preserves the original Windows Audio Compression Manager (ACM) Vorbis codec and develops four Windows x64 modernization product deliverables: Media Foundation Transform/CLI, DirectShow, FFmpeg 9.1 integration, and the OVCM Repair package. The fourth package contains two distinct utilities, `ovcm-repair.exe` and `mode-converter.exe`; Repair is a utility product rather than a codec/playback component.
 
-The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), and the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md), and Repair/Mode Converter under [`OVCM-repair/`](OVCM-repair/README.md).
+The original ACM implementation and its documentation are retained. The MFT and CLI are developed under [`mf-transform/`](mf-transform/README.md), the DirectShow filter under [`directshow/`](directshow/README.md), the FFmpeg integration under [`ffmpeg/`](ffmpeg/README.md), and Repair/Mode Converter under [`OVCM-repair/`](OVCM-repair/README.md).
 
 Windows x64 release packages are published as assets of GitHub Releases. Download the latest published version from [GitHub Releases](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/releases).
 
