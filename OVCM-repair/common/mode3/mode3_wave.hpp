@@ -2,7 +2,9 @@
 
 #include "repair_format.hpp"
 
+#include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace ovcm::repair {
 
