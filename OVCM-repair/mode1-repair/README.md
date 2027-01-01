@@ -1,10 +1,10 @@
 # Mode 1 Repair
 
-**Legacy ACM acceptance status:** structural and upstream-decoder tests are not proof of old-ACM compatibility. The dedicated process-local old-ACM test now covers Mode 1 WAVE and classic AVI to Mode 2 output, but the initial run stopped at pre-refresh test-data validation; the actual output decode is still pending. The canonical test corpus must first be regenerated from immutable `legacy/vorbis.acm`.
+**Legacy ACM acceptance status:** the dedicated process-local oracle test has reached the immutable decoder. Repair's five supported output paths passed immutable `legacy/vorbis.acm` decode and common-prefix PCM checks in [run 53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340). This is representative 44.1-kHz stereo/profile-32 coverage, not exhaustive all-profile qualification.
 
 Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
 
-**Status (2027-01-01):** Mode 1 WAVE/classic AVI recovery and its CLI handler are implemented. Standard Repair build+CTest passed all four Windows/Ubuntu configurations in [run 53089972525](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972525). The immutable-ACM Mode 1 WAVE/AVI output-decode job has not yet reached the decoder: its initial preflight used a faulty PLUS `fact` assumption, now corrected, and the schema-3 corpus refresh remains pending. Old-ACM acceptance is not yet verified.
+**Status (2027-01-01):** Mode 1 WAVE/classic AVI recovery and its CLI handler are implemented. The immutable-ACM oracle run [53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340) passed all five supported Repair output paths with common-prefix PCM checks. The latest shared-parser refactor and Converter regression changes are undergoing a fresh Windows/Ubuntu matrix; do not treat earlier runs as validation of those newest edits.
 
 ## Purpose
 
