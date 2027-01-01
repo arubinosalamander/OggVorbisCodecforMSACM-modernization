@@ -138,7 +138,7 @@ bool run_mode3_cli(const std::filesystem::path& input,
     executable.make_preferred();
     std::vector<std::wstring> arguments{
         executable.wstring(), L"-m", L"mode3", L"-i", input.wstring()};
-    if (force_search || !sidecar.has_value()) {
+    if (force_search) {
         arguments.push_back(L"--table");
         arguments.push_back(L"search");
         arguments.push_back(L"acm");
@@ -279,10 +279,10 @@ void verify_fixture(const std::filesystem::path& path,
     }
     if (!cli_candidate)
         throw std::runtime_error(path.filename().string() + ": selected bundle is absent from the ACM/V1 table");
-    if (!run_mode3_cli(path, mode2_path, cli_candidate, sidecar_path))
+    if (!run_mode3_cli(path, mode2_path, std::nullopt, sidecar_path))
         throw std::runtime_error(path.filename().string() + ": Mode 3 CLI integration failed");
     if (run_mode3_cli(path, temp_dir / "v2-out-of-range.wav", std::nullopt,
-                      std::nullopt, true))
+                      std::nullopt, true, true))
         throw std::runtime_error(path.filename().string() +
             ": out-of-range V2 candidate index was accepted");
     const Bytes sidecar = read_fixture(temp_dir / "output_profile.vorbis");
@@ -294,7 +294,7 @@ void verify_fixture(const std::filesystem::path& path,
         throw std::runtime_error(path.filename().string() + ": CLI Mode 2 output differs from validated in-memory output");
     std::filesystem::remove(temp_dir / "output_profile.vorbis");
     const auto default_profile_path = temp_dir / "output_profile.vorbis";
-    if (!run_mode3_cli(path, default_profile_path, cli_candidate))
+    if (!run_mode3_cli(path, default_profile_path, std::nullopt))
         throw std::runtime_error(path.filename().string() + ": default Mode 3 profile recovery failed");
     if (read_fixture(default_profile_path) != candidate.bundle)
         throw std::runtime_error(path.filename().string() + ": default Mode 3 output is not the canonical profile bundle");
