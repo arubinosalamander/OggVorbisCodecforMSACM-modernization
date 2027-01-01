@@ -55,14 +55,17 @@ target_link_libraries(ovcm_repair_common INTERFACE
     ovcm_common_file ovcm_common_mode2 ovcm_common_vorbis
     ovcm_common_ogg ovcm_common_riff ovcm_common_profile_bundle)
 
+add_library(ovcm_common_mode1 common/mode1/mode1_wave.cpp)
+ovcm_configure_common_target(ovcm_common_mode1)
+target_link_libraries(ovcm_common_mode1 PUBLIC ovcm_repair_common)
+
 add_library(ovcm_repair_mode1
-    mode1-repair/mode1_wave.cpp
     mode1-repair/avi_repair.cpp
     mode1-repair/mode1_repair_io.cpp
     mode1-repair/mode1_cli.cpp)
 target_compile_features(ovcm_repair_mode1 PUBLIC cxx_std_17)
 target_include_directories(ovcm_repair_mode1 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/common" "${CMAKE_CURRENT_SOURCE_DIR}/common/file" "${CMAKE_CURRENT_SOURCE_DIR}/mode1-repair")
-target_link_libraries(ovcm_repair_mode1 PUBLIC ovcm_repair_common)
+target_link_libraries(ovcm_repair_mode1 PUBLIC ovcm_repair_common ovcm_common_mode1)
 if(MSVC)
     target_compile_options(ovcm_repair_mode1 PRIVATE /W4 /permissive-)
 else()
@@ -305,7 +308,7 @@ if(OVCM_REPAIR_ENABLE_MODE3_RC3_TABLE AND OVCM_REPAIR_ENABLE_UPSTREAM_MODE3_TABL
         "${CMAKE_CURRENT_SOURCE_DIR}/mode-converter")
     target_link_libraries(ovcm_mode_converter PUBLIC
         ovcm_common_profile ovcm_common_profile_bundle
-        ovcm_repair_mode3_profile_catalog ovcm_common_mode2)
+        ovcm_repair_mode3_profile_catalog ovcm_common_mode2 ovcm_common_mode1)
     if(MSVC)
         target_compile_options(ovcm_mode_converter PRIVATE /W4 /permissive-)
     else()
