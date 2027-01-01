@@ -63,9 +63,14 @@ VorbisHeaders parse_vorbis_headers(const Bytes& bytes, bool require_audio,
             // The auxiliary stream is multiplexed with the primary stream.
             // Its BOS/zero-packet pages may occur between the three Vorbis
             // header packets; only require that the primary BOS was first.
-            if (first_page || segment_count != 1U ||
-                bytes[pos + 27U] != 0U || read_u64(bytes, pos + 6U) != 0U)
-                throw FormatError("unsupported auxiliary Ogg padding stream page");
+            if (first_page)
+                throw FormatError("auxiliary Ogg padding page precedes the primary BOS page");
+            if (segment_count != 1U)
+                throw FormatError("auxiliary Ogg padding page has an unexpected segment count");
+            if (bytes[pos + 27U] != 0U)
+                throw FormatError("auxiliary Ogg padding page is not a zero-length packet");
+            if (read_u64(bytes, pos + 6U) != 0U)
+                throw FormatError("auxiliary Ogg padding page has a non-zero granule position");
             if (!padding_stream_started) {
                 if (flags != 0x02U || sequence != 0U)
                     throw FormatError("auxiliary Ogg padding stream has an invalid BOS page");
