@@ -92,7 +92,26 @@ if(BUILD_TESTING)
   target_include_directories(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_INCLUDE_DIR}")
   target_link_libraries(directshow_graph_seek PRIVATE "${DIRECTSHOW_BASECLASSES_LIBRARY}" strmiids quartz winmm ole32 oleaut32 uuid)
   # AVI tests consume the immutable corpus. WAVE tests compare both duration-normalized seek copies and unchanged canonical files against the source PCM.
-  set(OVCM_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/avi")
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  # Use a private AVI corpus copy with duplicate Mode 2/3 setup pages removed
+  # from the AVI byte clock. The canonical test-data files remain untouched.
+  set(OVCM_TEST_DATA_ROOT "${CMAKE_CURRENT_BINARY_DIR}/ovcm-test-data")
+  file(MAKE_DIRECTORY "${OVCM_TEST_DATA_ROOT}/avi" "${OVCM_TEST_DATA_ROOT}/wav")
+  foreach(tag 674f 6750 6751 676f 6770 6771)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/avi/ovcm-${tag}.avi"
+                   "${OVCM_TEST_DATA_ROOT}/avi/ovcm-${tag}.avi" COPYONLY)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/wav/ovcm-${tag}.wav"
+                   "${OVCM_TEST_DATA_ROOT}/wav/ovcm-${tag}.wav" COPYONLY)
+  endforeach()
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../test-data/tools/repair_avi_corpus.py"
+            "${OVCM_TEST_DATA_ROOT}"
+    RESULT_VARIABLE OVCM_AVI_NORMALIZE_RESULT)
+  if(NOT OVCM_AVI_NORMALIZE_RESULT EQUAL 0)
+    message(FATAL_ERROR "Could not normalize the private experiment DirectShow AVI corpus")
+  endif()
+  set(OVCM_TEST_DATA_DIR "${OVCM_TEST_DATA_ROOT}/avi")
   foreach(tag 674f 6750 6751 676f 6770 6771)
     add_test(NAME directshow_graph_seek_${tag}
       COMMAND directshow_graph_seek "${OVCM_TEST_DATA_DIR}/ovcm-${tag}.avi" "0x${tag}")
