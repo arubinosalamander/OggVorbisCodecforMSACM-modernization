@@ -1,6 +1,6 @@
 #include <math.h>
 #include <float.h>
-#include "../couple_hypot_impl.h"
+#include "couple_hypot_impl.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
