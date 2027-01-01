@@ -293,13 +293,30 @@ int main() {
         const auto mode1_extracted = extract_mode1_wave(read_bytes(mode1));
         const auto mode2_from_mode1_extracted = extract_mode2_profile(read_bytes(mode2_from_mode1));
         const auto mode2_from_mode3_extracted = extract_mode2_profile(read_bytes(mode2_from_mode3));
-        if (mode2_from_mode1_extracted.profile_bundle != mode1_extracted.profile_bundle ||
-            mode2_from_mode1_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||
-            mode2_from_mode3_extracted.profile_bundle != selected->bundle ||
-            mode2_from_mode3_extracted.ogg_audio_pages != mode1_extracted.ogg_data ||
-            read_bytes(mode1_from_mode3) != read_bytes(mode1) ||
-            read_bytes(profile_sidecar / "output_profile.vorbis") != selected->bundle)
-            throw std::runtime_error("one of the four new CLI directions changed profile or compressed-page data");
+        const bool mode1_to_mode2_profile_ok =
+            mode2_from_mode1_extracted.profile_bundle == mode1_extracted.profile_bundle;
+        const bool mode1_to_mode2_audio_ok =
+            mode2_from_mode1_extracted.ogg_audio_pages == mode1_extracted.ogg_data;
+        const bool mode3_to_mode2_profile_ok =
+            mode2_from_mode3_extracted.profile_bundle == selected->bundle;
+        const bool mode3_to_mode2_audio_ok =
+            mode2_from_mode3_extracted.ogg_audio_pages == mode1_extracted.ogg_data;
+        const bool mode3_to_mode1_exact_ok =
+            read_bytes(mode1_from_mode3) == read_bytes(mode1);
+        const bool exported_sidecar_ok =
+            read_bytes(profile_sidecar / "output_profile.vorbis") == selected->bundle;
+        if (!mode1_to_mode2_profile_ok || !mode1_to_mode2_audio_ok ||
+            !mode3_to_mode2_profile_ok || !mode3_to_mode2_audio_ok ||
+            !mode3_to_mode1_exact_ok || !exported_sidecar_ok) {
+            throw std::runtime_error(
+                "CLI round-trip mismatch: M1>M2 profile=" +
+                std::to_string(mode1_to_mode2_profile_ok) + " audio=" +
+                std::to_string(mode1_to_mode2_audio_ok) + "; M3>M2 profile=" +
+                std::to_string(mode3_to_mode2_profile_ok) + " audio=" +
+                std::to_string(mode3_to_mode2_audio_ok) + "; M3>M1 exact=" +
+                std::to_string(mode3_to_mode1_exact_ok) + "; sidecar=" +
+                std::to_string(exported_sidecar_ok));
+        }
         validate_mode2_wave(read_bytes(mode2_from_mode1));
         validate_mode2_wave(read_bytes(mode2_from_mode3));
 
