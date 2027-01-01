@@ -6,11 +6,16 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 #include <vector>
 namespace vorbis_mf {
 using Bytes=std::vector<uint8_t>;
 inline void require(bool ok,const char* msg) { if(!ok) throw std::runtime_error(msg); }
+inline void encoder_trace(const char* stage,unsigned rate,unsigned channels,uint32_t avg,int quality=-1) {
+ if(std::getenv("OVCM_TRACE_ENCODER")) std::fprintf(stderr,"OVCM-ENCODER %s rate=%u channels=%u avg=%u quality_index=%d\\n",stage,rate,channels,avg,quality);
+}
 inline void append(Bytes& b,const void* p,size_t n) {
  if(n) { auto q=static_cast<const uint8_t*>(p); b.insert(b.end(),q,q+n); }
 }
@@ -45,14 +50,21 @@ public:
   vorbis_info_init(&vi); vorbis_comment_init(&vc);
   try {
    int q=quality_index(rate,ch,avg); require(q>=0,"unsupported PCM");
-   require(vorbis_encode_init_vbr(&vi,ch,rate,float(q)/10.f)==0,"vorbis encode init");
+   encoder_trace("before-vorbis_encode_init_vbr",rate,ch,avg,q);
+   int init_result=vorbis_encode_init_vbr(&vi,ch,rate,float(q)/10.f);
+   encoder_trace("after-vorbis_encode_init_vbr",rate,ch,avg,q);
+   require(init_result==0,"vorbis encode init");
    vorbis_comment_add_tag(&vc,(char*)"ENCODER",(char*)"vorbis.acm");
+   encoder_trace("before-analysis-init",rate,ch,avg,q);
    require(vorbis_analysis_init(&vd,&vi)==0,"analysis init"); dsp=true;
+   encoder_trace("after-analysis-init",rate,ch,avg,q);
    require(vorbis_block_init(&vd,&vb)==0,"block init"); block=true;
    require(ogg_stream_init(&audio,audio_serial)==0,"audio stream"); astream=true;
    require(ogg_stream_init(&pad,-1)==0,"padding stream"); pstream=true;
    ogg_packet h{},c{},b{}; ogg_page pg{};
+   encoder_trace("before-headerout",rate,ch,avg,q);
    require(vorbis_analysis_headerout(&vd,&vc,&h,&c,&b)==0,"headerout");
+   encoder_trace("after-headerout",rate,ch,avg,q);
    require(ogg_stream_packetin(&audio,&h)==0 && ogg_stream_packetin(&audio,&c)==0 &&
            ogg_stream_packetin(&audio,&b)==0,"header packetin");
    while(ogg_stream_flush(&audio,&pg)) page_bytes(headers,pg);
@@ -74,6 +86,7 @@ public:
   size_t frames=bytes/(2*channels), pos=0;
   while(pos<frames) {
    int n=int(std::min<size_t>(1024,frames-pos));
+   encoder_trace("before-analysis-buffer",0,channels,0);
    float** f=vorbis_analysis_buffer(&vd,n); require(f!=nullptr,"analysis buffer");
    for(int i=0;i<n;++i) for(unsigned c=0;c<channels;++c) {
     size_t k=((pos+size_t(i))*channels+c)*2;
@@ -82,8 +95,11 @@ public:
     f[c][i]=float(v)/32768.f;
    }
    require(vorbis_analysis_wrote(&vd,n)==0,"analysis wrote"); pos+=n;
+   encoder_trace("after-analysis-wrote",0,channels,0);
    while(vorbis_analysis_blockout(&vd,&vb)==1) {
+    encoder_trace("before-analysis",0,channels,0);
     require(vorbis_analysis(&vb,nullptr)==0,"analysis");
+    encoder_trace("after-analysis",0,channels,0);
     require(vorbis_bitrate_addblock(&vb)==0,"bitrate block");
     while(vorbis_bitrate_flushpacket(&vd,&op)) {
      require(ogg_stream_packetin(&audio,&op)==0,"audio packet");
