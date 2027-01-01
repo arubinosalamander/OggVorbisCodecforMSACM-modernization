@@ -774,10 +774,14 @@ static void bark_noise_hybridmp(int n,const long *b,
       double va=0.f;
       
       if(na>2){
-        double denom=1./(na*x2a-xa*xa);
+        double determinant=na*x2a-xa*xa;
+        double denom=1./determinant;
         double a=(ya*x2a-xya*xa)*denom;
         double b=(na*xya-xa*ya)*denom;
         va=a+b*i;
+        if(n==128 && va!=va)
+          fprintf(stderr,"PSY bark-NaN i=%ld offset=%g fixed=%d na=%g det=%g xa=%g ya=%g x2a=%g xya=%g hi=%ld lo=%ld\\n",
+                  i,offset,fixed,na,determinant,xa,ya,x2a,xya,hi,lo);
       }
       if(va<0.)va=0.;
 
