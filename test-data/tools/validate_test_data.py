@@ -164,7 +164,7 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
     if not movi_audio_sizes or idx_audio != len(movi_audio_sizes) or not movi_video or idx_video != movi_video:
         raise ValueError(f"{path}: movi/index counts disagree (audio {len(movi_audio_sizes)}/{idx_audio}, video {movi_video}/{idx_video})")
     audio_bytes = sum(movi_audio_sizes)
-    validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
+    ogg = validate_ogg_stream(bytes(movi_audio_payloads), f"{path}: AVI audio stream")
     if movi_type_pos is None:
         raise ValueError(f"{path}: missing movi list")
     movi_index_pairs = sorted(zip(movi_audio_positions, movi_audio_sizes))
@@ -190,7 +190,9 @@ def inspect_avi(path: Path, expected_tag: int) -> dict:
             "bits_per_sample": bits, "duration_seconds": round(duration, 3),
             "audio_chunks": len(movi_audio_sizes), "video_frames": movi_video,
             "video_sha256": video_digest.hexdigest(),
-            "unindexed_header_chunks": movi_junk, "header_bytes": header_bytes, "timed_audio_bytes": timed_bytes, "bytes": len(data)}
+            "unindexed_header_chunks": movi_junk, "header_bytes": header_bytes, "timed_audio_bytes": timed_bytes,
+            "ogg_pages": ogg["pages"], "ogg_logical_streams": ogg["logical_streams"],
+            "ogg_eos_granules": ogg["eos_granules"], "bytes": len(data)}
 
 def inspect_compressed_wave(path: Path, expected_tag: int) -> dict:
     data = path.read_bytes()
