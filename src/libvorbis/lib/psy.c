@@ -823,6 +823,11 @@ void _vp_compute_mask(vorbis_look_psy *p,
 		      float bitrate_noise_offset){
   int i,n=p->n;
   static int seq=0;
+  const int trace = (n == 128);
+  if (trace) fprintf(stderr, "PSY mask-begin p=%p vi=%p tonecurves=%p ath=%p bark=%p noiseoffset=%p n=%d octaves=%d\n",
+                     (void*)p, (void*)p->vi, (void*)p->tonecurves,
+                     (void*)p->ath, (void*)p->bark, (void*)p->noiseoffset,
+                     n, p->total_octave_lines);
 
   float *seed=alloca(sizeof(*seed)*p->total_octave_lines);
   for(i=0;i<p->total_octave_lines;i++)seed[i]=NEGINF;
@@ -856,11 +861,13 @@ void _vp_compute_mask(vorbis_look_psy *p,
       if(logmask[i]>p->vi->noisemaxsupp)logmask[i]=p->vi->noisemaxsupp;
     }
     _analysis_output("noise",seq,logmask,n,1,0);
+    if (trace) fprintf(stderr, "PSY noise-done\n");
 
   }else{
     for(i=0;i<n;i++)logmask[i]=NEGINF;
   }
 
+  if (trace) fprintf(stderr, "PSY before-ath\n");
   /* set the ATH (floating below localmax, not global max by a
      specified att) */
   if(p->vi->ath){
@@ -873,8 +880,10 @@ void _vp_compute_mask(vorbis_look_psy *p,
     }
   }
 
+  if (trace) fprintf(stderr, "PSY before-tone\n");
   /* tone masking */
   seed_loop(p,(const float ***)p->tonecurves,logfft,logmask,seed,global_specmax);
+  if (trace) fprintf(stderr, "PSY after-tone\n");
   max_seeds(p,seed,logmask);
 
   /* doing this here is clean, but we need to find a faster way to do
