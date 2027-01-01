@@ -1,4 +1,4 @@
-name: EXPERIMENTS - Immutable legacy ACM compatibility oracle
+name: EXPERIMENTS - Immutable Vorbis.acm compatibility oracle
 
 on:
   push:
@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  immutable-legacy-acm:
+  immutable-vorbis-acm:
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
@@ -64,17 +64,18 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $root = (Resolve-Path .).Path
           $artifacts = Join-Path $root 'experiments/src/vorbisacm/experiments/artifacts'
-          $historical = Join-Path $root 'legacy/vorbis.acm'
+          $vorbisAcm = Join-Path $root 'legacy/vorbis.acm'
           $encoder = Join-Path $artifacts 'acm_encoder_probe.exe'
           $manager = Join-Path $artifacts 'acm_manager_probe.exe'
           $product = Join-Path $root 'product-build/Release/vorbis.exe'
           $generator = Join-Path $root 'experiments/src/vorbisacm/experiments/generate_profile_pcm.py'
           $temp = Join-Path $env:RUNNER_TEMP 'immutable-acm-compatibility'
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
-          $results = Join-Path $artifacts 'immutable-legacy-acm-compatibility.txt'
-          $legacyEmpty = 0
-          $productEmpty = 0
-          'Immutable legacy ACM compatibility: 88 profiles x six tags; both encode/decode directions. Legacy frame counts and zero-output cells are recorded; old ACM self-decode limitations are not mistaken for modern decoder failures.' | Set-Content $results
+          $results = Join-Path $artifacts 'immutable-vorbis-acm-compatibility.txt'
+          $vorbisAcmSelfEmpty = 0
+          $vorbisAcmSelfEmptyCells = @{}
+          $productDecodeEmpty = 0
+          'Vorbis.acm compatibility: 88 profiles x six tags; both encode/decode directions. Non-empty decodes are checked for frame count and PCM fidelity. A zero-output product decode is accepted only when Vorbis.acm also returns zero for its own output at the same profile/tag.' | Set-Content $results
           $tags = @(
             @{ Hex = '674f'; Mode = '1';  Layout = 'mode1' },
             @{ Hex = '6750'; Mode = '2';  Layout = 'mode2' },
@@ -95,7 +96,7 @@ jobs:
 
             foreach ($tag in $tags) {
               $legacyEncoded = Join-Path $temp "legacy-$profile-$($tag.Hex).wav"
-              & $encoder $historical $input $tag.Hex $legacyEncoded $profile $tag.Layout 2>&1 |
+              & $encoder $vorbisAcm $input $tag.Hex $legacyEncoded $profile $tag.Layout 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Immutable ACM encode failed: profile $profile tag $($tag.Hex)" }
 
@@ -109,21 +110,22 @@ jobs:
 
               $legacyPcm = Join-Path $temp "legacy-decoded-$profile-$($tag.Hex).pcm"
               $legacyReplay = Join-Path $temp "legacy-replay-$profile-$($tag.Hex).pcm"
-              & $manager $historical $legacyEncoded $legacyPcm $legacyReplay 'expect-no-restart' 4096 4096 'allow-empty' 2>&1 |
+              & $manager $vorbisAcm $legacyEncoded $legacyPcm $legacyReplay 'expect-no-restart' 4096 4096 'allow-empty' 2>&1 |
                 Tee-Object -FilePath $results -Append
               if ($LASTEXITCODE -ne 0) { throw "Immutable ACM self-decode failed: profile $profile tag $($tag.Hex)" }
               if ((Get-Item $legacyPcm).Length -eq 0) {
-                $legacyEmpty++
-                "OBSERVED: immutable ACM returned zero PCM for its own output: profile $profile tag $($tag.Hex)" |
+                $vorbisAcmSelfEmpty++
+                $vorbisAcmSelfEmptyCells["$profile-$($tag.Hex)"] = $true
+                "OBSERVED: Vorbis.acm returned zero PCM for its own output: profile $profile tag $($tag.Hex)" |
                   Tee-Object -FilePath $results -Append
               } else {
                 $legacyDecoded = Join-Path $temp "legacy-decoded-$profile-$($tag.Hex).wav"
                 py -3 test-data/tools/raw_pcm16_to_wav.py $legacyPcm $legacyDecoded --rate $rate --channels $channels 2>&1 |
                   Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Could not wrap immutable ACM PCM: profile $profile tag $($tag.Hex)" }
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap Vorbis.acm PCM: profile $profile tag $($tag.Hex)" }
                 py -3 test-data/tools/compare_pcm_fidelity.py $input $legacyDecoded 2>&1 |
                   Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Immutable ACM PCM/frame check failed: profile $profile tag $($tag.Hex)" }
+                if ($LASTEXITCODE -ne 0) { throw "Vorbis.acm PCM/frame check failed: profile $profile tag $($tag.Hex)" }
               }
 
               $productEncoded = Join-Path $temp "product-encoded-$profile-$($tag.Hex).wav"
@@ -136,33 +138,38 @@ jobs:
               if (Test-Path $stdout) { Get-Content $stdout | Tee-Object -FilePath $results -Append }
               if (Test-Path $stderr) { Get-Content $stderr | Tee-Object -FilePath $results -Append }
               if ($process.ExitCode -ne 0) { throw "MFT/CLI encode failed: profile $profile tag $($tag.Hex), exit=$($process.ExitCode)" }
-              $oldPcm = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).pcm"
-              $oldReplay = Join-Path $temp "old-replay-product-$profile-$($tag.Hex).pcm"
-              & $manager $historical $productEncoded $oldPcm $oldReplay 'expect-no-restart' 4096 4096 'allow-empty' 2>&1 |
+              $vorbisAcmPcm = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).pcm"
+              $vorbisAcmReplay = Join-Path $temp "old-replay-product-$profile-$($tag.Hex).pcm"
+              & $manager $vorbisAcm $productEncoded $vorbisAcmPcm $vorbisAcmReplay 'expect-no-restart' 4096 4096 'allow-empty' 2>&1 |
                 Tee-Object -FilePath $results -Append
-              if ($LASTEXITCODE -ne 0) { throw "Immutable ACM decode attempt failed: profile $profile tag $($tag.Hex)" }
-              if ((Get-Item $oldPcm).Length -eq 0) {
-                $productEmpty++
-                "OBSERVED: immutable ACM returned zero PCM for MFT/CLI output: profile $profile tag $($tag.Hex)" |
+              if ($LASTEXITCODE -ne 0) { throw "Vorbis.acm decode attempt failed: profile $profile tag $($tag.Hex)" }
+              if ((Get-Item $vorbisAcmPcm).Length -eq 0) {
+                $key = "$profile-$($tag.Hex)"
+                if (-not $vorbisAcmSelfEmptyCells.ContainsKey($key)) {
+                  throw "Vorbis.acm output decode returned zero PCM without a matching Vorbis.acm self-decode limitation: profile $profile tag $($tag.Hex)"
+                }
+                $productDecodeEmpty++
+                "INHERITED LIMITATION: Vorbis.acm returned zero PCM for both its own output and MFT/CLI output: profile $profile tag $($tag.Hex)" |
                   Tee-Object -FilePath $results -Append
               } else {
-                $oldDecoded = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).wav"
-                py -3 test-data/tools/raw_pcm16_to_wav.py $oldPcm $oldDecoded --rate $rate --channels $channels 2>&1 |
+                $vorbisAcmDecoded = Join-Path $temp "old-decoded-product-$profile-$($tag.Hex).wav"
+                py -3 test-data/tools/raw_pcm16_to_wav.py $vorbisAcmPcm $vorbisAcmDecoded --rate $rate --channels $channels 2>&1 |
                   Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Could not wrap old-ACM decoded MFT/CLI output: profile $profile tag $($tag.Hex)" }
-                py -3 test-data/tools/compare_pcm_fidelity.py $input $oldDecoded 2>&1 |
+                if ($LASTEXITCODE -ne 0) { throw "Could not wrap Vorbis.acm-decoded MFT/CLI output: profile $profile tag $($tag.Hex)" }
+                py -3 test-data/tools/compare_pcm_fidelity.py $input $vorbisAcmDecoded 2>&1 |
                   Tee-Object -FilePath $results -Append
-                if ($LASTEXITCODE -ne 0) { throw "Old ACM MFT/CLI output frame/fidelity check failed: profile $profile tag $($tag.Hex)" }
+                if ($LASTEXITCODE -ne 0) { throw "Vorbis.acm MFT/CLI output frame/fidelity check failed: profile $profile tag $($tag.Hex)" }
               }
             }
           }
-          "Completed 528 immutable ACM encodes -> MFT/CLI decodes; 528 immutable ACM self-decode attempts; 528 MFT/CLI encodes -> immutable ACM decode attempts. Zero-output cells: legacy self-decode=$legacyEmpty, MFT/CLI output decode=$productEmpty. Old-ACM frame counts and PCM-prefix fidelity are recorded as observations." |
+          if ($productDecodeEmpty -gt $vorbisAcmSelfEmpty) { throw "Vorbis.acm zero-output compatibility exceeded its own baseline: product=$productDecodeEmpty baseline=$vorbisAcmSelfEmpty" }
+          "Completed 528 Vorbis.acm encodes -> MFT/CLI decodes; 528 Vorbis.acm self-decode attempts; 528 MFT/CLI encodes -> Vorbis.acm decode attempts. Zero-output cells: Vorbis.acm self-decode=$vorbisAcmSelfEmpty, MFT/CLI output decode=$productDecodeEmpty. Every zero-output MFT/CLI cell was also a zero-output Vorbis.acm self-decode cell." |
             Tee-Object -FilePath $results -Append
       - name: Preserve oracle report and fixture provenance
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: immutable-legacy-acm-compatibility
+          name: immutable-vorbis-acm-compatibility
           path: experiments/src/vorbisacm/experiments/artifacts/
           if-no-files-found: error
           retention-days: 14
