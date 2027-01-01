@@ -2,7 +2,7 @@
 
 Updated: 2027-01-01  
 Active branch: `development`  
-Snapshot checked against branch head `032949e0b5214489f6f98132101006bb0cc3f164` before this hand-off update. Re-check the live branch HEAD before resuming.  
+Snapshot checked against branch head `af1b8c9be9996c1261768d6e3c9fd6c842a7c8de` before this hand-off update. Re-check the live branch HEAD before resuming.  
 `master` remains unchanged. No PR merge, tag, or GitHub Release is authorized.
 
 ## Normative objective
@@ -36,14 +36,16 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 - Run [52740613483](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/52740613483) used the immutable binary for 528 encodes, but the 1,056 exact-frame decodes used a separately source-built `OVCM_ACM_EOF_DRAIN` variant. Do not cite those decode results as immutable-binary behavior.
 - The cause and duration/tag/buffer dependence of the immutable decoder's EOF output remain open. Oracle tests now compare common decoded prefixes and report frame deltas separately; do not silently normalize away the difference.
 
-## Latest product/CI snapshot
+## Latest product/CI snapshot — 2027-01-01
 
-- **MFT/CLI:** [run 53089972480](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972480) passed Windows build, CTest, six-tag CLI encode/decode, COM smoke and packaging. It does not close the immutable-ACM EOF difference.
-- **DirectShow:** [run 53089972462](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972462) compiled successfully; graph registration/integration was still in progress at last poll.
-- **FFmpeg:** [run 53089972503](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53089972503) failed at fixture preflight because the validator incorrectly required PLUS `fact=529,200`; the existing `ovcm-676f.wav` correctly carries the legacy PLUS value 9,792. This validator bug has been corrected. FFmpeg runtime tests did not run.
-- **Repair:** [run 53093388381](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53093388381) passed all four Windows/Ubuntu build+CTest configurations and the Windows immutable-ACM output-acceptance job. Repair outputs for Mode 1 WAVE, Mode 1+ WAVE, classic AVI, Mode 3 and Mode 3+ were all decoded by the exact old ACM and passed common-prefix PCM fidelity checks. This does not qualify unsupported AVI index variants or Mode Converter outputs.
-- **Canonical corpus refresh:** request commit [90b479093618e9e600009da3f591be5cc35a1898](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/90b479093618e9e600009da3f591be5cc35a1898) triggered [product-release run 53090802599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53090802599). At last poll the FFmpeg authoring package job was still running; the test-data-maintenance job had not yet started. The separate FFmpeg Linux and experiments release validators still fail on the old pre-refresh corpus; that does not mean the refresh job itself failed.
-- The committed `test-data/manifest.json` remains schema 2 and does not prove legacy ACM provenance. Do not call the corpus regenerated until schema 3, immutable binary identity, profile metadata, fact counts, AVI stream-copy provenance and all fixture hashes are committed.
+- **MFT/CLI and Vorbis.acm cross-compatibility:** [oracle run 53119930372](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119930372) passed all 528 Vorbis.acm encode → MFT/CLI decode cases, 528 Vorbis.acm self-decode attempts, and 528 MFT/CLI encode → Vorbis.acm decode attempts. The Vorbis.acm self-decode returned zero PCM in 10 cells; Vorbis.acm returned zero for 8 MFT/CLI outputs, and every one of those 8 cells was also a zero-output self-decode cell. The workflow now enforces this per-profile/per-tag baseline and fails if the product is worse. Profile 11 / 48-kHz mono / Mode 1 (`0x674f`) encoded successfully; the earlier access violation did not reproduce.
+- **DirectShow:** [run 53119718856](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119718856) passed Windows build, package creation, and all 58 graph tests. The eight prior seek/A/V-sync failures were fixed by normalizing a private AVI test copy: duplicate Mode 2/3 in-band setup pages are made unindexed JUNK and excluded from the AVI VBR byte clock. The committed test-data binaries and product implementation are unchanged. Segment-stop under-run is now 18–41 ms, within the test tolerance.
+- **Mode 3 experiment CI:** [run 53120147332](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53120147332) passed the isolated MFT/codec build-and-test job. Its DirectShow graph job was still running at the last poll.
+- **Repair / Mode Converter package:** [run 53119699171](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119699171) passed the combined Repair package job. The standalone Repair matrix [run 53117665561](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53117665561) also passed.
+- **FFmpeg 9.1:** Linux runtime integration [run 53117665488](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53117665488) passed. Windows package and FATE jobs in coordinated release run 53119699171 were still running at the last poll.
+- **Coordinated four-product release validation:** [run 53119699171](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119699171) passed MFT/CLI and Repair, but its DirectShow job used the pre-fix CMake/test setup and failed. The newer [run 53119718982](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119718982), which includes the DirectShow fixture correction and validates all four product jobs, was queued at the last poll. Do not mark the coordinated package matrix complete until that run finishes.
+- Vorbis.acm decoder frame-count differences remain observations; non-empty output is compared over the common PCM prefix. Do not claim exact frame-count parity for every profile.
+- No release was published; `master`, tags, and `legacy/vorbis.acm` remain untouched.
 
 ## Repair behavioral assessment
 
@@ -55,13 +57,12 @@ The normative contract and acceptance matrix are [LEGACY-ACM-COMPATIBILITY-MATRI
 
 ## Immediate work — execute in this order
 
-1. Poll [product-release run 53090802599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53090802599). Confirm the FFmpeg authoring package and test-data-maintenance job complete.
-2. Verify the committed schema-3 manifest and every fixture hash. Confirm each of six compressed WAVs was encoded by the exact immutable binary at profile index 32 and each AVI audio stream was stream-copy muxed from its matching WAV. If maintenance fails, fix the authoring/validator mismatch and rerun the explicit refresh path.
-3. After the new corpus commit, poll all four product gates and the immutable ACM oracle. Treat each failure by its actual failing step; do not conflate stale-corpus preflight failures with product runtime failures.
-4. Complete actual old-ACM decode checks for Repair Mode 1 WAVE, Mode 1+ WAVE, classic AVI, Mode 3 and Mode 3+. Compare common-prefix PCM, record output frames and granule delta, and retain the diagnostics artifact.
-5. Complete old-ACM acceptance for Mode Converter's supported output paths separately from Repair.
-6. Update [PROJECT-STATUS.md](../project/PROJECT-STATUS.md), [CHMEMO.md](CHMEMO.md), the compatibility matrix, [CI-OPERATIONS.md](../project/CI-OPERATIONS.md), product references, and Issues [#75](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75), [#76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), [#77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77) with actual commit hashes, run IDs and verified outcomes.
-7. Keep all unverified items pending. Do not release, merge, tag, modify `master`, or alter the immutable ACM.
+1. Poll [Mode 3 experiment run 53120147332](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53120147332) and confirm the DirectShow graph job completes.
+2. Poll [coordinated package run 53119718982](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53119718982). Confirm MFT/CLI, DirectShow, FFmpeg 9.1/FATE, and combined Repair + Mode Converter package jobs complete.
+3. Inspect each resulting product ZIP and verify it excludes `vorbis.acm`, `acm_encoder_probe.exe`, and `acm_manager_probe.exe`. The ACM binary and probes are CI-only and must never be shipped.
+4. If a package or test fails, fix the failing component and rerun the relevant gate; do not stop at reporting the failure.
+5. Update [PROJECT-STATUS.md](../project/PROJECT-STATUS.md), [CHMEMO.md](CHMEMO.md), the compatibility matrix, [CI-OPERATIONS.md](../project/CI-OPERATIONS.md), and Issues [#75](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/75), [#76](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/76), [#77](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/issues/77) with actual run IDs, commit hashes and verified outcomes.
+6. Keep unverified items pending. Do not release, merge, tag, modify `master`, or alter the immutable `legacy/vorbis.acm`.
 
 ## Tracking and references
 
