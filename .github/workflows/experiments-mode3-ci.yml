@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - 'experiments/**'
+      - 'directshow/**'
       - 'test-data/**'
       - '.github/workflows/experiments-mode3-ci.yml'
 
