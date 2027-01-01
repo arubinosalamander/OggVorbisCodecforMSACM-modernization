@@ -184,6 +184,7 @@ int main() {
     }
 
     fact_spec.output_tag = 0x6750U;
+    fact_spec.add_fact_if_missing = true;
     Bytes base_fact_wave = build_mode2_wave_common(fact_spec);
     const auto base_fact = std::search(base_fact_wave.begin(), base_fact_wave.end(),
         fact_signature.begin(), fact_signature.end());
