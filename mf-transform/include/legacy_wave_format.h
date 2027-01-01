@@ -27,8 +27,8 @@ inline Bytes make_extra(Mode mode, unsigned rate, unsigned channels,
         if (extra.size() & 1)
             extra.push_back(0);
     } else if (mode.number == 3) {
-        // The WAVE average byte rate may be normalized to the completed VBR
-        // payload duration. Preserve the legacy profile selector separately.
+        // Legacy Mode 3 consumers reconstruct setup headers from
+        // WAVEFORMATEX.nAvgBytesPerSec; keep the original profile selector.
         append(extra, "OVM3", 4);
         put32(extra, average_bytes_per_second);
     }
