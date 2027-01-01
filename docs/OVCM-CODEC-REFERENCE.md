@@ -10,7 +10,7 @@ OVCM is the project name used for the Ogg Vorbis Codec for MSACM modernization. 
 
 This distinction matters: an OVCM WAVE file is not simply a generic `.ogg` file renamed to `.wav`. The WAVE format tag, extra format bytes, profile metadata, and (for PLUS variants) the padding logical stream are part of the compatibility contract.
 
-The current project delivers separate Media Foundation Transform/CLI, DirectShow, and FFmpeg 9.1 integrations. These are not a replacement ACM driver and do not install or register as one. The preserved original ACM source and binary are used as historical behavior references.
+The project has four product deliverables: Media Foundation Transform/CLI, DirectShow, FFmpeg 9.1, and the OVCM Repair package. The Repair ZIP contains two separate executables: `ovcm-repair.exe` and `mode-converter.exe`. None is a replacement ACM driver and none installs or registers the historical ACM. The preserved original ACM source and immutable binary define the compatibility behavior.
 
 ## Supported format families
 
@@ -36,7 +36,7 @@ The historical ACM format table defines 88 profiles:
 - Quality: 0.0 through 1.0 in steps of 0.1 (11 values).
 - Sample representation at the ACM boundary: signed 16-bit PCM.
 
-The selected profile is identified by the sample rate, channel count, bit depth, and nominal `nAvgBytesPerSec` tuple. The nominal byte-rate field is therefore not merely decorative metadata. It participates in profile selection and, for Mode 3/3+, determines which legacy setup profile is reconstructed.
+The selected profile is identified by sample rate, channel count, bit depth, and nominal `nAvgBytesPerSec`. The original `oggFormatToIndex()` scans the 88-entry table, chooses the smallest absolute byte-rate difference within the matching sample-rate/channel/bit-depth group, stops on an exact match, and keeps the first table entry on equal-distance ties. The selected table quality is passed to VBR initialization. The nominal byte-rate field is not an ABR target or measured payload rate; it is a compatibility-critical profile selector, especially for Mode 3/3+ setup reconstruction.
 
 The original encoder uses Vorbis VBR quality initialization. The nominal byte-rate table is not an ABR target. Actual encoded size varies with the audio content.
 
@@ -64,11 +64,11 @@ Mode 1 obtains its headers from the beginning of the compressed Ogg stream. Mode
 
 **Mode 2** retains the same in-band headers and also stores two Ogg header pages in WAVE extra data after the eight-byte version prefix. The duplicate pages provide an out-of-band way to initialize the decoder when the stream is not read from byte zero.
 
-**Mode 3** retains the in-band headers, but its WAVE extra data does not contain the two pages. Instead, the decoder selects the corresponding historical profile and reconstructs the Mode 2/2+ setup header data. This makes exact profile identification essential.
+**Mode 3** retains the in-band headers, but its WAVE extra data does not contain the two pages. Instead, the original ACM copies the legacy WAVEFORMATEX fields, changes the tag to Mode 2/2+, and calls `oggFormatMakeupExtraByte()` to reconstruct setup pages from the legacy profile table. The old ACM does not read a private `OVM3` extension. The ordinary `nAvgBytesPerSec` value must therefore identify the intended legacy profile.
 
 The preserved historical encoder emits in-band headers for all six tags. Although its source contains a branch intended to suppress Mode 2/3 in-band headers, the normal PCM-to-Vorbis encode path selects mode flags from the PCM source format, so that branch is not activated. The project preserves the observed historical behavior rather than silently changing the bitstream layout.
 
-## What PLUS means
+For the normative source-level profile-selection rule, immutable binary identity, Repair behavior assessment and four-product test matrix, see [Legacy ACM compatibility matrix](development/LEGACY-ACM-COMPATIBILITY-MATRIX.md).\n\n## What PLUS means
 
 PLUS means **pseudo-CBR**, not true CBR and not a switch to Vorbis ABR. The audio stream continues to use VBR quality encoding. The encoder adds padding pages on a second logical stream when needed to make the aggregate output track the nominal byte-rate estimate more closely.
 
