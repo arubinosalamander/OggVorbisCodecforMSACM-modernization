@@ -85,35 +85,64 @@ Mode2ProfileIdentification identify_mode3_wave_with_profile(
             mode3_wave.begin() + static_cast<std::ptrdiff_t>(begin),
             mode3_wave.begin() + static_cast<std::ptrdiff_t>(end));
     }
-    const VorbisHeaders profile_headers = parse_vorbis_headers(profile_bundle, false);
-    if (profile_headers.bundle != profile_bundle ||
-        !profile_headers.audio_pages.empty() || !profile_headers.data_pages.empty() ||
-        profile_headers.header_packets.size() != 3U ||
-        profile_headers.sample_rate != result.input.sample_rate ||
-        profile_headers.channels != result.input.channels)
-        throw FormatError("sidecar is not a compatible canonical three-header profile");
-
-    // Mode 3 files from the historical ACM may retain in-band headers. Validate
-    // them against the exact supplied sidecar, then normalize to audio pages.
     const auto inband_headers =
         parse_leading_vorbis_headers_if_present(result.input.ogg_audio_pages);
-    if (inband_headers) {
+
+    if (!profile_bundle.empty()) {
+        const VorbisHeaders profile_headers = parse_vorbis_headers(profile_bundle, false);
+        if (profile_headers.bundle != profile_bundle ||
+            !profile_headers.audio_pages.empty() || !profile_headers.data_pages.empty() ||
+            profile_headers.header_packets.size() != 3U ||
+            profile_headers.sample_rate != result.input.sample_rate ||
+            profile_headers.channels != result.input.channels)
+            throw FormatError("sidecar is not a compatible canonical three-header profile");
+        if (inband_headers) {
+            if (inband_headers->sample_rate != result.input.sample_rate ||
+                inband_headers->channels != result.input.channels ||
+                inband_headers->header_packets != profile_headers.header_packets)
+                throw FormatError("Mode 3 in-band headers do not match the supplied profile sidecar");
+            if (inband_headers->bundle.size() > result.input.ogg_audio_pages.size())
+                throw FormatError("Mode 3 in-band header bundle exceeds data");
+            result.input.ogg_audio_pages.erase(
+                result.input.ogg_audio_pages.begin(),
+                result.input.ogg_audio_pages.begin() +
+                    static_cast<std::ptrdiff_t>(inband_headers->bundle.size()));
+        }
+        result.input.profile_bundle = profile_bundle;
+        result.matches = profile::identify_header_profile(profile_bundle, catalog);
+        if (result.matches.empty())
+            throw FormatError("sidecar profile does not match an enabled profile table");
+    } else if (inband_headers) {
         if (inband_headers->sample_rate != result.input.sample_rate ||
-            inband_headers->channels != result.input.channels ||
-            inband_headers->header_packets != profile_headers.header_packets)
-            throw FormatError("Mode 3 in-band headers do not match the supplied profile sidecar");
+            inband_headers->channels != result.input.channels)
+            throw FormatError("Mode 3 in-band headers do not match WAVE format metadata");
+        result.input.profile_bundle = inband_headers->bundle;
+        result.matches = profile::identify_header_profile(inband_headers->bundle, catalog);
         if (inband_headers->bundle.size() > result.input.ogg_audio_pages.size())
             throw FormatError("Mode 3 in-band header bundle exceeds data");
         result.input.ogg_audio_pages.erase(
             result.input.ogg_audio_pages.begin(),
             result.input.ogg_audio_pages.begin() +
                 static_cast<std::ptrdiff_t>(inband_headers->bundle.size()));
+    } else {
+        // Legacy Mode 3 stores the profile selector in nAvgBytesPerSec.
+        // Resolve that exact selector against the enabled profile tables.
+        for (const auto& candidate : catalog) {
+            if (candidate.sample_rate == result.input.sample_rate &&
+                candidate.channels == result.input.channels &&
+                candidate.average_bytes_per_second ==
+                    result.input.average_bytes_per_second) {
+                result.matches.push_back(profile::HeaderProfileMatch{
+                    candidate.table_id, candidate.table_index,
+                    candidate.sample_rate, candidate.channels,
+                    candidate.average_bytes_per_second});
+            }
+        }
     }
+
     (void)validate_ogg_audio_pages(result.input.ogg_audio_pages);
-    result.input.profile_bundle = profile_bundle;
-    result.matches = profile::identify_header_profile(profile_bundle, catalog);
     if (result.matches.empty())
-        throw FormatError("sidecar profile does not match an enabled profile table");
+        throw FormatError("Mode 3 profile could not be resolved from headers or legacy average-byte-rate selector");
     return result;
 }
 
