@@ -6,6 +6,16 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/ffmpeg-windows-test-package.yml'
+      - 'ffmpeg/**'
+      - 'src/libogg/**'
+      - 'src/libvorbis/**'
+      - 'test-data/**'
+      - 'legacy/vorbis.acm'
+      - 'experiments/src/vorbisacm/experiments/**'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +35,27 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
+      - name: Build process-local immutable Vorbis.acm probes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = 'b3cbe91134df92b67f1201000778f98724c098a9'
+          $actual = (git hash-object -- legacy/vorbis.acm).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) {
+            throw "legacy/vorbis.acm identity mismatch: expected $expected, got $actual"
+          }
+          $compat = Join-Path $env:RUNNER_TEMP 'msvc-legacy-headers'
+          New-Item -ItemType Directory -Force -Path $compat | Out-Null
+          '#include <typeinfo>' | Set-Content -Encoding ascii (Join-Path $compat 'typeinfo.h')
+          $env:CL = '/I' + '"' + $compat + '"'
+          .\experiments\src\vorbisacm\experiments\build_encoder_oracle.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Process-local Vorbis.acm probe build failed' }
+          foreach ($name in @('acm_encoder_probe.exe','acm_manager_probe.exe')) {
+            if (-not (Test-Path (Join-Path 'experiments/src/vorbisacm/experiments/artifacts' $name))) {
+              throw "Missing process-local probe: $name"
+            }
+          }
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         with:
           msystem: UCRT64
@@ -108,6 +139,51 @@ jobs:
                       --extra-ldflags="-L$(cygpath -m "$GITHUB_WORKSPACE/bridge-build")" \
                       --extra-libs="-lovcm_ffmpeg_bridge"
           make -j2 ffmpeg.exe ffplay.exe ffprobe.exe
+      - name: Qualify FFmpeg encoder outputs with immutable Vorbis.acm
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/bridge-build:$PWD/ffmpeg-src/libavcodec:$PWD/ffmpeg-src/libavformat:$PWD/ffmpeg-src/libavutil:$PWD/ffmpeg-src/libavdevice:$PWD/ffmpeg-src/libavfilter:$PWD/ffmpeg-src/libswscale:$PWD/ffmpeg-src/libswresample:/ucrt64/bin:$PATH"
+          temp="$RUNNER_TEMP/ffmpeg-vorbis-acm-acceptance"
+          mkdir -p "$temp"
+          encoder="experiments/src/vorbisacm/experiments/artifacts/acm_encoder_probe.exe"
+          probe="experiments/src/vorbisacm/experiments/artifacts/acm_manager_probe.exe"
+          legacy="$PWD/legacy/vorbis.acm"
+          pcm="$PWD/test-data/wav/input.wav"
+          decode_with_acm() {
+            local label="$1" wave="$2"
+            "$probe" "$legacy" "$wave" "$temp/$label.pcm" "$temp/$label-replay.pcm" \
+              expect-no-restart 4096 4096 allow-empty
+          }
+          tags=(674f 6750 6751 676f 6770 6771)
+          modes=(1 2 3 1p 2p 3p)
+          layouts=(mode1 mode2 mode3 mode1 mode2 mode3)
+          for i in "${!tags[@]}"; do
+            tag="${tags[$i]}" mode="${modes[$i]}" layout="${layouts[$i]}"
+            baseline="$temp/vorbis-acm-$tag.wav"
+            output="$temp/ffmpeg-$tag.wav"
+            "$encoder" "$legacy" "$pcm" "$tag" "$baseline" 32 "$layout"
+            python3 ffmpeg/tests/check_wave_header.py "$baseline" "0x$tag"
+            ffmpeg-src/ffmpeg.exe -hide_banner -y -v warning -i "$pcm" -map 0:a:0 \
+              -c:a ovcm -m "$mode" -q:a 10 -tag:a "0x$tag" "$output"
+            python3 ffmpeg/tests/check_wave_header.py "$output" "0x$tag"
+            decode_with_acm "baseline-$tag" "$baseline"
+            decode_with_acm "ffmpeg-$tag" "$output"
+            baseline_bytes=$(wc -c < "$temp/baseline-$tag.pcm")
+            output_bytes=$(wc -c < "$temp/ffmpeg-$tag.pcm")
+            if [ "$output_bytes" -eq 0 ] && [ "$baseline_bytes" -ne 0 ]; then
+              echo "FAIL: immutable Vorbis.acm produced no PCM for FFmpeg tag $tag, but its own baseline decoded" >&2
+              exit 1
+            fi
+            if [ "$output_bytes" -eq 0 ] && [ "$baseline_bytes" -eq 0 ]; then
+              echo "INHERITED BASELINE LIMITATION: both Vorbis.acm-authored and FFmpeg-authored $tag streams returned zero PCM"
+              continue
+            fi
+            python3 test-data/tools/raw_pcm16_to_wav.py "$temp/ffmpeg-$tag.pcm" "$temp/ffmpeg-$tag-decoded.wav" --rate 44100 --channels 2
+            python3 test-data/tools/compare_pcm_fidelity.py "$pcm" "$temp/ffmpeg-$tag-decoded.wav"
+            echo "PASS: immutable Vorbis.acm accepted FFmpeg-produced tag 0x$tag"
+          done
+          echo "FFmpeg -> immutable Vorbis.acm acceptance completed for all six legacy tags."
       - name: Build persistent-context seek harness
         run: |
           gcc -Iffmpeg-src -Iffmpeg-src/compat \
