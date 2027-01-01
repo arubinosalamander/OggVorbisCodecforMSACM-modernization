@@ -52,8 +52,12 @@ void repair_mode1_avi_file(const std::filesystem::path& input,
     const Mode1Wave source = parse_mode1_avi(source_bytes, stream_index);
     const Bytes output_bytes = build_mode2_wave(source);
     validate_mode2_wave(output_bytes);
-    write_mode2_wave_file(output, output_bytes);
-    if (profile_output.has_value())
-        write_profile_sidecar_file(*profile_output, source.profile_bundle);
+    if (profile_output.has_value()) {
+        write_profile_and_validated_file(
+            *profile_output, source.profile_bundle, output, output_bytes,
+            &validate_mode2_wave);
+    } else {
+        write_mode2_wave_file(output, output_bytes);
+    }
 }
 } // namespace ovcm::repair
