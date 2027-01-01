@@ -33,11 +33,13 @@ The WAV demuxer in FFmpeg n9.1 already preserves the WAVEFORMATEX
 `AVCodecParameters.bit_rate` from `nAvgBytesPerSec`. The adapter consumes
 that data and does not reinterpret it as current Vorbis extradata.
 
-## Completed WAVE duration metadata
+## Legacy-compatible WAVE profile metadata
 
-The encoder also copies the selected mode's WAVE tag into `AVCodecContext.codec_tag`. Without this, an explicit `-m 1/2/3` could encode the right stream but leave the container with the generic `0x0750` tag instead of `0x674f/0x6750/0x6751`.
+The encoder resolves the requested legacy quality/mode and sets `AVCodecContext.bit_rate` to the selected profile's nominal `nAvgBytesPerSec × 8`. FFmpeg's WAVE muxer therefore writes the profile selector into the ordinary WAVEFORMATEX field. Do not patch it after encoding using compressed payload size divided by duration: the original ACM uses that field to select one of 88 VBR profiles, and Mode 3/3+ reconstructs its setup from the same ordinary field.
 
-For seekable RIFF/WAVE output, the patched WAV muxer finalizes `nAvgBytesPerSec` after all OVCM packets have been written. It derives the byte clock from the final compressed data size and the final PCM sample count recorded in `fact`; it does not use the nominal VBR quality-profile rate as a duration estimate. Mode 3/3+ stores that legacy profile selector in the `OVM3` WAVEFORMATEX extension, which the shared decoder uses when reconstructing setup headers. The regression check verifies that `data_size / nAvgBytesPerSec` agrees with `fact / sample_rate` for all six tags. This is a completed-file operation: non-seekable WAV pipes cannot be back-patched and retain the nominal header value.
+The `fact` chunk carries sample-frame metadata separately. The canonical legacy corpus preserves its historical values: non-PLUS fixtures use 529,200, while PLUS fixtures use the legacy value 9,792 (not their actual 12-second duration). The Ogg EOS granule is the compressed stream's authoritative decoded sample endpoint.
+
+Mode 3/3+ may carry the private `OVM3` extension for modern consumers, but the original ACM does not parse it. It is supplemental metadata only; it cannot replace or override the legacy WAVEFORMATEX profile selector. The header regression validates that `nAvgBytesPerSec` is one of the exact legacy profile-table values and that Mode 3 extension metadata agrees with that selector.
 
 ## Build/link boundary
 
