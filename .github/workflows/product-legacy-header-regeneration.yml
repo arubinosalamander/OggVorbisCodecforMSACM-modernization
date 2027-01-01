@@ -65,7 +65,12 @@ jobs:
           $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild/Current/Bin/MSBuild.exe' | Select-Object -First 1
           if (-not $msbuild) { throw 'MSBuild was not found' }
           $env:PATH = "$(Split-Path $msbuild);$env:PATH"
-          .\\src\\vorbisacm\\experiments\\build_seek_variants.ps1
+          $solution = (Resolve-Path 'src/vorbisacm/vorbisacm.sln').Path
+          & $msbuild $solution /m /p:Configuration=Release /p:Platform=Win32 /p:OVCM_ACM_EXPERIMENT=true /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0 /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { throw "Updated legacy ACM build failed: $LASTEXITCODE" }
+          $probeProject = (Resolve-Path 'src/vorbisacm/experiments/acm_manager_probe.vcxproj').Path
+          & $msbuild $probeProject /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0.22621.0 /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { throw "ACM Manager probe build failed: $LASTEXITCODE" }
       - name: Create a Mode 3 fixture with a distinct VBR byte clock and OVM3 profile
         shell: pwsh
         run: |
@@ -77,8 +82,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $probe = (Resolve-Path 'src/vorbisacm/experiments/artifacts/acm_manager_probe.exe').Path
-          $driver = (Resolve-Path 'src/vorbisacm/experiments/artifacts/baseline/vorbis.acm').Path
+          $probe = (Resolve-Path 'src/vorbisacm/experiments/Release/acm_manager_probe.exe').Path
+          $driver = (Resolve-Path 'src/vorbisacm/Release/vorbis.acm').Path
           $reference = (Resolve-Path 'test-data/wav/ovcm-6751.wav').Path
           $variant = (Resolve-Path 'artifacts/mode3-acm-compat/ovcm-6751-ovm3-mismatch.wav').Path
           $referencePcm = 'artifacts/mode3-acm-compat/reference.pcm'
