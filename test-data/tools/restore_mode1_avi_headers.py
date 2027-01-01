@@ -127,10 +127,11 @@ def restore(source: Path, destination: Path) -> None:
             return
         raise ValueError("no preserved Mode-1 header JUNK chunk or indexed BOS/header pages found")
 
-    # The canonical 674f AVI stores both header pages (seq 0 and 1) in one
-    # JUNK chunk. Other JUNK chunks can contain non-audio padding pages (serial
-    # 0xffffffff); leave those untouched and unindexed.
-    candidates = []
+    # The two Mode-1 header pages may be bundled in one JUNK chunk or
+    # preserved as two consecutive one-page JUNK chunks. Ignore unrelated
+    # padding chunks (including serial 0xffffffff).
+    candidate_groups = []
+    single_page_chunks = []
     for chunk in junk:
         payload = bytes(data[chunk[2]:chunk[2] + chunk[3]])
         try:
@@ -141,12 +142,26 @@ def restore(source: Path, destination: Path) -> None:
                 pages[0][0] & 0x02 and pages[0][2] == 0 and
                 pages[1][1] == pages[0][1] and pages[1][2] == 1 and
                 not (pages[1][0] & 0x02)):
-            candidates.append((chunk, pages))
-    if len(candidates) != 1 or len(audio) < 1:
-        raise ValueError(f"expected one JUNK chunk containing the two Mode-1 header pages; found {len(candidates)}")
-    header_chunk, header_pages = candidates[0]
+            candidate_groups.append(([chunk], pages))
+        elif len(pages) == 1:
+            single_page_chunks.append((chunk, pages[0]))
+
+    for first_chunk, first_page in single_page_chunks:
+        if first_page[1] == 0xFFFFFFFF or not (first_page[0] & 0x02) or first_page[2] != 0:
+            continue
+        for second_chunk, second_page in single_page_chunks:
+            if second_chunk[1] <= first_chunk[1]:
+                continue
+            if (second_page[1] == first_page[1] and second_page[2] == 1 and
+                    not (second_page[0] & 0x02)):
+                candidate_groups.append(([first_chunk, second_chunk], [first_page, second_page]))
+
+    if len(candidate_groups) != 1 or len(audio) < 1:
+        raise ValueError(f"expected one preserved Mode-1 header-page group; found {len(candidate_groups)}")
+    header_chunks, header_pages = candidate_groups[0]
     first_audio = page_info(bytes(data[audio[0][2]:audio[0][2] + audio[0][3]]))
-    if first_audio[1] != header_pages[0][1] or first_audio[2] != 2 or first_audio[0] & 0x02:
+    if (first_audio[1] != header_pages[0][1] or first_audio[2] != 2 or
+            first_audio[0] & 0x02 or header_chunks[-1][1] >= audio[0][1]):
         raise ValueError("first indexed audio page does not follow the preserved Mode-1 headers")
 
     idx_pos, idx_body, idx_size = idx1[1], idx1[2], idx1[3]
@@ -161,14 +176,15 @@ def restore(source: Path, destination: Path) -> None:
         existing.append((offset, entry))
 
     additions = []
-    _, chunk_pos, _, chunk_size = header_chunk
-    offset = chunk_pos - movi_type_pos
-    if offset in indexed_offsets:
-        raise ValueError("preserved header chunk unexpectedly already indexed")
-    # AVIIF_KEYFRAME; the header bundle must be delivered before audio pages.
-    entry = struct.pack("<4sIII", audio_id, 0x10, offset, chunk_size)
-    additions.append((offset, entry))
-    data[chunk_pos:chunk_pos + 4] = audio_id
+    for header_chunk in header_chunks:
+        _, chunk_pos, _, chunk_size = header_chunk
+        offset = chunk_pos - movi_type_pos
+        if offset in indexed_offsets:
+            raise ValueError("preserved header chunk unexpectedly already indexed")
+        # AVIIF_KEYFRAME; header pages must be delivered before audio pages.
+        entry = struct.pack("<4sIII", audio_id, 0x10, offset, chunk_size)
+        additions.append((offset, entry))
+        data[chunk_pos:chunk_pos + 4] = audio_id
 
     entries = sorted(existing + additions, key=lambda item: item[0])
     new_index = b"".join(entry for _, entry in entries)
@@ -186,13 +202,13 @@ def restore(source: Path, destination: Path) -> None:
     if not scale or not rate or not length:
         raise ValueError("invalid AVI audio stream byte clock")
     duration = length * scale / rate
-    total_audio_bytes = sum(x[3] for x in audio) + header_chunk[3]
+    total_audio_bytes = sum(x[3] for x in audio) + sum(x[3] for x in header_chunks)
     new_rate = max(1, round(total_audio_bytes / duration))
     struct.pack_into("<IIII", data, strh[2] + 20, 1, new_rate, 0, total_audio_bytes)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(data)
-    print(f"{destination}: restored {len(header_pages)} Ogg header pages in one indexed audio chunk, "
+    print(f"{destination}: restored {len(header_pages)} Ogg header pages in {len(header_chunks)} indexed audio chunk(s), "
           f"audio_bytes={total_audio_bytes}, duration={total_audio_bytes / new_rate:.3f}s")
 
 
