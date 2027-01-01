@@ -160,10 +160,14 @@ void validate_mode2_profile_selection(
         throw FormatError("Mode 2 legacy version prefix is invalid");
     if (input.format_tag != 0x6750U && input.format_tag != 0x6770U)
         throw FormatError("unsupported Mode 2 format tag");
-    const auto exact_selected = profile::identify_header_profile(
-        input.profile_bundle, std::vector<profile::HeaderProfile>{selected_profile});
-    if (exact_selected.size() != 1U)
-        throw FormatError("selected profile header packets do not match Mode 2 input");
+    if (!input.profile_bundle.empty()) {
+        const auto exact_selected = profile::identify_header_profile(
+            input.profile_bundle, std::vector<profile::HeaderProfile>{selected_profile});
+        if (exact_selected.size() != 1U)
+            throw FormatError("selected profile header packets do not match input");
+    } else if (!selected_match) {
+        throw FormatError("selected profile has no exact Mode 3 profile evidence");
+    }
 }
 
 } // namespace ovcm::repair::mode_converter
