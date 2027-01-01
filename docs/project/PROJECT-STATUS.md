@@ -13,7 +13,7 @@ Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da
 
 Artifacts: MFT/CLI `18394968284`; DirectShow `18396036323`; FFmpeg `18395668156`; Repair + Mode Converter `18394399780`. Exact inventory checks reject unlisted files, including `legacy/vorbis.acm` and process-local probe executables.
 
-The 528-cell MFT/CLI oracle passed in run 53120005637. DirectShow graph and Mode 3 experiment tests passed. Repair's five supported output paths were accepted by the immutable Vorbis.acm decoder in run 53093388381. Remaining compatibility work is FFmpeg output acceptance through Vorbis.acm and Mode Converter output acceptance through Vorbis.acm where supported. The coordinated package pass is not a claim that every adapter-level oracle gate is complete.
+The 528-cell MFT/CLI oracle passed in run 53120005637. DirectShow graph and Mode 3 experiment tests passed. Repair's five supported output paths and Mode Converter's six directed WAVE conversions passed immutable Vorbis.acm decode and common-prefix PCM checks in run 53128841340. Mode Converter's Mode 2 → Mode 1 and Mode 3 → Mode 1 outputs returned 526,912/529,200 frames (−2,288); the other four directions returned 529,200 frames. Remaining adapter-level compatibility work is FFmpeg-produced output acceptance through Vorbis.acm across the six supported tags. The coordinated package pass is not a claim that every adapter-level oracle gate is complete.
 
 Documentation hand-off and compatibility matrix were updated; documentation validation passed in [run 53128470902](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128470902). Issue updates were added to #75, #76 and #77. No new release was published; `master`, existing tags, and `legacy/vorbis.acm` remain unchanged.
 
@@ -65,7 +65,7 @@ Current product checks:
 
 The committed `test-data/manifest.json` remains schema 2 without immutable-ACM provenance. Corpus refresh was requested by commit [90b4790](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/commit/90b479093618e9e600009da3f591be5cc35a1898); [product-release run 53090802599](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53090802599) was building the pinned FFmpeg authoring package at last poll. Its test-data-maintenance job had not started yet. Separate consumer workflows that validate the old corpus can fail during this refresh request; that is not evidence that the maintenance job itself failed.
 
-The schema-3 validator, manifest provenance fields and Repair interop job are implemented. Repair interop now passes using temporary ACM-authored inputs. The committed canonical fixture regeneration, schema-3 manifest commit, and consumer reruns remain pending. Keep all four product compatibility claims open until the refreshed corpus is committed and old-ACM oracle evidence is recorded.
+The schema-3 validator, manifest provenance fields and Repair interop job are implemented. The canonical compressed WAVE corpus is committed with immutable Vorbis.acm provenance; Repair and Mode Converter output acceptance now pass on their tested paths in run 53128841340. FFmpeg-produced output acceptance remains under test. Keep the overall umbrella compatibility issue open until that remaining adapter-level oracle gate and broader profile coverage are addressed.
 
 
 ## Highest-level objective
