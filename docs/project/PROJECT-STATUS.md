@@ -7,9 +7,19 @@ Release title convention: `OVCM-M — vX.Y.Z — Release subtitle`; the product 
 Compatibility investigation snapshot: 2027-01-01; the live branch HEAD and current CI evidence are maintained in [HANDOFF.md](../development/HANDOFF.md).  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
 
+## Coordinated four-product package result — 2027-01-01
+
+[Run 53122123104](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53122123104) completed successfully on source commit `ccf66c65d03047ae63cc963539ce121283947dbb`. MFT/CLI, DirectShow, FFmpeg 9.1 (including Windows FATE), and the combined Repair + Mode Converter package jobs all passed. The release-assembly check downloaded all four ZIPs, verified their SHA-256 digests, and passed the exact package validator for required contents, source/version metadata, architecture, legal files and package inventories.
+
+Artifacts: MFT/CLI `18394968284`; DirectShow `18396036323`; FFmpeg `18395668156`; Repair + Mode Converter `18394399780`. Exact inventory checks reject unlisted files, including `legacy/vorbis.acm` and process-local probe executables.
+
+The 528-cell MFT/CLI oracle passed in run 53120005637. DirectShow graph and Mode 3 experiment tests passed. Repair's five supported output paths were accepted by the immutable Vorbis.acm decoder in run 53093388381. Remaining compatibility work is FFmpeg output acceptance through Vorbis.acm and Mode Converter output acceptance through Vorbis.acm where supported. The coordinated package pass is not a claim that every adapter-level oracle gate is complete.
+
+Documentation hand-off and compatibility matrix were updated; documentation validation passed in [run 53128470902](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128470902). Issue updates were added to #75, #76 and #77. No new release was published; `master`, existing tags, and `legacy/vorbis.acm` remain unchanged.
+
 ## Live validation update — 2027-01-01
 
-Current `development` HEAD at last check: `ccf66c65d03047ae63cc963539ce121283947dbb`.
+Current `development` HEAD: `c1705606320055dfdd98d1cc3d304272e3fb2df2` (documentation-only updates after the product-validation commit).
 
 - **DirectShow — resolved test failure:** [run 53121623520](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53121623520) passed the Windows build, packaging, and all 58 graph tests; artifact `vorbis-directshow-x64` is 18393549847. The eight former Mode 2/3 seek and A/V-sync failures were caused by duplicate in-band setup pages being counted in the AVI VBR byte clock even though the decoder skips them. CMake now creates a private AVI test copy, moves those duplicate pages to unindexed JUNK, removes their index entries, and recalculates the stream byte clock. The committed `test-data/avi` files and product binaries are unchanged. Remaining segment-stop under-run is 18–41 ms and remains within the test tolerance.
 - **MFT/CLI ↔ Vorbis.acm — 528-cell oracle passed:** [run 53120005637](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53120005637) completed 528 Vorbis.acm encodes decoded by MFT/CLI, 528 Vorbis.acm self-decode attempts, and 528 MFT/CLI encodes decoded by Vorbis.acm. Vorbis.acm returned zero PCM in 10 self-decode cells; it returned zero for 8 MFT/CLI outputs, and all 8 were within those same 10 self-decode cells. The oracle now fails if a product zero-output cell is not also a Vorbis.acm self-decode zero-output cell. This records an immutable-driver baseline limitation rather than silently treating every empty decode as success.
