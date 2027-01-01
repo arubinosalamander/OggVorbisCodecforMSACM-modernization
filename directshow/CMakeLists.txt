@@ -108,8 +108,8 @@ if(BUILD_TESTING)
   # remains enabled because its stream begins with BOS.
   # WAVE tests compare normalized seek copies and canonical files against PCM.
   # Build a private, normalized AVI corpus for DirectShow graph tests.
-  # Mode 2/3 WAVEFORMATEX already carries the Vorbis setup headers, so their
-  # duplicate in-band BOS pages are moved to unindexed JUNK in this copy.
+  # Mode 2 stores setup pages in WAVEFORMATEX; Mode 3 stores compact setup
+  # metadata. Their duplicate in-band BOS pages are moved to unindexed JUNK.
   # This prevents header bytes from distorting AVI's approximate VBR byte-clock
   # without changing the committed test-data corpus or product inputs.
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
