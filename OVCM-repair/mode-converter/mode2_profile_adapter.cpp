@@ -145,11 +145,10 @@ void validate_mode2_profile_selection(
             return match.table_id == selected_profile.table_id &&
                    match.table_index == selected_profile.table_index;
         });
-    if (!identified.matches.empty() && !selected_match)
-        throw FormatError("selected profile is not one of the exact profile matches");
-    if (identified.matches.empty() &&
-        selected_profile.bundle != input.profile_bundle)
-        throw FormatError("selected profile does not match the embedded Mode 2 profile");
+    const bool exact_bundle_match =
+        selected_profile.bundle == input.profile_bundle;
+    if (!selected_match && !exact_bundle_match)
+        throw FormatError("selected profile is not supported by the available profile evidence");
     if (selected_profile.sample_rate != input.sample_rate ||
         selected_profile.channels != input.channels ||
         selected_profile.average_bytes_per_second == 0U)
