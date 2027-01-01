@@ -237,3 +237,13 @@ that every RC3 setup can be reproduced byte-for-byte by the upstream encoder,
 nor that unmodified standalone players can directly demux OVCM WAVE files.
 The product keeps its RC3 production baseline separate; the upstream
 workspace remains an isolated compatibility and migration-test environment.
+
+## Legacy ACM profile lookup is the compatibility contract
+
+The historical ACM does not identify a Mode 3 setup from a modern extension. In `src/vorbisacm/decode.cpp`, the Mode 3 path copies the ordinary WAVEFORMATEX fields, changes the format tag to Mode 2/2+, invokes `oggFormatMakeupExtraByte()`, then seeds the Ogg sync state from the generated extra bytes. The preserved decoder does not inspect `OVM3`.
+
+The source's `oggFormatToIndex()` scans the 88-entry table in declaration order, filters exact sample rate/channel/bit-depth, and chooses the minimum absolute difference from `nAvgBytesPerSec`. Exact match terminates immediately; equal-distance ties retain the first entry. The selected `flQuality` is passed to VBR initialization. It is not an ABR target.
+
+This rule is normative for legacy compatibility. A new implementation may use a sidecar or extension internally, but it must still preserve or reconstruct the ordinary legacy selector expected by the old ACM when writing legacy-compatible WAVE. Do not normalize `nAvgBytesPerSec` to compressed-payload duration unless the container contract explicitly carries a separate selector and the old consumer is not expected to read that file. The old ACM does not understand the OVM3 private extension.
+
+See [LEGACY-ACM-COMPATIBILITY-MATRIX.md](LEGACY-ACM-COMPATIBILITY-MATRIX.md) for the immutable binary identity, Repair assessment and four-product acceptance gates.
