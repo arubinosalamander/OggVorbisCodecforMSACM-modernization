@@ -267,7 +267,7 @@ def main() -> int:
     if not legacy_binary.is_file() or not probe_source.is_file():
         raise ValueError("legacy ACM binary or process-local authoring probe source is missing")
     def git_blob_sha1(path: Path) -> str:
-        content = path.read_bytes()
+        content = path.read_bytes().replace(b"\r\n", b"\n")
         return hashlib.sha1(f"blob {len(content)}\0".encode("ascii") + content).hexdigest()
     legacy_blob = git_blob_sha1(legacy_binary)
     expected_legacy_blob = "b3cbe91134df92b67f1201000778f98724c098a9"
