@@ -234,36 +234,67 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
         audio_bytes.insert(audio_bytes.end(),p.begin(),p.end());
     }
 
-    std::vector<std::pair<std::size_t,std::uint32_t>> candidates;
-    for(auto i:all_movi){
-        const auto& c=doc.chunks[i];
-        if(c.id_string()!="JUNK"||c.is_list())continue;
-        const Bytes p=payload(bytes,c);
-        if(p.size()<27U||!four(p,0,"OggS"))continue;
-        // Keep the logical-stream serial with each structurally plausible
-        // two-page sequence-0/1 carrier. Selection happens after the indexed
-        // audio stream's serial is known, so other audio streams' headers do
-        // not make an otherwise unambiguous selection fail.
-        try{
-            if(p.size()<54U)continue;
-            const auto first_segments=static_cast<std::size_t>(p[26]);
-            if(27U+first_segments>p.size())continue;
-            std::size_t first_body=0;
-            for(std::size_t n=0;n<first_segments;++n)first_body+=p[27U+n];
-            const auto first_size=27U+first_segments+first_body;
-            if(first_size>p.size()||p.size()-first_size<27U||!four(p,first_size,"OggS"))continue;
-            const auto second_segments=static_cast<std::size_t>(p[first_size+26U]);
-            if(p.size()-first_size<27U+second_segments)continue;
-            std::size_t second_body=0;
-            for(std::size_t n=0;n<second_segments;++n)second_body+=p[first_size+27U+n];
-            const auto second_size=27U+second_segments+second_body;
-            if(first_size+second_size!=p.size())continue;
-            const auto serial0=u32(p,14),seq0=u32(p,18);
-            const auto serial1=u32(p,first_size+14U),seq1=u32(p,first_size+18U);
-            if(serial0==0xffffffffU||serial0!=serial1||seq0!=0U||seq1!=1U||
-               (p[5]&0x02U)==0||(p[first_size+5U]&0x02U)!=0)continue;
-            candidates.emplace_back(i,serial0);
-        }catch(const FormatError&){continue;}
+    struct HeaderPageCarrier {
+        std::uint32_t serial = 0U;
+        std::uint32_t sequence = 0U;
+        bool bos = false;
+        std::uint64_t physical_offset = 0U;
+        Bytes page;
+    };
+    struct HeaderCarrier {
+        std::uint32_t serial = 0U;
+        Bytes bundle;
+    };
+    std::vector<HeaderPageCarrier> header_pages;
+    for (const auto i : all_movi) {
+        const auto& chunk = doc.chunks[i];
+        if (chunk.id_string() != "JUNK" || chunk.is_list()) continue;
+        const Bytes junk = payload(bytes, chunk);
+        std::size_t pos = 0U;
+        while (pos < junk.size()) {
+            if (junk.size() - pos < 27U || !four(junk, pos, "OggS")) break;
+            const auto segments = static_cast<std::size_t>(junk[pos + 26U]);
+            if (segments > junk.size() - pos - 27U) break;
+            std::size_t body_size = 0U;
+            for (std::size_t n = 0; n < segments; ++n)
+                body_size += junk[pos + 27U + n];
+            const auto page_size = 27U + segments + body_size;
+            if (page_size > junk.size() - pos) break;
+            const auto serial = u32(junk, pos + 14U);
+            if (serial != 0xffffffffU) {
+                HeaderPageCarrier page;
+                page.serial = serial;
+                page.sequence = u32(junk, pos + 18U);
+                page.bos = (junk[pos + 5U] & 0x02U) != 0U;
+                page.physical_offset = chunk.header_offset + 8U + pos;
+                page.page.assign(junk.begin() + static_cast<std::ptrdiff_t>(pos),
+                                 junk.begin() + static_cast<std::ptrdiff_t>(pos + page_size));
+                header_pages.push_back(std::move(page));
+            }
+            pos += page_size;
+        }
+    }
+    std::sort(header_pages.begin(), header_pages.end(),
+        [](const auto& left, const auto& right) {
+            return left.physical_offset < right.physical_offset;
+        });
+    std::vector<HeaderCarrier> candidates;
+    for (std::size_t first = 0; first < header_pages.size(); ++first) {
+        const auto& bos = header_pages[first];
+        if (bos.sequence != 0U || !bos.bos) continue;
+        std::vector<std::size_t> same_serial;
+        for (std::size_t i = first; i < header_pages.size(); ++i)
+            if (header_pages[i].serial == bos.serial)
+                same_serial.push_back(i);
+        if (same_serial.size() != 2U) continue;
+        const auto& second = header_pages[same_serial[1]];
+        if (second.sequence != 1U || second.bos) continue;
+        HeaderCarrier candidate;
+        candidate.serial = bos.serial;
+        candidate.bundle = bos.page;
+        candidate.bundle.insert(candidate.bundle.end(),
+                                second.page.begin(), second.page.end());
+        candidates.push_back(std::move(candidate));
     }
     if(audio_bytes.size()<27U||!four(audio_bytes,0,"OggS"))
         throw FormatError("selected AVI audio chunks do not begin with an Ogg page");
@@ -296,26 +327,27 @@ Mode1Wave parse_mode1_avi(const Bytes& bytes, int requested_stream) {
     const bool headers_already_indexed=
         audio_sequence==0U&&(audio_bytes[primary_page_offset+5U]&0x02U)!=0;
     std::vector<std::size_t> matching_candidates;
-    for(const auto& candidate:candidates)
-        if(candidate.second==audio_serial)matching_candidates.push_back(candidate.first);
-    if(headers_already_indexed&&!matching_candidates.empty())
+    for (std::size_t i = 0; i < candidates.size(); ++i)
+        if (candidates[i].serial == audio_serial) matching_candidates.push_back(i);
+    if (headers_already_indexed && !matching_candidates.empty())
         throw FormatError("selected AVI stream has both indexed BOS headers and a duplicate JUNK header carrier");
-    if(matching_candidates.size()>1U)
+    if (matching_candidates.size() > 1U)
         throw FormatError("multiple JUNK header carriers match the selected AVI audio stream");
     Bytes reconstructed;
-    if(matching_candidates.size()==1U){
-        const Bytes header=payload(bytes,doc.chunks[matching_candidates.front()]);
-        reconstructed=header;
-        reconstructed.insert(reconstructed.end(),audio_bytes.begin(),audio_bytes.end());
-    }else{
-        reconstructed=audio_bytes; // headers may already be indexed as audio chunks
+    if (matching_candidates.size() == 1U) {
+        const Bytes& header = candidates[matching_candidates.front()].bundle;
+        reconstructed = header;
+        reconstructed.insert(reconstructed.end(), audio_bytes.begin(), audio_bytes.end());
+    } else {
+        reconstructed = audio_bytes; // headers may already be indexed as audio chunks
     }
     const auto parsed=parse_vorbis_headers(reconstructed,true);
     if(parsed.sample_rate!=format.sample_rate||parsed.channels!=format.channels)
         throw FormatError("AVI strf format does not match recovered Vorbis Identification Header");
     if(!parsed.has_terminal_granule)throw FormatError("AVI audio stream has no terminal Ogg EOS page");
-    if(matching_candidates.size()==1U&&parsed.bundle!=payload(bytes,doc.chunks[matching_candidates.front()]))
-        throw FormatError("JUNK carrier does not contain exactly the complete leading Vorbis header pages");
+    if (matching_candidates.size() == 1U &&
+        parsed.bundle != candidates[matching_candidates.front()].bundle)
+        throw FormatError("JUNK carriers do not contain exactly the complete leading Vorbis header pages");
     format.profile_bundle=parsed.bundle;
     format.audio_pages=parsed.audio_pages;
     format.data_pages=parsed.data_pages;
