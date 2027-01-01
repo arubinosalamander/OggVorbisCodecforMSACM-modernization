@@ -386,6 +386,8 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 
 
     /* perform psychoacoustics; do masking */
+    if (trace) fprintf(stderr, "MAP0 mask-before psy=%p avgnoise=%g n=%d\n",
+                       (void*)look->psy_look[blocktype], bm->avgnoise, n/2);
     _vp_compute_mask(look->psy_look[blocktype],
 		     logfft, /* -> logmax */
 		     logmdct,
@@ -393,6 +395,7 @@ static int mapping0_forward(vorbis_block *vb,vorbis_look_mapping *l){
 		     global_ampmax,
 		     local_ampmax[i],
 		     bm->avgnoise);
+    if (trace) fprintf(stderr, "MAP0 mask-after ch=%d\n", i);
 
     _analysis_output("mask",seq+i,logmask,n/2,1,0);
     /* perform floor encoding */
