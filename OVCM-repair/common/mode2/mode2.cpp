@@ -131,7 +131,10 @@ void validate_mode2_wave(const Bytes& bytes) {
     // The external profile may use a different Ogg serial from the audio
     // transport stream. Validate the normalized audio pages independently.
     const auto stream = validate_ogg_audio_pages(audio_without_headers, 0xffffffffU, true);
-    if (fact_indices.size() > 1U) throw FormatError("Mode 2 WAVE contains multiple fact chunks");
+    if (fact_indices.size() > 1U)
+        throw FormatError("Mode 2 WAVE contains multiple fact chunks");
+    if (tag == 0x6770U && fact_indices.size() != 1U)
+        throw FormatError("Mode 2+ WAVE must contain exactly one fact chunk");
     if (!fact_indices.empty()) {
         const auto& fact = riff.chunks[fact_indices.front()];
         if (fact.payload_size != 4U)
