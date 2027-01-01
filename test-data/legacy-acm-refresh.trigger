@@ -1,1 +1,1 @@
-Refresh canonical WAV/AVI fixtures from the immutable legacy/vorbis.acm binary.
+Refresh canonical WAV/AVI fixtures from immutable legacy/vorbis.acm. Request revision 2.
