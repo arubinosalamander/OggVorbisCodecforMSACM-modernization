@@ -1,4 +1,5 @@
 name: FFMPEG - Linux runtime integration tests
+# The six-tag Wave64 matrix compares demuxed nAvgBytesPerSec against the encoder's WAVE selector.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
