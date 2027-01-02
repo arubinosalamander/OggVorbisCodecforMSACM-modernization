@@ -5,6 +5,48 @@ from pathlib import Path
 
 data = Path(sys.argv[1]).read_bytes()
 expected_tag = int(sys.argv[2], 16)
+
+if Path(sys.argv[1]).suffix.lower() == ".w64":
+    # Wave64: RIFF GUID + size + WAVE GUID, then GUID/size/payload chunks.
+    fmt_payload = None
+    fmt_size = None
+    pos = 40
+    while pos + 24 <= len(data):
+        chunk_id = data[pos:pos + 4]
+        chunk_size = struct.unpack_from("<Q", data, pos + 16)[0]
+        assert chunk_size >= 24 and pos + chunk_size <= len(data), (chunk_id, chunk_size, pos, len(data))
+        if chunk_id == b"fmt ":
+            fmt_payload = pos + 24
+            fmt_size = chunk_size - 24
+            break
+        pos += (chunk_size + 7) & ~7
+    assert fmt_payload is not None and fmt_size >= 18, ("Wave64 fmt chunk missing/short", fmt_size)
+    tag, channels, sample_rate, avg_bytes = struct.unpack_from("<HHII", data, fmt_payload)
+    assert tag == expected_tag, (hex(tag), hex(expected_tag))
+    assert channels in (1, 2) and sample_rate > 0 and avg_bytes > 0
+    assert len(sys.argv) > 3, "Wave64 selector check requires a reference WAVE"
+    reference = Path(sys.argv[3]).read_bytes()
+    assert reference[:4] == b"RIFF" and reference[8:12] == b"WAVE"
+    ref_pos = 12
+    reference_values = None
+    while ref_pos + 8 <= len(reference):
+        chunk_id = reference[ref_pos:ref_pos + 4]
+        chunk_size = struct.unpack_from("<I", reference, ref_pos + 4)[0]
+        payload = ref_pos + 8
+        assert payload + chunk_size <= len(reference), (chunk_id, chunk_size)
+        if chunk_id == b"fmt ":
+            assert chunk_size >= 18
+            reference_values = struct.unpack_from("<HHII", reference, payload)
+            break
+        ref_pos = payload + chunk_size + (chunk_size & 1)
+    assert reference_values is not None, "reference WAVE fmt chunk missing"
+    assert reference_values[:3] == (tag, channels, sample_rate), (reference_values[:3], (tag, channels, sample_rate))
+    assert avg_bytes == reference_values[3], (
+        "nAvgBytesPerSec profile selector changed across Wave64",
+        reference_values[3], avg_bytes, sys.argv[1], sys.argv[3])
+    print(f"PASS: Wave64 preserved nAvgBytesPerSec selector {avg_bytes} exactly")
+    raise SystemExit(0)
+
 assert data[:4] == b"RIFF" and data[8:12] == b"AVI "
 
 riff_end = min(len(data), 8 + struct.unpack_from("<I", data, 4)[0])
