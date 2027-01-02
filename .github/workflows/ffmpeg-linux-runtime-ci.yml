@@ -344,6 +344,8 @@ jobs:
 
             ffmpeg-src/ffmpeg -y -v error -i input.wav -c:a ovcm -tag:a "$tag" -b:a 450000 -f w64 "encoded-$name.w64"
             python3 ffmpeg/tests/check_avi_header.py "encoded-$name.w64" "$tag" "encoded-$name.wav"
+            ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -map 0:a:0 -c:a copy -f wav "demuxed-$name-w64.wav"
+            python3 ffmpeg/tests/check_avi_header.py "demuxed-$name-w64.wav" "$tag" "encoded-$name.wav"
             ffmpeg-src/ffmpeg -y -v error -i "encoded-$name.w64" -c:a pcm_s16le "decoded-$name-w64.wav"
             test -s "decoded-$name-w64.wav"
             if [ "$name" = "674f" ] || [ "$name" = "676f" ]; then
