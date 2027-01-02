@@ -311,7 +311,27 @@ jobs:
             check "WAV $name decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "$wav" -c:a pcm_s16le "$wavout"
             check "WAV $name decoded PCM validation" python ../test-data/tools/validate_pcm_output.py "$wavout"
           done
-          for name in 674f 6750 6751 676f 6770 6771; do
+          # The canonical 674f AVI intentionally keeps its Mode 1 BOS/header
+          # pages in unindexed JUNK. A fresh decoder must reject that file.
+          rm -f fixture-decoded-674f.wav
+          if env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i ovcm-674f.avi -map 0:a:0 -c:a pcm_s16le fixture-decoded-674f.wav; then
+            echo "FAIL: malformed Mode 1 AVI 674f unexpectedly decoded without BOS"
+            failures=$((failures + 1))
+          else
+            echo "PASS: malformed Mode 1 AVI 674f rejected because BOS/header pages are missing"
+          fi
+          if python ../test-data/tools/validate_pcm_output.py fixture-decoded-674f.wav; then
+            echo "FAIL: malformed Mode 1 AVI 674f produced valid PCM"
+            failures=$((failures + 1))
+          else
+            echo "PASS: malformed Mode 1 AVI 674f produced no valid PCM"
+          fi
+          # Build a separate playable copy by indexing the preserved header
+          # pages, exactly as the Linux runtime qualification does.
+          python ../test-data/tools/restore_mode1_avi_headers.py ovcm-674f.avi restored-mode1-674f.avi
+          check "restored Mode 1 AVI full decode" env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i restored-mode1-674f.avi -map 0:a:0 -c:a pcm_s16le restored-mode1-674f.wav
+          check "restored Mode 1 AVI matches WAVE decode" python compare_seek.py shared-wav-decoded-674f.wav restored-mode1-674f.wav 0.0 0.001 200
+          for name in 6750 6751 676f 6770 6771; do
             avi="ovcm-$name.avi"
             baseline="fixture-decoded-$name.wav"
             wavout="shared-wav-decoded-$name.wav"
