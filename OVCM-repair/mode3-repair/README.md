@@ -2,7 +2,7 @@
 
 **Legacy ACM acceptance status:** all five supported Repair output paths, including Mode 3/3+ to Mode 2, passed decoding by the exact immutable legacy/vorbis.acm binary with common-prefix PCM checks in [run 53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340). This is representative 44.1-kHz stereo/profile-32 evidence, not exhaustive profile qualification. A successful candidate decode and matching Ogg granule establish structural consistency, not exact original profile identity. The legacy ACM has no private Mode 3 extension and reconstructs setup from the ordinary WAVEFORMATEX profile selector.
 
-Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2026-12-31
+Tags: DES, SCP, TST | Owner: `OVCM-repair/mode3-repair/README.md` | Updated: 2027-01-02
 
 **Status (2027-01-02):** profile discovery, table-indexed search, candidate assessment, canonical profile-bundle output, and optional packet-preserving Mode 2 WAVE output are implemented. The schema-3 corpus is generated from the exact immutable binary. All five supported Repair outputs passed immutable-ACM decode/common-prefix PCM checks in [run 53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340); Repair CI and package validation passed in [runs 53299920075](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53299920075) and [53299920062](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53299920062). This proves acceptance for the tested 44.1-kHz stereo/profile-32 corpus, not every profile or ambiguous Mode 3 source.
 
