@@ -187,6 +187,14 @@ Bytes build_mode1_wave_from_mode2(
     append_riff_chunk(output, "fmt ", fmt);
     for (const Bytes& raw : input.ancillary_chunks)
         append_raw_ancillary(output, raw);
+    // Mode 3 parsing separates the fact chunk from other ancillary chunks.
+    // Restore its exact sample-count value when rebuilding Mode 1 so a
+    // Mode 1 -> Mode 3 -> Mode 1 round trip does not silently drop it.
+    if (input.fact_sample_count) {
+        Bytes fact;
+        append_u32(fact, *input.fact_sample_count);
+        append_riff_chunk(output, "fact", fact);
+    }
     append_riff_chunk(output, "data", ogg_stream);
 
     if (output.size() < 8U ||
