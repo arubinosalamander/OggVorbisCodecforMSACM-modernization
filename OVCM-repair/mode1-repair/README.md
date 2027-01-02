@@ -2,9 +2,9 @@
 
 **Legacy ACM acceptance status:** the dedicated process-local oracle test has reached the immutable decoder. Repair's five supported output paths passed immutable `legacy/vorbis.acm` decode and common-prefix PCM checks in [run 53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340). This is representative 44.1-kHz stereo/profile-32 coverage, not exhaustive all-profile qualification.
 
-Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2026-12-31
+Tags: DES, SCP, TST | Owner: `OVCM-repair/mode1-repair/README.md` | Updated: 2027-01-02
 
-**Status (2027-01-01):** Mode 1 WAVE/classic AVI recovery and its CLI handler are implemented. The immutable-ACM oracle run [53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340) passed all five supported Repair output paths with common-prefix PCM checks. The latest shared-parser refactor and Converter regression changes are undergoing a fresh Windows/Ubuntu matrix; do not treat earlier runs as validation of those newest edits.
+**Status (2027-01-02):** Mode 1 WAVE/classic AVI recovery and its CLI handler are implemented. The immutable-ACM oracle run [53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340) passed all five supported Repair output paths with common-prefix PCM checks. The latest shared-parser refactor and Converter regression changes are undergoing a fresh Windows/Ubuntu matrix; do not treat earlier runs as validation of those newest edits.
 
 ## Purpose
 
