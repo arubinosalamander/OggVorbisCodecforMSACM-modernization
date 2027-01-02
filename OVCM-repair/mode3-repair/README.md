@@ -177,7 +177,7 @@ Mode 3 candidate matching does not validate every WAVE header field or prove tha
 
 Mode 3-specific code owns Mode 3 WAVE interpretation, profile catalogs/providers, candidate search and decode assessment. RIFF parsing, Ogg validation, Vorbis header/profile-bundle handling, Mode 2 WAVE construction/validation, and safe file publication are shared modules. Mode 3 does not own the Mode 2 writer; it supplies validated metadata and the selected profile to the common builder in `common/mode2`.
 
-## Legacy ACM compatibility is not yet proven
+## Legacy ACM compatibility qualification boundary
 
 The preserved ACM's Mode 3 decoder reconstructs Mode 2/2+ setup from the ordinary WAVEFORMATEX fields, including `nAvgBytesPerSec`, using the historical nearest-profile lookup. Mode 3 files have no private profile extension; the Mode 2 output must write the selected legacy profile value into the ordinary `nAvgBytesPerSec` field.
 
