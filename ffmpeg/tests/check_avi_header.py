@@ -79,6 +79,54 @@ assert channels in (1, 2) and sample_rate > 0 and avg_bytes > 0
 assert bits == 16 and cb == len(strf) - 18, (bits, cb, len(strf))
 assert block_align == 0, ("OVCM VBR AVI must use nBlockAlign=0 for variable-size AVI pages", block_align)
 
+# Compare the container's WAVEFORMATEX profile selector with the exact value
+# emitted for the same encoder invocation as a RIFF/WAVE reference.
+# nAvgBytesPerSec is a legacy Vorbis.acm profile selector, not measured bitrate.
+if len(sys.argv) > 3:
+    reference = Path(sys.argv[3]).read_bytes()
+    assert reference[:4] == b"RIFF" and reference[8:12] == b"WAVE", sys.argv[3]
+    pos = 12
+    reference_avg = None
+    while pos + 8 <= len(reference):
+        chunk_id = reference[pos:pos + 4]
+        chunk_size = struct.unpack_from("<I", reference, pos + 4)[0]
+        payload = pos + 8
+        assert payload + chunk_size <= len(reference), (chunk_id, chunk_size)
+        if chunk_id == b"fmt ":
+            assert chunk_size >= 18, chunk_size
+            reference_tag, reference_channels, reference_rate, reference_avg = struct.unpack_from("<HHII", reference, payload)
+            assert (reference_tag, reference_channels, reference_rate) == (tag, channels, sample_rate), (
+                (reference_tag, reference_channels, reference_rate), (tag, channels, sample_rate))
+            break
+        pos = payload + chunk_size + (chunk_size & 1)
+    assert reference_avg is not None, "reference WAVE fmt chunk missing"
+
+    if Path(sys.argv[1]).suffix.lower() == ".avi":
+        container_avg = avg_bytes
+    elif Path(sys.argv[1]).suffix.lower() == ".w64":
+        # Wave64 chunks use a 16-byte GUID followed by an inclusive uint64 size.
+        # The four-character chunk ID is the first four bytes of each GUID.
+        container_avg = None
+        pos = 40  # RIFF GUID + inclusive RIFF size
+        while pos + 24 <= len(data):
+            chunk_id = data[pos:pos + 4]
+            chunk_size = struct.unpack_from("<Q", data, pos + 16)[0]
+            assert chunk_size >= 24 and pos + chunk_size <= len(data), (chunk_id, chunk_size, pos, len(data))
+            if chunk_id == b"fmt ":
+                fmt_payload = pos + 24
+                fmt_size = chunk_size - 24
+                assert fmt_size >= 18, fmt_size
+                container_avg = struct.unpack_from("<I", data, fmt_payload + 8)[0]
+                break
+            pos += (chunk_size + 7) & ~7
+        assert container_avg is not None, "Wave64 fmt chunk missing"
+    else:
+        raise AssertionError(f"unsupported selector comparison container: {sys.argv[1]}")
+    assert container_avg == reference_avg, (
+        "nAvgBytesPerSec profile selector changed across container round trip",
+        hex(reference_avg), hex(container_avg), sys.argv[1], sys.argv[3])
+    print(f"PASS: {Path(sys.argv[1]).suffix[1:].upper()} preserved nAvgBytesPerSec selector {reference_avg} exactly")
+
 scale, rate, start, length, suggested, quality, sample_size = struct.unpack_from("<IIIIIII", strh, 20)
 print(f"AVI stream clock: dwScale={scale}, dwRate={rate}, dwLength={length}, sample_rate={sample_rate}, indexed_pages={idx1_audio_count}")
 assert scale > 0 and rate > 0 and length > 0, (scale, rate, length)
