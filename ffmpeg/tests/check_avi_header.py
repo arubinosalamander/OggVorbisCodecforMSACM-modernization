@@ -6,6 +6,43 @@ from pathlib import Path
 data = Path(sys.argv[1]).read_bytes()
 expected_tag = int(sys.argv[2], 16)
 
+if Path(sys.argv[1]).suffix.lower() == ".wav":
+    assert data[:4] == b"RIFF" and data[8:12] == b"WAVE"
+    pos = 12
+    fmt_payload = None
+    fmt_size = None
+    while pos + 8 <= len(data):
+        chunk_id = data[pos:pos + 4]
+        chunk_size = struct.unpack_from("<I", data, pos + 4)[0]
+        payload = pos + 8
+        assert payload + chunk_size <= len(data), (chunk_id, chunk_size)
+        if chunk_id == b"fmt ":
+            fmt_payload, fmt_size = payload, chunk_size
+            break
+        pos = payload + chunk_size + (chunk_size & 1)
+    assert fmt_payload is not None and fmt_size >= 18, "demuxed WAVE fmt chunk missing/short"
+    tag, channels, sample_rate, avg_bytes = struct.unpack_from("<HHII", data, fmt_payload)
+    assert tag == expected_tag, (hex(tag), hex(expected_tag))
+    assert len(sys.argv) > 3, "demuxed WAVE selector check requires a reference WAVE"
+    reference = Path(sys.argv[3]).read_bytes()
+    ref_pos = 12
+    reference_values = None
+    while ref_pos + 8 <= len(reference):
+        chunk_id = reference[ref_pos:ref_pos + 4]
+        chunk_size = struct.unpack_from("<I", reference, ref_pos + 4)[0]
+        payload = ref_pos + 8
+        assert payload + chunk_size <= len(reference), (chunk_id, chunk_size)
+        if chunk_id == b"fmt ":
+            reference_values = struct.unpack_from("<HHII", reference, payload)
+            break
+        ref_pos = payload + chunk_size + (chunk_size & 1)
+    assert reference_values is not None, "reference WAVE fmt chunk missing"
+    assert (tag, channels, sample_rate, avg_bytes) == reference_values, (
+        "nAvgBytesPerSec profile selector changed during container demux",
+        reference_values, (tag, channels, sample_rate, avg_bytes), sys.argv[1])
+    print(f"PASS: demuxed WAVE preserved nAvgBytesPerSec selector {avg_bytes} exactly")
+    raise SystemExit(0)
+
 if Path(sys.argv[1]).suffix.lower() == ".w64":
     # Wave64: RIFF GUID + size + WAVE GUID, then GUID/size/payload chunks.
     fmt_payload = None
