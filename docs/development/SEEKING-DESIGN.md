@@ -22,7 +22,7 @@ This is a source-container time-to-byte mapping problem before it is a decoder r
 
 ## Format invariants
 
-- Mode 1 (`0x674f` / `0x676f`) stores the original Vorbis headers in-band in the Ogg stream. A fresh decoder must receive the BOS/header sequence; only an existing decoder that has parsed those headers can retain setup across a seek.
+- Mode 1 (`0x674f`) stores the original Vorbis setup in-band; a fresh Mode 1 decoder must receive the BOS/header sequence. Separately, the FFmpeg runtime matrix currently uses output-side trimming rather than pre-initialization input-side seeking for both `0x674f` (Mode 1) and `0x676f` (Mode 2+), because the current decoder path cannot initialize reliably after those input seeks. This test boundary does not make the two tags format-equivalent and does not establish arbitrary-time seek support.
 - Mode 2 (`0x6750` / `0x6770`) carries header data in WAVEFORMATEX extra data.
 - Mode 3 (`0x6751` / `0x6771`) reconstructs the header from the legacy codebook/header configuration.
 - Plus modes include a pseudo-CBR padding logical stream. Padding pages are not audio and must not enter Vorbis synthesis.
