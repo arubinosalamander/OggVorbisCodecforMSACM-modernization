@@ -79,7 +79,7 @@ The parsed Identification Header must match the media stream's declared/actual s
 
 ### Wrong-but-well-formed profile limitation
 
-Mode 3/3+ omits the header bundle from the compressed audio stream. Therefore the stream contains no independent profile fingerprint against which an arbitrary external bundle can always be compared. A syntactically valid profile with the same channel count and sample rate may still be wrong and may, in some cases, accept audio packets while producing incorrect PCM.
+In the explicit external-profile experiment, decoder initialization is supplied by the sidecar rather than relying on a profile-table lookup or an in-band header bundle. This is an opt-in extension and must not be generalized to the normal `Vorbis.acm` path: its PCM-to-codec encoder emits in-band Vorbis headers for all six tags. The sidecar-specific stream therefore has no independent profile fingerprint against which an arbitrary external bundle can always be compared. A syntactically valid profile with the same channel count and sample rate may still be wrong and may, in some cases, accept audio packets while producing incorrect PCM.
 
 The implementation rejects all detectable mismatches (format mismatch, invalid headers/setup, synthesis/audio-packet errors, non-finite PCM, invalid granule/stream progression), fails on decoder errors, and never falls back. The bridge test pairs audio with a different valid same-rate/channel profile and records whether header initialization or audio decode rejects it. Perfect detection is not guaranteed without an independent digest in the media format; adding such a digest is outside this experiment.
 
