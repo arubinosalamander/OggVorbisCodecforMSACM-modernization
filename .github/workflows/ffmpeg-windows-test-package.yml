@@ -1,5 +1,6 @@
 name: FFMPEG - Windows package validation
 # This fixture-bearing CI artifact mirrors the live player build; it is not a release asset.
+# The six-tag AVI/Wave64 matrix compares demuxed nAvgBytesPerSec against the encoder's WAVE selector.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
