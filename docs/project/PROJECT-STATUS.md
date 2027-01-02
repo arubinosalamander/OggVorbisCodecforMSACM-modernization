@@ -1,11 +1,22 @@
 # Project status and hand-off
 
-Updated: 2027-01-01  
+Updated: 2027-01-02  
 Active branch: `development`  
 Next coordinated release target: **v0.2.0** (selected by operator; not a tag or publication authorization)  
 Release title convention: `OVCM-M — vX.Y.Z — Release subtitle`; the product workflow validates the title format on package runs and checks tag/version equality before release. The provisional v0.2.0 title is in `.github/RELEASE_TITLE.txt` and remains subject to release-preparation approval.  
-Compatibility investigation snapshot: 2027-01-01; the live branch HEAD and current CI evidence are maintained in [HANDOFF.md](../development/HANDOFF.md).  
+Compatibility investigation snapshot: 2027-01-02; the live branch HEAD and current CI evidence are maintained in [HANDOFF.md](../development/HANDOFF.md).  
 Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da5` (unchanged)
+
+## Live validation update — 2027-01-02
+
+Development HEAD at this update: `9c9b95959c2012d52bbb1d5ee774b5a7d06c01c0`. The normative compatibility target remains the immutable `legacy/vorbis.acm` binary; it and `master` remain untouched.
+
+- **Repair / Mode Converter:** commit `21f867f7c69b4d4b1e71837485a93257b664b6be` restores the separated `fact` sample-count chunk when rebuilding Mode 1. Repair CI [53299920075](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53299920075) and product/package validation [53299920062](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53299920062) passed. The five Repair paths and six Mode Converter directions passed immutable ACM acceptance/common-prefix PCM checks in [53128841340](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53128841340). Issues #75 and #76 are closed.
+- **FFmpeg 9.1:** Linux runtime [53136338301](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53136338301) passed. Windows run [53136338346](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53136338346) built FFmpeg and passed actual immutable ACM acceptance for all six FFmpeg-produced tags; all six legacy WAVE fixtures decoded. The job then failed because two Windows test passes treated canonical `0x674f` AVI as playable even though its BOS/header pages are deliberately unindexed JUNK. The Linux test correctly treats that file as a negative fixture and restores a separate playable copy. Workflow corrections are in commits `7bccdee505d3505cef9d4ef7d8110c2c7d09aa8d` and `41a6802b449e68c4bb274bab92a55ce2817e5c2d`; Windows retry [53307497834](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53307497834) and Linux runtime retry [53307497990](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53307497990) are in progress. The six output frame counts were 527,936 for `0x674f` and 529,200 for each other tag; common-prefix PCM checks passed.
+- **Remaining FFmpeg acceptance detail:** the current WAVE checker validates the legacy profile-rate table, but AVI only checks that `nAvgBytesPerSec` is positive and Wave64 has no dedicated profile-selector comparison. Explicit AVI/Wave64 stream-copy mux/demux preservation of the exact profile selector is not yet proven.
+- **CodeQL:** run [53306462697](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53306462697) completed with zero SARIF results in C/C++, Python and Actions. Issues #78–#80 were closed as resolved.
+- **Other open tracking:** #77 remains the four-product umbrella; #38 awaits a maintainer decision on upstream migration; #21 is the deferred ACM modernization design phase, not a current product defect.
+- No release was published; no tag was created or moved.
 
 ## Coordinated four-product package result — 2027-01-01
 
@@ -13,9 +24,9 @@ Release/entry-point branch: `master` at `bb50443bdc0bae4d0efddb8e7a57dfe3893b7da
 
 Artifacts: MFT/CLI `18394968284`; DirectShow `18396036323`; FFmpeg `18395668156`; Repair + Mode Converter `18394399780`. Exact inventory checks reject unlisted files, including `legacy/vorbis.acm` and process-local probe executables.
 
-The 528-cell MFT/CLI oracle passed in run 53120005637. DirectShow graph and Mode 3 experiment tests passed. Repair's five supported output paths and Mode Converter's six directed WAVE conversions passed immutable Vorbis.acm decode and common-prefix PCM checks in run 53128841340. Mode Converter's Mode 2 → Mode 1 and Mode 3 → Mode 1 outputs returned 526,912/529,200 frames (−2,288); the other four directions returned 529,200 frames. Remaining adapter-level compatibility work is FFmpeg-produced output acceptance through Vorbis.acm across the six supported tags. The coordinated package pass is not a claim that every adapter-level oracle gate is complete.
+The 528-cell MFT/CLI oracle passed in run 53120005637. DirectShow graph and Mode 3 experiment tests passed. Repair's five supported output paths and Mode Converter's six directed WAVE conversions passed immutable Vorbis.acm decode and common-prefix PCM checks in run 53128841340. Mode Converter's Mode 2 → Mode 1 and Mode 3 → Mode 1 outputs returned 526,912/529,200 frames (−2,288); the other four directions returned 529,200 frames. FFmpeg-produced output acceptance through the immutable Vorbis.acm decoder has subsequently passed for all six tags in run 53136338346. The Windows package run still needs a clean rerun after correcting both copies of the 0x674f negative-AVI test, and explicit AVI/Wave64 profile-selector preservation remains unverified.
 
-Documentation hand-off, compatibility matrix, CI operations and workflow catalog were updated; the latest documentation checks passed in [run 53129638773](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53129638773). Issue updates were added to #75, #76 and #77. No new release was published; `master`, existing tags, and `legacy/vorbis.acm` remain unchanged.
+Documentation hand-off, compatibility matrix and CI operations are being reconciled against the 2027-01-02 evidence. The CodeQL workflow operations correction passed documentation checks in [run 53306780601](https://github.com/arubinosalamander/OggVorbisCodecforMSACM-modernization/actions/runs/53306780601). Issues #75 and #76 are closed; #77 remains open. No release was published; `master`, existing tags, and `legacy/vorbis.acm` remain unchanged.
 
 ## Live validation update — 2027-01-01
 
@@ -49,7 +60,7 @@ The canonical compressed test-data corpus is committed as schema 3 with immutabl
 
 The earlier duration-normalized `nAvgBytesPerSec` proposal is not a valid default for legacy-compatible WAVE. Mode 3 setup reconstruction uses the ordinary WAVEFORMATEX profile fields. The previously proposed private Mode 3 extension was not part of the historical ACM format and has been removed from the product parsers and validation. Any claim based on a rebuilt/modified ACM must not be used as immutable-binary evidence.
 
-MFT/CLI's 528-cell cross-compatibility oracle passed; Repair's five outputs and Mode Converter's six directions passed immutable Vorbis.acm acceptance; DirectShow graph and A/V-sync suites passed. The remaining active adapter-level gate is FFmpeg-produced output acceptance through Vorbis.acm across all six tags. Broader all-profile adapter qualification remains open. See [HANDOFF.md](../development/HANDOFF.md).
+MFT/CLI's 528-cell cross-compatibility oracle passed; Repair's five outputs and Mode Converter's six directions passed immutable Vorbis.acm acceptance; DirectShow graph and A/V-sync suites passed. FFmpeg-produced outputs for all six tags also passed immutable Vorbis.acm acceptance in run 53136338346. Remaining FFmpeg work is the Windows portable-package rerun and explicit AVI/Wave64 profile-selector preservation tests. Broader all-profile and arbitrary-real-file qualification remains open. See [HANDOFF.md](../development/HANDOFF.md).
 
 ### Actual immutable ACM decode and current four-product CI — 2027-01-01
 
@@ -65,7 +76,7 @@ Current product checks:
 
 The committed `test-data/manifest.json` is schema 3 and records immutable Vorbis.acm provenance, profile/tag metadata, Ogg page inventory, granules and fixture hashes. Canonical compressed WAVE fixtures are authored by the exact immutable binary through isolated process-local probes; AVI audio is stream-copy muxed from those WAVE fixtures.
 
-The schema-3 validator, manifest provenance fields and Repair interop job are implemented. The canonical compressed WAVE corpus is committed with immutable Vorbis.acm provenance; Repair and Mode Converter output acceptance now pass on their tested paths in run 53128841340. FFmpeg-produced output acceptance remains under test. Keep the overall umbrella compatibility issue open until that remaining adapter-level oracle gate and broader profile coverage are addressed.
+The schema-3 validator, manifest provenance fields and Repair interop job are implemented. The canonical compressed WAVE corpus is committed with immutable Vorbis.acm provenance; Repair and Mode Converter output acceptance now pass on their tested paths in run 53128841340. FFmpeg-produced output acceptance passed for all six tags in run 53136338346; the current Windows rerun and explicit AVI/Wave64 profile-selector preservation checks remain. Keep the umbrella issue open until those checks and the documentation audit are complete; broader profile coverage remains a documented limitation.
 
 
 ## Highest-level objective
