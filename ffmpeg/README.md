@@ -306,12 +306,7 @@ The options are valid only for Mode 3/3+. The encoder maps the requested bitrate
 bounds it to 1 MiB, and rejects malformed/incomplete headers or format
 mismatches without falling back to a table. The encoder writes through a
 temporary file and replaces the destination where the platform supports it.
-DirectShow and MFT behavior remain unchanged. Linux runtime CI passed the Mode 3/3+ export/import parity and malformed-profile checks; the Windows x64 package build is the remaining platform gate. The sidecar is mandatory for
-decoding in this mode. Malformed profiles and detectable format mismatches must fail without
-fallback. Because Mode 3 streams omit their header bundle, a different but
-well-formed profile with the same rate/channels cannot always be identified
-as wrong from the stream alone; the design document defines this validation
-boundary and its negative tests. The CLI and FFmpeg options are implemented and passed Linux runtime and Windows MFT/CLI tests. The full Windows x64 FFmpeg package build remains the final platform gate.
+DirectShow and MFT behavior remain unchanged. Linux runtime CI passed the Mode 3/3+ export/import parity and malformed-profile checks; Windows x64 package qualification is tracked by the current FFmpeg CI runs. The sidecar is mandatory only when the explicit `profile_in` path is selected; malformed profiles and detectable format mismatches must fail without table fallback. This is an opt-in extension, not part of the historical `Vorbis.acm` file format and not a requirement for ordinary Mode 3/3+ decoding. The normal `Vorbis.acm` PCM-to-codec path emits in-band Vorbis headers for all six tags; do not generalize the sidecar experiment's out-of-band initialization model to every Mode 3 stream. In the explicit sidecar path, a different but well-formed profile with the same rate/channels cannot always be identified as wrong from the compressed stream alone; the design document defines this validation boundary and its negative tests.
 
 
 ### Mode 1 seek initialization boundary
