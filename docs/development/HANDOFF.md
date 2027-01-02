@@ -2,7 +2,7 @@
 
 Updated: 2027-01-02  
 Active branch: `development`  
-Live documentation revision is based on 4c3e7e7c8afbd9f374d6b6fab1c0f3ea1e9be97c; the coordinated four-product package/assembly run 53122123104 passed. Later commits added immutable-oracle acceptance evidence for Repair, Mode Converter and FFmpeg.  
+Live documentation revision is based on b94e7b7247207a6b9e86d0c0b8716494c1fb719e; the coordinated four-product package/assembly run 53122123104 passed. Later commits added immutable-oracle acceptance evidence for Repair, Mode Converter and FFmpeg.  
 `master` remains unchanged. No PR merge, tag, or GitHub Release is authorized.
 
 ## Normative objective
