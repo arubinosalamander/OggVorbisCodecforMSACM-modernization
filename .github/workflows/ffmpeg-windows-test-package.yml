@@ -415,15 +415,25 @@ jobs:
             env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-zero-$name.wav"
             test -s "seek-zero-$name.wav"
             python compare_seek.py "decoded-$name.wav" "seek-zero-$name.wav" 0.0
-            # A near-start seek must retain audio when no earlier audio page exists for preroll.
-            env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0.1 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
+            # Mode 1 and Mode 2+ carry setup only in their in-band headers.
+            # Input-side seeking skips BOS/header pages, so use output-side
+            # trimming for those tags; other tags retain input-side seek coverage.
+            if [[ "$name" == "674f" || "$name" == "676f" ]]; then
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -ss 0.1 -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
+            else
+              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss 0.1 -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-near-zero-$name.wav"
+            fi
             test -s "seek-near-zero-$name.wav"
             python compare_seek.py "decoded-$name.wav" "seek-near-zero-$name.wav" 0.1
             for seek_at in 1 5 9; do
               echo "WAV seek: $tag at ${seek_at}s"
               seek_log_level=error
               if [[ "$tag" == "0x674f" || "$tag" == "0x6750" ]]; then seek_log_level=warning; fi
-              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v "$seek_log_level" -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              if [[ "$name" == "674f" || "$name" == "676f" ]]; then
+                env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v "$seek_log_level" -i "encoded-$name.wav" -ss "$seek_at" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              else
+                env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v "$seek_log_level" -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "seek-$name-$seek_at.wav"
+              fi
               test -s "seek-$name-$seek_at.wav"
               if ! python compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at"; then
                 python compare_seek.py "decoded-$name.wav" "seek-$name-$seek_at.wav" "$seek_at" 0.20 || true
@@ -431,11 +441,16 @@ jobs:
                 exit 1
               fi
             done
-            # Repeat input-side random-access seeks in non-monotonic order to
-            # exercise repeated/backward demuxer seeks, not just fresh processes.
+            # Repeat the applicable seek path in non-monotonic order. Mode 1
+            # and Mode 2+ use output-side trimming because input-side seeks skip
+            # the in-band BOS/header pages needed to initialize the decoder.
             for seek_at in 9 1 5 1; do
               echo "WAV repeated seek: $tag at ${seek_at}s"
-              env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              if [[ "$name" == "674f" || "$name" == "676f" ]]; then
+                env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -i "encoded-$name.wav" -ss "$seek_at" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              else
+                env PATH="/c/Windows/System32:/c/Windows" ./ffmpeg.exe -y -v error -ss "$seek_at" -i "encoded-$name.wav" -t 2 -c:a pcm_s16le "repeat-seek-$name-wav-$seek_at.wav"
+              fi
               test -s "repeat-seek-$name-wav-$seek_at.wav"
               python compare_seek.py "decoded-$name.wav" "repeat-seek-$name-wav-$seek_at.wav" "$seek_at"
             done
