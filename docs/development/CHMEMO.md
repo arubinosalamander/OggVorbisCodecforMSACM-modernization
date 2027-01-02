@@ -13,7 +13,7 @@ Internal working notes for user-visible changes made after the most recent publi
 
 ## Pending user-visible changes since v0.1.3
 
-- **OVCM codec references in product packages — packaging correction:** all four Windows x64 ZIPs stage the Japanese and English user-facing references (`OVCM-CODEC-REFERENCE.ja.md` and `OVCM-CODEC-REFERENCE.md`). Package validation requires both files in every ZIP, preventing a successful build from silently omitting the format documentation. Validation is pending on the corrected package workflow.
+- **OVCM codec references in product packages — packaging correction:** all four Windows x64 ZIPs stage the Japanese and English user-facing references (`OVCM-CODEC-REFERENCE.ja.md` and `OVCM-CODEC-REFERENCE.md`). Package validation requires both files in every ZIP, preventing a successful build from silently omitting the format documentation. The coordinated four-product package and release-assembly check passed in run 53122123104; the validator requires both references in all four ZIPs.
 
 **Next coordinated release target: v0.2.0** (explicitly selected by the operator). CHMEMO is the active development record; CHANGELOG is not populated or synchronized during development. The v0.2.0 user-facing CHANGELOG entry will be composed from this memo during release preparation.
 
